@@ -8,6 +8,7 @@ import { useBrand, type BrandScreen } from './store'
 import { useTheme } from './theme-mode'
 import { SHOWCASE } from './showcase'
 import { AnnouncementBanners } from './announcement-banner'
+import { APP_LAUNCHER } from './user-launcher'
 
 /* -----------------------------------------------------------------------------
    The end-user site's chrome, which is the admin console's minus almost all of
@@ -46,7 +47,8 @@ export function UserShell({ children }: { children: ReactNode }) {
   const next = theme === 'light' ? 'dark' : 'light'
 
   return (
-    <div className="bus">
+    /* `bus--fit`: the bar fits a phone (Design only, with the launcher; app-launcher.css). */
+    <div className={`bus${APP_LAUNCHER ? ' bus--fit' : ''}`}>
       <header className="bus__top">
         <a className="bus__logo" href="#" onClick={(e) => e.preventDefault()} aria-label="Xecurify by miniOrange">
           {/* The dark wordmark as in the console's top bar (Shell.tsx): dark is Design only (rollout.ts darkSweep). */}

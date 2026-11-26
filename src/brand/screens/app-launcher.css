@@ -159,3 +159,21 @@
   .buapps .bul-table .bul-c-last { display: none; }
   .buapps .bul-table__sub { display: block; }
 }
+
+/* ---- The end-user top bar on a phone (UserShell.tsx `bus--fit`, Design only) -------------------------------------- */
+
+@media (max-width: 600px) {
+  .bus--fit .bus__top { gap: 8px; padding: 0 16px; }
+  .bus--fit .bus__logo img { height: 24px; }
+  .bus--fit .bus__nav { gap: 0; }
+  .bus--fit .bus__navitem { padding: 18px 8px; white-space: nowrap; }
+  .bus--fit .bus__navitem.is-on::after { left: 8px; right: 8px; }
+  .bus--fit .bus__right { gap: 8px; }
+  .bus--fit .bus__lang > svg { display: none; }
+  .bus--fit .bus__main { padding: 20px 16px 48px; }
+}
+/* A phone has no room for the wordmark beside two links, a language and the avatar: the logo shows its mark alone
+   (the same image, cropped from the left; the link keeps its name). */
+@media (max-width: 420px) {
+  .bus--fit .bus__logo img { width: 26px; height: 26px; object-fit: cover; object-position: left center; }
+}

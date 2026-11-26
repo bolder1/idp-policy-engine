@@ -167,7 +167,7 @@ describe('rollout and the page', () => {
     for (const rule of launcherCss.split('}').map((r) => r.trim()).filter((r) => r && !r.startsWith('@') && !r.startsWith('/*'))) {
       const selector = rule.slice(0, rule.indexOf('{')).replace(/\/\*[\s\S]*?\*\//g, '').trim()
       if (!selector) continue
-      expect(selector, selector).toMatch(/\.(buapps|bul-)/)
+      expect(selector, selector).toMatch(/\.(buapps|bul-|bus--fit)/)
     }
     const at = (path: string) => mainSrc.indexOf(`import './brand/${path}'`)
     expect(at('screens/app-launcher.css')).toBeGreaterThan(at('user-shell.css'))

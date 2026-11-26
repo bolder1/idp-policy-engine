@@ -459,6 +459,12 @@ export const ROLLOUT = {
    *  labels, sort, featured apps, Recently used, heading. Announcements: banners for end users, admins or both, drafted
    *  then published to an audience. What end users may change waits for the super admin plan. Design only. */
   organisation: ['design'],
+  /** The User Dashboard's apps as cards or a list, each person's choice (26 Nov, owner: "Add both card and list views,
+   *  and provide good cards and lists based on need, with strong content and useful functions"; plan agreed the same
+   *  day; user-launcher.ts, screens/app-launcher.tsx). Cards and rows carry the description, when you last opened the
+   *  app, a New mark and the sign-in type; a star, and a menu with Open, favourites, Copy link, Details and Hide.
+   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Design only. */
+  appLauncher: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

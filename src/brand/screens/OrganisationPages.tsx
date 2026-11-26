@@ -9,6 +9,8 @@ import { PageHead } from '../Shell'
 import { useBrand } from '../store'
 import { shownOnDashboard } from '../app-setup'
 import { UserAppsLayout } from './user-apps-layout'
+import { LauncherPreview } from './app-launcher'
+import { APP_LAUNCHER, toLauncherApp } from '../user-launcher'
 import { changeTime, formatDate, zoneOf } from '../region-time'
 import {
   CLOCKS,
@@ -321,6 +323,11 @@ export function EndUserDashboardPage() {
   const [draft, setDraft] = useState<EndUserDashboard>(org.dashboard)
   const dirty = !same(draft, org.dashboard)
   const shown = useMemo(() => apps.filter((a) => shownOnDashboard(a.setup)).map((a) => ({ id: a.id, name: a.name, protocol: a.protocol })), [apps])
+  /* The launcher's preview reads the description and when an app was added too (user-launcher.ts). */
+  const launcherApps = useMemo(
+    () => apps.filter((a) => shownOnDashboard(a.setup)).map(toLauncherApp),
+    [apps],
+  )
   const set = (patch: Partial<EndUserDashboard>) => setDraft((d) => ({ ...d, ...patch }))
   const appName = (id: string) => shown.find((a) => a.id === id)?.name ?? id
 
@@ -366,6 +373,7 @@ export function EndUserDashboardPage() {
                 width="fill"
                 multiple
                 placeholder="None"
+                summary={draft.featured.length ? draft.featured.map(appName).join(', ') : undefined}
                 value={draft.featured}
                 options={shown.map((a) => ({ value: a.id, label: a.name }))}
                 onChange={toggleFeatured}
@@ -418,7 +426,11 @@ export function EndUserDashboardPage() {
               <h1>{draft.heading || org.dashboard.heading}</h1>
               {draft.caption && <p>{draft.caption}</p>}
             </header>
-            <UserAppsLayout d={draft} apps={shown} limit={9} recent={draft.recent ? shown.slice(2, 4).map((a) => a.id) : []} />
+            {APP_LAUNCHER ? (
+              <LauncherPreview d={draft} apps={launcherApps} />
+            ) : (
+              <UserAppsLayout d={draft} apps={shown} limit={9} recent={draft.recent ? shown.slice(2, 4).map((a) => a.id) : []} />
+            )}
           </div>
         </aside>
       </div>

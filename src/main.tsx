@@ -102,6 +102,8 @@ import './brand/dashboard/dashboard.css'
 import './brand/screens/appearance-page.css'
 // Customization → Admin console, End-user dashboard, Announcements: the pages' own classes (tokens only).
 import './brand/screens/organisation-pages.css'
+// The User Dashboard's apps as cards or a list (Design only): the launcher's own classes, after the user shell's.
+import './brand/screens/app-launcher.css'
 // Last — it overrides both the token values and a handful of shell rules to
 // match the console in production. See above for what depends on that.
 import './brand/console-theme.css'

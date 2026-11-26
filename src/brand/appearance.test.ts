@@ -56,6 +56,7 @@ describe('reading the stored appearance', () => {
       dark: 'onyx',
       accent: 'custom',
       hue: 230,
+      intensity: 90,
       base: 'warm',
       sidebar: 'light',
       density: 'compact',

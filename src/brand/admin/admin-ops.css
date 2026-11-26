@@ -1,0 +1,242 @@
+/* Rules, Workflows, Trusted devices, MDM configuration and Settings (admin/*-page.tsx, round 3). Every rule is scoped to
+   `.badm-ops__*`, since every sheet loads on every line. Tokens only. */
+
+/* --- Cards ---------------------------------------------------------------------------------------------------------- */
+
+.badm-ops__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7); align-items: start; }
+@media (max-width: 900px) {
+  .badm-ops__cols { grid-template-columns: minmax(0, 1fr); }
+}
+.badm-ops__stack { display: flex; flex-direction: column; gap: var(--space-7); }
+
+.badm-ops__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-7);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  min-width: 0;
+}
+.badm-ops__cardhead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
+.badm-ops__cardhead > div { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.badm-ops__cardhead h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.badm-ops__cardhead p { margin: 0; font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.5; }
+.badm-ops__acts { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.badm-ops__none { margin: 0; font-size: var(--fs-md); color: var(--text-tertiary); }
+
+/* A row inside a card: what it is, then its controls at the end. */
+.badm-ops__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.badm-ops__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.badm-ops__row > div:first-child { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.badm-ops__row strong { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.badm-ops__row span { font-size: var(--fs-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+.badm-ops__rowend { display: flex; align-items: center; gap: var(--space-3); }
+
+.badm-ops__mono { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* --- Rule editor ------------------------------------------------------------------------------------------------------ */
+
+.badm-ops__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-7); align-items: end; max-width: 880px; }
+.badm-ops__chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.badm-ops__builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+@media (max-width: 600px) {
+  .badm-ops__builder { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- Workflow builder ------------------------------------------------------------------------------------------------- */
+
+.badm-ops__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.badm-ops__step {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 0.8fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+@media (max-width: 720px) {
+  .badm-ops__step { grid-template-columns: auto minmax(0, 1fr); }
+}
+.badm-ops__stepno {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--surface-inset);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+}
+.badm-ops__stepname { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.badm-ops__steperr { grid-column: 2 / -1; }
+
+/* --- Trusted devices: the stat tiles, which filter the list ----------------------------------------------------------- */
+
+.badm-ops__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
+@media (max-width: 900px) {
+  .badm-ops__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.badm-ops__tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  text-align: left;
+  font: inherit;
+}
+button.badm-ops__tile { cursor: pointer; }
+button.badm-ops__tile:hover { border-color: var(--border-default); }
+button.badm-ops__tile.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.badm-ops__tile > span:last-child { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.badm-ops__tile strong { font-size: var(--fs-2xl); font-weight: var(--fw-semibold); color: var(--text-primary); line-height: 1.2; }
+.badm-ops__tile small { font-size: var(--fs-sm); color: var(--text-secondary); }
+.badm-ops__tileicon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.is-on .badm-ops__tileicon { background: var(--surface-raised); color: var(--accent-strong); }
+
+/* --- File drop zone (Upload CSV, Upload CA chain) ---------------------------------------------------------------------- */
+
+.badm-ops__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-9) var(--space-7);
+  border: var(--bw-thin) dashed var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+}
+.badm-ops__drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.badm-ops__drop.is-invalid { border-color: var(--border-strong); }
+.badm-ops__drop strong { font-weight: var(--fw-medium); color: var(--text-primary); }
+.badm-ops__drop small { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.badm-ops__dropicon { color: var(--text-tertiary); }
+.badm-ops__file { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-md); color: var(--text-primary); }
+/* The browse control: a label over a hidden file input, drawn as the kit's secondary button would be. */
+.badm-ops__browse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.badm-ops__browse:hover { border-color: var(--border-strong); }
+.badm-ops__browse:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.badm-ops__browse input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* --- MDM: operating systems ------------------------------------------------------------------------------------------ */
+
+.badm-ops__os {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+.badm-ops__os:first-child { border-top: 0; }
+.badm-ops__os > span:nth-child(2) { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.badm-ops__secret { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+
+/* --- Settings --------------------------------------------------------------------------------------------------------- */
+
+.badm-ops__settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-9); align-items: start; }
+@media (max-width: 900px) {
+  .badm-ops__settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+}
+.badm-ops__subnav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+@media (max-width: 900px) {
+  .badm-ops__subnav { flex-direction: row; flex-wrap: wrap; }
+}
+.badm-ops__subnav button {
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.badm-ops__subnav button:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.badm-ops__subnav button.is-on { background: var(--accent-soft); color: var(--accent-strong); font-weight: var(--fw-medium); }
+
+.badm-ops__form { display: flex; flex-direction: column; gap: var(--space-9); max-width: 720px; min-width: 0; }
+.badm-ops__section { display: flex; flex-direction: column; gap: var(--space-6); }
+.badm-ops__section h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.badm-ops__section h3 { margin: var(--space-4) 0 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.badm-ops__sectionhead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
+.badm-ops__path { margin: 0; font-size: var(--fs-sm); color: var(--text-tertiary); }
+.badm-ops__children {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-left: var(--space-7);
+  padding-left: var(--space-6);
+  border-left: var(--bw-thin) solid var(--border-subtle);
+}
+.badm-ops__field { max-width: 420px; }
+
+/* Notification: the events table, which scrolls inside the page as the live one does. */
+.badm-ops__events { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.badm-ops__events th {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--bw-thin) solid var(--border-default);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+  text-align: left;
+  white-space: nowrap;
+}
+.badm-ops__events td { padding: var(--space-4) var(--space-5); border-bottom: var(--bw-thin) solid var(--border-subtle); color: var(--text-body); vertical-align: middle; }
+.badm-ops__events td:last-child,
+.badm-ops__events th:last-child { text-align: right; }
+.badm-ops__events input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--accent); }
+.badm-ops__scroll { overflow-x: auto; }
+
+/* The CSP source list, a reference table. */
+.badm-ops__ref { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.badm-ops__ref th,
+.badm-ops__ref td { padding: var(--space-4) var(--space-5); border-bottom: var(--bw-thin) solid var(--border-subtle); text-align: left; vertical-align: top; }
+.badm-ops__ref th { font-weight: var(--fw-medium); color: var(--text-secondary); }
+.badm-ops__ref td { color: var(--text-body); }
+
+/* The OS check badge says its whole word ("Certificate-based"), past the kit badge cap (kit.css --badge-max). */
+.badm-ops__os-check { --badge-max: 20ch; }

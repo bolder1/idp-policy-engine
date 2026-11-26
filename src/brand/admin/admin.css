@@ -1,0 +1,164 @@
+/* The copied admin pages (admin/pages.ts). Scoped to `.badm` and its parts, since every sheet loads on every line.
+   Tokens only: the shared list, table, field and slider styles come from the kit and the method forms. */
+
+/* Line tabs under the head, then the bar: the head's gap above, the bar's below. */
+.badm__tabs { margin-top: calc(-1 * var(--space-5)); }
+
+/* A person in a cell: the email over the name (the User list's shape, directory.css). */
+.badm__who { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.badm__sub { font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+.badm__mono { font-family: var(--font-mono); font-size: var(--fs-sm); }
+
+/* The bar's counter ("2 of 20 fields added"): quiet text beside the button it limits. */
+.badm__count { font-size: var(--fs-sm); color: var(--text-tertiary); white-space: nowrap; }
+
+/* A settings form on its own page: the form half (50/50 rule, 16 Sep). */
+.badm__form { max-width: calc((100% - var(--space-9)) / 2); min-width: min(100%, 420px); }
+@media (max-width: 1120px) {
+  .badm__form { max-width: none; }
+}
+.badm__none { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-md); color: var(--text-secondary); }
+
+/* The ticks under a field form. */
+.badm__checks { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* The add form's live preview. */
+.badm__preview { display: flex; flex-direction: column; gap: var(--space-3); }
+.badm__preview-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.badm__preview-choices { display: flex; flex-wrap: wrap; gap: var(--space-5); font-size: var(--fs-md); color: var(--text-body); }
+.badm__preview-choices label { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Key and value rows (inline hook headers). */
+.badm__pairs { display: flex; flex-direction: column; gap: var(--space-3); }
+.badm__pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+
+/* A saved card in its cell. */
+.badm__card { display: inline-flex; align-items: center; gap: var(--space-3); }
+
+/* Getting started: one centred block, the live page's. */
+.badm__start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  max-width: 560px;
+  margin: var(--space-12) auto 0;
+  text-align: center;
+}
+.badm__start h2 { margin: 0; font-size: var(--fs-xl); }
+.badm__start p { margin: 0; color: var(--text-secondary); line-height: 1.55; }
+.badm__start-art {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.badm__start-foot { font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Getting started's use cases: rows that open their page. */
+.badm__cases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.badm__case {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  padding: var(--space-5) var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.badm__case:hover { border-color: var(--border-default); background: var(--surface-sunken); }
+.badm__case > span { display: flex; flex-direction: column; gap: var(--space-1); }
+.badm__case strong { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.badm__case > span > span { font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* --- Round 2 ------------------------------------------------------------------------------------------------------ */
+
+/* Progressive profiling's questions: question, attribute, position, remove. */
+.badm__qs { display: flex; flex-direction: column; gap: var(--space-3); }
+.badm__qrow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 88px auto; gap: var(--space-3); align-items: center; }
+.badm__qhead { font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* Reports: the card grid, four a row as the live page, fewer as it narrows. */
+.badm__reports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-5);
+}
+.badm__report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.badm__report h3 { margin: 0; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.badm__report p { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.5; }
+.badm__report-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+
+/* A report's filters: a two-column grid of fields, then its buttons. */
+.badm__filters,
+.badm__config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-7);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.badm__filtergrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-6) var(--space-7); }
+.badm__filteract { display: flex; gap: var(--space-3); }
+.badm__filterrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+.badm__confighead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
+.badm__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.badm__crumbs { display: flex; align-items: center; gap: var(--space-2); color: var(--text-tertiary); }
+
+.badm__results { display: flex; flex-direction: column; gap: var(--space-5); }
+.badm__resultshead { display: flex; align-items: center; justify-content: space-between; }
+.badm__resultshead h2 { margin: 0; }
+.badm__section { margin: var(--space-5) 0 0; }
+
+/* Facts in a slider: label over value. */
+.badm__facts { margin: 0; display: flex; flex-direction: column; gap: var(--space-5); }
+.badm__facts dt { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.badm__facts dd { margin: var(--space-1) 0 0; font-size: var(--fs-md); color: var(--text-primary); }

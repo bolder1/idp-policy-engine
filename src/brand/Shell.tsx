@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, animate, useReducedMotion, Reorder, useDragControls } from 'motion/react'
 import { TEMPLATES_IN_RAIL, TEMPLATES_MANAGED } from './template-phase'
+import { ADMIN_PAGES, adminScreen } from './admin/pages'
 import { MIGRATION_FIRST } from './migrate/phase'
 import { MoveJobPill } from './migrate/move-job-pill'
 import { clearWalkPublished } from './migrate/walk-published'
@@ -29,6 +30,7 @@ import {
   Activity,
   Archive,
   AppWindow,
+  ArrowLeftRight,
   ArrowLeft,
   BookOpen,
   ChevronRight,
@@ -123,13 +125,13 @@ const NAV: { section?: string; items: NavItem[] }[] = [
   {
     items: [
       { label: 'Dashboard', icon: LayoutGrid, screen: { name: 'home' } },
-      { label: 'Getting Started', icon: ClipboardCheck },
+      { label: 'Getting Started', icon: ClipboardCheck, screen: adminScreen('getting-started') },
     ],
   },
   {
     section: 'Configure',
     items: [
-      { label: 'Identity Providers', icon: IdCard },
+      { label: 'Identity Providers', icon: IdCard, screen: adminScreen('identity-providers') },
       { label: 'Apps', icon: AppWindow, screen: { name: 'applications' } },
       {
         label: 'Policies',
@@ -176,29 +178,48 @@ const NAV: { section?: string; items: NavItem[] }[] = [
       {
         label: 'Customization',
         icon: Palette,
-        children: [
-          { label: 'Login and Registration Branding' },
-          { label: 'Custom Email Provider' },
-          { label: 'Custom SMS Provider' },
-          { label: 'Email and SMS Templates' },
-          { label: 'Add Custom Scopes' },
-        ],
+        /* Design follows the live tree (admin/pages.ts): one Custom Providers page holds Email, SMS and WhatsApp. */
+        children: ADMIN_PAGES
+          ? [
+              { label: 'Login and Registration Branding', screen: adminScreen('branding') },
+              { label: 'Custom Providers', screen: adminScreen('custom-providers') },
+              { label: 'Email and SMS Templates', screen: adminScreen('templates') },
+              { label: 'Add Custom Scopes', screen: adminScreen('custom-scopes') },
+            ]
+          : [
+              { label: 'Login and Registration Branding' },
+              { label: 'Custom Email Provider' },
+              { label: 'Custom SMS Provider' },
+              { label: 'Email and SMS Templates' },
+              { label: 'Add Custom Scopes' },
+            ],
       },
       {
         label: 'Automations',
         icon: Zap,
-        children: [{ label: 'Inline Hook' }, { label: 'Workflows' }, { label: 'Rules' }, { label: 'Approvals' }],
+        children: [
+          { label: 'Inline Hook', screen: adminScreen('inline-hook') },
+          { label: 'Workflows', screen: adminScreen('workflows') },
+          { label: 'Rules', screen: adminScreen('rules') },
+          { label: 'Approvals', screen: adminScreen('approvals') },
+        ],
       },
       /* Its own item, where the live console keeps 2-Factor Authentication (owner, 7 Oct 2026: "move it
          outside Policies as a specific tab and remove the other authentication methods tab"). One link: the
          console's five 2FA pages are this one page now, and the announcement on it says so. Display tokens
          is opened from it, so it lights there too (`UNDER_ITEM`). */
       { label: 'Authentication methods', icon: KeyRound, screen: { name: 'methods' } },
+      /* The live console's Provisioning sits between 2FA and Devices (Design, admin/pages.ts). */
+      ...(ADMIN_PAGES ? [{ label: 'Provisioning', icon: ArrowLeftRight, screen: adminScreen('provisioning') }] : []),
       {
         label: 'Devices',
         icon: MonitorSmartphone,
         badge: 'New',
-        children: [{ label: 'Trusted Devices' }, { label: 'MFA Agents' }],
+        children: [
+          { label: 'Trusted Devices', screen: adminScreen('trusted-devices') },
+          { label: 'MFA Agents', screen: adminScreen('mfa-agents') },
+          ...(ADMIN_PAGES ? [{ label: 'MDM Configuration', screen: adminScreen('mdm') }] : []),
+        ],
       },
     ],
   },
@@ -211,10 +232,11 @@ const NAV: { section?: string; items: NavItem[] }[] = [
         children: [
           { label: 'User List', screen: { name: 'users' } },
           { label: 'User Roles', screen: { name: 'user-roles' } },
-          { label: 'User Profile Fields' },
-          { label: 'Manage Shared Identity' },
-          { label: 'Progressive Profiling' },
-          { label: 'Impersonation' },
+          { label: 'User Profile Fields', screen: adminScreen('profile-fields') },
+          { label: 'Manage Shared Identity', screen: adminScreen('shared-identity') },
+          { label: 'Progressive Profiling', screen: adminScreen('progressive-profiling') },
+          /* Gone from the live console (read 26 Nov 2026), so Design drops it. */
+          ...(ADMIN_PAGES ? [] : [{ label: 'Impersonation' }]),
         ],
       },
       {
@@ -222,14 +244,21 @@ const NAV: { section?: string; items: NavItem[] }[] = [
         icon: Users,
         children: [
           { label: 'Manage Groups', screen: { name: 'groups' } },
-          { label: 'Group Custom Fields' },
-          { label: 'Group Membership Custom Fields' },
-          { label: 'Auto assign groups rules' },
+          { label: 'Group Custom Fields', screen: adminScreen('group-fields') },
+          { label: 'Group Membership Custom Fields', screen: adminScreen('membership-fields') },
+          { label: 'Auto assign groups rules', screen: adminScreen('auto-assign') },
         ],
       },
-      { label: 'SIEM Management', icon: Activity },
-      { label: 'Reports', icon: FileText },
-      { label: 'License', icon: CreditCard, children: [{ label: 'View Licenses' }, { label: 'Manage Cards' }] },
+      { label: 'SIEM Management', icon: Activity, screen: adminScreen('siem') },
+      { label: 'Reports', icon: FileText, screen: adminScreen('reports') },
+      {
+        label: 'License',
+        icon: CreditCard,
+        children: [
+          { label: 'View Licenses', screen: adminScreen('licenses') },
+          { label: 'Manage Cards', screen: adminScreen('manage-cards') },
+        ],
+      },
     ],
   },
 ]
@@ -246,6 +275,8 @@ const SECTION_TITLE: Record<string, string | undefined> = Object.fromEntries(NAV
    reached. */
 /* The showcase build says what a customer would be told (see showcase.ts). */
 const NOT_BUILT = SHOWCASE ? 'Coming soon.' : 'Not built in this prototype.'
+/* The top bar's gear: the Settings page on Design once it is built (admin/pages.ts). */
+const SETTINGS_SCREEN = adminScreen('settings')
 const WIP_TIP = 'The page opens, but it is not finished.'
 
 /* Every screen that lives under Policies.
@@ -302,14 +333,19 @@ const UNDER_ITEM: Record<string, string[]> = {
   applications: ['application', 'application-new'],
 }
 
+/* The same page: the name, and for the admin pages (one screen keyed by page, admin/pages.ts) the page too. */
+function sameScreen(a: BrandScreen, b: BrandScreen): boolean {
+  return a.name === b.name && (a.name !== 'admin' || (b.name === 'admin' && a.page === b.page))
+}
+
 function isActive(current: BrandScreen, item: NavItem): boolean {
   if (item.label === 'Policies') return POLICY_SCREENS.includes(current.name)
   /* A group lights when the page open is one of its children, so Users and
      Groups show where you are the way Policies does. Not through a shortcut
      marked `lights: false`, as the submenu does not: that page belongs to
      another row, and a second lit row says you are in two places. */
-  if (item.children?.some((c) => c.lights !== false && c.screen?.name === current.name)) return true
-  return item.screen ? current.name === item.screen.name || !!UNDER_ITEM[item.screen.name]?.includes(current.name) : false
+  if (item.children?.some((c) => c.lights !== false && c.screen && sameScreen(c.screen, current))) return true
+  return item.screen ? sameScreen(current, item.screen) || !!UNDER_ITEM[item.screen.name]?.includes(current.name) : false
 }
 
 /* Below this the rail stops being a column and becomes an overlay drawer.
@@ -480,6 +516,14 @@ export function Shell({ children }: { children: ReactNode }) {
     if (screen.name === 'users' || screen.name === 'user-roles') setOpen('Users')
     if (screen.name === 'groups') setOpen('Groups')
   }, [screen.name])
+
+  /* An admin page (admin/pages.ts) opens the menu holding it, wherever it was opened from. */
+  const adminPage = screen.name === 'admin' ? screen.page : null
+  useEffect(() => {
+    if (!adminPage) return
+    const holder = NAV.flatMap((g) => g.items).find((i) => i.children?.some((c) => c.screen?.name === 'admin' && c.screen.page === adminPage))
+    if (holder) setOpen(holder.label)
+  }, [adminPage])
 
   /* A builder is where the rules are actually written — an editing surface
      that wants every pixel — so it gets the rail's 235px on arrival and hands
@@ -660,11 +704,26 @@ export function Shell({ children }: { children: ReactNode }) {
               <BookOpen size={20} strokeWidth={1.7} />
             </button>
           </Tip>
-          <Tip text={`Settings. ${NOT_BUILT}`}>
-            <button type="button" className="bshell__icon is-inert" aria-label="Settings" aria-disabled="true">
-              <Settings size={20} strokeWidth={1.7} />
-            </button>
-          </Tip>
+          {/* The live console's gear opens its Settings page; on Design it does here too (admin/pages.ts). */}
+          {SETTINGS_SCREEN ? (
+            <Tip text="Settings">
+              <button
+                type="button"
+                className={`bshell__icon ${screen.name === 'admin' && screen.page === 'settings' ? 'is-active' : ''}`}
+                aria-label="Settings"
+                aria-current={screen.name === 'admin' && screen.page === 'settings' ? 'page' : undefined}
+                onClick={() => go(SETTINGS_SCREEN)}
+              >
+                <Settings size={20} strokeWidth={1.7} />
+              </button>
+            </Tip>
+          ) : (
+            <Tip text={`Settings. ${NOT_BUILT}`}>
+              <button type="button" className="bshell__icon is-inert" aria-label="Settings" aria-disabled="true">
+                <Settings size={20} strokeWidth={1.7} />
+              </button>
+            </Tip>
+          )}
           <ProfileMenu />
         </div>
       </header>
@@ -775,7 +834,7 @@ export function Shell({ children }: { children: ReactNode }) {
                               const on =
                                 c.screen &&
                                 c.lights !== false &&
-                                (screen.name === c.screen.name || !!UNDER_ITEM[c.screen.name]?.includes(screen.name))
+                                (sameScreen(screen, c.screen) || !!UNDER_ITEM[c.screen.name]?.includes(screen.name))
                               const subLocked = LOCK_EMPTY_TABS && !c.screen
                               const tip = c.tag ? WIP_TIP : c.screen ? null : subLocked ? LOCKED_TIP : NOT_BUILT
                               const row = (

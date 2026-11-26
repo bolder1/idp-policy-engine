@@ -35,6 +35,7 @@ import {
   type Zone,
 } from './data'
 import { type FingerprintProfile } from './fingerprint'
+import type { AdminPageId } from './admin/pages'
 import { logChange, seedChangeLog, type ChangeEntry } from './change-log'
 import { asStored, changedBeyondStamp, keptOrNew, lastSaved, openForEditing, withSavedDraft } from './policy-draft'
 import { isRevisit } from './revisit'
@@ -166,6 +167,9 @@ export type BrandScreen =
      application, `view` picks Sign-ins or Policy changes, and `q` is the search it opens with. `from` is the
      application it was opened from: its crumb goes back to that application's Policies tab. */
   | { name: 'sign-in-activity'; appId?: string; view?: 'sign-ins' | 'changes'; q?: string; from?: { appId: string } }
+  /* The live console's admin pages, copied on Design (admin/pages.ts). One screen keyed by page, so the rail compares
+     the page as well as the name (Shell.tsx `sameScreen`). */
+  | { name: 'admin'; page: AdminPageId }
   /* The policy's own three facts — name, applications, audience — on one page.
 
      They used to be scattered across a top-bar input, a dialog and a card at

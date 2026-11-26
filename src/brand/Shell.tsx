@@ -77,6 +77,8 @@ import { useBrand, useToast, type BrandScreen } from './store'
 import { pressToastAction } from './toast-action'
 import { useTheme } from './theme-mode'
 import { playCue, playToastCue, useSoundSetting } from './sound'
+/* Appearance → Home and navigation: the sidebar's first state, and its door into Customize sidebar (Design only). */
+import { onSidebarEditRequest, railStartsCollapsed } from './appearance'
 
 /* Search, the theme switch and the sound switch in the top bar: Design only (rollout.ts `topBarTools`). */
 const TOP_BAR_TOOLS: boolean = shows('topBarTools')
@@ -344,7 +346,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const nav = useRef<HTMLElement>(null)
   const [theme, setTheme] = useTheme()
   const [sound, setSound] = useSoundSetting()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(railStartsCollapsed)
   const narrow = useNarrow()
   const full = CANVAS_FULL_VIEW && RAIL_SHUT_SCREENS.includes(screen.name)
   const reduced = useReducedMotion() ?? false
@@ -413,6 +415,16 @@ export function Shell({ children }: { children: ReactNode }) {
     setSaid('Sidebar reset')
     showToast('Sidebar reset', { label: 'Undo', run: () => setPrefs(before) })
   }
+  /* Appearance → Home and navigation's Customize sidebar: the same editor, opened from the page. On a phone the rail is
+     an overlay, so it opens first. */
+  const editFromAppearance = useRef<() => void>(() => {})
+  useEffect(() => {
+    editFromAppearance.current = () => {
+      if (narrow) setNavOpen(true)
+      if (!editing) startEditing()
+    }
+  })
+  useEffect(() => onSidebarEditRequest(() => editFromAppearance.current()), [])
   /* Arriving in the mode puts focus on the first grip. A change that moves or removes the control in hand names, as a
      selector, where focus goes next (the grip that moved, the section's Add page). */
   useEffect(() => {

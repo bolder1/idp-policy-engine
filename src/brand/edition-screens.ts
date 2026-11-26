@@ -6,6 +6,8 @@ import { shows } from './rollout'
 /* Risk signal profile and External Hooks: Design only (rollout.ts `riskAndHooks`). */
 const RISK_AND_HOOKS: boolean = shows('riskAndHooks')
 const RISK_AND_HOOKS_SCREENS: ReadonlyArray<BrandScreen['name']> = ['risk-signals', 'hooks']
+/* Settings → Appearance: Design only (rollout.ts `appearance`). */
+const APPEARANCE_PAGE: boolean = shows('appearance')
 
 /* -----------------------------------------------------------------------------
    Pages an edition can withhold, and the flag that holds each back.
@@ -28,6 +30,7 @@ export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, fea
   if (TESTER && screen && TESTER_WITHHELD.includes(screen.name)) return false
   if (CHECKS_WITHHELD && screen && (screen.name === 'sign-in-activity' || screen.name === 'sign-in-tests')) return false
   if (!RISK_AND_HOOKS && screen && RISK_AND_HOOKS_SCREENS.includes(screen.name)) return false
+  if (!APPEARANCE_PAGE && screen?.name === 'settings') return false
   const flag = screen ? SCREEN_FEATURE[screen.name] : undefined
   return !flag || features[flag]
 }

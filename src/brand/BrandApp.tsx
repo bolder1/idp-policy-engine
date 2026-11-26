@@ -22,6 +22,8 @@ import { shows } from './rollout'
 import { MigrationGuide } from './migrate/MigrationGuide'
 import { guideRequested } from './migrate/guide-link'
 import './theme-mode'
+/* After theme-mode, before the first render: Settings → Appearance paints its attributes on <html> as it loads. */
+import { rememberScreen, useMotionConfig } from './appearance'
 
 /* -----------------------------------------------------------------------------
    Screens, split by route — and then prefetched so the split cannot be felt.
@@ -71,6 +73,7 @@ const UserRolesPage = lazy(() => import('./screens/UsersPage').then((m) => ({ de
 const GroupsPage = lazy(() => import('./screens/GroupsPage').then((m) => ({ default: m.GroupsPage })))
 const SignInActivity = lazy(() => import('./screens/SignInActivity').then((m) => ({ default: m.SignInActivity })))
 const SignInTests = lazy(() => import('./screens/SignInTests').then((m) => ({ default: m.SignInTests })))
+const AppearancePage = lazy(() => import('./screens/AppearancePage').then((m) => ({ default: m.AppearancePage })))
 
 /* Same specifiers as the lazy() calls above — Vite dedupes them to one chunk
    each, so this warms exactly what navigation will ask for and nothing else.
@@ -96,6 +99,7 @@ const warm = () => {
   void import('./screens/GroupsPage')
   void import('./screens/SignInTests')
   void import('./screens/SignInActivity')
+  void import('./screens/AppearancePage')
 }
 
 function usePrefetchScreens() {
@@ -208,6 +212,8 @@ function ScreenBody() {
       const { appId, view, q, from } = screen
       return <SignInActivity key={`${appId ?? ''}|${view ?? ''}|${q ?? ''}`} appId={appId} view={view} q={q} from={from} />
     }
+    case 'settings':
+      return <AppearancePage tab={screen.tab} />
   }
 }
 
@@ -222,6 +228,10 @@ const screenKey = (s: BrandScreen, visit: number) => `${s.name}|${'policyId' in 
    fourteen destinations; a person gets a top bar with two. */
 function Chrome() {
   const { role, screen, visit, go } = useBrand()
+  /* Appearance → Home and navigation's "Where I left off" (Design only): the admin's page, remembered as it opens. */
+  useEffect(() => {
+    if (role === 'admin') rememberScreen(screen.name)
+  }, [role, screen.name])
   /* Inside whichever shell, so the chrome stays put if a fallback ever does
      render — a navigation that blanks the frame reads as a page load rather
      than a tab change. In practice the prefetch means this is only reachable by
@@ -262,11 +272,13 @@ function Chrome() {
 
 export function BrandApp() {
   usePrefetchScreens()
+  /* "user" lets the computer decide; Settings → Appearance's Reduce motion makes it "always" (appearance.ts). */
+  const reducedMotion = useMotionConfig()
 
   /* "See how it works" opens the migration guide in a tab of its own: an article, with no console around it. */
   if (guideRequested())
     return (
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion={reducedMotion}>
         <div className="brand-root">
           <MigrationGuide />
         </div>
@@ -274,7 +286,7 @@ export function BrandApp() {
     )
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reducedMotion}>
       <div className="brand-root">
         {/* The new builder opens empty, as a tenant first meets it after the release (migrate/legacy.ts). */}
         <BrandProvider fresh={FRESH_BUILDER}>

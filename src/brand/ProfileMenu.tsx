@@ -1,7 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Eye, EyeOff, History, LayoutGrid, Lock, LogOut, ScrollText, UserRound } from 'lucide-react'
+import { Check, Eye, EyeOff, History, LayoutGrid, Lock, LogOut, Palette, ScrollText, UserRound } from 'lucide-react'
 
 import { Tip } from './kit'
 import { DesignLock } from './DesignLock'
@@ -21,6 +21,8 @@ import { ROLE_ACCOUNT } from './role-account'
 const ROLE_IDENTITY: boolean = shows('roleIdentity')
 /* Show / Hide empty states: a review tool, not product (empty-tenant.ts). Design only, on every server. */
 const GO_EMPTY: boolean = shows('emptyTenant')
+/* Settings → Appearance, the way Discord's User Settings open from the account: Design only (rollout.ts `appearance`). */
+const APPEARANCE_ITEM: boolean = shows('appearance')
 
 /* -----------------------------------------------------------------------------
    The account menu, and the only way between the two sides.
@@ -54,7 +56,7 @@ const NOT_BUILT = SHOWCASE ? 'Coming soon.' : 'Not built in this prototype.'
 let focusAvatarOnMount = false
 
 export function ProfileMenu() {
-  const { role, setRole, account, migrationStarted } = useBrand()
+  const { role, setRole, account, migrationStarted, go } = useBrand()
   const [open, setOpen] = useState(false)
   /* Roles (owner, 19 Nov 2026): the views this sign-in may open, decided by who signed in (HOME_LINE), not by the
      view open now. A designer sees all three and comes back to Design freely; anyone else asks for the passphrase. */
@@ -189,6 +191,22 @@ export function ProfileMenu() {
 
             {unbuilt('Personal Profile', UserRound)}
             {unbuilt('Change Password', Lock)}
+
+            {/* How the console looks for this admin (AppearancePage.tsx). The admin side only: the end-user site has no
+                page for it, and keeps its own theme switch. */}
+            {APPEARANCE_ITEM && role === 'admin' && (
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  close(false)
+                  go({ name: 'settings' })
+                }}
+              >
+                <Palette size={14} strokeWidth={1.9} aria-hidden />
+                Appearance
+              </button>
+            )}
 
             {/* The switch, named after where it takes you rather than after what
                 you currently are — "User Dashboard" from the admin side, "Admin

@@ -442,6 +442,14 @@ export const ROLLOUT = {
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where
    *  this and `topBarTools` both show (theme-mode.ts); everywhere else the page is light. Design only. */
   darkSweep: ['design'],
+  /** The Appearance page, from the account menu (26 Nov, owner: "add some theming for the whole admin product in the
+   *  settings part … just like Discord", then "only those colors which go well with the orange" and "a good sweep for
+   *  the entire customization part"; appearance.ts, AppearancePage.tsx). Four tabs: Theme (mode, themes made for the
+   *  orange, accent, background, sidebar), Display (density, rows, text size, font), Accessibility (colour-blind status
+   *  colours, contrast, saturation, motion, toast timing, focus ring, spacing, links), Home and navigation (start page,
+   *  sidebar). Each stamped on <html> and remembered in this browser; the top bar's theme switch picks a mode through
+   *  it. The dark modes need `darkSweep` too (theme-mode.ts `CAN_BE_DARK`). Design only. */
+  appearance: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

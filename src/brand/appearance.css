@@ -1,0 +1,459 @@
+/* =============================================================================
+   Appearance: the token sets behind the Appearance page (appearance.ts, 26 Nov 2026).
+
+   Every rule here keys off an attribute appearance.ts puts on <html>, and only on the Design line (rollout.ts
+   `appearance`). With none of them set, as on every other line, nothing in this sheet applies.
+
+   It overrides tokens that tokens.css, console-theme.css and rebrand.css already declare, and adds only its own `--ap-*`.
+   Loaded after the rebrand and its area partials (main.tsx). A set is written once on `:root` and once with
+   `[data-brand]` for the showcase, whose `:root[data-brand='rebrand']` restates the light values one step up. A set that
+   must stay out of dark says `:not([data-theme='dark'])`, so it never paints over the console's own dark blocks
+   (tokens.css, console-theme.css), which belong to the dark-mode sweep.
+
+   A theme's colours are not written here: they are generated from one seed in OKLCH (appearance-color.ts), every pair
+   measured, and set as `--ap-*` on <html>. This sheet maps them onto the console's tokens.
+   ========================================================================== */
+
+/* --- Swatches: the three modes as the page's pickers draw them, whatever is applied -------------------------------- */
+:root {
+  --ap-sw-light-page: #ffffff;
+  --ap-sw-light-card: #f1f3f5;
+  --ap-sw-light-rail: #1e2c38;
+  --ap-sw-light-line: #dee2e6;
+  --ap-sw-light-ink: #adb5bd;
+  --ap-sw-light-accent: #0d6efd;
+  --ap-sw-light-soft: #e7f1ff;
+  --ap-sw-ash-page: #161b22;
+  --ap-sw-ash-card: #252c36;
+  --ap-sw-ash-rail: #12161c;
+  --ap-sw-ash-line: #3a4451;
+  --ap-sw-ash-ink: #56626f;
+  --ap-sw-ash-accent: #5b9dff;
+  --ap-sw-ash-soft: #22344f;
+  --ap-sw-dark-page: #07090d;
+  --ap-sw-dark-card: #141a23;
+  --ap-sw-dark-rail: #0b0e14;
+  --ap-sw-dark-line: #2a3442;
+  --ap-sw-dark-ink: #4a5563;
+  --ap-sw-dark-accent: #3b82f6;
+  --ap-sw-dark-soft: #102344;
+  --ap-sw-onyx-page: #000000;
+  --ap-sw-onyx-card: #131519;
+  --ap-sw-onyx-rail: #000000;
+  --ap-sw-onyx-line: #262a31;
+  --ap-sw-onyx-ink: #3d434c;
+  --ap-sw-onyx-accent: #6ea8fe;
+  --ap-sw-onyx-soft: #0f1d33;
+  /* A row on a dark rail, and the hairline round a colour chip. */
+  --ap-sw-rail-item: rgba(255, 255, 255, 0.28);
+  --ap-sw-chip-edge: rgba(0, 0, 0, 0.08);
+  --ap-saturation: 1;
+}
+
+/* =============================================================================
+   Ash and Onyx: the two darks either side of the console's own (dark-theme.css, the night board's palette), as
+   Discord has Ash, Dark and Onyx. Each restates depth only: grounds, edges, the rail and the tables. Text, the meaning
+   colours and the rest come from dark-theme.css, except where a step would fall under 4.5:1 on Ash's lifted grounds,
+   which says it again here (measured: tertiary 5.8:1, muted 5.2:1, placeholder 4.6:1 and the blue 5.0:1 on Ash's
+   inset #252c36).
+   ========================================================================== */
+:root[data-theme='dark'][data-tone='ash'],
+:root[data-brand][data-theme='dark'][data-tone='ash'] {
+  --surface-page: #161b22;
+  --surface-raised: #1d232c;
+  --surface-sunken: #12161c;
+  --surface-inset: #252c36;
+  --surface-overlay: #232a34;
+  --border-subtle: #2b333e;
+  --border-default: #3a4451;
+  --border-strong: #56626f;
+  --text-tertiary: #9ba7b5;
+  --text-muted: #929eac;
+  --text-placeholder: #8b97a3;
+  --int-neutral-bg: #1d232c;
+  --int-neutral-bg-hover: #252c36;
+  --int-neutral-bg-active: #2b333e;
+  --int-neutral-border: #3a4451;
+  --int-ghost-bg-hover: #252c36;
+  --int-ghost-bg-active: #2b333e;
+  --state-hover-bg: #232a34;
+  --state-press-bg: #2b333e;
+  --ctl-border: #3a4451;
+  --ctl-border-hover: #4c5764;
+  --blue: #5b9dff;
+  --blue-hover: #7ab0ff;
+  --blue-strong: #a8cbff;
+  --blue-soft: rgba(91, 157, 255, 0.16);
+  --blue-soft-hover: rgba(91, 157, 255, 0.24);
+  --accent: #5b9dff;
+  --accent-hover: #7ab0ff;
+  --accent-strong: #a8cbff;
+  --accent-soft: rgba(91, 157, 255, 0.16);
+  --accent-soft-border: rgba(122, 176, 255, 0.45);
+  --focus-ring: #7ab0ff;
+  --shell-bg: #12161c;
+  --shell-bg-deep: #0e1116;
+  --shell-raised: #252c36;
+  --shell-border: rgba(255, 255, 255, 0.07);
+  --shell-item-hover: rgba(255, 255, 255, 0.05);
+  --shell-item-active: rgba(255, 255, 255, 0.08);
+  --table-head-bg: #191e26;
+  --table-head-rule: #3a4451;
+  --table-rule: #2b333e;
+  --table-row-hover: #212831;
+  --card-dot: rgba(255, 255, 255, 0.1);
+  --el-mid: 0 4px 14px -6px rgba(0, 0, 0, 0.55);
+  --el-high: 0 16px 36px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+:root[data-theme='dark'][data-tone='onyx'],
+:root[data-brand][data-theme='dark'][data-tone='onyx'] {
+  --surface-page: #000000;
+  --surface-raised: #0b0c0f;
+  --surface-sunken: #000000;
+  --surface-inset: #131519;
+  --surface-overlay: #111317;
+  --border-subtle: #1a1d23;
+  --border-default: #262a31;
+  --border-strong: #3d434c;
+  --int-neutral-bg: #0b0c0f;
+  --int-neutral-bg-hover: #131519;
+  --int-neutral-bg-active: #1a1d23;
+  --int-neutral-border: #262a31;
+  --int-ghost-bg-hover: #131519;
+  --int-ghost-bg-active: #1a1d23;
+  --state-hover-bg: #111317;
+  --state-press-bg: #191c21;
+  --ctl-border: #262a31;
+  --ctl-border-hover: #343942;
+  --shell-bg: #000000;
+  --shell-bg-deep: #000000;
+  --shell-raised: #131519;
+  --shell-border: rgba(255, 255, 255, 0.06);
+  --shell-item-hover: rgba(255, 255, 255, 0.05);
+  --shell-item-active: rgba(255, 255, 255, 0.08);
+  --table-head-bg: #07080a;
+  --table-head-rule: #262a31;
+  --table-rule: #1a1d23;
+  --table-row-hover: #0f1114;
+  --card-dot: rgba(255, 255, 255, 0.07);
+  --el-mid: 0 6px 18px -8px rgba(0, 0, 0, 0.9);
+  --el-high: 0 18px 40px -16px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* The rail's lit row is drawn in black over the rail (shell.css), which a near-black rail cannot show. */
+:root[data-tone] .bshell__item.is-active { background: var(--shell-item-active); }
+:root[data-tone] .bshell__item:hover,
+:root[data-tone] .bshell__subitem:hover { background: var(--shell-item-hover); }
+:root[data-tone] .bshell__rail { box-shadow: inset -1px 0 0 var(--shell-border); }
+
+/* =============================================================================
+   Accent: what is chosen, focused, linked or informational. The orange keeps its jobs (the one primary button, the
+   rail's edge, line tabs); an accent moves everything the console draws in its one selection blue.
+   ========================================================================== */
+:root:not([data-theme='dark'])[data-accent],
+:root[data-brand]:not([data-theme='dark'])[data-accent] {
+  --blue: var(--ap-a);
+  --blue-hover: var(--ap-a-hover);
+  --blue-strong: var(--ap-a-strong);
+  --blue-soft: var(--ap-a-soft);
+  --blue-soft-hover: var(--ap-a-soft-hover);
+  --accent: var(--ap-a);
+  --accent-hover: var(--ap-a-hover);
+  --accent-strong: var(--ap-a-strong);
+  --accent-soft: var(--ap-a-soft);
+  --accent-soft-border: var(--ap-a-line);
+  --focus-ring: var(--ap-a-ring);
+  --focus-halo: var(--ap-a-halo);
+  --ctl-border-focus: var(--ap-a-field);
+  --text-link: var(--ap-a);
+  --fb-info-bg: var(--ap-a-soft);
+  --fb-info-border: var(--ap-a-line);
+  --fb-info-fg: var(--ap-a-strong);
+  --fb-info-dot: var(--ap-a-dot);
+}
+:root[data-theme='dark'][data-accent],
+:root[data-brand][data-theme='dark'][data-accent] {
+  --blue: var(--ap-ad);
+  --blue-hover: var(--ap-ad-hover);
+  --blue-strong: var(--ap-ad-strong);
+  --blue-soft: var(--ap-ad-soft);
+  --blue-soft-hover: var(--ap-ad-soft-hover);
+  --accent: var(--ap-ad);
+  --accent-hover: var(--ap-ad-hover);
+  --accent-strong: var(--ap-ad-strong);
+  --accent-soft: var(--ap-ad-soft);
+  --accent-soft-border: var(--ap-ad-line);
+  --focus-ring: var(--ap-ad);
+  --focus-halo: var(--ap-ad-halo);
+  --ctl-border-focus: var(--ap-ad);
+  --text-link: var(--ap-ad-hover);
+  --fb-info-bg: var(--ap-ad-wash);
+  --fb-info-border: var(--ap-ad-edge);
+  --fb-info-fg: var(--ap-ad-hover);
+  --fb-info-dot: var(--ap-ad);
+}
+
+/* =============================================================================
+   Background: the light greys, warm (towards sand, the orange's own family) or tinted towards the accent.
+   ========================================================================== */
+:root:not([data-theme='dark'])[data-base],
+:root[data-brand]:not([data-theme='dark'])[data-base] {
+  --surface-sunken: var(--ap-s-sunken);
+  --surface-inset: var(--ap-s-inset);
+  --state-hover-bg: var(--ap-s-hover);
+  --state-press-bg: var(--ap-s-press);
+  --border-subtle: var(--ap-s-line);
+  --border-default: var(--ap-s-edge);
+  --border-strong: var(--ap-s-strong);
+  --ctl-border: var(--ap-s-edge);
+  --int-neutral-border: var(--ap-s-edge);
+  --int-neutral-bg-hover: var(--ap-s-sunken);
+  --int-neutral-bg-active: var(--ap-s-inset);
+  --int-ghost-bg-hover: var(--ap-s-inset);
+  --int-ghost-bg-active: var(--ap-s-press);
+  --fb-neutral-bg: var(--ap-s-inset);
+  --fb-neutral-border: var(--ap-s-edge);
+  --table-head-bg: var(--ap-s-sunken);
+  --table-head-rule: var(--ap-s-line);
+  --table-rule: var(--ap-s-line);
+  --table-row-hover: var(--ap-s-sunken);
+}
+
+/* =============================================================================
+   Sidebar: the console's navy, a deep near-black, a deep shade of the accent, or light.
+   ========================================================================== */
+:root[data-sidebar='deep'],
+:root[data-brand][data-sidebar='deep'],
+:root[data-sidebar='accent'],
+:root[data-brand][data-sidebar='accent'] {
+  --shell-bg: var(--ap-r);
+  --shell-bg-deep: var(--ap-r-deep);
+  --shell-raised: var(--ap-r-raised);
+}
+:root[data-theme='dark'][data-sidebar='deep'],
+:root[data-brand][data-theme='dark'][data-sidebar='deep'],
+:root[data-theme='dark'][data-sidebar='accent'],
+:root[data-brand][data-theme='dark'][data-sidebar='accent'] {
+  --shell-bg: var(--ap-rd);
+  --shell-bg-deep: var(--ap-rd);
+  --shell-raised: var(--ap-rd-raised);
+}
+/* Light: the rail is a panel, in the page's own ink. The avatar keeps its navy disc (`--shell-raised`). */
+:root[data-sidebar='light'],
+:root[data-brand][data-sidebar='light'] {
+  --shell-bg: var(--surface-raised);
+  --shell-bg-deep: var(--surface-sunken);
+  --shell-border: var(--border-subtle);
+  --shell-border-strong: var(--border-default);
+  --shell-text: var(--text-primary);
+  --shell-text-secondary: var(--text-secondary);
+  --shell-text-muted: var(--text-tertiary);
+  --shell-item-hover: var(--state-hover-bg);
+  --shell-item-active: var(--surface-inset);
+}
+:root[data-sidebar='light'] .bshell__rail { box-shadow: inset -1px 0 0 var(--border-subtle); }
+:root[data-sidebar='light'] .bshell__item:hover,
+:root[data-sidebar='light'] .bshell__subitem:hover { background: var(--shell-item-hover); }
+:root[data-sidebar='light'] .bshell__item.is-active { background: var(--shell-item-active); }
+:root[data-sidebar='light'] .bshell__item,
+:root[data-sidebar='light'] .bshell__subitem { font-weight: var(--fw-regular); }
+:root[data-sidebar='light'] .bshell__nav { scrollbar-color: var(--border-default) transparent; }
+
+/* =============================================================================
+   Density. Default is the console as measured; Compact and Spacious move every control, row and margin one step.
+   ========================================================================== */
+:root[data-density='compact'],
+:root[data-brand][data-density='compact'] {
+  --ctl-height-sm: 30px;
+  --ctl-height-md: 36px;
+  --ctl-height-lg: 42px;
+  --table-row-h: 44px;
+  --table-header-h: 38px;
+  --nav-topbar-h: 50px;
+}
+:root[data-density='spacious'],
+:root[data-brand][data-density='spacious'] {
+  --ctl-height-sm: 38px;
+  --ctl-height-md: 44px;
+  --ctl-height-lg: 50px;
+  --table-row-h: 60px;
+  --table-header-h: 48px;
+  --nav-topbar-h: 62px;
+}
+:root[data-density='compact'] .bpage { padding: 24px 24px 40px; row-gap: var(--space-5); }
+:root[data-density='spacious'] .bpage { padding: 40px 40px 64px; row-gap: var(--space-7); }
+:root[data-density='compact'] .bshell__item { min-height: 34px; padding-block: 7px; }
+:root[data-density='compact'] .bshell__subitem { padding-block: 7px; }
+:root[data-density='spacious'] .bshell__item { min-height: 46px; padding-block: 13px; }
+:root[data-density='spacious'] .bshell__subitem { padding-block: 12px; }
+
+/* =============================================================================
+   Text size: the content size, 13–18px, and every step of the type scale from it. 12px stays the floor.
+   ========================================================================== */
+:root[data-text='13'] { --ap-fs: 13px; }
+:root[data-text='15'] { --ap-fs: 15px; }
+:root[data-text='16'] { --ap-fs: 16px; }
+:root[data-text='17'] { --ap-fs: 17px; }
+:root[data-text='18'] { --ap-fs: 18px; }
+:root[data-text],
+:root[data-brand][data-text] {
+  --fs-xs: max(12px, calc(var(--ap-fs) - 2px));
+  --fs-sm: max(12px, calc(var(--ap-fs) - 1px));
+  --fs-md: var(--ap-fs);
+  --fs-base: var(--ap-fs);
+  --fs-lg: calc(var(--ap-fs) + 2px);
+  --fs-xl: calc(var(--ap-fs) + 4px);
+  --fs-2xl: calc(var(--ap-fs) + 6px);
+  --fs-3xl: calc(var(--ap-fs) + 10px);
+  --fs-4xl: calc(var(--ap-fs) + 14px);
+  --pill-fs: max(12px, calc(var(--ap-fs) - 2px));
+  --table-head-fs: max(12px, calc(var(--ap-fs) - 1px));
+}
+/* The ones that state a size of their own (console-theme.css, shell.css). */
+:root[data-text] .bpage h1 { font-size: calc(var(--ap-fs) + 6px); }
+:root[data-text] :is(.bpage, .bx-modal) h2 { font-size: calc(var(--ap-fs) + 2px); }
+:root[data-text] :is(.bpage, .bx-modal) h3 { font-size: var(--ap-fs); }
+:root[data-text] .bshell__item { font-size: var(--ap-fs); }
+:root[data-text] .bshell__subitem { font-size: max(12px, calc(var(--ap-fs) - 1px)); }
+
+/* =============================================================================
+   Font: the console's DM Sans, the computer's own, or Atkinson Hyperlegible Next (loaded only when picked).
+   ========================================================================== */
+:root[data-font='system'] { --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+:root[data-font='readable'] { --font-ui: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif; }
+
+/* =============================================================================
+   Table rows: striped, for following a row across a wide table.
+   ========================================================================== */
+:root[data-rows='stripes'] .btable tbody tr:nth-child(even) > td { background-color: var(--surface-sunken); }
+
+/* =============================================================================
+   Status colours, colour-blind friendly: Allow and Allow with 2FA move from green to a cyan-teal that a red-green
+   colour-blind eye tells apart from Deny's crimson, and every decision and status pill carries a mark, so colour is
+   never the only signal. Each pair measured: Allow 7.1:1, 2FA 8.7:1, both 11:1 or more in dark.
+   ========================================================================== */
+:root:not([data-theme='dark'])[data-status='cvd'],
+:root[data-brand]:not([data-theme='dark'])[data-status='cvd'] {
+  --fb-positive-bg: #e3f8f9;
+  --fb-positive-border: #a3dedf;
+  --fb-positive-fg: #005c5e;
+  --fb-positive-dot: #008589;
+  --fb-positive-strong-bg: #cef0f0;
+  --fb-positive-strong-border: #80c6c7;
+  --fb-positive-strong-fg: #004749;
+  --fb-positive-strong-dot: #00686b;
+}
+:root[data-theme='dark'][data-status='cvd'],
+:root[data-brand][data-theme='dark'][data-status='cvd'] {
+  --fb-positive-bg: rgba(20, 187, 192, 0.12);
+  --fb-positive-border: rgba(20, 187, 192, 0.32);
+  --fb-positive-fg: #6cd8db;
+  --fb-positive-dot: #14bbc0;
+  --fb-positive-strong-bg: rgba(48, 165, 168, 0.16);
+  --fb-positive-strong-border: rgba(48, 165, 168, 0.38);
+  --fb-positive-strong-fg: #a0e6e8;
+  --fb-positive-strong-dot: #30a5a8;
+}
+:root[data-status='cvd'] :is(.bx-decision--positive, .bx-decision--positive-strong, .bx-status--active, .bx-badge--positive)::before { content: '✓'; margin-right: 4px; }
+:root[data-status='cvd'] :is(.bx-decision--negative, .bx-badge--negative)::before { content: '✕'; margin-right: 4px; }
+:root[data-status='cvd'] .bx-decision--notice::before { content: '!'; margin-right: 4px; font-weight: var(--fw-bold); }
+
+/* =============================================================================
+   Increase contrast: the text ramp a step darker (lighter in dark) and every edge a step stronger.
+   ========================================================================== */
+:root:not([data-theme='dark'])[data-contrast='more'],
+:root[data-brand]:not([data-theme='dark'])[data-contrast='more'] {
+  --text-primary: #000000;
+  --text-body: #111418;
+  --text-secondary: #2b3035;
+  --text-tertiary: #343a40;
+  --text-muted: #3d444b;
+  --text-placeholder: #495057;
+  --border-subtle: #ced4da;
+  --border-default: #8f98a1;
+  --border-strong: #5c636a;
+  --ctl-border: #6c757d;
+  --ctl-border-hover: #495057;
+  --int-neutral-border: #6c757d;
+  --table-head-rule: #8f98a1;
+  --table-rule: #ced4da;
+  --focus-halo: transparent;
+}
+:root[data-theme='dark'][data-contrast='more'],
+:root[data-brand][data-theme='dark'][data-contrast='more'] {
+  --text-primary: #ffffff;
+  --text-body: #f1f4f7;
+  --text-secondary: #dfe5eb;
+  --text-tertiary: #cfd6de;
+  --text-muted: #c1cad3;
+  --text-placeholder: #b3bdc8;
+  --border-subtle: #4a5563;
+  --border-default: #7b8796;
+  --border-strong: #a9b4c0;
+  --ctl-border: #8794a3;
+  --ctl-border-hover: #a9b4c0;
+  --int-neutral-border: #8794a3;
+  --table-head-rule: #7b8796;
+  --table-rule: #4a5563;
+  --focus-halo: transparent;
+}
+
+/* =============================================================================
+   Focus ring: bold is a 3px ring set off from the control, found at a glance from across the page.
+   ========================================================================== */
+:root[data-contrast='more'] .brand-root :focus-visible { outline-width: 2px; }
+:root[data-focus='bold'] .brand-root :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* =============================================================================
+   Text spacing: wider letters, words and lines (WCAG 1.4.12's direction, short of its maximums).
+   ========================================================================== */
+:root[data-spacing='wide'] .brand-root {
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+  line-height: 1.7;
+}
+
+/* =============================================================================
+   Reduce motion, on top of the computer's own setting (which the sheets already honour).
+   ========================================================================== */
+:root[data-motion='reduce'] {
+  --dur-fast: 0ms;
+  --dur-normal: 0ms;
+}
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* =============================================================================
+   Underline links.
+   ========================================================================== */
+:root[data-links='underline'] .brand-root a,
+:root[data-links='underline'] .bx-btn--link,
+:root[data-links='underline'] .bap__shot-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* =============================================================================
+   Saturation: the whole page through one filter. On the root element a filter keeps fixed layers where they are.
+   ========================================================================== */
+:root[data-saturation='0'] { --ap-saturation: 0; }
+:root[data-saturation='10'] { --ap-saturation: 0.1; }
+:root[data-saturation='20'] { --ap-saturation: 0.2; }
+:root[data-saturation='30'] { --ap-saturation: 0.3; }
+:root[data-saturation='40'] { --ap-saturation: 0.4; }
+:root[data-saturation='50'] { --ap-saturation: 0.5; }
+:root[data-saturation='60'] { --ap-saturation: 0.6; }
+:root[data-saturation='70'] { --ap-saturation: 0.7; }
+:root[data-saturation='80'] { --ap-saturation: 0.8; }
+:root[data-saturation='90'] { --ap-saturation: 0.9; }
+:root[data-saturation] { filter: saturate(var(--ap-saturation)); }

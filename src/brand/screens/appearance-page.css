@@ -1,0 +1,446 @@
+/* =============================================================================
+   The Appearance page (AppearancePage.tsx). Tokens only: the looks themselves are appearance.css and the generated
+   `--ap-*` values. Every class here is the page's own (`.bap`), so the sheet loading on every line changes nothing
+   elsewhere.
+   ========================================================================== */
+
+/* Half form, half picture (the 50/50 page rule). The picture stays in view while the form scrolls. */
+.bap__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'form preview';
+  column-gap: var(--space-9);
+  align-items: start;
+}
+.bap__form { grid-area: form; display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+.bap__preview { grid-area: preview; position: sticky; top: var(--space-6); min-width: 0; }
+@media (max-width: 1120px) {
+  .bap__cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'preview' 'form'; row-gap: var(--space-8); }
+  .bap__preview { position: static; }
+}
+
+.bap__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.bap__sechead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
+
+/* A question: label over control. */
+.bap__field { display: flex; flex-direction: column; gap: var(--space-4); }
+.bap__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+.bap__label .bx-badge { flex: none; max-width: none; margin-left: auto; }
+.bap__value { margin-left: auto; font-weight: var(--fw-regular); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+/* A yes-or-no keeps the row. */
+.bap__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: var(--ctl-height-md); }
+.bap__actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+/* --- Cards: the modes and the themes -------------------------------------------------------------------------------- */
+.bap__cards { display: grid; gap: var(--space-5); }
+/* Five modes in a row while each card keeps room for its picture, then as many as fit. */
+.bap__cards--modes { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.bap__cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+  .bap__cards--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The console's selected card: the selection colour as a wash and a 2px edge. */
+.bap__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-body);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.bap__card:hover { border-color: var(--border-strong); }
+.bap__card.is-on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.bap__name { padding-inline: var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+
+/* A card's picture: the console in miniature. */
+.bap__pic {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.bap__pic-half { position: absolute; inset: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+/* A picture paints only from what it is given: the page's own theme never reaches it. */
+.bap__mini {
+  --ap-a: initial;
+  --ap-a-soft: initial;
+  --ap-r: initial;
+  --ap-s-sunken: initial;
+  --ap-s-inset: initial;
+  --ap-s-edge: initial;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--m-page);
+}
+.bap__mini[data-look='light'] {
+  --m-page: var(--ap-sw-light-page);
+  --m-card: var(--ap-s-sunken, var(--ap-sw-light-page));
+  --m-ground: var(--ap-s-inset, var(--ap-sw-light-card));
+  --m-rail: var(--ap-r, var(--ap-sw-light-rail));
+  --m-line: var(--ap-s-edge, var(--ap-sw-light-line));
+  --m-ink: var(--ap-sw-light-ink);
+  --m-accent: var(--ap-a, var(--ap-sw-light-accent));
+  --m-soft: var(--ap-a-soft, var(--ap-sw-light-soft));
+}
+.bap__mini[data-look='ash'] {
+  --m-page: var(--ap-sw-ash-page);
+  --m-card: var(--ap-sw-ash-card);
+  --m-ground: var(--ap-sw-ash-page);
+  --m-rail: var(--ap-sw-ash-rail);
+  --m-line: var(--ap-sw-ash-line);
+  --m-ink: var(--ap-sw-ash-ink);
+  --m-accent: var(--ap-sw-ash-accent);
+  --m-soft: var(--ap-sw-ash-soft);
+}
+.bap__mini[data-look='dark'] {
+  --m-page: var(--ap-sw-dark-page);
+  --m-card: var(--ap-sw-dark-card);
+  --m-ground: var(--ap-sw-dark-page);
+  --m-rail: var(--ap-sw-dark-rail);
+  --m-line: var(--ap-sw-dark-line);
+  --m-ink: var(--ap-sw-dark-ink);
+  --m-accent: var(--ap-sw-dark-accent);
+  --m-soft: var(--ap-sw-dark-soft);
+}
+.bap__mini[data-look='onyx'] {
+  --m-page: var(--ap-sw-onyx-page);
+  --m-card: var(--ap-sw-onyx-card);
+  --m-ground: var(--ap-sw-onyx-page);
+  --m-rail: var(--ap-sw-onyx-rail);
+  --m-line: var(--ap-sw-onyx-line);
+  --m-ink: var(--ap-sw-onyx-ink);
+  --m-accent: var(--ap-sw-onyx-accent);
+  --m-soft: var(--ap-sw-onyx-soft);
+}
+.bap__mini[data-sidebar='light'] { --m-rail: var(--ap-sw-light-page); }
+.bap__mini[data-sidebar='light'] .bap__mini-rail { box-shadow: inset -1px 0 0 var(--m-line); }
+.bap__mini[data-sidebar='light'] .bap__mini-item { background: var(--m-line); }
+
+.bap__mini-rail { display: flex; flex-direction: column; gap: 5%; width: 24%; padding: 14% 0 0; background: var(--m-rail); }
+.bap__mini-item { height: 4px; margin: 0 22% 0 18%; border-radius: var(--radius-full); background: var(--ap-sw-rail-item); }
+/* The rail's lit row: the brand's edge, as the console draws it. */
+.bap__mini-item.is-on { margin-left: 0; padding-left: 18%; border-left: 3px solid var(--brand); border-radius: 0 var(--radius-full) var(--radius-full) 0; background-clip: content-box; }
+.bap__mini-main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--m-ground); }
+.bap__mini-bar { height: 15%; border-bottom: var(--bw-thin) solid var(--m-line); background: var(--m-page); }
+.bap__mini-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 9% 10%;
+  padding: 0 9%;
+  border: var(--bw-thin) solid var(--m-line);
+  border-radius: var(--radius-sm);
+  background: var(--m-card);
+}
+.bap__mini-line { width: 78%; height: 4px; border-radius: var(--radius-full); background: var(--m-ink); opacity: 0.7; }
+.bap__mini-line.is-title { width: 40%; opacity: 1; }
+/* The chosen row: the accent's wash and its edge. */
+.bap__mini-pick { height: 9px; border-left: 3px solid var(--m-accent); border-radius: 2px; background: var(--m-soft); }
+/* The one orange button, so every card shows how its colours sit with the brand. */
+.bap__mini-cta { align-self: flex-end; width: 30%; height: 7px; border-radius: 2px; background: var(--brand); }
+
+/* --- Accent chips --------------------------------------------------------------------------------------------------- */
+.bap__chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.bap__swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 64px;
+  padding: var(--space-4) var(--space-3);
+  border: var(--bw-thin) solid transparent;
+  border-radius: var(--radius-lg);
+  color: var(--text-body);
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.bap__swatch:hover { background: var(--state-hover-bg, var(--surface-sunken)); }
+.bap__swatch.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.bap__dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--sw, var(--ap-sw-light-accent));
+  box-shadow: inset 0 0 0 1px var(--ap-sw-chip-edge), 0 0 0 3px var(--surface-raised);
+  color: var(--text-secondary);
+}
+.bap__swatch[data-accent='custom'] .bap__dot:not([style]) { background: var(--surface-inset); box-shadow: inset 0 0 0 1px var(--border-default); }
+.bap__swatch.is-on .bap__dot { box-shadow: inset 0 0 0 1px var(--ap-sw-chip-edge), 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent); }
+
+/* --- The custom hue: the free band, petrol round to blue, painted in its own colours (AppearancePage.tsx) ----------- */
+.bap__hue { position: relative; height: 28px; }
+.bap__hue-track { position: absolute; inset: 8px 0; border-radius: var(--radius-full); }
+.bap__hue-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.bap__hue-input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.bap__hue-input::-moz-range-track { height: 100%; background: transparent; }
+.bap__hue-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--accent), var(--el-mid);
+}
+.bap__hue-input::-moz-range-thumb {
+  width: 14px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--accent), var(--el-mid);
+}
+
+/* --- Segments: the console's segmented control, a raised chip on a sunken track ------------------------------------ */
+.bap__seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.bap__seg button {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--ctl-height-md) - 8px);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.bap__seg button:hover { color: var(--text-primary); }
+.bap__seg button.is-on {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+  box-shadow: inset 0 0 0 1px var(--border-default), var(--el-low);
+}
+
+.bap__range { width: 100%; height: var(--ctl-height-sm); margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+/* --- A list of options: the start page -------------------------------------------------------------------------- */
+.bap__list { display: flex; flex-direction: column; overflow: hidden; border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-lg); }
+.bap__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--ctl-height-lg);
+  padding: 0 var(--space-6);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+  font-size: var(--fs-md);
+  color: var(--text-body);
+  text-align: left;
+}
+.bap__option:first-child { border-top: 0; }
+.bap__option:hover { background: var(--state-hover-bg, var(--surface-sunken)); }
+.bap__option.is-on { background: var(--accent-soft); color: var(--text-primary); font-weight: var(--fw-medium); }
+.bap__radio { width: 16px; height: 16px; flex: none; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.bap__option.is-on .bap__radio { box-shadow: inset 0 0 0 5px var(--accent); }
+
+.bap__foot { display: flex; }
+
+/* =============================================================================
+   The picture: the console as it is now, drawn from the live tokens, so every choice shows here as it does around it.
+   ========================================================================== */
+.bap__shot {
+  overflow: hidden;
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--surface-page);
+  box-shadow: var(--el-high);
+  font-size: var(--fs-sm);
+  color: var(--text-body);
+  pointer-events: none;
+  user-select: none;
+}
+.bap__shot-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 44px;
+  padding: 0 var(--space-5);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+.bap__shot-logo {
+  width: 64px;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--brand) 0 20%, transparent 20% 26%, var(--text-secondary) 26% 100%);
+}
+.bap__shot-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 42%;
+  height: 26px;
+  margin-left: auto;
+  padding: 0 var(--space-4);
+  border: var(--bw-thin) solid var(--ctl-border, var(--border-default));
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.bap__shot-avatar { width: 24px; height: 24px; border-radius: var(--radius-full); background: var(--shell-raised); }
+
+.bap__shot-body { display: grid; grid-template-columns: 34% minmax(0, 1fr); }
+.bap__shot-rail { display: flex; flex-direction: column; padding: var(--space-4) 0; background: var(--shell-bg); box-shadow: inset -1px 0 0 var(--shell-border); }
+.bap__shot-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid transparent;
+  overflow: hidden;
+  color: var(--shell-text);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bap__shot-item svg { flex: none; }
+.bap__shot-item.is-active { border-left-color: var(--brand); background: var(--shell-item-active); font-weight: var(--fw-medium); }
+
+.bap__shot-main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; padding: var(--space-6); }
+.bap__shot-title { font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--text-primary); }
+.bap__shot-caption { margin-top: calc(var(--space-4) * -1); font-size: var(--fs-xs); color: var(--text-secondary); }
+.bap__shot-bar { display: flex; align-items: center; gap: var(--space-4); }
+.bap__shot-field {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--ctl-height-sm);
+  padding: 0 var(--space-4);
+  overflow: hidden;
+  border: var(--bw-thin) solid var(--ctl-border, var(--border-default));
+  border-radius: var(--radius-md);
+  color: var(--text-placeholder, var(--text-muted));
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.bap__shot-field svg { flex: none; }
+.bap__shot-chip,
+.bap__shot-cta {
+  display: inline-flex;
+  align-items: center;
+  height: var(--ctl-height-sm);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.bap__shot-chip { background: var(--blue-soft, var(--accent-soft)); color: var(--blue-strong, var(--accent-strong)); font-weight: var(--fw-medium); }
+.bap__shot-cta { background: var(--int-brand-bg); color: var(--int-brand-text); }
+
+.bap__shot-table { border-top: var(--bw-thin) solid var(--table-rule); }
+.bap__shot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--table-row-h);
+  padding: 0 var(--space-5);
+  border-bottom: var(--bw-thin) solid var(--table-rule);
+  font-size: var(--fs-sm);
+}
+.bap__shot-row.is-head {
+  min-height: var(--table-header-h);
+  border-bottom-color: var(--table-head-rule);
+  background: var(--table-head-bg);
+  color: var(--table-head-fg);
+  font-size: var(--table-head-fs, var(--fs-sm));
+  font-weight: var(--table-head-fw, var(--fw-semibold));
+}
+:root[data-rows='stripes'] .bap__shot-row:nth-child(odd):not(.is-head) { background: var(--surface-sunken); }
+.bap__shot-row.is-picked { background: var(--accent-soft); }
+.bap__shot-link { overflow: hidden; color: var(--text-link); white-space: nowrap; text-overflow: ellipsis; }
+
+.bap__shot-rules { display: flex; flex-direction: column; overflow: hidden; border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-md); }
+.bap__shot-rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+  background: var(--surface-raised);
+  font-size: var(--fs-xs);
+}
+.bap__shot-rule:first-child { border-top: 0; }
+
+.bap__shot-setting { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-xs); }
+.bap__shot-switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--surface-inset);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.bap__shot-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--text-tertiary);
+}
+.bap__shot-switch.is-on { background: var(--blue, var(--accent)); box-shadow: none; }
+.bap__shot-switch.is-on::after { left: 15px; background: var(--surface-raised); }
+
+/* A run in progress: the one moving thing, so Reduce motion can be seen to work. Motion drives it (AppearancePage.tsx). */
+.bap__shot-run { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--fs-xs); color: var(--text-secondary); }
+.bap__shot-track { position: relative; height: 4px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface-inset); }
+.bap__shot-sweep { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: var(--accent); }
+
+/* On a phone the picture comes first, so it is the page's panel alone: no rail, no search box. */
+@media (max-width: 600px) {
+  .bap__shot-body { grid-template-columns: minmax(0, 1fr); }
+  .bap__shot-rail,
+  .bap__shot-search,
+  .bap__shot-field { display: none; }
+  .bap__shot-bar { justify-content: flex-end; }
+}

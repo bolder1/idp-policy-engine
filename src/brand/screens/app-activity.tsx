@@ -34,7 +34,8 @@ import { SignInRow } from './sign-in-tests/activity-row'
 import { copyToClipboard } from './sign-in-tests/clipboard'
 import { attemptsOnSaid, breakInOnApp, breakInSummary } from './break-in-app'
 import { ACCESS_CHECK } from './sign-in-tests/names'
-import { relativeTime } from './sign-in-tests/runs'
+/* Preferences → Tables' Time in tables and Region and time (Design only): "2 h ago" at the defaults. */
+import { changeTime } from '../region-time'
 import { DENY_REASON_WORD } from './testing/deny-reason'
 import { useTestingSession } from './testing/session-state'
 import { formOf, todayIn } from './testing/sign-in-form'
@@ -640,7 +641,7 @@ export function AppChanges({ policy, appId, onRule }: { policy: Policy; /** The 
               <span className="apol__changehead">
                 <Face kind="user" name={c.by} size="sm" decorative />
                 <span className="apol__by">{c.by}</span>
-                <span className="apol__ago">{relativeTime(c.at, now)}</span>
+                <span className="apol__ago">{changeTime(c.at, now)}</span>
               </span>
               {c.lines.map((l, i) => (
                 <span key={`${c.id}-${i}`} className="apol__changeline">

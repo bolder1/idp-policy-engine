@@ -42,7 +42,7 @@
 .bap__value { margin-left: auto; font-weight: var(--fw-regular); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 /* A yes-or-no keeps the row. */
 .bap__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: var(--ctl-height-md); }
-.bap__actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.bap__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 
 /* --- Cards: the modes and the themes -------------------------------------------------------------------------------- */
 .bap__cards { display: grid; gap: var(--space-5); }
@@ -444,3 +444,10 @@
   .bap__shot-field { display: none; }
   .bap__shot-bar { justify-content: flex-end; }
 }
+
+/* =============================================================================
+   Where Preferences act outside this page, with a class of their own.
+   ========================================================================== */
+
+/* The Dashboard's bar while Auto-refresh is on: when the board last read its numbers (Dashboard.tsx). */
+.bdash-updated { font-size: var(--fs-sm); color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }

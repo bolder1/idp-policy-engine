@@ -1,7 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Eye, EyeOff, History, LayoutGrid, Lock, LogOut, Palette, ScrollText, UserRound } from 'lucide-react'
+import { Check, Eye, EyeOff, History, LayoutGrid, Lock, LogOut, ScrollText, SlidersHorizontal, UserRound } from 'lucide-react'
 
 import { Tip } from './kit'
 import { DesignLock } from './DesignLock'
@@ -21,7 +21,8 @@ import { ROLE_ACCOUNT } from './role-account'
 const ROLE_IDENTITY: boolean = shows('roleIdentity')
 /* Show / Hide empty states: a review tool, not product (empty-tenant.ts). Design only, on every server. */
 const GO_EMPTY: boolean = shows('emptyTenant')
-/* Settings → Appearance, the way Discord's User Settings open from the account: Design only (rollout.ts `appearance`). */
+/* Preferences (theme, display, accessibility, navigation, dashboard, tables, sounds, region and time), the way Discord's
+   User Settings open from the account: Design only (rollout.ts `appearance`). */
 const APPEARANCE_ITEM: boolean = shows('appearance')
 
 /* -----------------------------------------------------------------------------
@@ -192,8 +193,8 @@ export function ProfileMenu() {
             {unbuilt('Personal Profile', UserRound)}
             {unbuilt('Change Password', Lock)}
 
-            {/* How the console looks for this admin (AppearancePage.tsx). The admin side only: the end-user site has no
-                page for it, and keeps its own theme switch. */}
+            {/* How the console looks and behaves for this admin (AppearancePage.tsx). The admin side only: the end-user
+                site has no page for it, and keeps its own theme switch. */}
             {APPEARANCE_ITEM && role === 'admin' && (
               <button
                 role="menuitem"
@@ -203,8 +204,8 @@ export function ProfileMenu() {
                   go({ name: 'settings' })
                 }}
               >
-                <Palette size={14} strokeWidth={1.9} aria-hidden />
-                Appearance
+                <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden />
+                Preferences
               </button>
             )}
 

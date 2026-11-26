@@ -23,8 +23,8 @@ export type { AccentId, BaseId, SidebarId } from './appearance-color'
 /* -----------------------------------------------------------------------------
    Appearance: how the console looks and behaves for one admin, in this browser (owner, 26 Nov 2026: "add some theming
    for the whole admin product … just like Discord … a futuristic, customizable theming option", then "think functionally
-   … a good sweep for the entire customization part"). The page is screens/AppearancePage.tsx; its four tabs are Theme,
-   Display, Accessibility, and Home and navigation.
+   … a good sweep for the entire customization part"). The page is Preferences, screens/AppearancePage.tsx: Theme,
+   Display, Accessibility, Home and navigation, Dashboard, Tables, Sounds, and Region and time (region-time.ts).
 
    Modelled on Discord's User Settings → Appearance and Accessibility, GitHub's theme and accessibility settings and
    Linear's generated themes (research: the session note `appearance-research-26-nov.md`).
@@ -74,6 +74,16 @@ export type FocusRing = 'standard' | 'bold'
 export type Spacing = 'standard' | 'wide'
 export type ToastTiming = 'standard' | 'longer' | 'sticky'
 export type StartPage = 'policies' | 'home' | 'sign-in-activity' | 'last'
+export type DashRefresh = 'off' | '1m' | '5m'
+export type PageSize = 10 | 25 | 50 | 100
+/** Where a library page (Zones, Device profiles, Risk profiles) opens; each page's own pick still wins once made. */
+export type LibStart = 'list' | 'table' | 'card'
+export type TimesIn = 'relative' | 'exact'
+/** The tenant's zone (as the console shows times today), this computer's, or one picked. */
+export type ZonePref = 'tenant' | 'browser' | (string & {})
+export type Clock = '24' | '12'
+export type DateFormat = 'medium' | 'dmy' | 'mdy' | 'iso'
+export type WeekStart = 'mon' | 'sun'
 
 export interface Appearance {
   mode: Mode
@@ -100,6 +110,23 @@ export interface Appearance {
   toasts: ToastTiming
   start: StartPage
   railCollapsed: boolean
+  /** Dashboard: how often the board reads its numbers again. */
+  dashRefresh: DashRefresh
+  /** Tables: rows per page every table starts at, the view library pages open in, and how times read. */
+  pageSize: PageSize
+  libView: LibStart
+  times: TimesIn
+  /** Sounds: the loudness (0–100) and which kinds play. Warnings and errors always play while sound is on. */
+  volume: number
+  soundConfirm: boolean
+  soundSaves: boolean
+  soundChecks: boolean
+  soundSwitches: boolean
+  /** Region and time: how times are shown. They never change what a policy stores. */
+  timeZone: ZonePref
+  clock: Clock
+  dateFormat: DateFormat
+  weekStart: WeekStart
 }
 
 export const MODES: readonly Mode[] = ['light', 'ash', 'dark', 'onyx', 'system']
@@ -120,6 +147,27 @@ export const FOCUS_RINGS: readonly FocusRing[] = ['standard', 'bold']
 export const SPACINGS: readonly Spacing[] = ['standard', 'wide']
 export const TOAST_TIMINGS: readonly ToastTiming[] = ['standard', 'longer', 'sticky']
 export const START_PAGES: readonly StartPage[] = ['policies', 'home', 'sign-in-activity', 'last']
+export const DASH_REFRESHES: readonly DashRefresh[] = ['off', '1m', '5m']
+export const PAGE_SIZE_CHOICES: readonly PageSize[] = [10, 25, 50, 100]
+export const LIB_STARTS: readonly LibStart[] = ['list', 'table', 'card']
+export const TIMES_IN: readonly TimesIn[] = ['relative', 'exact']
+export const CLOCKS: readonly Clock[] = ['24', '12']
+export const DATE_FORMATS: readonly DateFormat[] = ['medium', 'dmy', 'mdy', 'iso']
+export const WEEK_STARTS: readonly WeekStart[] = ['mon', 'sun']
+/** The zones on offer beside the tenant's and this computer's: one per region an admin is likely to work from. */
+export const TIME_ZONES: readonly string[] = [
+  'UTC',
+  'America/Los_Angeles',
+  'America/New_York',
+  'America/Sao_Paulo',
+  'Europe/London',
+  'Europe/Berlin',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+]
 export const TEXT_MIN = 13
 export const TEXT_MAX = 18
 export const SATURATION_STEP = 10
@@ -147,6 +195,19 @@ export const DEFAULT_APPEARANCE: Appearance = {
   toasts: 'standard',
   start: 'policies',
   railCollapsed: false,
+  dashRefresh: 'off',
+  pageSize: 10,
+  libView: 'list',
+  times: 'relative',
+  volume: 100,
+  soundConfirm: true,
+  soundSaves: true,
+  soundChecks: true,
+  soundSwitches: true,
+  timeZone: 'tenant',
+  clock: '24',
+  dateFormat: 'medium',
+  weekStart: 'mon',
 }
 
 /* ---- Themes: an accent, a background and a sidebar, chosen together ------------------------------------------------- */
@@ -260,7 +321,30 @@ export function parseAppearance(raw: unknown, fallbackMode: Mode = DEFAULT_APPEA
     toasts: oneOf(TOAST_TIMINGS, o.toasts, d.toasts),
     start: oneOf(START_PAGES, o.start, d.start),
     railCollapsed: o.railCollapsed === true,
+    dashRefresh: oneOf(DASH_REFRESHES, o.dashRefresh, d.dashRefresh),
+    pageSize: (PAGE_SIZE_CHOICES as readonly unknown[]).includes(o.pageSize) ? (o.pageSize as PageSize) : d.pageSize,
+    libView: oneOf(LIB_STARTS, o.libView, d.libView),
+    times: oneOf(TIMES_IN, o.times, d.times),
+    volume: o.volume === undefined ? d.volume : parseVolume(o.volume),
+    /* A kind of sound is off only when stored off: a missing field keeps it on. */
+    soundConfirm: o.soundConfirm !== false,
+    soundSaves: o.soundSaves !== false,
+    soundChecks: o.soundChecks !== false,
+    soundSwitches: o.soundSwitches !== false,
+    timeZone: parseZone(o.timeZone),
+    clock: oneOf(CLOCKS, o.clock, d.clock),
+    dateFormat: oneOf(DATE_FORMATS, o.dateFormat, d.dateFormat),
+    weekStart: oneOf(WEEK_STARTS, o.weekStart, d.weekStart),
   }
+}
+
+/** A volume from storage or a slider: clamped to 0–100, in tens. */
+export const parseVolume = (value: unknown): number => numberIn(value, 0, 100, 10, DEFAULT_APPEARANCE.volume)
+
+/** A time zone: the tenant's, this computer's, or one of the zones on offer; anything else is the tenant's. */
+export function parseZone(value: unknown): ZonePref {
+  if (value === 'tenant' || value === 'browser') return value
+  return typeof value === 'string' && TIME_ZONES.includes(value) ? value : DEFAULT_APPEARANCE.timeZone
 }
 
 /** The stored choices. A first visit keeps the theme the top bar's switch set. */
@@ -344,6 +428,10 @@ export const TAB_FIELDS = {
   display: ['density', 'text', 'font', 'rows'],
   accessibility: ['status', 'contrast', 'motion', 'focus', 'spacing', 'underline', 'saturation', 'toasts'],
   navigation: ['start', 'railCollapsed'],
+  dashboard: ['dashRefresh'],
+  tables: ['pageSize', 'libView', 'times'],
+  sounds: ['volume', 'soundConfirm', 'soundSaves', 'soundChecks', 'soundSwitches'],
+  region: ['timeZone', 'clock', 'dateFormat', 'weekStart'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
 
 export type AppearanceTab = keyof typeof TAB_FIELDS
@@ -492,6 +580,32 @@ export const appearanceToastMs = (base: number): number => (APPEARANCE ? toastMs
 
 /** Whether the sidebar starts as icons (Shell.tsx). */
 export const railStartsCollapsed = (): boolean => APPEARANCE && current.railCollapsed
+
+/** The choices now, for code that reads them outside React (sound.ts, region-time.ts). The defaults off Design. */
+export const appearanceNow = (): Appearance => current
+
+/** The rows per page a table starts at (pager-state.ts). */
+export const preferredPageSize = (): PageSize => current.pageSize
+
+/** The view a library page opens in until its own pick is made (library-view-state.ts). */
+export const preferredLibView = (): LibStart => current.libView
+
+/** How often the Dashboard reads its numbers again, in ms; 0 for never. */
+export const dashRefreshMs = (): number => (current.dashRefresh === '1m' ? 60_000 : current.dashRefresh === '5m' ? 300_000 : 0)
+
+/* The Home and navigation and Dashboard tabs' doors into editors that live on their own pages: a one-shot request the
+   page reads when it next mounts. */
+let dashboardCustomize = false
+/** Asks the Dashboard to open in Customize the next time it mounts. */
+export function requestDashboardCustomize(): void {
+  dashboardCustomize = true
+}
+/** Whether the Dashboard was asked to open in Customize; asking again needs another request. */
+export function takeDashboardCustomize(): boolean {
+  const asked = dashboardCustomize
+  dashboardCustomize = false
+  return asked
+}
 
 /* Pages a load can open on, by name: the ones that need nothing else in their route. */
 const RESUMABLE = ['home', 'policies', 'applications', 'zones', 'fingerprint', 'risk-signals', 'hooks', 'methods', 'users', 'user-roles', 'groups', 'sign-in-activity', 'templates', 'settings'] as const

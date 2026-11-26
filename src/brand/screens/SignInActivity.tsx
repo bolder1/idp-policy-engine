@@ -13,7 +13,8 @@ import { PageBar } from './page-bar'
 import { useSimEnv } from './sim-env'
 import { NO_FILTER, activityCsv, changesCsv, filterActivity, reasonCounts, signInActivity, type ActivityFilter, type ActivityRow } from './sign-in-tests/activity'
 import { SignInRow } from './sign-in-tests/activity-row'
-import { relativeTime } from './sign-in-tests/runs'
+/* Preferences → Region and time and Tables' Time in tables (Design only): the screens' own words at the defaults. */
+import { changeTime, signInTime } from '../region-time'
 import { DENY_REASON_WORD } from './testing/deny-reason'
 import { useTestingSession } from './testing/session-state'
 import { formOf } from './testing/sign-in-form'
@@ -187,7 +188,7 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
                 <tbody>
                   {pagedChanges.items.map((c) => (
                     <tr key={c.id}>
-                      <td className="sia__when">{relativeTime(c.at, new Date())}</td>
+                      <td className="sia__when">{changeTime(c.at, new Date())}</td>
                       <td>{c.policyName}</td>
                       <td>{c.by}</td>
                       <td className="sia__muted">{c.lines.join(' · ')}</td>
@@ -227,7 +228,7 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
                       row={r}
                       open={on}
                       onToggle={() => setOpen(on ? null : r.id)}
-                      when={r.when}
+                      when={signInTime(r.when, r.facts.when)}
                       colSpan={6}
                       onOpenInChecks={openInChecks}
                       cells={(toggle) => (

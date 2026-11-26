@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { shows } from './rollout'
 import { resetSignature } from './screens/paged-list'
+import { preferredPageSize } from './appearance'
 
 /* -----------------------------------------------------------------------------
    One pager for every table (owner, 23 Nov 2026: "add pagination ... change this globally for all the tabs and
@@ -63,7 +64,9 @@ export function pageKeeping(firstIndex: number, size: number): number {
    fine. Without it, a list that shrinks keeps its page, clamped to the last one. */
 export function usePaged<T>(rows: readonly T[], initialSize: number = PAGE_SIZES[0], resetKey?: unknown): Paged<T> {
   const [want, setWant] = useState(1)
-  const [size, setSizeState] = useState(initialSize)
+  /* A table that asks for the usual first size starts at Preferences → Tables' Rows per page instead (Design only;
+     appearance.ts). One that asks for a size of its own keeps it. */
+  const [size, setSizeState] = useState(() => (initialSize === PAGE_SIZES[0] ? preferredPageSize() : initialSize))
   const signature = resetSignature(resetKey)
   const [seen, setSeen] = useState(signature)
   /* Reset during render rather than in an effect, so the stale page never paints. */

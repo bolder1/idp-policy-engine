@@ -1,18 +1,34 @@
 import { useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { AppWindow, Dices, KeyRound, LayoutGrid, Pipette, RotateCcw, Search, ShieldCheck, UserRound } from 'lucide-react'
+import { AppWindow, Dices, KeyRound, LayoutGrid, Pipette, Play, RotateCcw, Search, ShieldCheck, UserRound } from 'lucide-react'
 
-import { Badge, Button, DecisionChip, StatusPill, Tabs, Toggle } from '../kit'
+import { Badge, Button, DecisionChip, IconButton, StatusPill, Tabs, Toggle } from '../kit'
+import { Picker } from '../picker'
 import { PageHead } from '../Shell'
 import { useBrand } from '../store'
 import { RAIL_DEFAULT, isDefault as railIsDefault, useRail } from '../rail-custom'
+import { RANGES, defaultPrefs, useDash, type DashPrefs, type Range } from '../dashboard/model'
+import { previewCue, useSoundSetting, type Cue, type CueKind } from '../sound'
+import { formatClock, formatDate, zoneOf } from '../region-time'
+import { ACCESS_CHECK } from './sign-in-tests/names'
 import { ACCENT_SEEDS, FREE_BAND, accentVars, customSeed, oklchToHex, type ThemeVars } from '../appearance-color'
 import {
   ACCENTS,
   APPEARANCE_TABS,
   BASES,
+  CLOCKS,
   CONTRASTS,
+  DASH_REFRESHES,
+  DATE_FORMATS,
   DENSITIES,
+  LIB_STARTS,
+  PAGE_SIZE_CHOICES,
+  TIMES_IN,
+  TIME_ZONES,
+  WEEK_STARTS,
+  parseVolume,
+  parseZone,
+  requestDashboardCustomize,
   FOCUS_RINGS,
   FONTS,
   MOTION_PREFS,
@@ -51,13 +67,18 @@ import {
 } from '../appearance'
 
 /* -----------------------------------------------------------------------------
-   The Appearance page (appearance.ts; rollout.ts `appearance`, Design only), opened from the account menu as Discord's
-   User Settings are. Four tabs (owner, 26 Nov 2026, chose tabs on this page over a separate Settings area):
+   Preferences (appearance.ts; rollout.ts `appearance`, Design only), opened from the account menu as Discord's User
+   Settings are. Eight tabs (owner, 26 Nov 2026, chose tabs on one page over a separate Settings area, and the name
+   Preferences once it held more than looks):
 
      Theme                 mode, a theme made for the orange, and its three parts: accent, background, sidebar
      Display               density, table rows, text size, font
      Accessibility         status colours, contrast, saturation, motion, toast timing, focus ring, text spacing, links
      Home and navigation   the page a load opens on, the sidebar's first state, its order
+     Dashboard             its style, the board it opens on, the range, auto-refresh; Customize and Reset as doors
+     Tables                rows per page, the view library pages open in, relative or exact times
+     Sounds                on or off, volume, which kinds play (each with Play); warnings and errors always
+     Region and time       time zone, clock, date format, first day of the week (region-time.ts)
 
    Every choice applies to the whole console the moment it is made and is remembered in this browser, so there is no
    save; each tab's Reset puts its own choices back, with Undo. Half form, half the console in miniature, drawn from
@@ -69,6 +90,34 @@ const TAB_NAMES: Record<AppearanceTab, string> = {
   display: 'Display',
   accessibility: 'Accessibility',
   navigation: 'Home and navigation',
+  dashboard: 'Dashboard',
+  tables: 'Tables',
+  sounds: 'Sounds',
+  region: 'Region and time',
+}
+const REFRESH_NAMES = { off: 'Off', '1m': 'Every minute', '5m': 'Every 5 minutes' } as const
+const LIB_START_NAMES = { list: 'List', table: 'Table', card: 'Cards' } as const
+const TIMES_NAMES = { relative: 'Relative', exact: 'Exact' } as const
+const CLOCK_NAMES = { '24': '24-hour', '12': '12-hour' } as const
+const WEEK_NAMES = { mon: 'Monday', sun: 'Sunday' } as const
+const DASH_STYLES = ['classic', 'new'] as const
+const DASH_STYLE_NAMES = { classic: 'Classic', new: 'Customizable' } as const
+const RANGE_NAMES = Object.fromEntries(RANGES.map((r) => [r.value, r.label])) as Record<Range, string>
+const PAGE_SIZE_OPTIONS = PAGE_SIZE_CHOICES.map(String) as readonly string[]
+const PAGE_SIZE_NAMES = Object.fromEntries(PAGE_SIZE_OPTIONS.map((s) => [s, s])) as Record<string, string>
+
+/* The Sounds tab's kinds, each with the cue its Play button sounds. Warnings and errors have no switch. */
+const SOUND_KINDS: { kind: CueKind; label: string; cue: Cue }[] = [
+  { kind: 'soundConfirm', label: 'Confirmations', cue: 'success' },
+  { kind: 'soundSaves', label: 'Saves and publishing', cue: 'publish' },
+  { kind: 'soundChecks', label: `${ACCESS_CHECK} results`, cue: 'run-allow' },
+  { kind: 'soundSwitches', label: 'Switches and copy', cue: 'toggle-on' },
+]
+
+/** The Dashboard tab's defaults, beside its Auto-refresh: Classic, 7 days, the first board. */
+const dashAtDefault = (d: DashPrefs): boolean => {
+  const base = defaultPrefs()
+  return d.version === base.version && d.range === base.range && d.active === (d.boards[0]?.id ?? base.active)
 }
 const MODE_NAMES: Record<Mode, string> = { light: 'Light', ash: 'Ash', dark: 'Dark', onyx: 'Onyx', system: 'Sync with computer' }
 const ACCENT_NAMES: Record<AccentId, string> = {
@@ -193,6 +242,7 @@ function SliderField({
   max,
   step,
   unit,
+  disabled,
   onChange,
 }: {
   label: string
@@ -201,6 +251,7 @@ function SliderField({
   max: number
   step: number
   unit: string
+  disabled?: boolean
   onChange: (raw: string) => void
 }) {
   return (
@@ -209,6 +260,7 @@ function SliderField({
         <input
           type="range"
           className="bap__range"
+          disabled={disabled}
           min={min}
           max={max}
           step={step}
@@ -621,25 +673,218 @@ function NavigationTab({ a }: { a: Appearance }) {
   )
 }
 
+/* The Dashboard's own choices (dashboard/model.ts, the one place they are kept) and Auto-refresh. The editor stays on
+   the Dashboard: Customize dashboard opens it there. */
+function DashboardTab({ a, dash, setDash }: { a: Appearance; dash: DashPrefs; setDash: ReturnType<typeof useDash>[1] }) {
+  const { go, showToast } = useBrand()
+  const customize = () => {
+    setDash((p) => ({ ...p, version: 'new' }))
+    requestDashboardCustomize()
+    go({ name: 'home' })
+  }
+  const resetBoards = () => {
+    const before = dash
+    setDash((p) => ({ ...defaultPrefs(), version: p.version, seen: p.seen, hinted: p.hinted }))
+    showToast('Dashboard reset', { label: 'Undo', run: () => setDash(before) })
+  }
+  const boardsAtDefault = dash.boards.length === 1 && dash.own.length === 0 && dash.boards[0]?.id === defaultPrefs().boards[0].id
+  return (
+    <>
+      <section className="bap__section" aria-labelledby="bap-dash">
+        <h2 id="bap-dash">Dashboard</h2>
+        <SegmentField
+          label="Dashboard style"
+          options={DASH_STYLES}
+          names={DASH_STYLE_NAMES}
+          value={dash.version}
+          onPick={(version) => setDash((p) => ({ ...p, version }))}
+        />
+        {dash.version === 'new' && dash.boards.length > 1 && (
+          <Field label="Open on">
+            {(id) => (
+              <div
+                className="bap__list"
+                role="radiogroup"
+                aria-labelledby={id}
+                onKeyDown={radioKeys(
+                  dash.boards.map((b) => b.id),
+                  dash.active,
+                  (active) => setDash((p) => ({ ...p, active })),
+                )}
+              >
+                {dash.boards.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={dash.active === b.id}
+                    tabIndex={dash.active === b.id ? 0 : -1}
+                    className={`bap__option${dash.active === b.id ? ' is-on' : ''}`}
+                    onClick={() => setDash((p) => ({ ...p, active: b.id }))}
+                  >
+                    <span className="bap__radio" aria-hidden />
+                    {b.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Field>
+        )}
+        <SegmentField
+          label="Default range"
+          options={RANGES.map((r) => r.value)}
+          names={RANGE_NAMES}
+          value={dash.range}
+          onPick={(range) => setDash((p) => ({ ...p, range }))}
+        />
+        <SegmentField label="Auto-refresh" options={DASH_REFRESHES} names={REFRESH_NAMES} value={a.dashRefresh} onPick={(dashRefresh) => updateAppearance({ dashRefresh })} />
+      </section>
+      <section className="bap__section" aria-labelledby="bap-boards">
+        <h2 id="bap-boards">Boards</h2>
+        <div className="bap__row">
+          <span className="bap__label">Widgets and layout</span>
+          <span className="bap__actions">
+            <Button variant="neutral" size="sm" disabled={boardsAtDefault} onClick={resetBoards}>
+              Reset dashboard
+            </Button>
+            <Button variant="neutral" size="sm" onClick={customize}>
+              Customize dashboard
+            </Button>
+          </span>
+        </div>
+      </section>
+    </>
+  )
+}
+
+function TablesTab({ a }: { a: Appearance }) {
+  /* The two ways a change in the log reads, two hours ago, as examples beside the choice. */
+  const now = new Date()
+  const sample = new Date(now.getTime() - 2 * 3_600_000)
+  const zone = zoneOf(a.timeZone)
+  const example = a.times === 'exact' ? `${formatDate(sample, zone, a.dateFormat)}, ${formatClock(sample, zone, a.clock)}` : '2 h ago'
+  return (
+    <section className="bap__section" aria-labelledby="bap-tables">
+      <h2 id="bap-tables">Tables</h2>
+      <SegmentField
+        label="Rows per page"
+        options={PAGE_SIZE_OPTIONS}
+        names={PAGE_SIZE_NAMES}
+        value={String(a.pageSize)}
+        onPick={(v) => updateAppearance({ pageSize: Number(v) as Appearance['pageSize'] })}
+      />
+      <SegmentField label="Library pages open as" options={LIB_STARTS} names={LIB_START_NAMES} value={a.libView} onPick={(libView) => updateAppearance({ libView })} />
+      <SegmentField
+        label="Time in tables"
+        extra={<span className="bap__value">{example}</span>}
+        options={TIMES_IN}
+        names={TIMES_NAMES}
+        value={a.times}
+        onPick={(times) => updateAppearance({ times })}
+      />
+    </section>
+  )
+}
+
+function SoundsTab({ a }: { a: Appearance }) {
+  const [on, setOn] = useSoundSetting()
+  return (
+    <>
+      <section className="bap__section" aria-labelledby="bap-sound">
+        <h2 id="bap-sound">Sound</h2>
+        <SwitchRow label="Sounds" checked={on} onChange={setOn} />
+        <SliderField label="Volume" value={a.volume} min={0} max={100} step={10} unit="%" disabled={!on} onChange={(v) => updateAppearance({ volume: parseVolume(v) })} />
+      </section>
+      <section className="bap__section" aria-labelledby="bap-kinds">
+        <h2 id="bap-kinds">What plays</h2>
+        {SOUND_KINDS.map(({ kind, label, cue }) => (
+          <div className="bap__row" key={kind}>
+            <span className="bap__label">{label}</span>
+            <span className="bap__actions">
+              <IconButton icon={Play} label={`Play ${label.toLowerCase()}`} tone="ghost" disabled={!on} onClick={() => previewCue(cue)} />
+              <Toggle checked={a[kind]} disabled={!on} onChange={(v) => updateAppearance({ [kind]: v } as Partial<Appearance>)} label={label} />
+            </span>
+          </div>
+        ))}
+        <div className="bap__row">
+          <span className="bap__label">Warnings and errors</span>
+          <span className="bap__actions">
+            <IconButton icon={Play} label="Play warnings and errors" tone="ghost" disabled={!on} onClick={() => previewCue('warning')} />
+            <Badge tone="neutral">Always on</Badge>
+          </span>
+        </div>
+      </section>
+    </>
+  )
+}
+
+function RegionTab({ a }: { a: Appearance }) {
+  const now = new Date()
+  const zone = zoneOf(a.timeZone)
+  const browser = zoneOf('browser')
+  const zoneOptions = [
+    { value: 'tenant', label: `Tenant (${zoneOf('tenant')})` },
+    { value: 'browser', label: `This computer (${browser})` },
+    ...TIME_ZONES.map((z) => ({ value: z, label: z })),
+  ]
+  const dateNames = Object.fromEntries(DATE_FORMATS.map((f) => [f, formatDate(now, zone, f)])) as Record<(typeof DATE_FORMATS)[number], string>
+  return (
+    <section className="bap__section" aria-labelledby="bap-region">
+      <h2 id="bap-region">Region and time</h2>
+      <Field label="Time zone" extra={<span className="bap__value">{`${formatDate(now, zone, a.dateFormat)}, ${formatClock(now, zone, a.clock)}`}</span>}>
+        {() => (
+          <Picker
+            label="Time zone"
+            size="md"
+            width="fill"
+            value={a.timeZone}
+            options={zoneOptions}
+            onChange={(v) => updateAppearance({ timeZone: parseZone(v) })}
+          />
+        )}
+      </Field>
+      <SegmentField label="Clock" options={CLOCKS} names={CLOCK_NAMES} value={a.clock} onPick={(clock) => updateAppearance({ clock })} />
+      <SegmentField label="Date format" options={DATE_FORMATS} names={dateNames} value={a.dateFormat} onPick={(dateFormat) => updateAppearance({ dateFormat })} />
+      <SegmentField label="First day of week" options={WEEK_STARTS} names={WEEK_NAMES} value={a.weekStart} onPick={(weekStart) => updateAppearance({ weekStart })} />
+    </section>
+  )
+}
+
 export function AppearancePage({ tab: firstTab }: { tab?: AppearanceTab }) {
   const a = useAppearance()
   const systemReduce = useSystemReducedMotion()
   const { showToast } = useBrand()
+  const [dash, setDash] = useDash()
   const [tab, setTab] = useState<AppearanceTab>(firstTab ?? 'theme')
   const panelId = useId()
 
+  /* The console in miniature shows what the look tabs change; the others change pages it does not draw. */
+  const picture = tab === 'theme' || tab === 'display' || tab === 'accessibility'
+  /* The Dashboard tab's own choices live with the Dashboard (dashboard/model.ts): its Reset puts them back too. */
+  const atDefault = tabAtDefault(a, tab) && (tab !== 'dashboard' || dashAtDefault(dash))
   const reset = () => {
     const before = a
+    const dashBefore = dash
     setAppearance(resetTab(a, tab))
-    showToast(`${TAB_NAMES[tab]} reset`, { label: 'Undo', run: () => setAppearance(before) })
+    if (tab === 'dashboard') {
+      const base = defaultPrefs()
+      setDash((p) => ({ ...p, version: base.version, range: base.range, active: p.boards[0]?.id ?? base.active }))
+    }
+    showToast(`${TAB_NAMES[tab]} reset`, {
+      label: 'Undo',
+      run: () => {
+        setAppearance(before)
+        if (tab === 'dashboard') setDash(dashBefore)
+      },
+    })
   }
 
   return (
     <div className="bpage bap">
-      <PageHead title="Appearance" caption="Only you see these, in this browser." />
+      <PageHead title="Preferences" caption="Only you see these, in this browser." />
 
       <Tabs
-        name="Appearance"
+        name="Preferences"
         value={tab}
         options={APPEARANCE_TABS.map((t) => ({ value: t, label: TAB_NAMES[t] }))}
         onChange={setTab}
@@ -652,17 +897,23 @@ export function AppearancePage({ tab: firstTab }: { tab?: AppearanceTab }) {
           {tab === 'display' && <DisplayTab a={a} />}
           {tab === 'accessibility' && <AccessibilityTab a={a} />}
           {tab === 'navigation' && <NavigationTab a={a} />}
+          {tab === 'dashboard' && <DashboardTab a={a} dash={dash} setDash={setDash} />}
+          {tab === 'tables' && <TablesTab a={a} />}
+          {tab === 'sounds' && <SoundsTab a={a} />}
+          {tab === 'region' && <RegionTab a={a} />}
 
           <div className="bap__foot">
-            <Button variant="neutral" icon={RotateCcw} disabled={tabAtDefault(a, tab)} onClick={reset}>
+            <Button variant="neutral" icon={RotateCcw} disabled={atDefault} onClick={reset}>
               Reset to default
             </Button>
           </div>
         </div>
 
-        <aside className="bap__preview" aria-label="Preview">
-          <Preview still={a.motion === 'reduce' || systemReduce} />
-        </aside>
+        {picture && (
+          <aside className="bap__preview" aria-label="Preview">
+            <Preview still={a.motion === 'reduce' || systemReduce} />
+          </aside>
+        )}
       </div>
     </div>
   )

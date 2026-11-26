@@ -16,6 +16,8 @@ import {
   parseIntensity,
   parseSaturation,
   parseTextSize,
+  parseVolume,
+  parseZone,
   readAppearance,
   resetTab,
   resolveTheme,
@@ -73,6 +75,19 @@ describe('reading the stored appearance', () => {
       toasts: 'sticky',
       start: 'last',
       railCollapsed: true,
+      dashRefresh: '5m',
+      pageSize: 50,
+      libView: 'card',
+      times: 'exact',
+      volume: 40,
+      soundConfirm: false,
+      soundSaves: true,
+      soundChecks: false,
+      soundSwitches: true,
+      timeZone: 'Europe/London',
+      clock: '12',
+      dateFormat: 'iso',
+      weekStart: 'sun',
     }
     expect(parseAppearance(JSON.stringify(stored))).toEqual(stored)
     expect(parseAppearance(stored)).toEqual(stored)
@@ -110,6 +125,33 @@ describe('reading the stored appearance', () => {
 
   it('falls back to the defaults where there is no storage to read', () => {
     expect(readAppearance()).toEqual(DEFAULT_APPEARANCE)
+  })
+})
+
+describe('the dashboard, tables, sounds and region choices', () => {
+  it('falls back field by field', () => {
+    const a = parseAppearance(JSON.stringify({ pageSize: 30, libView: 'grid', timeZone: 'Mars/Olympus', clock: '48', volume: 'loud', dashRefresh: '10s' }))
+    expect(a.pageSize).toBe(10)
+    expect(a.libView).toBe('list')
+    expect(a.timeZone).toBe('tenant')
+    expect(a.clock).toBe('24')
+    expect(a.volume).toBe(100)
+    expect(a.dashRefresh).toBe('off')
+  })
+
+  it('keeps a kind of sound on unless it was stored off', () => {
+    const a = parseAppearance(JSON.stringify({ soundSaves: false, soundChecks: 'no' }))
+    expect([a.soundConfirm, a.soundSaves, a.soundChecks, a.soundSwitches]).toEqual([true, false, true, true])
+  })
+
+  it('reads the zones on offer, the tenant and this computer', () => {
+    expect(parseZone('browser')).toBe('browser')
+    expect(parseZone('Asia/Tokyo')).toBe('Asia/Tokyo')
+    expect(parseZone('Etc/GMT+3')).toBe('tenant')
+  })
+
+  it('clamps the volume to 0–100 in tens', () => {
+    expect([0, 100, 44, -5, 130, '60'].map(parseVolume)).toEqual([0, 100, 40, 0, 100, 60])
   })
 })
 

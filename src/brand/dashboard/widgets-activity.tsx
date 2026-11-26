@@ -7,6 +7,8 @@ import { AppLogo } from '../logos/AppLogo'
 import { daysLeft } from '../migrate/legacy'
 import { useBrand } from '../store'
 import { DENY_REASON_WORD } from '../screens/testing/deny-reason'
+import { appearanceNow } from '../appearance'
+import { hourLabel, inWeekOrder } from '../region-time'
 import { BarChart, CategoryBar, Donut, Gauge, HeatGrid, Spark, WaveChart, type Part, type Series } from './charts'
 import { RAMP, SERIES_COLOR, beforeLine, figureCaption, fmt, pct, rangeCaption } from './format'
 import { viewOf } from './model'
@@ -360,10 +362,14 @@ export function SignIns() {
 }
 
 const LONG_DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const hourWord = (h: number) => `${String(h).padStart(2, '0')}:00`
+/* "06:00", or "6 am" on Preferences → Region and time's 12-hour clock (Design only). */
+const hourWord = (h: number) => (appearanceNow().clock === '12' ? hourLabel(h, '12') : `${String(h).padStart(2, '0')}:00`)
 
 export function Heatmap() {
-  const week = useMemo(typicalWeek, [])
+  /* Monday first, or Sunday first under Region and time's First day of week: the rows and their names turn together. */
+  const week = useMemo(() => inWeekOrder(typicalWeek()), [])
+  const days = inWeekOrder(WEEKDAYS)
+  const longDays = inWeekOrder(LONG_DAY)
   const [at, setAt] = useState<{ row: number; col: number } | null>(null)
   const top = useMemo(() => {
     let best = { row: 0, col: 0 }
@@ -374,9 +380,9 @@ export function Heatmap() {
   }, [week])
   return (
     <>
-      <Head caption={at ? `${LONG_DAY[at.row]} at ${hourWord(at.col)}: about ${fmt(week[at.row][at.col])} sign-ins` : `Busiest on ${LONG_DAY[top.row]} at ${hourWord(top.col)}`} />
+      <Head caption={at ? `${longDays[at.row]} at ${hourWord(at.col)}: about ${fmt(week[at.row][at.col])} sign-ins` : `Busiest on ${longDays[top.row]} at ${hourWord(top.col)}`} />
       <div className="bdw-body bdw-heatbox">
-        <HeatGrid cells={week} rowLabels={WEEKDAYS} colLabel={hourWord} onPoint={setAt} />
+        <HeatGrid cells={week} rowLabels={days} colLabel={hourWord} onPoint={setAt} />
         <p className="bdw-scale" aria-hidden>
           Fewer
           <span className="bdc-heat__key">

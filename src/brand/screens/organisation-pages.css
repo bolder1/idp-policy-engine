@@ -1,0 +1,132 @@
+/* =============================================================================
+   Organisation settings pages (OrganisationPages.tsx): Admin console, End-user dashboard, Announcements.
+   Tokens only. They share the Preferences page's field, segment and section shapes (`.bap__*`, appearance-page.css);
+   what is theirs alone is `.borg__*`.
+   ========================================================================== */
+
+.borg__saved { margin-top: calc(var(--space-6) * -1); font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* A text field: the console's control edge, the count under it. */
+.borg__inputwrap { display: flex; flex-direction: column; gap: var(--space-2); }
+.borg__input {
+  width: 100%;
+  min-height: var(--ctl-height-md);
+  padding: 0 var(--space-5);
+  border: var(--bw-thin) solid var(--ctl-border, var(--border-default));
+  border-radius: var(--ctl-radius, var(--radius-md));
+  background: var(--ctl-bg, var(--surface-raised));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-md);
+}
+.borg__input:hover { border-color: var(--ctl-border-hover, var(--border-strong)); }
+.borg__input:focus-visible { outline: none; border-color: var(--ctl-border-focus); box-shadow: 0 0 0 4px var(--focus-halo); }
+.borg__textarea { min-height: 96px; padding-block: var(--space-4); resize: vertical; line-height: 1.5; }
+.borg .bx-charcount { align-self: flex-end; }
+
+/* --- Admin console: the environment's colours, as chips -------------------------------------------------------- */
+.borg__colours { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.borg__colour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--ctl-height-sm);
+  padding: 0 var(--space-5) 0 var(--space-4);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+}
+.borg__colour:hover { border-color: var(--border-strong); }
+.borg__colour.is-on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text-primary); font-weight: var(--fw-medium); }
+.borg__dot { width: 14px; height: 14px; border-radius: var(--radius-full); background: var(--env); }
+
+/* The defaults: a setting, its default, its lock. */
+.borg__table { display: flex; flex-direction: column; border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-lg); overflow: hidden; }
+.borg__tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 72px;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--table-row-h);
+  padding: 0 var(--space-6);
+  border-top: var(--bw-thin) solid var(--table-rule, var(--border-subtle));
+}
+.borg__tr:first-child { border-top: 0; }
+.borg__tr.is-head {
+  min-height: var(--table-header-h);
+  background: var(--table-head-bg);
+  color: var(--table-head-fg);
+  font-size: var(--table-head-fs, var(--fs-sm));
+  font-weight: var(--table-head-fw, var(--fw-semibold));
+}
+.borg__setting { font-size: var(--fs-md); color: var(--text-primary); }
+
+/* The top bar as every admin will see it, and the browser tab's title. */
+.borg__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 52px;
+  padding: 0 var(--space-5);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  background-image: linear-gradient(var(--env, transparent), var(--env, transparent));
+  background-repeat: no-repeat;
+  background-size: 100% 4px;
+  box-shadow: var(--el-mid);
+  overflow: hidden;
+}
+.borg__bar-logo { width: 72px; height: 14px; border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--brand) 0 18%, transparent 18% 24%, var(--text-secondary) 24% 100%); }
+.borg__bar-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 40%;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 var(--space-4);
+  border: var(--bw-thin) solid var(--ctl-border, var(--border-default));
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.borg__bar-avatar { width: 26px; height: 26px; border-radius: var(--radius-full); background: var(--shell-raised); }
+.borg__tab {
+  margin-top: var(--space-5);
+  display: inline-block;
+  padding: var(--space-3) var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface-sunken);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+/* --- End-user dashboard: the page as end users will see it ----------------------------------------------------- */
+.borg__previewhead { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
+.borg__userview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-7);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--surface-page);
+  box-shadow: var(--el-high);
+  pointer-events: none;
+  user-select: none;
+}
+.borg__userview .buapps__grid:not(.is-list) { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+
+/* --- Announcements ------------------------------------------------------------------------------------------------- */
+.borg__bar-row { display: flex; justify-content: flex-end; }
+.borg__anntitle { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--text-secondary); }
+.borg__annlink { color: var(--text-link); font-weight: var(--fw-medium); text-align: left; }
+.borg__annlink:hover { text-decoration: underline; }
+.borg__muted { color: var(--text-secondary); }
+.borg__actions { width: 48px; text-align: right; }
+.borg__editor { display: flex; flex-direction: column; gap: var(--space-7); }
+.borg__annpreview { padding-top: var(--space-5); border-top: var(--bw-thin) solid var(--border-subtle); }

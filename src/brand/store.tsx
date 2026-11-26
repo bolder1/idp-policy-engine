@@ -265,6 +265,11 @@ export type BrandScreen =
      appearance.ts). Opened from the account menu, as Discord's User Settings are. Design only (rollout.ts `appearance`):
      elsewhere the route lands on the policies (edition-screens.ts). */
   | { name: 'settings'; tab?: AppearanceTab }
+  /* Organisation settings, set once for everyone in the tenant, in the rail's Customization section
+     (screens/OrganisationPages.tsx, organisation.ts). Design only (rollout.ts `organisation`). */
+  | { name: 'org-console' }
+  | { name: 'org-dashboard' }
+  | { name: 'org-announcements' }
   /* End-user only: the app launcher the person lands on. The real product's
      end-user site has exactly two places — this and Setup 2FA — which is why
      it has a top bar and no rail to put one in. */

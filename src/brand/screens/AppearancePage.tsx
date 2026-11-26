@@ -48,9 +48,11 @@ import {
   parseSaturation,
   parseTextSize,
   requestSidebarEdit,
-  resetTab,
-  setAppearance,
-  tabAtDefault,
+  appearanceSnapshot,
+  isLocked,
+  resetAppearanceTab,
+  restoreAppearance,
+  tabAtReset,
   themeOf,
   themeVars,
   updateAppearance,
@@ -188,15 +190,23 @@ function Segments<T extends string>({
   names,
   value,
   onPick,
+  disabled,
 }: {
   labelId: string
   options: readonly T[]
   names: Record<T, string>
   value: T
   onPick: (v: T) => void
+  disabled?: boolean
 }) {
   return (
-    <div className="bap__seg" role="radiogroup" aria-labelledby={labelId} onKeyDown={radioKeys(options, value, onPick)}>
+    <div
+      className="bap__seg"
+      role="radiogroup"
+      aria-labelledby={labelId}
+      aria-disabled={disabled || undefined}
+      onKeyDown={disabled ? undefined : radioKeys(options, value, onPick)}
+    >
       {options.map((o) => (
         <button
           key={o}
@@ -205,6 +215,7 @@ function Segments<T extends string>({
           aria-checked={o === value}
           tabIndex={o === value ? 0 : -1}
           className={o === value ? 'is-on' : undefined}
+          disabled={disabled}
           onClick={() => onPick(o)}
         >
           {names[o]}
@@ -214,12 +225,23 @@ function Segments<T extends string>({
   )
 }
 
-/** A choice among a few words, for a field with its own label. */
-function SegmentField<T extends string>(props: { label: string; extra?: ReactNode; options: readonly T[]; names: Record<T, string>; value: T; onPick: (v: T) => void }) {
-  const { label, extra, ...rest } = props
+/** What a setting the organisation has locked says beside its label (Customization → Admin console). */
+const LockedMark = () => <Badge tone="neutral">Set by your organisation</Badge>
+
+/** A choice among a few words, for a field with its own label. `locked`: the organisation set it; it cannot change. */
+function SegmentField<T extends string>(props: {
+  label: string
+  extra?: ReactNode
+  options: readonly T[]
+  names: Record<T, string>
+  value: T
+  onPick: (v: T) => void
+  locked?: boolean
+}) {
+  const { label, extra, locked, ...rest } = props
   return (
-    <Field label={label} extra={extra}>
-      {(id) => <Segments labelId={id} {...rest} />}
+    <Field label={label} extra={locked ? <LockedMark /> : extra}>
+      {(id) => <Segments labelId={id} disabled={locked} {...rest} />}
     </Field>
   )
 }
@@ -297,9 +319,17 @@ function Mini({ look, vars, sidebar }: { look: 'light' | 'ash' | 'dark' | 'onyx'
   )
 }
 
-function ModeCard({ mode, on, onPick }: { mode: Mode; on: boolean; onPick: () => void }) {
+function ModeCard({ mode, on, disabled, onPick }: { mode: Mode; on: boolean; disabled?: boolean; onPick: () => void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className={`bap__card${on ? ' is-on' : ''}`} onClick={onPick}>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      tabIndex={on ? 0 : -1}
+      disabled={disabled}
+      className={`bap__card${on ? ' is-on' : ''}`}
+      onClick={onPick}
+    >
       <span className="bap__pic" aria-hidden>
         {mode === 'system' ? (
           <>
@@ -516,15 +546,19 @@ function ThemeTab({ a }: { a: Appearance }) {
       {/* Only where the console can be dark (theme-mode.ts `CAN_BE_DARK`); a line that is light only has nothing to pick. */}
       {OFFERED_MODES.length > 1 && (
         <section className="bap__section" aria-labelledby="bap-mode">
-          <h2 id="bap-mode">Mode</h2>
+          <div className="bap__sechead">
+            <h2 id="bap-mode">Mode</h2>
+            {isLocked('mode') && <LockedMark />}
+          </div>
           <div
             className="bap__cards bap__cards--modes"
             role="radiogroup"
             aria-labelledby="bap-mode"
-            onKeyDown={radioKeys(OFFERED_MODES, a.mode, (mode) => updateAppearance({ mode }))}
+            aria-disabled={isLocked('mode') || undefined}
+            onKeyDown={isLocked('mode') ? undefined : radioKeys(OFFERED_MODES, a.mode, (mode) => updateAppearance({ mode }))}
           >
             {OFFERED_MODES.map((m) => (
-              <ModeCard key={m} mode={m} on={a.mode === m} onPick={() => updateAppearance({ mode: m })} />
+              <ModeCard key={m} mode={m} on={a.mode === m} disabled={isLocked('mode')} onPick={() => updateAppearance({ mode: m })} />
             ))}
           </div>
         </section>
@@ -568,7 +602,14 @@ function DisplayTab({ a }: { a: Appearance }) {
     <>
       <section className="bap__section" aria-labelledby="bap-layout">
         <h2 id="bap-layout">Layout</h2>
-        <SegmentField label="Density" options={DENSITIES} names={DENSITY_NAMES} value={a.density} onPick={(density) => updateAppearance({ density })} />
+        <SegmentField
+          label="Density"
+          locked={isLocked('density')}
+          options={DENSITIES}
+          names={DENSITY_NAMES}
+          value={a.density}
+          onPick={(density) => updateAppearance({ density })}
+        />
         <SegmentField label="Table rows" options={ROWS} names={ROWS_NAMES} value={a.rows} onPick={(rows) => updateAppearance({ rows })} />
       </section>
       <section className="bap__section" aria-labelledby="bap-text">
@@ -631,12 +672,16 @@ function NavigationTab({ a }: { a: Appearance }) {
   return (
     <>
       <section className="bap__section" aria-labelledby="bap-start">
-        <h2 id="bap-start">Start page</h2>
+        <div className="bap__sechead">
+          <h2 id="bap-start">Start page</h2>
+          {isLocked('start') && <LockedMark />}
+        </div>
         <div
           className="bap__list"
           role="radiogroup"
           aria-labelledby="bap-start"
-          onKeyDown={radioKeys(START_PAGES, a.start, (start) => updateAppearance({ start }))}
+          aria-disabled={isLocked('start') || undefined}
+          onKeyDown={isLocked('start') ? undefined : radioKeys(START_PAGES, a.start, (start) => updateAppearance({ start }))}
         >
           {START_PAGES.map((p) => (
             <button
@@ -645,6 +690,7 @@ function NavigationTab({ a }: { a: Appearance }) {
               role="radio"
               aria-checked={a.start === p}
               tabIndex={a.start === p ? 0 : -1}
+              disabled={isLocked('start')}
               className={`bap__option${a.start === p ? ' is-on' : ''}`}
               onClick={() => updateAppearance({ start: p })}
             >
@@ -768,6 +814,7 @@ function TablesTab({ a }: { a: Appearance }) {
       <h2 id="bap-tables">Tables</h2>
       <SegmentField
         label="Rows per page"
+        locked={isLocked('pageSize')}
         options={PAGE_SIZE_OPTIONS}
         names={PAGE_SIZE_NAMES}
         value={String(a.pageSize)}
@@ -831,21 +878,39 @@ function RegionTab({ a }: { a: Appearance }) {
   return (
     <section className="bap__section" aria-labelledby="bap-region">
       <h2 id="bap-region">Region and time</h2>
-      <Field label="Time zone" extra={<span className="bap__value">{`${formatDate(now, zone, a.dateFormat)}, ${formatClock(now, zone, a.clock)}`}</span>}>
+      <Field
+        label="Time zone"
+        extra={isLocked('timeZone') ? <LockedMark /> : <span className="bap__value">{`${formatDate(now, zone, a.dateFormat)}, ${formatClock(now, zone, a.clock)}`}</span>}
+      >
         {() => (
           <Picker
             label="Time zone"
             size="md"
             width="fill"
+            disabled={isLocked('timeZone')}
             value={a.timeZone}
             options={zoneOptions}
             onChange={(v) => updateAppearance({ timeZone: parseZone(v) })}
           />
         )}
       </Field>
-      <SegmentField label="Clock" options={CLOCKS} names={CLOCK_NAMES} value={a.clock} onPick={(clock) => updateAppearance({ clock })} />
-      <SegmentField label="Date format" options={DATE_FORMATS} names={dateNames} value={a.dateFormat} onPick={(dateFormat) => updateAppearance({ dateFormat })} />
-      <SegmentField label="First day of week" options={WEEK_STARTS} names={WEEK_NAMES} value={a.weekStart} onPick={(weekStart) => updateAppearance({ weekStart })} />
+      <SegmentField label="Clock" locked={isLocked('clock')} options={CLOCKS} names={CLOCK_NAMES} value={a.clock} onPick={(clock) => updateAppearance({ clock })} />
+      <SegmentField
+        label="Date format"
+        locked={isLocked('dateFormat')}
+        options={DATE_FORMATS}
+        names={dateNames}
+        value={a.dateFormat}
+        onPick={(dateFormat) => updateAppearance({ dateFormat })}
+      />
+      <SegmentField
+        label="First day of week"
+        locked={isLocked('weekStart')}
+        options={WEEK_STARTS}
+        names={WEEK_NAMES}
+        value={a.weekStart}
+        onPick={(weekStart) => updateAppearance({ weekStart })}
+      />
     </section>
   )
 }
@@ -861,11 +926,11 @@ export function AppearancePage({ tab: firstTab }: { tab?: AppearanceTab }) {
   /* The console in miniature shows what the look tabs change; the others change pages it does not draw. */
   const picture = tab === 'theme' || tab === 'display' || tab === 'accessibility'
   /* The Dashboard tab's own choices live with the Dashboard (dashboard/model.ts): its Reset puts them back too. */
-  const atDefault = tabAtDefault(a, tab) && (tab !== 'dashboard' || dashAtDefault(dash))
+  const atDefault = tabAtReset(tab) && (tab !== 'dashboard' || dashAtDefault(dash))
   const reset = () => {
-    const before = a
+    const before = appearanceSnapshot()
     const dashBefore = dash
-    setAppearance(resetTab(a, tab))
+    resetAppearanceTab(tab)
     if (tab === 'dashboard') {
       const base = defaultPrefs()
       setDash((p) => ({ ...p, version: base.version, range: base.range, active: p.boards[0]?.id ?? base.active }))
@@ -873,7 +938,7 @@ export function AppearancePage({ tab: firstTab }: { tab?: AppearanceTab }) {
     showToast(`${TAB_NAMES[tab]} reset`, {
       label: 'Undo',
       run: () => {
-        setAppearance(before)
+        restoreAppearance(before)
         if (tab === 'dashboard') setDash(dashBefore)
       },
     })

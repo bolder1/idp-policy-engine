@@ -8,6 +8,9 @@ const RISK_AND_HOOKS: boolean = shows('riskAndHooks')
 const RISK_AND_HOOKS_SCREENS: ReadonlyArray<BrandScreen['name']> = ['risk-signals', 'hooks']
 /* Settings → Appearance: Design only (rollout.ts `appearance`). */
 const APPEARANCE_PAGE: boolean = shows('appearance')
+/* Customization → Admin console, End-user dashboard, Announcements: Design only (rollout.ts `organisation`). */
+const ORGANISATION_PAGES: boolean = shows('organisation')
+const ORGANISATION_SCREENS: ReadonlyArray<BrandScreen['name']> = ['org-console', 'org-dashboard', 'org-announcements']
 
 /* -----------------------------------------------------------------------------
    Pages an edition can withhold, and the flag that holds each back.
@@ -31,6 +34,7 @@ export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, fea
   if (CHECKS_WITHHELD && screen && (screen.name === 'sign-in-activity' || screen.name === 'sign-in-tests')) return false
   if (!RISK_AND_HOOKS && screen && RISK_AND_HOOKS_SCREENS.includes(screen.name)) return false
   if (!APPEARANCE_PAGE && screen?.name === 'settings') return false
+  if (!ORGANISATION_PAGES && screen && ORGANISATION_SCREENS.includes(screen.name)) return false
   const flag = screen ? SCREEN_FEATURE[screen.name] : undefined
   return !flag || features[flag]
 }

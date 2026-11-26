@@ -74,6 +74,9 @@ const GroupsPage = lazy(() => import('./screens/GroupsPage').then((m) => ({ defa
 const SignInActivity = lazy(() => import('./screens/SignInActivity').then((m) => ({ default: m.SignInActivity })))
 const SignInTests = lazy(() => import('./screens/SignInTests').then((m) => ({ default: m.SignInTests })))
 const AppearancePage = lazy(() => import('./screens/AppearancePage').then((m) => ({ default: m.AppearancePage })))
+const AdminConsolePage = lazy(() => import('./screens/OrganisationPages').then((m) => ({ default: m.AdminConsolePage })))
+const EndUserDashboardPage = lazy(() => import('./screens/OrganisationPages').then((m) => ({ default: m.EndUserDashboardPage })))
+const AnnouncementsPage = lazy(() => import('./screens/OrganisationPages').then((m) => ({ default: m.AnnouncementsPage })))
 
 /* Same specifiers as the lazy() calls above — Vite dedupes them to one chunk
    each, so this warms exactly what navigation will ask for and nothing else.
@@ -100,6 +103,7 @@ const warm = () => {
   void import('./screens/SignInTests')
   void import('./screens/SignInActivity')
   void import('./screens/AppearancePage')
+  void import('./screens/OrganisationPages')
 }
 
 function usePrefetchScreens() {
@@ -214,6 +218,12 @@ function ScreenBody() {
     }
     case 'settings':
       return <AppearancePage tab={screen.tab} />
+    case 'org-console':
+      return <AdminConsolePage />
+    case 'org-dashboard':
+      return <EndUserDashboardPage />
+    case 'org-announcements':
+      return <AnnouncementsPage />
   }
 }
 

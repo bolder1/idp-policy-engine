@@ -100,6 +100,8 @@ import './brand/tour/demo-player.css'
 import './brand/dashboard/dashboard.css'
 // Settings → Appearance: the page's own classes (tokens only).
 import './brand/screens/appearance-page.css'
+// Customization → Admin console, End-user dashboard, Announcements: the pages' own classes (tokens only).
+import './brand/screens/organisation-pages.css'
 // Last — it overrides both the token values and a handful of shell rules to
 // match the console in production. See above for what depends on that.
 import './brand/console-theme.css'
@@ -122,6 +124,8 @@ import './brand/dark-theme.css'
    sets, and restates tokens the sheets above declare, one step stronger than the rebrand's own and dark-theme.css's,
    so an accent, a sidebar or Onyx sits on top of the console's dark. */
 import './brand/appearance.css'
+// The tenant's Organisation settings outside their pages: the environment band and badge, announcements (Design only).
+import './brand/organisation.css'
 import { applyBrand, readBrand } from './brand/brand-mode'
 import { SHOWCASE } from './brand/showcase'
 

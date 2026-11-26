@@ -452,6 +452,13 @@ export const ROLLOUT = {
    *  first day; how times are shown, never what a policy stores). Remembered in this browser; the top bar's theme
    *  switch picks a mode through it. The dark modes need `darkSweep` too (theme-mode.ts `CAN_BE_DARK`). Design only. */
   appearance: ['design'],
+  /** Organisation settings, in the rail's Customization section (26 Nov, owner: "the admin as well … a good sweep for
+   *  the entire customization part"; plan agreed the same day; organisation.ts, OrganisationPages.tsx). Admin console:
+   *  the environment label and colour band on every admin's top bar and tab title, and defaults for admins (soft, or
+   *  locked per setting, "Set by your organisation" in Preferences). End-user dashboard: the User Dashboard's layout,
+   *  labels, sort, featured apps, Recently used, heading. Announcements: banners for end users, admins or both, drafted
+   *  then published to an audience. What end users may change waits for the super admin plan. Design only. */
+  organisation: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

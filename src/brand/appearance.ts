@@ -3,6 +3,7 @@ import { hasReducedMotionListener, initPrefersReducedMotion, prefersReducedMotio
 
 import { shows } from './rollout'
 import { CAN_BE_DARK, readTheme, routeThemeSwitch, setBaseTheme, type Theme } from './theme-mode'
+import { DEFAULT_KEYS, onOrganisationChange, orgDefaultsNow, type AdminDefaults, type DefaultKey } from './organisation'
 import {
   ACCENT_SEEDS,
   accentVars,
@@ -478,7 +479,58 @@ export const systemWantsContrast = (): boolean => media(CONTRAST_QUERY)?.matches
 /* Where the console cannot be dark, a stored dark mode reads as Light (and stays stored, for a line that can). */
 const offered = (a: Appearance): Appearance => (CAN_BE_DARK ? a : { ...a, mode: 'light' })
 
-let current: Appearance = APPEARANCE ? offered(readAppearance()) : DEFAULT_APPEARANCE
+/* ---- What the admin chose, and what the organisation sets over it (organisation.ts) -------------------------------- */
+
+/**
+ * The admin's own choices with the organisation's defaults over them. A default reaches a setting the admin has not
+ * touched (apply "unset"), or only an admin who has no Preferences yet (apply "new"); a locked setting always takes the
+ * organisation's value. Values are checked as any stored Preference is, so a bad one falls back to the console's.
+ */
+export function withOrgDefaults(own: Appearance, touched: readonly string[], isNew: boolean, org: AdminDefaults): Appearance {
+  const over: Record<string, unknown> = {}
+  for (const k of DEFAULT_KEYS) {
+    if (org.values[k] === undefined) continue
+    if (org.locked.includes(k) || (org.apply === 'new' ? isNew : !touched.includes(k))) over[k] = org.values[k]
+  }
+  if (Object.keys(over).length === 0) return own
+  const merged = parseAppearance({ ...own, ...over })
+  return over.mode === undefined ? merged : withMode(merged, merged.mode)
+}
+
+/** Whether the organisation has locked a setting, so Preferences shows it as "Set by your organisation". */
+export const isLocked = (key: DefaultKey): boolean => {
+  const org = orgDefaultsNow()
+  return org.locked.includes(key) && org.values[key] !== undefined
+}
+
+function readStored(): { own: Appearance; touched: string[]; isNew: boolean } {
+  let raw: string | null = null
+  try {
+    raw = window.localStorage.getItem(APPEARANCE_KEY)
+  } catch {
+    /* No storage: a new admin, for this visit. */
+  }
+  let touched: string[] = []
+  try {
+    const o: unknown = raw ? JSON.parse(raw) : null
+    if (o && typeof o === 'object' && Array.isArray((o as { touched?: unknown }).touched))
+      touched = ((o as { touched: unknown[] }).touched).filter((k): k is string => typeof k === 'string')
+  } catch {
+    /* Unreadable: nothing touched. */
+  }
+  return { own: parseAppearance(raw, readTheme()), touched, isNew: raw === null }
+}
+
+const stored = APPEARANCE ? readStored() : { own: DEFAULT_APPEARANCE, touched: [] as string[], isNew: false }
+/** What this admin chose. */
+let own: Appearance = stored.own
+/** The settings this admin has changed: an organisation default ("unset") no longer reaches them. */
+let touched: string[] = stored.touched
+/** An admin with no Preferences stored yet: the organisation's "new admins" defaults reach them. */
+let isNew = stored.isNew
+const effective = (): Appearance => offered(withOrgDefaults(own, touched, isNew, orgDefaultsNow()))
+
+let current: Appearance = APPEARANCE ? effective() : DEFAULT_APPEARANCE
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
 
@@ -524,22 +576,71 @@ function paint(a: Appearance): void {
   syncMotion(a)
 }
 
-/** Applies the choices to the page at once, remembers them, and tells every control showing them. */
-export function setAppearance(next: Appearance): void {
-  current = offered(next)
-  paint(next)
+/* The choices as the page now draws them: painted, remembered (the admin's own and what they touched), announced. */
+function commit(): void {
+  current = effective()
+  paint(current)
   try {
-    window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(current))
+    window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ ...own, touched }))
   } catch {
     /* It still applies for this session; it just will not be remembered. */
   }
   notify()
 }
 
-/** One or more choices changed; a new mode also remembers its dark. */
+/* A new admin's first change keeps the organisation's starting defaults as their own, as Google's defaults do. */
+function settle(): void {
+  if (!isNew) return
+  own = current
+  isNew = false
+}
+
+/** The admin's choices replaced whole (a reset's Undo, a test): every setting that changes becomes their own. */
+export function setAppearance(next: Appearance): void {
+  settle()
+  const changed = (Object.keys(next) as (keyof Appearance)[]).filter((k) => next[k] !== own[k])
+  own = next
+  touched = [...new Set([...touched, ...changed])]
+  commit()
+}
+
+/** One or more choices changed by the admin, and now theirs; a new mode also remembers its dark. */
 export function updateAppearance(patch: Partial<Appearance>): void {
-  const next = { ...current, ...patch }
-  setAppearance(patch.mode ? withMode(next, patch.mode) : next)
+  settle()
+  const next = { ...own, ...patch }
+  own = patch.mode ? withMode(next, patch.mode) : next
+  touched = [...new Set([...touched, ...Object.keys(patch)])]
+  commit()
+}
+
+/** The admin's choices as they stand, to put back with Undo. */
+export interface AppearanceSnapshot {
+  own: Appearance
+  touched: string[]
+}
+export const appearanceSnapshot = (): AppearanceSnapshot => ({ own, touched })
+export function restoreAppearance(s: AppearanceSnapshot): void {
+  own = s.own
+  touched = s.touched
+  isNew = false
+  commit()
+}
+
+/** A tab back to the console's defaults. Its settings are no longer the admin's own, so the organisation's defaults
+    reach them again. */
+export function resetAppearanceTab(tab: AppearanceTab): void {
+  settle()
+  own = resetTab(own, tab)
+  touched = touched.filter((k) => !(TAB_FIELDS[tab] as readonly string[]).includes(k))
+  commit()
+}
+
+/** Whether a tab already shows what its Reset would give: the console's defaults, or the organisation's where it sets
+    one. A Reset that would change nothing is not offered. */
+export function tabAtReset(tab: AppearanceTab): boolean {
+  const fields = TAB_FIELDS[tab] as readonly (keyof Appearance)[]
+  const base = offered(withOrgDefaults(resetTab(own, tab), touched.filter((k) => !(fields as readonly string[]).includes(k)), isNew, orgDefaultsNow()))
+  return fields.every((k) => ((k === 'hue' || k === 'intensity') && current.accent !== 'custom') || current[k] === base[k])
 }
 
 const subscribe = (l: () => void) => {
@@ -652,12 +753,17 @@ export function requestSidebarEdit(): void {
 
 if (APPEARANCE) {
   /* The top bar's Moon / Sun and the end-user site's switch pick a mode here, so this page and the switch agree. */
-  routeThemeSwitch((theme) => setAppearance(withMode(current, modeForSwitch(theme, current))))
+  routeThemeSwitch((theme) => updateAppearance({ mode: modeForSwitch(theme, current) }))
   paint(current)
   const repaint = () => {
     paint(current)
     notify()
   }
+  /* An organisation default or lock saved (Customization → Admin console) reaches this admin at once. */
+  onOrganisationChange(() => {
+    current = effective()
+    repaint()
+  })
   media(DARK_QUERY)?.addEventListener('change', () => {
     if (current.mode === 'system') repaint()
   })

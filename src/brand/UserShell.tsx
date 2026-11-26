@@ -7,6 +7,7 @@ import { Picker } from './picker'
 import { useBrand, type BrandScreen } from './store'
 import { useTheme } from './theme-mode'
 import { SHOWCASE } from './showcase'
+import { AnnouncementBanners } from './announcement-banner'
 
 /* -----------------------------------------------------------------------------
    The end-user site's chrome, which is the admin console's minus almost all of
@@ -34,7 +35,10 @@ const NAV: { label: string; screen: BrandScreen }[] = [
 const LANGUAGES = ['English', 'Arabic', 'French', 'German', 'Italian', 'Portuguese', 'Spanish']
 
 export function UserShell({ children }: { children: ReactNode }) {
-  const { screen, go } = useBrand()
+  const { screen, go, users, account } = useBrand()
+  /* The groups this person is in, for the announcements aimed at some groups only (Customization → Announcements). */
+  const me = users.find((u) => u.id === account.id)
+  const myGroups = me ? [me.groupId, ...(me.alsoGroupIds ?? [])] : []
   const [lang, setLang] = useState('English')
   /* The same theme as the console, so a round trip through the User Dashboard
      keeps it, and the same control to change it. */
@@ -93,7 +97,10 @@ export function UserShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="bus__main">{children}</main>
+      <main className="bus__main">
+        <AnnouncementBanners side="users" groups={myGroups} />
+        {children}
+      </main>
     </div>
   )
 }

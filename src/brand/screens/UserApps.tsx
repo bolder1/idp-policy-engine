@@ -6,6 +6,8 @@ import { EmptyState, NoMatches } from '../empty'
 import { AppLogo } from '../logos/AppLogo'
 import { useBrand } from '../store'
 import { SHOWCASE } from '../showcase'
+import { ORGANISATION, useOrganisation } from '../organisation'
+import { UserAppsLayout } from './user-apps-layout'
 import { AppsArt } from '../empty-art'
 import { NEW_EMPTY_ART } from '../empty-art-phase'
 
@@ -22,9 +24,34 @@ import { NEW_EMPTY_ART } from '../empty-art-phase'
    one added from the catalogue as OAuth starts hidden, the live form's default.
    -------------------------------------------------------------------------- */
 
+/* The apps this person opened last, for the organisation's Recently used row: kept for the visit. */
+const RECENT_KEY = 'idp.recentApps'
+function readRecent(): string[] {
+  try {
+    const v: unknown = JSON.parse(window.sessionStorage.getItem(RECENT_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export function UserApps() {
   const { apps: all, showToast } = useBrand()
   const [q, setQ] = useState('')
+  /* Customization → End-user dashboard (Design only): its layout, words and rows. Elsewhere the page is as it was. */
+  const org = useOrganisation()
+  const layout = ORGANISATION ? org.dashboard : null
+  const [recent, setRecent] = useState<string[]>(readRecent)
+  const openApp = (id: string, name: string) => {
+    const next = [id, ...recent.filter((x) => x !== id)].slice(0, 4)
+    setRecent(next)
+    try {
+      window.sessionStorage.setItem(RECENT_KEY, JSON.stringify(next))
+    } catch {
+      /* Not remembered past this page. */
+    }
+    showToast(SHOWCASE ? `Opening ${name} is coming soon.` : `Opening ${name} is not built in this prototype.`)
+  }
 
   const apps = useMemo(() => all.filter((a) => shownOnDashboard(a.setup)), [all])
   const shown = useMemo(() => {
@@ -36,8 +63,10 @@ export function UserApps() {
   return (
     <div className="bpage buapps">
       <header className="buapps__head">
-        <h1>Sign in to your apps</h1>
-        <p>Apps your administrator has given you access to.</p>
+        <h1>{layout?.heading || 'Sign in to your apps'}</h1>
+        {(layout ? layout.caption : 'Apps your administrator has given you access to.') && (
+          <p>{layout ? layout.caption : 'Apps your administrator has given you access to.'}</p>
+        )}
       </header>
 
       {apps.length === 0 ? (
@@ -63,6 +92,14 @@ export function UserApps() {
 
           {shown.length === 0 ? (
             <NoMatches noun="apps" query={q} onClear={() => setQ('')} />
+          ) : layout ? (
+            /* While searching, the matches alone, in the organisation's layout: no Featured or Recently used rows. */
+            <UserAppsLayout
+              d={q.trim() ? { ...layout, featured: [], recent: false } : layout}
+              apps={shown.map((a) => ({ id: a.id, name: a.name, protocol: a.protocol }))}
+              recent={recent}
+              onOpen={openApp}
+            />
           ) : (
             <ul className="buapps__grid">
               {shown.map((a) => (

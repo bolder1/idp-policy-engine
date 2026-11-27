@@ -460,7 +460,6 @@ export const ROLLOUT = {
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where
    *  this and `topBarTools` both show (theme-mode.ts); everywhere else the page is light. Design only. */
   darkSweep: ['design'],
-<<<<<<< HEAD
   /** The proposed User Dashboard (26 Nov, owner's demo for his manager; spec 2026-11-26-user-dashboard-design.md): a
    *  Today / Proposed switch on the end-user site, Apps + My account, Travel notice, and the admin's Requests. */
   userDashboard: ['design'],
@@ -469,13 +468,11 @@ export const ROLLOUT = {
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
    *  Provisioning and MDM Configuration added, Impersonation gone. Design only. */
   adminPages: ['design'],
-=======
   /** The Classic Dashboard (HomeHub) in the live console's card style, measured on login.xecurify.com's Dashboard on
    *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
    *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
    *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
   liveCards: ['design'],
->>>>>>> claude/dashboard-styling-updates-9ace6d
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

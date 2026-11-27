@@ -141,12 +141,52 @@
 .sp--plain .sp__field { gap: var(--space-4); }
 .sp--plain .sp__label { font-size: var(--fs-md); color: var(--text-primary); }
 .sp--plain .sp__days { gap: var(--space-2); }
+/* Seven pills on one line, the word alone: a tick inside each pill made it wider than its seventh of the row, so the
+   words spilled into the next pill and Sun ran off the end. The pill's fill is the tick (role="checkbox" stays), in
+   blue like All day, never orange. */
 .sp--plain .sp__days .sp__day {
   justify-content: center;
-  padding: var(--space-3) 0;
-  border: var(--bw-thin) solid var(--border-subtle);
+  min-width: 0;
+  height: var(--space-9);
+  padding: 0;
+  border: var(--bw-thin) solid var(--ctl-border);
   border-radius: var(--radius-md);
+  background: var(--ctl-bg);
 }
-.sp--plain .sp__days .sp__day.is-on { border-color: var(--border-default); background: var(--surface-sunken); }
+.sp--plain .sp__days .sp__day > .bx-tick { display: none; }
+.sp--plain .sp__days .sp__day:hover { border-color: var(--ctl-border-hover); color: var(--text-primary); }
+.sp--plain .sp__days .sp__day.is-on { border-color: transparent; background: var(--accent-soft); color: var(--accent-strong); font-weight: var(--fw-medium); }
 .sp--plain .sp__dayrows { gap: var(--space-3); }
+/* Every row keeps one shape (owner, 27 Nov 2026: "very inconsistent … when I press All day it looks very weird"). The
+   times slot is a fixed track the width of the two inputs, and under All day or for a day that is out it holds a quiet,
+   read-only box of that same size, so pressing All day swaps the contents without the row jumping. */
+.sp--plain .sp__times { display: grid; grid-template-columns: 76px var(--space-3) 76px auto; justify-content: start; gap: var(--space-2); }
+.sp--plain .sp__dash { text-align: center; }
+.sp--plain .sp__muted {
+  grid-column: 1 / 4;
+  justify-content: center;
+  height: var(--space-9);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--ctl-radius);
+  background: var(--surface-sunken);
+  font-size: var(--fs-md);
+}
+.sp--rows.sp--plain .sp__row.is-out > .sp__times { grid-column: 2; }
+.sp--plain .sp__row.is-out .sp__muted { border-style: dashed; background: none; }
+/* All day as a tick, the Per day tick's look. */
+.sp .sp__alltick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sp .sp__alltick.is-on { color: var(--text-primary); }
+.sp .sp__alltick:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); }
 .sp--plain .sp__row:not(.is-one) { grid-template-columns: calc(var(--space-14) + var(--space-3)) minmax(0, 1fr) auto; }

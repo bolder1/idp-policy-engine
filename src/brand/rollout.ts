@@ -20,8 +20,9 @@ export const ROLLOUT = {
   /** Rail items with no page are locked (19 Nov). Design keeps every row open. */
   railLock: ['handoff', 'tester'],
   /** The customizable Dashboard and its Classic / New switch (18-19 Nov, dashboard/phase.ts). Design only on
-   *  19 Nov ("the dashboard is for design only"); every line after the owner's check on 20 Nov. */
-  dashboardV2: ALL,
+   *  19 Nov ("the dashboard is for design only"); every line after the owner's check on 20 Nov; back to Design only
+   *  on 26 Nov (owner: "hide the new dashboard from dev handoff and tester"). Those lines get Classic (HomeHub). */
+  dashboardV2: ['design'],
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). */
   moreFilters: ['design'],
@@ -455,6 +456,11 @@ export const ROLLOUT = {
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where
    *  this and `topBarTools` both show (theme-mode.ts); everywhere else the page is light. Design only. */
   darkSweep: ['design'],
+  /** The Classic Dashboard (HomeHub) in the live console's card style, measured on login.xecurify.com's Dashboard on
+   *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
+   *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
+   *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
+  liveCards: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

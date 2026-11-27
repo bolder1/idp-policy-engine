@@ -45,6 +45,35 @@
 .bfv__rows li > span { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--fs-md); line-height: 1.5; color: var(--text-secondary); }
 .bfv__rows b { font-weight: var(--fw-semibold); color: var(--text-primary); }
 
+/* Classic in the live console's card style (HomeHub.tsx LIVE_CARDS, rollout.ts `liveCards`, Design only). Measured on
+   login.xecurify.com's Dashboard, 26 Nov: a #f8f9fa card with no border, radius 6, padding 16, 32px apart; a 38px
+   orange outline icon 16px from a bold 16px name; a muted line; a navy button, 36px; Guide and Video links under it. */
+.bhome--live .bhub { border: 0; border-radius: var(--radius-md); padding: var(--space-8); }
+.bhome--live .bhub__steps { border-radius: var(--radius-md); }
+.bhome--live .bhub__art .bin__stage { border-radius: var(--radius-md); }
+
+.bhl__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-9); }
+.bhl { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: var(--space-6); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.bhl__head { display: flex; align-items: center; gap: var(--space-6); min-width: 0; }
+.bhl__icon { flex: none; color: var(--brand); }
+.bpage .bhl .bhl__name { margin: var(--space-4) 0; font-size: var(--fs-lg); line-height: 1.2; font-weight: var(--fw-bold); color: var(--text-primary); }
+/* The line takes the spare height, so every card's button sits on the same row as its neighbours'. */
+.bhl__line { flex: 1; margin: var(--space-4) 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+/* Under `.bhl`: the kit's `.brand-root :where(button)` reset weighs one class too and loads later. */
+.bhl .bhl__go {
+  margin: var(--space-4) 0; padding: var(--space-3) var(--space-5);
+  border: var(--bw-thin) solid transparent; border-radius: var(--radius-md);
+  background: var(--int-setup-bg); color: var(--text-on-brand);
+  font: inherit; font-size: var(--fs-base); line-height: 1.5; cursor: pointer;
+}
+.bhl .bhl__go:hover { background: var(--int-setup-bg-hover); }
+.bhl__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); margin-top: var(--space-4); }
+.bhl .bhl__link {
+  display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: none;
+  font: inherit; font-size: var(--fs-base); color: var(--text-link); cursor: not-allowed;
+}
+
 /* The hub's picture is the intro's dark stage, one piece on it. */
 .bhub__art.bin { display: block; min-height: 0; padding: 0; border: 0; background: none; }
 .bhub__art .bin__stage { border-radius: var(--radius-xl); min-height: 300px; padding: var(--space-9) var(--space-7); }

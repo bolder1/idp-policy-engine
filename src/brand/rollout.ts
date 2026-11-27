@@ -467,6 +467,22 @@ export const ROLLOUT = {
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
    *  Provisioning and MDM Configuration added, Impersonation gone. Design only. */
   adminPages: ['design'],
+  /** Decide by device risk (risk-ladder.ts; 27 Nov, owner: "remove the high, medium, low … low score allow, high score
+   *  deny, the medium band is a grey zone"). The device profile condition loses its risk pick and reads "Device profile is
+   *  X"; an Allow whose If names a profile gets "Device risk" in Then, set up in the rule panel itself (28 Nov: "remove the
+   *  popup, use the right panel only"): a band bar with springy grips (snap 5, Reset), then below 40 Allow, 40–69 Ask for
+   *  MFA / Give time to fix / Limited access / Allow and alert, 70 and up Deny. Done folds it to a line per band with
+   *  Edit. Access checks says the score and the step. Rules already stored with a level still read and run. Design only. */
+  riskLadder: ['design'],
+  /** A rule's Who is chosen in the rule panel itself: the picker (chosen list, all list, search, Select all, Cancel /
+   *  Save) takes the Groups / People rows' place instead of opening a pop-up (28 Nov, owner: "Yes, both" to moving the
+   *  Who picker into the panel). Its Save is not orange; the panel's Save rule is. The policy audience keeps its
+   *  pop-up. Design only. */
+  whoInPanel: ['design'],
+  /** Simple's Show active version opens the side panel the other draft models use (view-edit.tsx `PublishedPanel`,
+   *  on the left by `publishedLeft`) instead of a pop-up over the board, so the active rules sit beside the draft being
+   *  edited (28 Nov, owner: "Show the active version can have a side panel", then "Yes, both"). Design only. */
+  liveInPanel: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

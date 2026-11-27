@@ -21,6 +21,10 @@ export const RISK_LEVELS: readonly { value: RiskLevel; label: string }[] = [
 /** Device profile reads "is" and carries one risk level; Device risk score leaves the menu (rollout `profileRisk`). */
 export const PROFILE_RISK: boolean = shows('profileRisk')
 
+/** A level is still PICKED in the profile's menu only without the risk ladder (rollout `riskLadder`, 27 Nov 2026: the
+    condition says which devices, the Then says what the score does). Levels already stored still read and run. */
+export const RISK_PICK: boolean = PROFILE_RISK && !shows('riskLadder')
+
 /** The band a 0–100 device risk score falls in: Low below 40, Medium 40 to 69, High 70 and up. */
 export function riskBand(score: number): RiskLevel {
   if (score >= 70) return 'high'

@@ -4290,3 +4290,23 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
 .bb[data-cond-link~="time"] .bb__card.is-traced :is(.bb__ifrow.is-cond, .bb__trow.is-cond)[data-ct~="time"],
 .bb[data-cond-link~="day"] .bb__card.is-traced :is(.bb__ifrow.is-cond, .bb__trow.is-cond)[data-ct~="day"],
 .bb[data-cond-link~="fingerprint"] .bb__card.is-traced :is(.bb__ifrow.is-cond, .bb__trow.is-cond)[data-ct~="fingerprint"] { opacity: 1; border-radius: var(--radius-md); background: var(--fb-info-bg); box-shadow: 0 0 0 var(--space-1) var(--fb-info-bg), 0 0 0 calc(var(--space-1) + 1px) var(--fb-info-border); }
+
+/* A rule's Who, chosen over the WHOLE rule panel (WhoEditor `inline`, rollout `whoInPanel`; owner, 28 Nov 2026): Back
+   and the title on top, the search, a list that takes the height, Cancel / Save at the foot. Portalled into
+   `.bb__insp`, which is positioned only while it holds one. */
+.bb__insp:has(> .bb__whoinline) { position: relative; }
+.bb__insp > .bb__whoinline {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface-raised);
+}
+.bb__whoinline__head { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.bb__whoinline__head b { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bb__insp > .bb__whoinline .bb__whopick { flex: 1; min-height: 0; }
+.bb__insp > .bb__whoinline .bb__wholist { flex: 1; min-height: 0; max-height: none; }
+.bb__whoinline__foot { display: flex; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }

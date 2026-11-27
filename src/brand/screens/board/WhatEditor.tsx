@@ -36,6 +36,8 @@ import { isPristine } from './parts'
 import { Prop, Seg } from './Section'
 import { useShows } from './builder-version'
 import { gapText, useRuleGaps } from './rule-gaps'
+import { RISK_LADDER, namesDeviceProfile } from '../../risk-ladder'
+import { RiskLadderBlock } from './RiskLadder'
 
 /* Deny's email alerts (rollout.ts `denyAlerts`), read once. */
 const DENY_ALERTS = shows('denyAlerts')
@@ -545,6 +547,8 @@ export function WhatEditor({
           {/* Only with a second factor, because that is all they are about: a
               single-factor rule has nothing to remember. Not on a Deny: nothing is remembered before a denial. */}
           {twoStep && !denying && <RememberBlock rule={rule} onPatch={onPatch} />}
+          {/* Decide by device risk, on an Allow whose If names a device profile (rollout `riskLadder`). */}
+          {RISK_LADDER && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
           {/* Deny, after its factors: the message and the email alerts (rollout `denyFactors`). */}
           {denying && <DenyMessage rule={rule} onPatch={onPatch} at={at} />}
         </>

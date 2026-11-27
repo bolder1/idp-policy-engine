@@ -6,6 +6,8 @@ import { hasWho as ruleHasWho, normaliseWho, whoSummary } from '../../rule-who'
 import { FaceStack, type FaceItem } from '../../faces'
 import { WHO_COUNT, whoCountWords } from '../../who-count'
 import { PROFILE_RISK, riskOf, riskWords } from '../../risk-level'
+import { RISK_LADDER, activeLadder, bandRange, stepWords } from '../../risk-ladder'
+import './risk-ladder.css'
 import { CARD_PEEKS } from './card-peek-store'
 import { PeekTrigger } from './card-peek'
 import { CondPeek, ThenPeek, WhoPeek } from './card-peek-content'
@@ -411,6 +413,20 @@ export function ActionRow({ rule, token, control }: { rule: Rule; token?: ReactN
           ))}
           </span>
       </IfSub>
+      )}
+      {/* By device risk (rollout `riskLadder`): the middle and high steps, under the Allow they refine. */}
+      {RISK_LADDER && !rule.pristine && !rule.outcomeOpen && activeLadder(rule) && (
+        <IfSub className="bb__ifaction">
+          {token}
+          <span className="brl-line" aria-label="By device risk">
+            <span>
+              <b>{bandRange(activeLadder(rule)!, 'middle')}</b> {stepWords(activeLadder(rule)!, 'middle')}
+            </span>
+            <span>
+              <b>{bandRange(activeLadder(rule)!, 'high')}</b> {stepWords(activeLadder(rule)!, 'high')}
+            </span>
+          </span>
+        </IfSub>
       )}
     </>
   )

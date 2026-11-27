@@ -113,7 +113,7 @@ import {
   attrLabel,
 } from '../data'
 import { SIGN_IN_TIME, scheduleSummary } from '../schedule'
-import { PROFILE_RISK, RISK_LEVELS, riskOf, riskWords, sharedRisk, type RiskLevel } from '../risk-level'
+import { PROFILE_RISK, RISK_LEVELS, RISK_PICK, riskOf, riskWords, sharedRisk, type RiskLevel } from '../risk-level'
 import { SchedulePicker } from './schedule-picker'
 
 import './condition-popover.css'
@@ -1963,7 +1963,7 @@ function ValueBody({
                 if (!both && now === 'both') return null
                 return <ZoneScopePick zone={o.label} value={now} onChange={(h) => onScope(o.value, h)} />
               }
-            : PROFILE_RISK && t.valueKind === 'fingerprint' && onRisk
+            : RISK_PICK && t.valueKind === 'fingerprint' && onRisk
               ? (o, on) =>
                   /* Under each CHOSEN profile, its own risk level (rollout `profileRisk`; owner, 26 Nov 2026: "multiple
                      risk levels for multiple device profiles"), as a zone has its own Match on. Any is the profile alone. */

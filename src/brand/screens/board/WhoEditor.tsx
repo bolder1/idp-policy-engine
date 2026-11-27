@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, Check, Eye, Pencil, Plus, UserRound, Users, X } from 'lucide-react'
 
 import { Badge, Button, IconButton, Modal, SearchBox } from '../../kit'
@@ -65,6 +66,8 @@ import { gapText, useRuleGaps } from './rule-gaps'
    which an empty Who already means. Ticked while nothing is named; ticking another group unticks it and the rule covers
    just those; unticking every group brings it back (owner, 25 Nov 2026: "Default, or pick groups"). */
 const DEFAULT_GROUP: boolean = shows('whoDefaultGroup')
+/* A rule's Who is chosen in the rule panel, not a pop-up (owner, 28 Nov 2026). The policy audience keeps its pop-up. */
+const WHO_IN_PANEL: boolean = shows('whoInPanel')
 const DEFAULT_ID = '__default'
 const DEFAULT_NAME = 'Default'
 
@@ -190,9 +193,36 @@ export function WhoEditor({
       </div>
     )
 
+  const dialog = (
+    <WhoDialog
+      kind={picking?.kind ?? 'group'}
+      open={picking !== null}
+      startView={picking?.view ?? 'all'}
+      chosen={picking ? ids(picking.kind) : []}
+      /* What the rule would cover if this list were emptied — the footer says
+         "Apply to everyone" only when that is what saving would do. */
+      otherCount={picking ? named - ids(picking.kind).length : 0}
+      audience={audience}
+      inline={WHO_IN_PANEL}
+      onClose={() => setPicking(null)}
+      onSave={(next) => {
+        if (picking) write(picking.kind, next)
+        setPicking(null)
+      }}
+    />
+  )
+  /* In the panel (rollout `whoInPanel`), choosing takes over the WHOLE rule panel until Back, Cancel or Save (owner,
+     28 Nov 2026: "change the full right-side panel … at least for the Who part"). Portalled into the panel itself. */
+  const inPanel = WHO_IN_PANEL && picking !== null
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setHost(inPanel ? (box.current?.closest<HTMLElement>('.bb__insp') ?? null) : null)
+  }, [inPanel])
+
   return (
     <div className="bb__who" ref={box} tabIndex={-1} onClickCapture={keepFocus}>
       {pair}
+      {inPanel && host && createPortal(dialog, host)}
       {whoGap && (
         <p className="bb__gap" role="alert" tabIndex={-1}>
           {whoGap}
@@ -200,7 +230,7 @@ export function WhoEditor({
       )}
 
       {/* Copy, not link: the same people and groups as another rule, then this rule's own to change. */}
-      {others.length > 0 && copyWho && (
+      {others.length > 0 && copyWho && !inPanel && (
         <div className="bb__whocopy">
           <Picker
             label="Copy who from another rule"
@@ -217,21 +247,7 @@ export function WhoEditor({
         </div>
       )}
 
-      <WhoDialog
-        kind={picking?.kind ?? 'group'}
-        open={picking !== null}
-        startView={picking?.view ?? 'all'}
-        chosen={picking ? ids(picking.kind) : []}
-        /* What the rule would cover if this list were emptied — the footer says
-           "Apply to everyone" only when that is what saving would do. */
-        otherCount={picking ? named - ids(picking.kind).length : 0}
-        audience={audience}
-        onClose={() => setPicking(null)}
-        onSave={(next) => {
-          if (picking) write(picking.kind, next)
-          setPicking(null)
-        }}
-      />
+      {!WHO_IN_PANEL && dialog}
     </div>
   )
 }
@@ -398,9 +414,13 @@ function WhoDialog({
   otherCount,
   audience,
   subject = 'rule',
+  inline = false,
   onClose,
   onSave,
 }: {
+  /** Drawn in the rule panel itself, in place of the Groups / People rows, rather than as a pop-up (rollout
+      `whoInPanel`). The same draft, views and Cancel / Save. */
+  inline?: boolean
   open: boolean
   kind: WhoKind
   /** Where it opens when there is something chosen: View's list, or Edit's. */
@@ -487,24 +507,21 @@ function WhoDialog({
     </>
   )
 
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={view === 'chosen' ? `${word.many} in this ${subject}` : `Choose ${word.noun}`}
-      width={560}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="brand" onClick={() => onSave(draft)}>
-            {everyone ? 'Apply to everyone' : 'Save'}
-          </Button>
-        </>
-      }
-    >
-      {view === 'chosen' ? (
+  const title = view === 'chosen' ? `${word.many} in this ${subject}` : `Choose ${word.noun}`
+  const footer = (
+    <>
+      <Button variant="ghost" size={inline ? 'sm' : undefined} onClick={onClose}>
+        Cancel
+      </Button>
+      {/* In the panel, not orange: the panel's Save rule is the view's one orange button. */}
+      <Button variant={inline ? 'secondary' : 'brand'} size={inline ? 'sm' : undefined} onClick={() => onSave(draft)}>
+        {everyone ? 'Apply to everyone' : 'Save'}
+      </Button>
+    </>
+  )
+
+  const body =
+      view === 'chosen' ? (
         <div className="bb__whopick">
           {/* The count, and the way on to the whole list, on one line above the
               names they are about. */}
@@ -619,7 +636,23 @@ function WhoDialog({
             </p>
           )}
         </div>
-      )}
+      )
+
+  if (inline)
+    return open ? (
+      <section className="bb__whoinline" aria-label={title}>
+        <header className="bb__whoinline__head">
+          <IconButton icon={ArrowLeft} size="sm" tone="ghost" label="Back to the rule" onClick={onClose} />
+          <b>{title}</b>
+        </header>
+        {body}
+        <footer className="bb__whoinline__foot">{footer}</footer>
+      </section>
+    ) : null
+
+  return (
+    <Modal open={open} onClose={onClose} title={title} width={560} footer={footer}>
+      {body}
     </Modal>
   )
 }

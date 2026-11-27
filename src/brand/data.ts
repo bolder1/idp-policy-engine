@@ -12,6 +12,7 @@
 import type { DraftCheck } from './draft-checks'
 import type { AppSetup } from './app-setup'
 import type { PostAction, PostSetup } from './post-sign-in'
+import type { RiskLadder } from './risk-ladder'
 import { TESTER, TESTER_WITHHELD_CONDITIONS } from './tester'
 import { SCHEDULE, SIGN_IN_TIME } from './schedule'
 
@@ -828,6 +829,10 @@ export interface Rule {
      nothing is added; an empty string is never stored. */
   denyAction?: string
   denyContact?: string
+  /* Decide by device risk (risk-ladder.ts, rollout `riskLadder`, 27 Nov 2026): on an Allow whose If names a device
+     profile, the device's 0–100 risk score picks the step — Allow below the first band, the middle band's action, then
+     Deny or Ask for MFA. ABSENT: the rule decides as it always has. */
+  riskLadder?: RiskLadder
   /* Email alerts on the rule that denies (owner, 23 Nov 2026, over the live console's "Email Alerts and Custom Error
      Message" card on Configure Adaptive Policy): who is emailed, the administrator address, and on which events. ABSENT
      means off, as the console's unticked boxes are; an empty address means the main administrator. Kept while the rule

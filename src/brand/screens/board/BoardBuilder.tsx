@@ -119,6 +119,8 @@ const STATUS_IN_MENU: boolean = shows('statusInMenu')
 /* Show published policy opens in the board's left track, so the rule editor keeps the right and both stay in use
    (rollout.ts `publishedLeft`; owner, 25 Nov 2026: "the user can edit while checking the previous policy"). */
 const PUBLISHED_LEFT: boolean = shows('publishedLeft')
+/* Simple's Show active version opens that same panel, not a pop-up (rollout.ts `liveInPanel`, 28 Nov 2026). */
+const LIVE_IN_PANEL: boolean = shows('liveInPanel')
 const STATUS_ICON: Record<StatusTarget, LucideIcon> = { active: CircleCheck, inactive: CirclePause, monitor: Radar }
 /* Verbs in a menu (the pill's menu listed the statuses themselves): active / inactive, never turn on (5 Nov 2026). */
 const STATUS_VERB: Record<StatusTarget, string> = { active: 'Make active', inactive: 'Make inactive', monitor: 'Monitor' }
@@ -2881,7 +2883,7 @@ export function BoardBuilder({
   const leftTrackTaken = (describeOpen && !GUIDED_SETUP) || (guidedOpen && guidedSide !== 'right') || movedOpen
   const pubPanel =
     /* Not in Simple, whose live version is a popup (`LiveVersionPopup`, below), leaving the board's tracks as they are. */
-    inEdit && pubOpen && !!saved && isPublished(saved) && !post && !testOn && !simple && (PUBLISHED_LEFT ? !leftTrackTaken : !readOpen && !fixesShown && !v3Panel)
+    inEdit && pubOpen && !!saved && isPublished(saved) && !post && !testOn && (simple ? LIVE_IN_PANEL && live : true) && (PUBLISHED_LEFT ? !leftTrackTaken : !readOpen && !fixesShown && !v3Panel)
   const pubLeft = pubPanel && PUBLISHED_LEFT
 
   /* The start chooser is on the canvas ("How should this policy start?" / "No rules"): the bar is Back and the name. */
@@ -3508,7 +3510,7 @@ export function BoardBuilder({
       )}
       {/* Simple: Show live version opens the live rules in a popup (owner, 25 Nov 2026). Only while there is a live
           version and the board differs from it, as the button allows. */}
-      {simple && saved && isPublished(saved) && (
+      {simple && !LIVE_IN_PANEL && saved && isPublished(saved) && (
         <LiveVersionPopup policy={{ ...saved, pendingDraft: undefined }} open={inEdit && pubOpen && live && !post} onClose={() => setPubOpen(false)} />
       )}
       {fixList && !fixesOpen && !testOn && !describeOpen && (

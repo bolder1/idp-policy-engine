@@ -1,0 +1,93 @@
+/* Identity providers and Provisioning (admin/idp-page.tsx, admin/provisioning-page.tsx). Every rule is scoped to
+   `.badm-idp__*`, since every sheet loads on every line. Tokens only. */
+
+/* A row's name: the mark, the name, the Default tag. */
+.badm-idp__name { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
+
+.badm-idp__kind { font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* The list's cards view. */
+.badm-idp__tiles,
+.badm-idp__catalogue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5);
+}
+.badm-idp__tiles { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.badm-idp__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.badm-idp__tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.badm-idp__tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+/* Choose identity provider: Featured, then the catalogue, six a row as the live page, fewer as it narrows. */
+.badm-idp__section { display: flex; flex-direction: column; gap: var(--space-4); }
+.badm-idp__section h2 { margin: 0; font-size: var(--fs-md); color: var(--text-primary); }
+.badm-idp__catalogue { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+.badm-idp__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.badm-idp__card:hover { border-color: var(--border-default); background: var(--surface-sunken); }
+.badm-idp__card:focus-visible { outline: var(--bw-thick) solid var(--accent); outline-offset: var(--bw-thick); }
+.badm-idp__card-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.badm-idp__card-text strong { font-size: var(--fs-md); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The bar's tick: the kit row, without its row padding, beside the filter. */
+.badm-idp__barcheck { display: inline-flex; align-items: center; }
+.badm-idp__barcheck .bx-checkrow { padding-block: 0; }
+
+/* Line tabs at the top of a form slider. */
+.badm-idp__tabs { margin-bottom: calc(-1 * var(--space-3)); }
+
+/* Buttons over a form's first field (Import IdP metadata, View metadata information). */
+.badm-idp__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+
+/* A read-only value with its copy button. */
+.badm-idp__copy,
+.badm-idp__inline { display: flex; align-items: center; gap: var(--space-3); }
+.badm-idp__copy input,
+.badm-idp__inline input { flex: 1; min-width: 0; }
+.badm-idp__copy input { background: var(--surface-sunken); color: var(--text-secondary); }
+
+/* The certificates, each with its remove. */
+.badm-idp__certs { display: flex; flex-direction: column; gap: var(--space-3); }
+.badm-idp__cert { display: flex; align-items: flex-start; gap: var(--space-3); }
+.badm-idp__cert textarea { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-sm); }
+
+/* Attribute rows: two columns and a remove. */
+.badm-idp__pairs { display: flex; flex-direction: column; gap: var(--space-3); }
+.badm-idp__pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--space-9); gap: var(--space-3); align-items: center; }
+.badm-idp__pair--head { font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* Provisioning's import form: the pick and its button on one line. */
+.badm-idp__import { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); max-width: 640px; }
+.badm-idp__import > .bmc__field { flex: 1; min-width: 240px; }

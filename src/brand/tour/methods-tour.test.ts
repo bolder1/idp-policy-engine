@@ -129,7 +129,8 @@ describe('the rail', () => {
 
   it('lights on Display tokens too, which is opened from it', () => {
     expect(shell).toContain("methods: ['display-tokens']")
-    expect(shell).toContain('return item.screen ? current.name === item.screen.name || !!UNDER_ITEM[item.screen.name]?.includes(current.name) : false')
+    /* `sameScreen` compares the name, and the page for the admin pages (admin/pages.ts, 26 Nov 2026). */
+    expect(shell).toContain('return item.screen ? sameScreen(current, item.screen) || !!UNDER_ITEM[item.screen.name]?.includes(current.name) : false')
   })
 })
 

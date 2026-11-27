@@ -9,6 +9,16 @@ import { UserShell } from './UserShell'
 import { Policies } from './screens/Policies'
 import { TestingSessionProvider } from './screens/testing/session'
 import { UserApps } from './screens/UserApps'
+import { AccountPage } from './user-dash/AccountPage'
+import { AppsHome } from './user-dash/AppsHome'
+import { useUserDashVersion } from './user-dash/version'
+
+/* The end user's landing: today's apps page, or the proposed Apps home on the lines that see it (Design). */
+const USER_DASH: boolean = shows('userDashboard')
+function UserAppsRoute() {
+  const [version] = useUserDashVersion()
+  return USER_DASH && version === 'proposed' ? <AppsHome /> : <UserApps />
+}
 import { BrandProvider, useBrand, type BrandScreen } from './store'
 import { FRESH_BUILDER } from './migrate/legacy'
 import { IntroCarousel } from './migrate/IntroCarousel'
@@ -19,6 +29,7 @@ import { DASHBOARD_V2 } from './dashboard/phase'
 import { DashboardEmpty } from './dashboard/DashboardEmpty'
 import { EMPTY_TENANT } from './empty-tenant'
 import { shows } from './rollout'
+import { ADMIN_PAGES } from './admin/pages'
 import { MigrationGuide } from './migrate/MigrationGuide'
 import { guideRequested } from './migrate/guide-link'
 import './theme-mode'
@@ -53,6 +64,7 @@ const OldAdaptivePolicies = lazy(() => import('./migrate/OldPolicies').then((m) 
 const FingerprintPage = lazy(() => import('./screens/FingerprintPage').then((m) => ({ default: m.FingerprintPage })))
 const RiskSignals = lazy(() => import('./screens/RiskSignals').then((m) => ({ default: m.RiskSignals })))
 const Hooks = lazy(() => import('./screens/Hooks').then((m) => ({ default: m.Hooks })))
+const AdminPage = lazy(() => import('./admin/AdminPage').then((m) => ({ default: m.AdminPage })))
 const ZonesPage = lazy(() => import('./screens/ZonesPage').then((m) => ({ default: m.ZonesPage })))
 const AuthMethodsPage = lazy(() => import('./screens/AuthMethodsPage').then((m) => ({ default: m.AuthMethodsPage })))
 const DisplayTokensPage = lazy(() => import('./screens/DisplayTokensPage').then((m) => ({ default: m.DisplayTokensPage })))
@@ -96,6 +108,8 @@ const warm = () => {
   void import('./screens/GroupsPage')
   void import('./screens/SignInTests')
   void import('./screens/SignInActivity')
+  /* Only the line that can open them. */
+  if (ADMIN_PAGES) void import('./admin/AdminPage')
 }
 
 function usePrefetchScreens() {
@@ -160,7 +174,9 @@ function ScreenBody() {
       return <GroupsPage key={groupId ?? 'list'} groupId={groupId} tab={tab} from={from} />
     }
     case 'apps':
-      return <UserApps />
+      return <UserAppsRoute />
+    case 'account':
+      return <AccountPage page={screen.page ?? 'overview'} />
     case 'home':
       /* The new Dashboard reaches only the lines in its rollout entry (Design for now); the rest get Classic. */
       if (EMPTY_TENANT) return <DashboardEmpty />
@@ -197,6 +213,9 @@ function ScreenBody() {
       return <RiskSignals />
     case 'hooks':
       return <Hooks />
+    /* The live console's admin pages, Design only (admin/pages.ts). Keyed on the page, so each starts fresh. */
+    case 'admin':
+      return <AdminPage key={screen.page} page={screen.page} />
     case 'methods':
       return <AuthMethodsPage />
     case 'display-tokens':

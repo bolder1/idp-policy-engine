@@ -1,0 +1,245 @@
+/* Customization > Login and registration branding, Custom providers, Email and SMS templates (branding-page.tsx,
+   providers-page.tsx, templates-page.tsx). Scoped to `.badm-cus__*`, since every sheet loads on every line. Tokens only. */
+
+/* The 50/50 page: the form half, the preview or notes half (16 Sep). */
+.badm-cus__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-9);
+  align-items: start;
+}
+@media (max-width: 1120px) {
+  .badm-cus__split { grid-template-columns: minmax(0, 1fr); }
+}
+.badm-cus__aside { display: flex; flex-direction: column; gap: var(--space-5); position: sticky; top: var(--space-5); }
+
+/* A form's sections: a heading over its fields. */
+.badm-cus__section { display: flex; flex-direction: column; gap: var(--space-7); }
+.badm-cus__section + .badm-cus__section { padding-top: var(--space-7); border-top: var(--bw-thin) solid var(--border-subtle); }
+.badm-cus__heading { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.badm-cus__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* A colour: the native swatch beside its hex. */
+.badm-cus__color { display: grid; grid-template-columns: var(--ctl-height-md) minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+.badm-cus__color input[type='color'] {
+  width: var(--ctl-height-md);
+  height: var(--ctl-height-md);
+  padding: var(--space-1);
+  border: var(--bw-thin) solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  background: var(--ctl-bg);
+  cursor: pointer;
+}
+
+/* The list's cells: a logo tile, a swatch and its hex. */
+.badm-cus__name { display: inline-flex; align-items: center; gap: var(--space-3); }
+.badm-cus__swatch { display: inline-flex; align-items: center; gap: var(--space-3); font-family: var(--font-mono); font-size: var(--fs-sm); }
+.badm-cus__chip {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  border: var(--bw-thin) solid var(--border-default);
+  background: var(--badm-cus-chip);
+}
+.badm-cus__logo {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: var(--bw-thin) solid var(--border-subtle);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  overflow: hidden;
+}
+.badm-cus__logo img { width: 100%; height: 100%; object-fit: contain; }
+
+/* An uploaded file: its name, then Remove file. */
+.badm-cus__file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-size: var(--fs-md); color: var(--text-body); }
+.badm-cus__file input[type='file'] { display: none; }
+
+/* A counter under a field (Branding name, 0/50). */
+.badm-cus__count { margin: 0; align-self: flex-end; font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* A copyable read-only field, and the domain rows. */
+.badm-cus__copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+.badm-cus__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.badm-cus__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+}
+
+/* The sign-in page preview: the brand's own colours, from its form (data, not a theme). */
+.badm-cus__preview { display: flex; flex-direction: column; gap: var(--space-4); }
+.badm-cus__stage {
+  display: grid;
+  place-items: center;
+  padding: var(--space-10) var(--space-7);
+  border-radius: var(--radius-lg);
+  border: var(--bw-thin) solid var(--border-subtle);
+  background: var(--surface-sunken);
+}
+.badm-cus__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(100%, 340px);
+  padding: var(--space-8) var(--space-7);
+  border-radius: var(--radius-lg);
+  border: var(--bw-thin) solid var(--border-subtle);
+  background: var(--badm-cus-bg);
+  color: var(--text-primary);
+}
+.badm-cus__card .badm-cus__logo { width: auto; min-width: 40px; height: 40px; padding: 0 var(--space-3); align-self: center; }
+.badm-cus__card h4 { margin: 0; text-align: center; font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.badm-cus__fake {
+  display: flex;
+  align-items: center;
+  height: var(--ctl-height-md);
+  padding: 0 var(--space-4);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--ctl-radius);
+  background: var(--surface-raised);
+  font-size: var(--fs-md);
+  color: var(--text-placeholder);
+}
+.badm-cus__fakebtn {
+  display: grid;
+  place-items: center;
+  height: var(--ctl-height-md);
+  border-radius: var(--ctl-radius);
+  background: var(--badm-cus-primary);
+  color: var(--text-on-brand);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+.badm-cus__fakelinks { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-sm); color: var(--badm-cus-primary); }
+
+/* The managed gateway's card. */
+.badm-cus__managed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.badm-cus__managed h3 { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.badm-cus__managed p { margin: 0; font-size: var(--fs-md); color: var(--text-secondary); line-height: 1.55; }
+
+/* Key and value rows (post fields, headers). */
+.badm-cus__pairs { display: flex; flex-direction: column; gap: var(--space-3); }
+.badm-cus__pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+.badm-cus__pair input {
+  width: 100%;
+  height: var(--ctl-height-md);
+  padding: 0 var(--space-4);
+  background: var(--ctl-bg);
+  border: var(--bw-thin) solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+}
+
+/* Placeholder and tag lists: the tag in mono, what it stands for after it. */
+.badm-cus__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.badm-cus__tags li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); font-size: var(--fs-sm); color: var(--text-secondary); }
+.badm-cus__tag { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-primary); }
+button.badm-cus__tag {
+  padding: var(--space-1) var(--space-2);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+button.badm-cus__tag:hover:not(:disabled) { border-color: var(--border-default); background: var(--surface-sunken); }
+button.badm-cus__tag:disabled { cursor: default; color: var(--text-tertiary); }
+
+/* Templates: the grouped card grid, four a row as the live page, fewer as it narrows. */
+.badm-cus__groups { display: flex; flex-direction: column; gap: var(--space-9); }
+.badm-cus__group { display: flex; flex-direction: column; gap: var(--space-5); }
+.badm-cus__group h2 { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.badm-cus__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-5);
+}
+.badm-cus__tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-tertiary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.badm-cus__tile:hover { border-color: var(--border-default); background: var(--surface-sunken); }
+.badm-cus__tile > span { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.badm-cus__tile strong { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.badm-cus__tile small { font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.5; }
+
+/* A template's preview: the email as it reads, the SMS as a message. */
+.badm-cus__mail {
+  display: flex;
+  flex-direction: column;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+.badm-cus__mailhead { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5) var(--space-6); border-bottom: var(--bw-thin) solid var(--border-subtle); background: var(--surface-sunken); }
+.badm-cus__mailhead strong { font-size: var(--fs-md); color: var(--text-primary); }
+.badm-cus__mailhead span { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.badm-cus__mailbody { margin: 0; padding: var(--space-6); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-md); line-height: 1.6; color: var(--text-body); }
+.badm-cus__bubble {
+  align-self: flex-start;
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  border: var(--bw-thin) solid var(--border-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--text-body);
+}
+.badm-cus__phone { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+.badm-cus__phone input {
+  width: 100%;
+  height: var(--ctl-height-md);
+  padding: 0 var(--space-4);
+  background: var(--ctl-bg);
+  border: var(--bw-thin) solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+}
+.badm-cus__textarea textarea { font-family: var(--font-mono); font-size: var(--fs-md); }
+.badm-cus__readonly textarea[readonly],
+.badm-cus__readonly input[readonly] { background: var(--surface-sunken); color: var(--text-secondary); }

@@ -2,6 +2,7 @@ import type { Features } from './edition'
 import type { BrandScreen } from './store'
 import { CHECKS_WITHHELD, TESTER, TESTER_WITHHELD } from './tester'
 import { shows } from './rollout'
+import { ADMIN_PAGES } from './admin/pages'
 
 /* Risk signal profile and External Hooks: Design only (rollout.ts `riskAndHooks`). */
 const RISK_AND_HOOKS: boolean = shows('riskAndHooks')
@@ -28,6 +29,8 @@ export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, fea
   if (TESTER && screen && TESTER_WITHHELD.includes(screen.name)) return false
   if (CHECKS_WITHHELD && screen && (screen.name === 'sign-in-activity' || screen.name === 'sign-in-tests')) return false
   if (!RISK_AND_HOOKS && screen && RISK_AND_HOOKS_SCREENS.includes(screen.name)) return false
+  /* The copied admin pages are Design only (admin/pages.ts). */
+  if (!ADMIN_PAGES && screen?.name === 'admin') return false
   const flag = screen ? SCREEN_FEATURE[screen.name] : undefined
   return !flag || features[flag]
 }

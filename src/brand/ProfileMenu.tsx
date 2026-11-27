@@ -1,7 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Eye, EyeOff, History, LayoutGrid, Lock, LogOut, ScrollText, UserRound } from 'lucide-react'
+import { Check, Eye, EyeOff, History, LayoutGrid, Lock, LogOut, ScrollText, SlidersHorizontal, UserRound } from 'lucide-react'
 
 import { Tip } from './kit'
 import { DesignLock } from './DesignLock'
@@ -24,6 +24,9 @@ const ROLE_IDENTITY: boolean = shows('roleIdentity')
 const GO_EMPTY: boolean = shows('emptyTenant')
 /* The proposed User Dashboard (user-dash/): Personal Profile and Change Password open its pages. Design only. */
 const USER_DASH: boolean = shows('userDashboard')
+/* Preferences (theme, display, accessibility, navigation, dashboard, tables, sounds, region and time), the way Discord's
+   User Settings open from the account: Design only (rollout.ts `appearance`). */
+const APPEARANCE_ITEM: boolean = shows('appearance')
 
 /* -----------------------------------------------------------------------------
    The account menu, and the only way between the two sides.
@@ -216,6 +219,22 @@ export function ProfileMenu() {
                 {unbuilt('Personal Profile', UserRound)}
                 {unbuilt('Change Password', Lock)}
               </>
+            )}
+
+            {/* How the console looks and behaves for this admin (AppearancePage.tsx). The admin side only: the end-user
+                site has no page for it, and keeps its own theme switch. */}
+            {APPEARANCE_ITEM && role === 'admin' && (
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  close(false)
+                  go({ name: 'settings' })
+                }}
+              >
+                <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden />
+                Preferences
+              </button>
             )}
 
             {/* The switch, named after where it takes you rather than after what

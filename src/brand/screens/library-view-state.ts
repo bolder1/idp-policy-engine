@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { LayoutGrid, Rows3, Table2, type LucideIcon } from 'lucide-react'
 
+import { preferredLibView } from '../appearance'
+
 /* The view a library page is in, and what each view needs to page.
 
    Kept out of `library-view.tsx` so that file exports components only, which is
@@ -37,7 +39,10 @@ export function libRowHeight(view: LibView): number {
    the data: an admin who wants Zones as a table wants it as a table tomorrow.
    Browser storage can throw in a private window, so every touch is guarded and
    the default survives. */
-export function useLibView(key: string, fallback: LibView = 'list') {
+export function useLibView(key: string, asked?: LibView) {
+  /* Until this page has its own pick, it opens in Preferences → Tables' choice (Design only; appearance.ts), List by
+     default as before. */
+  const fallback: LibView = asked ?? preferredLibView()
   const [view, setView] = useState<LibView>(() => {
     try {
       const saved = localStorage.getItem(`idp.view.${key}`)

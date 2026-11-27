@@ -1,0 +1,115 @@
+/* =============================================================================
+   Organisation (organisation.ts): what the tenant's settings draw outside their own pages, Design only.
+   Every rule keys off an attribute or a class only the Design line puts on the page.
+   ========================================================================== */
+
+/* --- The environment's colours: a band, its words, and their wash (light; dark below) ----------------------------- */
+:root {
+  --env-crimson: #c00f3a;
+  --env-crimson-ink: #a5142b;
+  --env-crimson-wash: #fdf0f2;
+  --env-amber: #d98e04;
+  --env-amber-ink: #7d5800;
+  --env-amber-wash: #fdf6e0;
+  --env-teal: #0f8f86;
+  --env-teal-ink: #0b5e59;
+  --env-teal-wash: #e3f5f3;
+  --env-violet: #7c3aed;
+  --env-violet-ink: #5b21b6;
+  --env-violet-wash: #f1ebfd;
+  --env-slate: #6c757d;
+  --env-slate-ink: #343a40;
+  --env-slate-wash: #f1f3f5;
+}
+:root[data-theme='dark'] {
+  --env-crimson: #f04d78;
+  --env-crimson-ink: #ff9bb3;
+  --env-crimson-wash: rgba(240, 77, 120, 0.14);
+  --env-amber: #f5b638;
+  --env-amber-ink: #f8cf75;
+  --env-amber-wash: rgba(245, 182, 56, 0.14);
+  --env-teal: #2dc4b8;
+  --env-teal-ink: #7fe0d7;
+  --env-teal-wash: rgba(45, 196, 184, 0.14);
+  --env-violet: #a78bfa;
+  --env-violet-ink: #cdbcfd;
+  --env-violet-wash: rgba(167, 139, 250, 0.16);
+  --env-slate: #9aa5b4;
+  --env-slate-ink: #d2dae3;
+  --env-slate-wash: rgba(255, 255, 255, 0.08);
+}
+:root[data-env='crimson'],
+[data-env-preview='crimson'] { --env: var(--env-crimson); --env-ink: var(--env-crimson-ink); --env-wash: var(--env-crimson-wash); }
+:root[data-env='amber'],
+[data-env-preview='amber'] { --env: var(--env-amber); --env-ink: var(--env-amber-ink); --env-wash: var(--env-amber-wash); }
+:root[data-env='teal'],
+[data-env-preview='teal'] { --env: var(--env-teal); --env-ink: var(--env-teal-ink); --env-wash: var(--env-teal-wash); }
+:root[data-env='violet'],
+[data-env-preview='violet'] { --env: var(--env-violet); --env-ink: var(--env-violet-ink); --env-wash: var(--env-violet-wash); }
+:root[data-env='slate'],
+[data-env-preview='slate'] { --env: var(--env-slate); --env-ink: var(--env-slate-ink); --env-wash: var(--env-slate-wash); }
+
+/* The band across the top of every admin's top bar: a fill, so the bar's height and shadow are untouched. */
+:root[data-env] .bshell__top {
+  background-image: linear-gradient(var(--env), var(--env));
+  background-repeat: no-repeat;
+  background-position: left top;
+  background-size: 100% 4px;
+}
+
+/* The environment's name beside the logo: the one pill, in the environment's colour. */
+.borg-env {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: var(--space-2);
+  padding: var(--pill-py) var(--pill-px);
+  border-radius: var(--pill-radius);
+  background: var(--env-wash);
+  box-shadow: inset 0 0 0 1px var(--env);
+  color: var(--env-ink);
+  font-size: var(--pill-fs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--pill-line);
+  white-space: nowrap;
+}
+
+/* --- Announcements: a bar above the page, in the console and on the User Dashboard ------------------------------ */
+.borg-banners { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5) var(--space-9) 0; }
+.borg-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: var(--bw-thin) solid var(--fb-info-border);
+  border-radius: var(--radius-lg);
+  background: var(--fb-info-bg);
+  color: var(--fb-info-fg);
+  font-size: var(--fs-md);
+}
+.borg-banner.is-warning { border-color: var(--fb-notice-border); background: var(--fb-notice-bg); color: var(--fb-notice-fg); }
+.borg-banner__ico { flex: none; margin-top: 2px; }
+.borg-banner__body { flex: 1; min-width: 0; }
+.borg-banner__title { font-weight: var(--fw-semibold); }
+.borg-banner__text { margin-top: var(--space-1); color: var(--text-body); }
+.borg-banner__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  color: inherit;
+}
+.borg-banner__close:hover { background: var(--state-hover-bg, var(--surface-inset)); }
+
+/* --- The User Dashboard as the organisation lays it out (screens/UserApps.tsx) ---------------------------------- */
+.buapps__section { display: flex; flex-direction: column; gap: var(--space-4); }
+.buapps__section-title { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.buapps__grid.is-list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.buapps__grid.is-list .buapps__card { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-5); min-height: 0; padding: var(--space-4) var(--space-5); text-align: left; }
+.buapps__grid.is-list .buapps__proto { margin-left: auto; }
+.buapps__grid.is-bare .buapps__name,
+.buapps__grid.is-bare .buapps__proto { display: none; }
+/* On the User Dashboard the bar lines up with the page under it (user-shell.css `.bus__main > .bpage`). */
+.borg-banners.is-user { width: 100%; max-width: 1080px; margin: 0 auto var(--space-6); padding: 0; }

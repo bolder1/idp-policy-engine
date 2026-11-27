@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import type { AccessDecision } from './data'
 import type { ToastTone } from './toast-tone'
 import { shows } from './rollout'
+import { appearanceNow, type Appearance } from './appearance'
 
 /* -----------------------------------------------------------------------------
    The console's sounds.
@@ -363,9 +364,37 @@ function pressedYet(): boolean {
   return !ua || ua.hasBeenActive
 }
 
-function sound(cue: Cue, from: CueFrom) {
+/* --- Preferences → Sounds (Design only; appearance.ts) ---------------------------------------- */
+
+export type CueKind = 'soundConfirm' | 'soundSaves' | 'soundChecks' | 'soundSwitches'
+
+/** The kind each cue belongs to on the Sounds tab. Warnings and errors belong to none: they play whenever sound is on. */
+export const CUE_KIND: Partial<Record<Cue, CueKind>> = {
+  success: 'soundConfirm',
+  info: 'soundConfirm',
+  celebrate: 'soundConfirm',
+  publish: 'soundSaves',
+  attach: 'soundSaves',
+  removed: 'soundSaves',
+  undo: 'soundSaves',
+  'run-allow': 'soundChecks',
+  'run-mfa': 'soundChecks',
+  'run-deny': 'soundChecks',
+  'toggle-on': 'soundSwitches',
+  'toggle-off': 'soundSwitches',
+  copy: 'soundSwitches',
+}
+
+/** Whether a cue's kind is on (always, for one with no kind). */
+export function cueAllowed(cue: Cue, prefs: Pick<Appearance, CueKind> = appearanceNow()): boolean {
+  const kind = CUE_KIND[cue]
+  return !kind || prefs[kind]
+}
+
+function sound(cue: Cue, from: CueFrom, preview = false) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   if (!soundOn || document.hidden || !pressedYet()) return
+  if (!preview && !cueAllowed(cue)) return
   const t = now()
   const play = shouldPlay(t, cue, from, clock)
   clock = afterCue(t, cue, from, clock, play)
@@ -373,6 +402,8 @@ function sound(cue: Cue, from: CueFrom) {
   const a = context()
   if (!a) return
   const { ctx, out } = a
+  /* The master gain under Preferences → Sounds' Volume, at 100% the console's own. */
+  out.gain.value = (MASTER * appearanceNow().volume) / 100
   if (ctx.state === 'running') {
     schedule(ctx, out, cue)
     return
@@ -390,6 +421,11 @@ function sound(cue: Cue, from: CueFrom) {
 /** Plays a cue for something the admin just did. Safe anywhere: silent without Web Audio, when sounds are off, or when the tab is hidden. */
 export function playCue(cue: Cue): void {
   sound(cue, 'explicit')
+}
+
+/** Plays a cue from Preferences → Sounds' Play button: heard even while its kind is off, so the admin can choose. */
+export function previewCue(cue: Cue): void {
+  sound(cue, 'explicit', true)
 }
 
 /** The toast's cue, from its kind of news — quiet when the press that caused it already made its own sound, unless it is a warning or an error. */

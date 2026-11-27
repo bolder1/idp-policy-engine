@@ -11,6 +11,8 @@ import { useBrand } from '../store'
 import { shows } from '../rollout'
 import { CharCount } from '../CharCount'
 import { useTheme } from '../theme-mode'
+import { dashRefreshMs, takeDashboardCustomize } from '../appearance'
+import { clockNow } from '../region-time'
 import { checkLayout } from './check'
 import type { Mark } from './tags'
 import { Board, type BoardHandle } from './Board'
@@ -120,6 +122,19 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   const future = useRef<Snap[]>([])
   const [, redraw] = useState(0)
 
+  /* Preferences → Dashboard's Auto-refresh (Design only; appearance.ts): the board reads its numbers again on the
+     chosen beat, and the bar says when it last did. Off, nothing here runs and the bar is as it was. */
+  const [updated, setUpdated] = useState<Date | null>(() => (dashRefreshMs() ? new Date() : null))
+  useEffect(() => {
+    const ms = dashRefreshMs()
+    if (!ms) return
+    const beat = window.setInterval(() => {
+      setUpdated(new Date())
+      redraw((n) => n + 1)
+    }, ms)
+    return () => window.clearInterval(beat)
+  }, [])
+
   /* Widgets arrive one after another when a dashboard opens or is built. */
   const build = useCallback(() => {
     setBuilding(true)
@@ -194,6 +209,11 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
     setMark(null)
     entered.current = null
   }
+  /* Preferences → Dashboard's Customize dashboard: the page asked for Customize before this board mounted. Read after
+     each render and spent once, so it opens Customize exactly as the bar's own button does. */
+  useEffect(() => {
+    if (takeDashboardCustomize()) enter()
+  })
   const cancel = () => {
     const before = entered.current
     if (before) {
@@ -422,6 +442,8 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   ) : (
     <>
       {lookSwitch}
+      {/* Only while Preferences → Dashboard's Auto-refresh is on: when the board last read its numbers. */}
+      {updated && <span className="bdash-updated">{`Updated ${clockNow(updated)}`}</span>}
       <AnimatePresence>
         {hint && !A11Y && (
           <motion.span className="bdash-hint" role="status" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>

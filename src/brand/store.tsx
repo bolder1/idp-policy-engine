@@ -118,6 +118,8 @@ import type { NameLookup } from './screens/predicate-prose'
 import { toastDuration, toastTone, type ToastTone } from './toast-tone'
 import { reduceUserDash, type UserDashAction, type UserDashState } from './user-dash/state'
 import { seedUserDash } from './user-dash/seed'
+/* Appearance → Accessibility's Toast timing and Home and navigation's Start page (Design only; appearance.ts). */
+import { appearanceToastMs, startScreen, type AppearanceTab } from './appearance'
 
 /* Who is looking. Not a permission check — the prototype has no auth — but the
    same split the real product makes: an admin decides what may exist, a person
@@ -266,6 +268,15 @@ export type BrandScreen =
      `tab`. `from` is the application page it was opened from, which the back
      link then names. */
   | { name: 'groups'; groupId?: string; tab?: 'basic' | 'assignment' | 'applications'; from?: { appId: string } }
+  /* Settings → Appearance: how the console looks for this admin, in this browser (screens/AppearancePage.tsx,
+     appearance.ts). Opened from the account menu, as Discord's User Settings are. Design only (rollout.ts `appearance`):
+     elsewhere the route lands on the policies (edition-screens.ts). */
+  | { name: 'settings'; tab?: AppearanceTab }
+  /* Organisation settings, set once for everyone in the tenant, in the rail's Customization section
+     (screens/OrganisationPages.tsx, organisation.ts). Design only (rollout.ts `organisation`). */
+  | { name: 'org-console' }
+  | { name: 'org-dashboard' }
+  | { name: 'org-announcements' }
   /* End-user only: the app launcher the person lands on. The real product's
      end-user site has exactly two places — this and Setup 2FA — which is why
      it has a top bar and no rail to put one in. */
@@ -891,7 +902,9 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
     const at = Date.now()
     setActivity((a) => ({ ...a, ...Object.fromEntries(ids.map((id) => [id, { kind, at }])) }))
   }, [])
-  const [screen, setScreenState] = useState<BrandScreen>(MIGRATION_FIRST && !OPENS_AFTER_MIGRATION ? { name: 'old-login' } : { name: 'policies' })
+  const [screen, setScreenState] = useState<BrandScreen>(() =>
+    MIGRATION_FIRST && !OPENS_AFTER_MIGRATION ? { name: 'old-login' } : { name: startScreen('policies') },
+  )
   /* The empty tenant has no old console to move, so it opens on Policies, as after the move. */
   const [migrationStarted, setMigrationStarted] = useState(!MIGRATION_FIRST || EMPTY_TENANT)
   /* The screen as of the last navigation, for `go` to compare against without
@@ -1168,7 +1181,7 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
     (m: string, action?: ToastAction, opts?: { tone?: ToastTone }) => {
       toastSeq.current += 1
       const id = toastSeq.current
-      const duration = toastDuration(!!action)
+      const duration = appearanceToastMs(toastDuration(!!action))
       setToast({ id, text: m, action, tone: opts?.tone ?? toastTone(m), duration })
       stopToastClock()
       runToastClock(id, duration)

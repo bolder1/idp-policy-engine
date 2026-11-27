@@ -3,6 +3,7 @@ import type { BrandScreen } from './store'
 import { CHECKS_WITHHELD, TESTER, TESTER_WITHHELD } from './tester'
 import { shows } from './rollout'
 import { ADMIN_PAGES } from './admin/pages'
+import { EMAIL_ON_THEN } from './policy-email'
 
 /* Risk signal profile and External Hooks: Design only (rollout.ts `riskAndHooks`). */
 const RISK_AND_HOOKS: boolean = shows('riskAndHooks')
@@ -31,6 +32,8 @@ export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, fea
   if (!RISK_AND_HOOKS && screen && RISK_AND_HOOKS_SCREENS.includes(screen.name)) return false
   /* The copied admin pages are Design only (admin/pages.ts). */
   if (!ADMIN_PAGES && screen?.name === 'admin') return false
+  /* Email templates under Policies are Design only (rollout `emailOnThen`). */
+  if (!EMAIL_ON_THEN && screen?.name === 'email-templates') return false
   const flag = screen ? SCREEN_FEATURE[screen.name] : undefined
   return !flag || features[flag]
 }

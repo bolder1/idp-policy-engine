@@ -64,6 +64,7 @@ const OldAdaptivePolicies = lazy(() => import('./migrate/OldPolicies').then((m) 
 const FingerprintPage = lazy(() => import('./screens/FingerprintPage').then((m) => ({ default: m.FingerprintPage })))
 const RiskSignals = lazy(() => import('./screens/RiskSignals').then((m) => ({ default: m.RiskSignals })))
 const Hooks = lazy(() => import('./screens/Hooks').then((m) => ({ default: m.Hooks })))
+const EmailTemplatesPage = lazy(() => import('./screens/email/EmailTemplatesPage').then((m) => ({ default: m.EmailTemplatesPage })))
 const AdminPage = lazy(() => import('./admin/AdminPage').then((m) => ({ default: m.AdminPage })))
 const ZonesPage = lazy(() => import('./screens/ZonesPage').then((m) => ({ default: m.ZonesPage })))
 const AuthMethodsPage = lazy(() => import('./screens/AuthMethodsPage').then((m) => ({ default: m.AuthMethodsPage })))
@@ -95,6 +96,7 @@ const warm = () => {
   void import('./screens/FingerprintPage')
   void import('./screens/RiskSignals')
   void import('./screens/Hooks')
+  void import('./screens/email/EmailTemplatesPage')
   void import('./screens/ZonesPage')
   void import('./screens/AuthMethodsPage')
   void import('./screens/DisplayTokensPage')
@@ -213,6 +215,8 @@ function ScreenBody() {
       return <RiskSignals />
     case 'hooks':
       return <Hooks />
+    case 'email-templates':
+      return <EmailTemplatesPage />
     /* The live console's admin pages, Design only (admin/pages.ts). Keyed on the page, so each starts fresh. */
     case 'admin':
       return <AdminPage key={screen.page} page={screen.page} />

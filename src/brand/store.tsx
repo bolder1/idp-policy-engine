@@ -205,6 +205,8 @@ export type BrandScreen =
      the same one as last time, and whether anything about it is suspicious. */
   | { name: 'risk-signals' }
   | { name: 'hooks' }
+  /* The emails a rule can send on its result (policy-email.ts, rollout `emailOnThen`). Design only. */
+  | { name: 'email-templates' }
   | {
       name: 'methods'
       /* Set by the Display tokens page's back link, so focus lands on the

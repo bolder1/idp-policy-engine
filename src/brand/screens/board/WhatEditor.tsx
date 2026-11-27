@@ -36,6 +36,9 @@ import { isPristine } from './parts'
 import { Prop, Seg } from './Section'
 import { useShows } from './builder-version'
 import { gapText, useRuleGaps } from './rule-gaps'
+import { EMAIL_ON_THEN } from '../../policy-email'
+import { EmailOnThen } from './email-on-then'
+import { DenyScreenCard } from '../email/DenyScreen'
 
 /* Deny's email alerts (rollout.ts `denyAlerts`), read once. */
 const DENY_ALERTS = shows('denyAlerts')
@@ -403,7 +406,10 @@ export function WhatEditor({
       {!answered ? null : !factorsShown ? (
         /* The card above already says what Deny does; the message is what is
            left to set. */
-        <DenyMessage rule={rule} onPatch={onPatch} at={at} />
+        <>
+          <DenyMessage rule={rule} onPatch={onPatch} at={at} />
+          {EMAIL_ON_THEN && <EmailOnThen rule={rule} onPatch={onPatch} />}
+        </>
       ) : (
         <>
           <div className="bb__thenfield">
@@ -547,6 +553,8 @@ export function WhatEditor({
           {twoStep && !denying && <RememberBlock rule={rule} onPatch={onPatch} />}
           {/* Deny, after its factors: the message and the email alerts (rollout `denyFactors`). */}
           {denying && <DenyMessage rule={rule} onPatch={onPatch} at={at} />}
+          {/* An email on the result, on every Then (rollout `emailOnThen`); it takes over Deny's Email alerts card. */}
+          {EMAIL_ON_THEN && <EmailOnThen rule={rule} onPatch={onPatch} />}
         </>
       )}
     </div>
@@ -758,8 +766,9 @@ const ALERTS_OFF: Partial<Rule> = { denyAlertAdmins: undefined, denyAlertUsers: 
 function DenyOutcome({ rule, onPatch, at }: { rule: Rule; onPatch: (p: Partial<Rule>) => void; at: string }) {
   return (
     <div className="bb__thenfield bb__denyx">
-      <DenyAlerts rule={rule} onPatch={onPatch} at={at} />
-      <DenyMessageCard rule={rule} onPatch={onPatch} />
+      {!EMAIL_ON_THEN && <DenyAlerts rule={rule} onPatch={onPatch} at={at} />}
+      {/* The deny screen as a previewed card with a tenant default (rollout `emailOnThen`, 27 Nov 2026). */}
+      {EMAIL_ON_THEN ? <DenyScreenCard rule={rule} onPatch={onPatch} /> : <DenyMessageCard rule={rule} onPatch={onPatch} />}
     </div>
   )
 }

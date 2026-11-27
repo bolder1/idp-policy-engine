@@ -4,6 +4,7 @@ import { conditionType, type Condition, type Policy, type Rule } from '../../dat
 import { whoCoversNobody } from '../../rule-who'
 import { shows } from '../../rollout'
 import { scheduleGap } from '../../schedule'
+import { EMAIL_ON_THEN, badAddresses, ruleEmailOf } from '../../policy-email'
 import type { Part } from './model'
 import './rule-gaps.css'
 
@@ -91,8 +92,12 @@ export function gapsOf(rule: Rule, at: string = rule.id, terminal = false, post 
     }
   }
   if (post) return out
-  /* A Deny's email alerts: switched on with nothing that sends them, or to an address that is not one. */
-  if (rule.decision === 'deny' && !rule.outcomeOpen) {
+  /* The rule's email (rollout `emailOnThen`): an administrator address that is not one. Events cannot be emptied there. */
+  if (EMAIL_ON_THEN && !rule.outcomeOpen) {
+    const to = ruleEmailOf(rule)?.adminTo ?? []
+    if (badAddresses(to).length) out.push(gap(at, 'alert-email'))
+  } else if (rule.decision === 'deny' && !rule.outcomeOpen) {
+    /* A Deny's email alerts: switched on with nothing that sends them, or to an address that is not one. */
     if ((rule.denyAlertAdmins || rule.denyAlertUsers) && !(rule.denyAlertOn?.length)) out.push(gap(at, 'alerts'))
     const email = rule.denyAlertEmail?.trim()
     if (rule.denyAlertAdmins && email && !EMAIL_SHAPE.test(email)) out.push(gap(at, 'alert-email'))

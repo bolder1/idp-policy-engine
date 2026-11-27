@@ -467,6 +467,13 @@ export const ROLLOUT = {
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
    *  Provisioning and MDM Configuration added, Impersonation gone. Design only. */
   adminPages: ['design'],
+  /** Email on a rule's result, in place of Deny's Email alerts card (27 Nov, owner: "an email alert is an optional
+   *  action in a rule's Then … default email per outcome … saved and reused as templates … Gmail-like preview … only the
+   *  intended recipient"). Every Then (Allow, MFA, Deny) gets an Email card: the events of that result, the person and
+   *  administrators each with their own template, and how often it repeats. Templates are a library under Policies
+   *  (Email templates), edited in a centred popup with a mail preview; a template other rules use asks "Update for all"
+   *  or "Save as a new template". policy-email.ts. Design only. */
+  emailOnThen: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

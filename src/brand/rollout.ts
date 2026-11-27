@@ -473,6 +473,29 @@ export const ROLLOUT = {
    *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
    *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
   liveCards: ['design'],
+  /** The Appearance page, from the account menu (26 Nov, owner: "add some theming for the whole admin product in the
+   *  settings part … just like Discord", then "only those colors which go well with the orange" and "a good sweep for
+   *  the entire customization part"; appearance.ts, AppearancePage.tsx). The account menu's Preferences, eight tabs:
+   *  Theme (mode, themes made for the orange, accent, background, sidebar), Display (density, rows, text size, font),
+   *  Accessibility (colour-blind status colours, contrast, saturation, motion, toast timing, focus ring, spacing, links),
+   *  Home and navigation (start page, sidebar), Dashboard (style, board, range, auto-refresh), Tables (rows per page,
+   *  library view, relative or exact times), Sounds (volume, kinds) and Region and time (zone, clock, date format,
+   *  first day; how times are shown, never what a policy stores). Remembered in this browser; the top bar's theme
+   *  switch picks a mode through it. The dark modes need `darkSweep` too (theme-mode.ts `CAN_BE_DARK`). Design only. */
+  appearance: ['design'],
+  /** Organisation settings, in the rail's Customization section (26 Nov, owner: "the admin as well … a good sweep for
+   *  the entire customization part"; plan agreed the same day; organisation.ts, OrganisationPages.tsx). Admin console:
+   *  the environment label and colour band on every admin's top bar and tab title, and defaults for admins (soft, or
+   *  locked per setting, "Set by your organisation" in Preferences). End-user dashboard: the User Dashboard's layout,
+   *  labels, sort, featured apps, Recently used, heading. Announcements: banners for end users, admins or both, drafted
+   *  then published to an audience. What end users may change waits for the super admin plan. Design only. */
+  organisation: ['design'],
+  /** The User Dashboard's apps as cards or a list, each person's choice (26 Nov, owner: "Add both card and list views,
+   *  and provide good cards and lists based on need, with strong content and useful functions"; plan agreed the same
+   *  day; user-launcher.ts, screens/app-launcher.tsx). Cards and rows carry the description, when you last opened the
+   *  app, a New mark and the sign-in type; a star, and a menu with Open, favourites, Copy link, Details and Hide.
+   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Design only. */
+  appLauncher: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

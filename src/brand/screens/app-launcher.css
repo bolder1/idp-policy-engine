@@ -1,0 +1,179 @@
+/* -----------------------------------------------------------------------------
+   The User Dashboard's apps as cards or a list (screens/app-launcher.tsx, user-launcher.ts; Design only, rollout.ts
+   `appLauncher`). Every rule is scoped to the launcher's own `bul-` classes inside `.buapps`, so the other lines'
+   User Dashboard is untouched. Tokens only. The cards take the rebrand's launcher look (rebrand/shell.css): sunken
+   tiles, no edge, inset on hover. A starred app is blue, never orange.
+   -------------------------------------------------------------------------- */
+
+.buapps .bul-bar__end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.buapps .bul { display: flex; flex-direction: column; gap: 24px; }
+.buapps .bul-section { display: flex; flex-direction: column; gap: 10px; }
+/* One step stronger than the rebrand's `.bpage h2`, so a section title stays the small heading it is. */
+.buapps .bul-section .bul-section__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+
+/* ---- Cards ------------------------------------------------------------------------------------------------------ */
+
+.buapps .bul-cards {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 12px;
+}
+.buapps .bul-cards.is-bare { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.buapps .bul-card { position: relative; display: flex; min-width: 0; }
+.buapps .bul-card__open {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  padding: 14px 16px 12px;
+  background: var(--surface-sunken);
+  border: var(--bw-thin) solid transparent; border-radius: var(--radius-lg);
+  text-align: left; color: var(--text-primary);
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.buapps button.bul-card__open { cursor: pointer; }
+.buapps button.bul-card__open:hover { background: var(--surface-inset); }
+.buapps button.bul-card__open:focus-visible { outline: none; border-color: var(--ctl-border-focus); box-shadow: 0 0 0 4px var(--focus-halo); }
+/* Room on the right of the top line for the star and the menu, which sit over the card. */
+.buapps .bul-card__top { display: flex; align-items: center; gap: 8px; min-height: 36px; padding-right: 60px; margin-bottom: 6px; }
+.buapps .bul-card__name { font-size: var(--fs-md); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buapps .bul-card__desc { font-size: var(--fs-sm); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buapps .bul-card__foot {
+  display: flex; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding-top: 8px;
+  border-top: var(--bw-thin) solid var(--border-subtle);
+  font-size: var(--fs-xs); color: var(--text-muted);
+}
+.buapps .bul-card__proto { flex: none; }
+.buapps .bul-card__tools { position: absolute; top: 12px; right: 8px; display: flex; align-items: center; gap: 2px; }
+.buapps .bul-card.is-bare .bul-card__open { align-items: center; padding: 16px 12px; }
+.buapps .bul-card.is-bare .bul-card__top { flex-direction: column; padding-right: 0; margin: 12px 0 0; }
+.buapps .bul-card.is-bare .bul-card__tools { top: 4px; right: 4px; }
+
+/* ---- The star --------------------------------------------------------------------------------------------------- */
+
+.buapps .bul-star {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; padding: 0;
+  background: none; border: 0; border-radius: var(--radius-sm);
+  color: var(--text-muted); cursor: pointer;
+}
+.buapps .bul-star:hover { background: var(--state-hover-bg); color: var(--text-secondary); }
+.buapps .bul-star:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); }
+.buapps .bul-star.is-on { color: var(--blue, var(--accent)); }
+.buapps .bul-star.is-on svg,
+.buapps svg.bul-star.is-on { fill: currentColor; }
+.buapps svg.bul-star.is-still { width: 16px; height: 16px; margin: 6px; }
+
+/* ---- The list --------------------------------------------------------------------------------------------------- */
+
+.buapps .bul-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface-raised);
+  border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg);
+  overflow: hidden; font-size: var(--fs-sm);
+}
+.buapps .bul-table th {
+  padding: 9px 14px; text-align: left;
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-secondary);
+  background: var(--surface-sunken); border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.buapps .bul-table td { padding: 8px 14px; vertical-align: middle; color: var(--text-primary); border-bottom: var(--bw-thin) solid var(--border-subtle); }
+.buapps .bul-table tbody tr:last-child td { border-bottom: 0; }
+.buapps .bul-table tbody tr:hover td { background: var(--state-hover-bg); }
+.buapps .bul-table__open {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 0; background: none; border: 0; text-align: left;
+  font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary);
+}
+.buapps button.bul-table__open { cursor: pointer; }
+.buapps button.bul-table__open:hover .bul-table__name { text-decoration: underline; }
+.buapps button.bul-table__open:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: 0 0 0 4px var(--focus-halo); }
+.buapps td.bul-table__desc { max-width: 360px; color: var(--text-secondary); }
+.buapps td.bul-table__desc > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buapps .bul-table__tools { width: 1%; white-space: nowrap; text-align: right; }
+.buapps td.bul-table__tools > * { vertical-align: middle; }
+.buapps .bul-muted { color: var(--text-muted); }
+
+/* ---- Hidden apps ------------------------------------------------------------------------------------------------ */
+
+.buapps .bul-hidden__toggle {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  padding: 4px 0; background: none; border: 0;
+  font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-secondary); cursor: pointer;
+}
+.buapps .bul-hidden__toggle:disabled { cursor: default; }
+.buapps .bul-hidden__toggle:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: 0 0 0 4px var(--focus-halo); }
+.buapps .bul-hidden__toggle svg { transition: transform var(--dur-fast) var(--ease-standard); }
+.buapps .bul-hidden__toggle svg.is-open { transform: rotate(90deg); }
+.buapps .bul-hidden > div { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .buapps .bul-hidden__toggle svg { transition: none; }
+}
+
+/* ---- Details ---------------------------------------------------------------------------------------------------- */
+
+.bul-details__head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bul-details__head h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bul-details { display: flex; flex-direction: column; gap: 18px; }
+.bul-details .bul-details__desc { margin: 0; font-size: var(--fs-md); color: var(--text-body); }
+.bul-details .bul-details__desc.bul-muted { color: var(--text-muted); }
+.bul-details__facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; margin: 0; font-size: var(--fs-sm); }
+.bul-details__facts dt { color: var(--text-secondary); }
+.bul-details__facts dd { margin: 0; color: var(--text-primary); }
+
+/* ---- One set of columns for every section's table --------------------------------------------------------------- */
+
+/* The list answers to the room it has, not the window: the page, or the admin's narrow preview beside a form. */
+.buapps .bul { container-type: inline-size; }
+.buapps .bul-table { table-layout: fixed; }
+.buapps .bul-table .bul-c-app { width: 32%; }
+.buapps .bul-table .bul-c-sign { width: 88px; }
+.buapps .bul-table .bul-c-last { width: 136px; }
+.buapps .bul-table .bul-c-tools { width: 84px; }
+.buapps .bul-table.is-still .bul-c-tools { display: none; }
+.buapps .bul-table__open { max-width: 100%; min-width: 0; }
+.buapps .bul-table__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buapps .bul-table td.bul-table__desc { max-width: none; overflow: hidden; }
+/* A later section's header row: in the layout, so the fixed widths hold, at no height; its words for screen readers. */
+.buapps .bul-table.is-continued thead th { padding-top: 0; padding-bottom: 0; border-bottom: 0; }
+@container (max-width: 640px) {
+  .buapps .bul-table .bul-c-desc { display: none; }
+  .buapps .bul-table .bul-c-app { width: auto; }
+}
+@container (max-width: 440px) {
+  .buapps .bul-table .bul-c-sign { display: none; }
+}
+
+/* ---- Narrow: the bar wraps, the list tightens ----------------------------------------------------------------------- */
+
+.buapps .bul-bar { flex-wrap: wrap; row-gap: 10px; }
+.buapps .bul-bar .buapps__search { flex: 1 1 240px; }
+@container (max-width: 440px) {
+  .buapps .bul-table th,
+  .buapps .bul-table td { padding-left: 10px; padding-right: 10px; }
+  .buapps .bul-table .bul-c-last { width: 112px; }
+  .buapps .bul-table .bul-c-tools { width: 68px; }
+}
+.buapps .bul-table__text { display: flex; flex-direction: column; min-width: 0; }
+.buapps .bul-table__sub { display: none; font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--text-muted); }
+@container (max-width: 360px) {
+  .buapps .bul-table .bul-c-last { display: none; }
+  .buapps .bul-table__sub { display: block; }
+}
+
+/* ---- The end-user top bar on a phone (UserShell.tsx `bus--fit`, Design only) -------------------------------------- */
+
+@media (max-width: 600px) {
+  .bus--fit .bus__top { gap: 8px; padding: 0 16px; }
+  .bus--fit .bus__logo img { height: 24px; }
+  .bus--fit .bus__nav { gap: 0; }
+  .bus--fit .bus__navitem { padding: 18px 8px; white-space: nowrap; }
+  .bus--fit .bus__navitem.is-on::after { left: 8px; right: 8px; }
+  .bus--fit .bus__right { gap: 8px; }
+  .bus--fit .bus__lang > svg { display: none; }
+  .bus--fit .bus__main { padding: 20px 16px 48px; }
+}
+/* A phone has no room for the wordmark beside two links, a language and the avatar: the logo shows its mark alone
+   (the same image, cropped from the left; the link keeps its name). */
+@media (max-width: 420px) {
+  .bus--fit .bus__logo img { width: 26px; height: 26px; object-fit: cover; object-position: left center; }
+}

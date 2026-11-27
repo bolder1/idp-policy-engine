@@ -19,6 +19,8 @@ const VERSIONS = [
   { value: 'today', label: 'Today' },
   { value: 'proposed', label: 'Proposed' },
 ]
+import { AnnouncementBanners } from './announcement-banner'
+import { APP_LAUNCHER } from './user-launcher'
 
 /* -----------------------------------------------------------------------------
    The end-user site's chrome, which is the admin console's minus almost all of
@@ -43,7 +45,10 @@ const VERSIONS = [
 const LANGUAGES = ['English', 'Arabic', 'French', 'German', 'Italian', 'Portuguese', 'Spanish']
 
 export function UserShell({ children }: { children: ReactNode }) {
-  const { screen, go } = useBrand()
+  const { screen, go, users, account } = useBrand()
+  /* The groups this person is in, for the announcements aimed at some groups only (Customization → Announcements). */
+  const me = users.find((u) => u.id === account.id)
+  const myGroups = me ? [me.groupId, ...(me.alsoGroupIds ?? [])] : []
   const [lang, setLang] = useState('English')
   /* The same theme as the console, so a round trip through the User Dashboard
      keeps it, and the same control to change it. */
@@ -54,7 +59,8 @@ export function UserShell({ children }: { children: ReactNode }) {
   const NAV = navFor(version)
 
   return (
-    <div className="bus">
+    /* `bus--fit`: the bar fits a phone (Design only, with the launcher; app-launcher.css). */
+    <div className={`bus${APP_LAUNCHER ? ' bus--fit' : ''}`}>
       <header className="bus__top">
         <a className="bus__logo" href="#" onClick={(e) => e.preventDefault()} aria-label="Xecurify by miniOrange">
           {/* The dark wordmark as in the console's top bar (Shell.tsx): dark is Design only (rollout.ts darkSweep). */}
@@ -122,7 +128,10 @@ export function UserShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="bus__main">{children}</main>
+      <main className="bus__main">
+        <AnnouncementBanners side="users" groups={myGroups} />
+        {children}
+      </main>
     </div>
   )
 }

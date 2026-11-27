@@ -80,6 +80,10 @@ import { pressToastAction } from './toast-action'
 import { useTheme } from './theme-mode'
 import { playCue, playToastCue, useSoundSetting } from './sound'
 import { RequestsButton } from './user-dash/RequestsDrawer'
+/* Appearance → Home and navigation: the sidebar's first state, and its door into Customize sidebar (Design only). */
+import { isLocked, onSidebarEditRequest, railStartsCollapsed } from './appearance'
+import { ORGANISATION } from './organisation'
+import { AnnouncementBanners, EnvBadge } from './announcement-banner'
 
 /* Search, the theme switch and the sound switch in the top bar: Design only (rollout.ts `topBarTools`). */
 const TOP_BAR_TOOLS: boolean = shows('topBarTools')
@@ -182,20 +186,30 @@ const NAV: { section?: string; items: NavItem[] }[] = [
         label: 'Customization',
         icon: Palette,
         /* Design follows the live tree (admin/pages.ts): one Custom Providers page holds Email, SMS and WhatsApp. */
-        children: ADMIN_PAGES
-          ? [
-              { label: 'Login and Registration Branding', screen: adminScreen('branding') },
-              { label: 'Custom Providers', screen: adminScreen('custom-providers') },
-              { label: 'Email and SMS Templates', screen: adminScreen('templates') },
-              { label: 'Add Custom Scopes', screen: adminScreen('custom-scopes') },
-            ]
-          : [
-              { label: 'Login and Registration Branding' },
-              { label: 'Custom Email Provider' },
-              { label: 'Custom SMS Provider' },
-              { label: 'Email and SMS Templates' },
-              { label: 'Add Custom Scopes' },
-            ],
+        children: [
+          ...(ADMIN_PAGES
+            ? [
+                { label: 'Login and Registration Branding', screen: adminScreen('branding') },
+                { label: 'Custom Providers', screen: adminScreen('custom-providers') },
+                { label: 'Email and SMS Templates', screen: adminScreen('templates') },
+                { label: 'Add Custom Scopes', screen: adminScreen('custom-scopes') },
+              ]
+            : [
+                { label: 'Login and Registration Branding' },
+                { label: 'Custom Email Provider' },
+                { label: 'Custom SMS Provider' },
+                { label: 'Email and SMS Templates' },
+                { label: 'Add Custom Scopes' },
+              ]),
+          /* The tenant's own settings for everyone, after the live console's pages (organisation.ts; Design only). */
+          ...(ORGANISATION
+            ? [
+                { label: 'Admin console', screen: { name: 'org-console' } as const },
+                { label: 'End-user dashboard', screen: { name: 'org-dashboard' } as const },
+                { label: 'Announcements', screen: { name: 'org-announcements' } as const },
+              ]
+            : []),
+        ],
       },
       {
         label: 'Automations',
@@ -383,7 +397,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const nav = useRef<HTMLElement>(null)
   const [theme, setTheme] = useTheme()
   const [sound, setSound] = useSoundSetting()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(railStartsCollapsed)
   const narrow = useNarrow()
   const full = CANVAS_FULL_VIEW && RAIL_SHUT_SCREENS.includes(screen.name)
   const reduced = useReducedMotion() ?? false
@@ -452,6 +466,16 @@ export function Shell({ children }: { children: ReactNode }) {
     setSaid('Sidebar reset')
     showToast('Sidebar reset', { label: 'Undo', run: () => setPrefs(before) })
   }
+  /* Appearance → Home and navigation's Customize sidebar: the same editor, opened from the page. On a phone the rail is
+     an overlay, so it opens first. */
+  const editFromAppearance = useRef<() => void>(() => {})
+  useEffect(() => {
+    editFromAppearance.current = () => {
+      if (narrow) setNavOpen(true)
+      if (!editing) startEditing()
+    }
+  })
+  useEffect(() => onSidebarEditRequest(() => editFromAppearance.current()), [])
   /* Arriving in the mode puts focus on the first grip. A change that moves or removes the control in hand names, as a
      selector, where focus goes next (the grip that moved, the section's Add page). */
   useEffect(() => {
@@ -642,6 +666,8 @@ export function Shell({ children }: { children: ReactNode }) {
               Dark exists only where rollout.ts darkSweep shows (theme-mode.ts), so no other line sees the second file. */}
           <img src={theme === 'dark' ? '/xecurify-logo-dark.png' : '/xecurify-logo.png'} alt="Xecurify by miniOrange" />
         </a>
+        {/* The environment every admin is working in, when Customization → Admin console names one (Design only). */}
+        <EnvBadge />
 
         <div className="bshell__topright">
           {/* While policies move in the background (migrate/move-job-pill.tsx); nothing while none do. */}
@@ -675,12 +701,16 @@ export function Shell({ children }: { children: ReactNode }) {
               keyboard. */}
           {/* The Mode button, in the showcase build too (owner, 4 Oct 2026: "bring the old Mode button at the
               top"); the Access checks canvas follows it (canvas-shelf.ts `useStageFollowsTheme`). */}
-          {TOP_BAR_TOOLS && <Tip text={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
+          {/* While Customization → Admin console locks the mode, the switch stays in place and says why it does nothing. */}
+          {TOP_BAR_TOOLS && <Tip text={isLocked('mode') ? 'Mode is set by your organisation' : `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
             <button
               type="button"
               className="bshell__icon"
-              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+              aria-disabled={isLocked('mode') || undefined}
+              onClick={() => {
+                if (!isLocked('mode')) setTheme(theme === 'light' ? 'dark' : 'light')
+              }}
+              aria-label={isLocked('mode') ? 'Mode is set by your organisation' : `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             >
               {theme === 'light' ? <Moon size={20} strokeWidth={1.7} /> : <Sun size={20} strokeWidth={1.7} />}
             </button>
@@ -913,6 +943,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <main className="bshell__main" ref={main}>
         <AnnounceStrip />
+        {/* Customization → Announcements for admins (Design only). */}
+        <AnnouncementBanners side="admins" />
         {/* The slot the migration banner (migrate/finale.tsx) is drawn into, above the page like the launch strip. */}
         <div id="bshell-top" className="bshell__banner" />
         {children}

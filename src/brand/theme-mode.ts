@@ -36,7 +36,7 @@ export function readTheme(): Theme {
    it, so the stored theme holds in the showcase too. */
 /* A line without the theme switch (rollout.ts `topBarTools`) is light, whatever another line stored. Dark itself is the
    26 Nov sweep's (rollout.ts `darkSweep`, dark-theme.css): where that does not show, the page is light too. */
-const CAN_BE_DARK = shows('topBarTools') && shows('darkSweep')
+export const CAN_BE_DARK = shows('topBarTools') && shows('darkSweep')
 let current: Theme = CAN_BE_DARK ? readTheme() : 'light'
 const listeners = new Set<() => void>()
 
@@ -45,8 +45,8 @@ function paint(theme: Theme): void {
   document.documentElement.setAttribute('data-theme', theme)
 }
 
-/** Sets the theme for the page, remembers it, and tells every control showing it. */
-export function applyTheme(theme: Theme): void {
+/** Sets light or dark for the page, remembers it, and tells every control showing it. Nothing else is asked. */
+export function setBaseTheme(theme: Theme): void {
   current = theme
   paint(theme)
   try {
@@ -55,6 +55,21 @@ export function applyTheme(theme: Theme): void {
     /* It still applies for this session; it just will not be remembered. */
   }
   listeners.forEach((l) => l())
+}
+
+/* Where a theme switch's press goes. On a line with the Appearance page (rollout.ts `appearance`), appearance.ts takes
+   it, so a press picks a mode there (Light, or the dark last chosen: Dark or Onyx) and `data-theme` follows. */
+let route: ((theme: Theme) => void) | null = null
+
+/** Sends every theme switch's press to `to` instead of setting the theme directly (appearance.ts). */
+export function routeThemeSwitch(to: (theme: Theme) => void): void {
+  route = to
+}
+
+/** What a theme switch calls: the top bar's Moon / Sun and the end-user site's. */
+export function applyTheme(theme: Theme): void {
+  if (route) route(theme)
+  else setBaseTheme(theme)
 }
 
 const subscribe = (l: () => void) => {

@@ -18,6 +18,9 @@ import {
   type Weekday,
 } from '../schedule'
 import { shows } from '../rollout'
+/* The rows' order only (Preferences → Region and time's First day of week, Design only); what a condition holds is
+   never touched by a preference. */
+import { inWeekOrder } from '../region-time'
 import { TENANT_TZ } from './sign-in-facts'
 import './schedule-picker.css'
 
@@ -233,7 +236,7 @@ export function SchedulePicker({
                "feel very off and very disaligned"): the tick, then the hours — or "Any time" while All day is on, or "Not
                included" for a day that is out — then All day, so no row leaves a hole where the others have fields. */
             <div className="sp__dayrows" role="group" aria-labelledby={daysId}>
-              {WEEKDAYS.map((day) => (
+              {inWeekOrder(WEEKDAYS).map((day) => (
                 <div key={day} className={`sp__row${on.has(day) ? '' : ' is-out'}`}>
                   {dayTick(day)}
                   {on.has(day) ? (
@@ -248,7 +251,7 @@ export function SchedulePicker({
             </div>
           ) : (
             <div className="sp__days" role="group" aria-labelledby={daysId}>
-              {WEEKDAYS.map(dayTick)}
+              {inWeekOrder(WEEKDAYS).map(dayTick)}
             </div>
           )}
         </div>
@@ -272,7 +275,7 @@ export function SchedulePicker({
         </span>
         {presets}
         <div className="sp__days" role="group" aria-labelledby={daysId}>
-          {WEEKDAYS.map(dayTick)}
+          {inWeekOrder(WEEKDAYS).map(dayTick)}
         </div>
       </div>
 
@@ -302,7 +305,7 @@ export function SchedulePicker({
       {timeZone}
 
       <div className="sp__week" aria-hidden>
-        {WEEKDAYS.map((day) => (
+        {inWeekOrder(WEEKDAYS).map((day) => (
           <div key={day} className="sp__wrow">
             <span className="sp__wday">{SHORT_DAY[day]}</span>
             <span className="sp__bar">

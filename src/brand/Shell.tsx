@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, animate, useReducedMotion, Reorder, useDragControls } from 'motion/react'
 import { TEMPLATES_IN_RAIL, TEMPLATES_MANAGED } from './template-phase'
 import { ADMIN_PAGES, adminScreen } from './admin/pages'
+import { EMAIL_ON_THEN } from './policy-email'
 import { MIGRATION_FIRST } from './migrate/phase'
 import { MoveJobPill } from './migrate/move-job-pill'
 import { clearWalkPublished } from './migrate/walk-published'
@@ -166,6 +167,8 @@ const NAV: { section?: string; items: NavItem[] }[] = [
              anything about it is suspicious. */
           { label: 'Risk signal profile', screen: { name: 'risk-signals' } },
           { label: 'External Hooks', screen: { name: 'hooks' }, tag: SHOWCASE ? undefined : 'In progress' },
+          /* The emails rules send on their result (rollout `emailOnThen`, 27 Nov 2026: "a library inside Policies"). */
+          ...(EMAIL_ON_THEN ? [{ label: 'Sign-in Messages', screen: { name: 'email-templates' } as const }] : []),
         ],
       },
       /* The old console's Policies section, kept until it closes (migrate/OldPolicies.tsx): its three pages, in its
@@ -313,6 +316,7 @@ const POLICY_SCREENS = [
   'fingerprint',
   'risk-signals',
   'hooks',
+  'email-templates',
   'sign-in-tests',
   'sign-in-activity',
 ]

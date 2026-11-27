@@ -708,10 +708,34 @@ export const DENY_ALERT_EVENTS: readonly { id: DenyAlertEvent; label: string; en
   { id: 'failed', label: 'Challenge failed' },
   { id: 'deviceLimit', label: 'Number of device registrations exceeded allowed count', endUsers: true },
 ]
-/** A Deny rule's email alerts as one comparable string, for the review lists. Absent and off read the same. */
-export function denyAlertKey(r: Pick<Rule, 'denyAlertAdmins' | 'denyAlertUsers' | 'denyAlertEmail' | 'denyAlertOn'>): string {
+/** A rule's email alerts as one comparable string, for the review lists. Absent and off read the same. */
+export function denyAlertKey(r: Pick<Rule, 'denyAlertAdmins' | 'denyAlertUsers' | 'denyAlertEmail' | 'denyAlertOn'> & { email?: RuleEmail }): string {
   const on = DENY_ALERT_EVENTS.filter((e) => r.denyAlertOn?.includes(e.id)).map((e) => e.id)
-  return [r.denyAlertAdmins ? 'a' : '', r.denyAlertUsers ? 'u' : '', (r.denyAlertEmail ?? '').trim(), on.join(',')].join('|')
+  return [r.denyAlertAdmins ? 'a' : '', r.denyAlertUsers ? 'u' : '', (r.denyAlertEmail ?? '').trim(), on.join(','), r.email ? JSON.stringify(r.email) : ''].join('|')
+}
+
+/* --- An email on a rule's result (policy-email.ts has the templates, the events and the defaults) --- */
+
+/** What happened that the email is about. Each belongs to one result of the rule (policy-email.ts `EMAIL_EVENTS`). */
+export type EmailEvent = 'newDevice' | 'everySignIn' | 'mfaFailed' | 'mfaRegistered' | 'mfaNotRegistered' | 'refused' | 'deviceLimit'
+/** Who an email is written for. The person signing in never sees the reason or the Ref code. */
+export type EmailAudience = 'user' | 'admins'
+/** How administrators get their emails: one per event, or one summary a day. */
+export type EmailDelivery = 'instant' | 'daily'
+
+/* A rule's email (policy-email.ts). Present means the rule emails; every field ABSENT means "as the default setup", so a
+   rule that only switched Email on follows the tenant's default and changes with it. A field set is the rule's own
+   ("Custom"). `userEmail` / `adminEmail` name a variant written for this rule; absent, the result's standard email. */
+export interface RuleEmail {
+  user?: boolean
+  admins?: boolean
+  /** The events of this rule's result that send. */
+  events?: EmailEvent[]
+  /** Administrator addresses. Empty means the main administrator. */
+  adminTo?: string[]
+  delivery?: EmailDelivery
+  userEmail?: string
+  adminEmail?: string
 }
 /** The longest deny message the console accepts. */
 export const DENY_MESSAGE_MAX = 200
@@ -833,6 +857,10 @@ export interface Rule {
      profile, the device's 0–100 risk score picks the step — Allow below the first band, the middle band's action, then
      Deny or Ask for MFA. ABSENT: the rule decides as it always has. */
   riskLadder?: RiskLadder
+  /* The deny screen's headline, and its next step switched off (deny-screen.ts, rollout `emailOnThen`). ABSENT: the
+     tenant's default deny screen says it, and the next step is suggested from why the rule denies. */
+  denyHeadline?: string
+  denyNextStep?: false
   /* Email alerts on the rule that denies (owner, 23 Nov 2026, over the live console's "Email Alerts and Custom Error
      Message" card on Configure Adaptive Policy): who is emailed, the administrator address, and on which events. ABSENT
      means off, as the console's unticked boxes are; an empty address means the main administrator. Kept while the rule
@@ -841,6 +869,10 @@ export interface Rule {
   denyAlertUsers?: boolean
   denyAlertEmail?: string
   denyAlertOn?: DenyAlertEvent[]
+  /* An email on this rule's result (rollout `emailOnThen`, 27 Nov 2026, owner: "an email alert is an optional action in
+     a rule's Then … sent based on the result"). Replaces the four `denyAlert*` fields on Design: policy-email.ts reads
+     them as this shape until the first edit, then clears them. ABSENT means no email. */
+  email?: RuleEmail
   /* Temporary access (docs/specs/DENIAL-NEXT.md, P0 item 3): a rule granted to one person until a date, with who gave it and
      why. Once the sign-in's date is after `until` the rule is switched off by itself — nobody has to remember to remove it.
      ABSENT on every ordinary rule. */

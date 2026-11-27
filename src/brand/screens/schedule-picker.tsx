@@ -26,6 +26,8 @@ import './schedule-picker.css'
    day is a row for EVERY day, Monday to Sunday: the row's tick puts the day in or takes it out, so the separate line of
    ticks, the Hours label and the week strip go (each row already says its day's hours, "next day" says an overnight). */
 const PER_DAY_FIRST: boolean = shows('perDayFirst')
+/* Sign-in time, plainer: no quick picks, more room, larger type (rollout.ts `schedulePlain`, 27 Nov 2026). */
+const SCHEDULE_PLAIN: boolean = shows('schedulePlain')
 
 /* Sign-in time's picker (schedule.ts; owner, 24 Nov 2026: "check Google Calendar how they add meetings … combine these
    two into one"). It opens from the condition's one-line summary, in the value dropdown of the inspector row and of the
@@ -197,7 +199,7 @@ export function SchedulePicker({
 
   if (PER_DAY_FIRST) {
     return (
-      <div className="sp sp--rows">
+      <div className={SCHEDULE_PLAIN ? "sp sp--rows sp--plain" : "sp sp--rows"}>
         {/* The time zone first (owner, 26 Nov 2026: "zone at the very top and then the days"): every hour below is read in it. */}
         {timeZone}
         <div className="sp__field">
@@ -207,7 +209,8 @@ export function SchedulePicker({
             </span>
             {perDayTick}
           </div>
-          {presets}
+          {/* No Every day / Weekdays / Weekends (rollout `schedulePlain`; owner, 27 Nov 2026: "cluttered … they don't want the every day, weekdays, weekends"): the day ticks say it. */}
+          {!SCHEDULE_PLAIN && presets}
           {showRows ? (
             /* Every day, Monday to Sunday, in three steady columns (owner, 26 Nov 2026: All day and the unticked days
                "feel very off and very disaligned"): the tick, then the hours — or "Any time" while All day is on, or "Not

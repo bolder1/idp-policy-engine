@@ -450,6 +450,10 @@ export const ROLLOUT = {
    *  global default policies … all policies can have their own empty state"). Every line on the owner's word the same
    *  day ("Yes, all lines"), to match `noGlobalDefault`, which reached every line in cbbfaab. */
   emptyNoDefault: ALL,
+  /** Sign-in time's picker, plainer: no Every day / Weekdays / Weekends, more space between the parts, larger day ticks
+   *  and labels (27 Nov, owner relaying the team: "very cluttered … overwhelming … they don't want the every day,
+   *  weekdays, weekends … easy to use, easy to understand … add more space, make things easily readable"). Design only. */
+  schedulePlain: ['design'],
   /** The whole console in dark, the Dashboard night board's way (26 Nov, owner: "go through the whole product and fix
    *  the dark mode, just like we did for the dashboard"). dark-theme.css says every token again in the `--night-*`
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where

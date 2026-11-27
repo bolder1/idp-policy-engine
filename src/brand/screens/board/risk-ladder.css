@@ -1,0 +1,155 @@
+/* Decide by device risk (RiskLadder.tsx, rollout `riskLadder`). Scoped to `.brl`; tokens only.
+   The three tones are the feedback ramps the outcome cards already spend: positive, notice, negative.
+   Motion props move the bands and grips; nothing here sets a `transform` on a motion element. */
+
+.brl { gap: var(--space-3); }
+
+/* A band's range, as a chip in its tone. */
+.brl__range {
+  --step-fg: var(--fb-neutral-fg);
+  --step-bg: var(--fb-neutral-bg);
+  --step-border: var(--fb-neutral-border);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  height: 24px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--step-border);
+  border-radius: var(--radius-pill);
+  background: var(--step-bg);
+  color: var(--step-fg);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.is-low > .brl__range, .brl__range.is-low { --step-fg: var(--fb-positive-fg); --step-bg: var(--fb-positive-bg); --step-border: var(--fb-positive-border); }
+.is-middle > .brl__range, .brl__range.is-middle { --step-fg: var(--fb-notice-fg); --step-bg: var(--fb-notice-bg); --step-border: var(--fb-notice-border); }
+.is-high > .brl__range, .brl__range.is-high { --step-fg: var(--fb-negative-fg); --step-bg: var(--fb-negative-bg); --step-border: var(--fb-negative-border); }
+
+/* --- The panel's summary: a line per band, then Edit and Remove --------------------------------------------------- */
+.brl__sum { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.brl__sumrows { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.brl__sumrow { display: flex; align-items: center; gap: var(--space-4); min-width: 0; font-size: var(--fs-sm); }
+.brl__sumrow b { font-weight: var(--fw-semibold); color: var(--text-primary); white-space: nowrap; }
+.brl__sumrow em { font-style: normal; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.brl__sumacts { display: flex; align-items: center; gap: var(--space-1); }
+
+/* --- The setup ---------------------------------------------------------------------------------------------------- */
+.brl__setup { display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* A row per band: range · step · its one field. Extras (a check, the deny message, an error) run under the step. */
+.brl__grid { display: grid; grid-template-columns: 64px minmax(0, 190px) minmax(0, 1fr); gap: var(--space-4) var(--space-4); align-items: center; }
+.brl__fixed { padding-left: var(--space-4); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.brl__under { grid-column: 2 / -1; margin: calc(-1 * var(--space-2)) 0 0; }
+.brl__grace { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+
+.brl__msg {
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  resize: vertical;
+}
+.brl__msg:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--focus-halo); }
+
+/* --- The band bar: a plain range control ---------------------------------------------------------------------------
+   A thin track in the three band colours, 0 and 100 at its ends, and round thumbs with their value under them. */
+.brl__bar { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); }
+.brl__rail { display: flex; align-items: center; gap: var(--space-5); padding-bottom: var(--space-7); }
+.brl__end { flex: none; font-size: var(--fs-xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+
+.brl__track { position: relative; flex: 1; height: 6px; border-radius: var(--radius-full); background: var(--surface-inset); touch-action: none; user-select: none; }
+/* A wider invisible hit area, so a press near the line lands. */
+.brl__track::before { content: ''; position: absolute; inset: -12px 0; }
+.brl__seg { position: absolute; top: 0; bottom: 0; }
+.brl__seg.is-low { left: 0; background: var(--fb-positive-dot); border-radius: var(--radius-full) 0 0 var(--radius-full); }
+.brl__seg.is-middle { background: var(--fb-notice-dot); }
+.brl__seg.is-high { background: var(--fb-negative-dot); border-radius: 0 var(--radius-full) var(--radius-full) 0; }
+
+
+/* A thumb: a white circle on the line, centred by margin (Motion owns its transform). Two classes, because the kit's
+   `.brand-root :where(button)` reset has one and loads later. */
+.brl__track > .brl__thumb {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  cursor: grab;
+  touch-action: none;
+}
+.brl__track > .brl__thumb:hover { box-shadow: var(--el-low), 0 0 0 6px var(--focus-halo); }
+.brl__track > .brl__thumb.is-held { cursor: grabbing; box-shadow: var(--el-mid), 0 0 0 8px var(--focus-halo); }
+.brl__track > .brl__thumb:focus-visible { outline: none; box-shadow: var(--el-low), 0 0 0 3px var(--focus-ring); }
+
+/* Its value, under it. Not a motion element, so it may centre itself with `translate`. */
+.brl__val {
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  left: 50%;
+  translate: -50% 0;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.brl__thumb.is-held .brl__val, .brl__thumb:focus-visible .brl__val { color: var(--text-primary); font-weight: var(--fw-semibold); }
+
+.brl__reset {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.brl__reset:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); border-radius: var(--radius-sm); }
+
+/* The card's ladder line under the Then journey (IfBlock). */
+.brl-line { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-xs); color: var(--text-secondary); }
+.brl-line b { font-weight: var(--fw-semibold); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+
+/* --- Open in the rule panel: the setup in a quiet card, Remove and Done at its foot ------------------------------- */
+.brl__edit { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-2) var(--space-5) var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.brl__edit .brl__setup { gap: var(--space-6); }
+.brl__edit .brl__grid { grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.brl__editfoot { display: flex; align-items: center; justify-content: space-between; padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+
+/* A number with its unit inside, and the due date: the dropdowns' height and edge, so a band's row sits on one line. */
+.brl__num, .brl__date {
+  box-sizing: border-box;
+  height: var(--ctl-height-sm);
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.brl__num { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); cursor: text; }
+.brl__num input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; outline: none; }
+.brl__num input::placeholder { color: var(--text-tertiary); }
+.brl__num > span { flex: none; color: var(--text-tertiary); }
+.brl__date { width: 100%; padding: 0 var(--space-4); }
+.brl__num:focus-within, .brl__date:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--focus-halo); }

@@ -9,6 +9,7 @@ import { daysWords, hoursWords, scheduleGroups, zoneWords } from '../../schedule
 import { useBrand } from '../../store'
 import { zoneShape } from '../ConditionPopover'
 import { DECISION_NAME, journeyOf } from './model'
+import { RISK_LADDER, activeLadder, bandRange, stepWords } from '../../risk-ladder'
 
 /* -----------------------------------------------------------------------------
    What a card peek says (card-peek.tsx, rollout `cardPeeks`): the thing behind a chip, at a glance and no more. A
@@ -241,6 +242,16 @@ export function ThenPeek({ rule }: { rule: Rule }) {
         ))}
       </ol>
       {!deny && rule.rememberMfa && <p className="bpeek__line">Remembers the second factor for {rule.rememberDays ?? 30} days.</p>}
+      {/* By device risk (rollout `riskLadder`): each band and its step. */}
+      {RISK_LADDER && activeLadder(rule) && (
+        <Section title="By device risk">
+          {(['low', 'middle', 'high'] as const).map((b) => (
+            <p key={b} className="bpeek__line">
+              {bandRange(activeLadder(rule)!, b)} · {stepWords(activeLadder(rule)!, b)}
+            </p>
+          ))}
+        </Section>
+      )}
       {deny && rule.denyMessage && (
         <Section title="Message">
           <p className="bpeek__quote">{rule.denyMessage}</p>

@@ -29,6 +29,7 @@ import {
 import type { AuthMethod } from '../methods'
 import { sameName, type PlaceKind } from '../places'
 import { riskBand, riskOf, riskWords, type RiskLevel } from '../risk-level'
+import { activeLadder, ladderDecision, type LadderResult } from '../risk-ladder'
 import { allOf, anyOf, blame, cardJoin, cardName, credit, leaves, notState, predicatePasses, predicateState, topJoin, type CondState } from '../predicate'
 import { hasWho, normaliseWho, whoPasses, type WhoPerson } from '../rule-who'
 import { WEEKDAYS, holdsAt, holdsAtSomeDay, readSchedule, scheduleSummary, type Weekday } from '../schedule'
@@ -1035,6 +1036,15 @@ export interface PossibleOutcome {
   assumes: { ruleIndex: number; matches: boolean }[]
 }
 
+/* A matched rule that decides by device risk (risk-ladder.ts, rollout `riskLadder`): the score picks the step, and
+   the step is the decision. No score stated is the middle band. Rules without a ladder keep their own decision. */
+const decisionOf = (rule: Rule, facts: SignInFacts): { decision: AccessDecision; ladder: LadderResult | null } => {
+  const l = activeLadder(rule)
+  if (!l) return { decision: rule.decision, ladder: null }
+  const ladder = ladderDecision(l, rule.decision, facts.risk ? facts.risk.score : null)
+  return { decision: ladder.decision, ladder }
+}
+
 export interface PolicyTrace {
   policyId: string
   outOfAudience: boolean
@@ -1057,6 +1067,8 @@ export interface PolicyTrace {
   possible: PossibleOutcome[]
   /** The unknown conditions on undecided rules that were reached, deduped by condition. */
   unknowns: ConditionResult[]
+  /** The deciding rule's device risk step, when it decides by device risk (rollout `riskLadder`). */
+  ladder?: LadderResult | null
 }
 
 // --- The clock ---------------------------------------------------------------
@@ -1728,16 +1740,17 @@ export function tracePolicy(policy: Policy, facts: SignInFacts, env: SimEnv): Po
     if (!rule.enabled || ruleExpired(rule, facts.when?.date)) continue
     const m = traced[i].match
     if (m === 'yes') {
-      possible.push({ decision: rule.decision, ruleIndex: i, ruleName: rule.name, assumes })
+      possible.push({ decision: decisionOf(rule, facts).decision, ruleIndex: i, ruleName: rule.name, assumes })
       stopped = true
     } else if (m === 'unknown') {
-      possible.push({ decision: rule.decision, ruleIndex: i, ruleName: rule.name, assumes: [...assumes, { ruleIndex: i, matches: true }] })
+      possible.push({ decision: decisionOf(rule, facts).decision, ruleIndex: i, ruleName: rule.name, assumes: [...assumes, { ruleIndex: i, matches: true }] })
       assumes = [...assumes, { ruleIndex: i, matches: false }]
       for (const r of traced[i].conditions) if (r.status === 'unknown' && !unknowns.some((u) => u.conditionId === r.conditionId)) unknowns.push(r)
     }
   }
   if (!stopped) possible.push({ decision: fallbackOf(policy), ruleIndex: null, ruleName: FALLBACK_NAME, assumes })
 
+  const hit = hitIndex === null ? null : decisionOf(policy.rules[hitIndex], facts)
   const seen = new Set<string>()
   const distinct = possible.filter((o) => {
     const k = `${o.decision}|${o.ruleIndex}`
@@ -1753,9 +1766,10 @@ export function tracePolicy(policy: Policy, facts: SignInFacts, env: SimEnv): Po
     steps,
     lastRow,
     hitIndex,
-    decision: hitIndex === null ? fallbackOf(policy) : policy.rules[hitIndex].decision,
+    decision: hitIndex === null ? fallbackOf(policy) : hit!.decision,
     settled: new Set(distinct.map((o) => o.decision)).size === 1,
     possible: distinct,
     unknowns,
+    ...(hit?.ladder ? { ladder: hit.ladder } : {}),
   }
 }

@@ -662,7 +662,10 @@ function outcomeOfRun(res: TenantResolution, decider: Policy | null): EngineOutc
   const trace = res.trace
   const hit = trace?.hitIndex ?? null
   const hitRule = decider && hit !== null ? decider.rules[hit] : undefined
-  const ruleLine = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} · ${hitRule.name}` : FALLBACK_NAME) : ''
+  /* A rule that decides by device risk says the score and its step (rollout `riskLadder`): "Device risk 52 · Ask for MFA". */
+  const l = trace?.ladder
+  const ladderSaid = l ? ` · ${l.score === null ? 'No device risk score' : `Device risk ${l.score}`} · ${l.step}` : ''
+  const ruleLine = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} · ${hitRule.name}${ladderSaid}` : FALLBACK_NAME) : ''
   /* The outcome says the rule as "Rule 2 — Compliant device, working remotely": its number, then its name. */
   const ruleSaid = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} — ${hitRule.name}` : FALLBACK_NAME) : ''
   const needs = factWords((trace?.unknowns ?? []).flatMap((u) => u.missing))

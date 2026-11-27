@@ -100,15 +100,32 @@ function HoursLine({ name, hours, onChange, allDayWords }: { name: string; hours
           </>
         )}
       </span>
-      <button
-        type="button"
-        className={`sp__allday${hours ? '' : ' is-on'}`}
-        aria-pressed={!hours}
-        aria-label={`${name}: all day`}
-        onClick={() => onChange(hours ? null : DEFAULT_HOURS)}
-      >
-        All day
-      </button>
+      {SCHEDULE_PLAIN ? (
+        /* Plainer: All day is a tick, the same control as Per day and the day ticks, so the picker has one on/off look. */
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={!hours}
+          aria-label={`${name}: all day`}
+          className={`sp__alltick${hours ? '' : ' is-on'}`}
+          onClick={() => onChange(hours ? null : DEFAULT_HOURS)}
+        >
+          <span className="bx-tick" aria-hidden>
+            <Check size={11} strokeWidth={3.2} />
+          </span>
+          All day
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={`sp__allday${hours ? '' : ' is-on'}`}
+          aria-pressed={!hours}
+          aria-label={`${name}: all day`}
+          onClick={() => onChange(hours ? null : DEFAULT_HOURS)}
+        >
+          All day
+        </button>
+      )}
     </>
   )
 }

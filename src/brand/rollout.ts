@@ -468,6 +468,11 @@ export const ROLLOUT = {
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
    *  Provisioning and MDM Configuration added, Impersonation gone. Design only. */
   adminPages: ['design'],
+  /** The Classic Dashboard (HomeHub) in the live console's card style, measured on login.xecurify.com's Dashboard on
+   *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
+   *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
+   *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
+  liveCards: ['design'],
   /** The Appearance page, from the account menu (26 Nov, owner: "add some theming for the whole admin product in the
    *  settings part … just like Discord", then "only those colors which go well with the orange" and "a good sweep for
    *  the entire customization part"; appearance.ts, AppearancePage.tsx). The account menu's Preferences, eight tabs:
@@ -491,11 +496,6 @@ export const ROLLOUT = {
    *  app, a New mark and the sign-in type; a star, and a menu with Open, favourites, Copy link, Details and Hide.
    *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Design only. */
   appLauncher: ['design'],
-  /** The Classic Dashboard (HomeHub) in the live console's card style, measured on login.xecurify.com's Dashboard on
-   *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
-   *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
-   *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
-  liveCards: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

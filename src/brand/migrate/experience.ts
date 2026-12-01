@@ -74,6 +74,8 @@ export function useExperience(): MigrationExperience {
 export interface ReviewFact {
   /** Assisted: rejected with a reason, waiting on miniOrange. */
   rejected?: { reason: string; ref: string }
+  /** Sent to miniOrange support with the rejection: the one request it went in (contact-support.tsx). */
+  support?: { request: string }
   /** Assisted: miniOrange fixed it and sent it back to To review. */
   updated?: string
   /** Made active, then rolled back: the old policy decides again. */
@@ -98,12 +100,12 @@ export function rejectMoved(id: string, reason: string) {
 
 /** Today: taking a rejection back, by approving after all. */
 export function clearRejected(id: string) {
-  setFact(id, (f) => ({ ...f, rejected: undefined }))
+  setFact(id, (f) => ({ ...f, rejected: undefined, support: undefined }))
 }
 
 /** The prototype stands in for miniOrange: the rejected draft comes back, fixed, to To review. */
 export function fixByMiniOrange(id: string) {
-  setFact(id, (f) => ({ ...f, rejected: undefined, updated: f.rejected ? `Fixed as asked: ${f.rejected.reason}` : 'Updated by miniOrange' }))
+  setFact(id, (f) => ({ ...f, rejected: undefined, support: undefined, updated: f.rejected ? `Fixed as asked: ${f.rejected.reason}` : 'Updated by miniOrange' }))
 }
 
 export function markRolledBack(id: string, on: boolean) {
@@ -114,6 +116,59 @@ export function markChecked(ids: readonly string[]) {
   facts = { ...facts, ...Object.fromEntries(ids.map((id) => [id, { ...(facts[id] ?? {}), checked: true as const }])) }
   emit()
 }
+
+/* --- A review in progress, for the showcase (rollout.ts `reviewMixSeed`; owner, 1 Dec 2026) -------------------
+
+   "Change the status for some of the things … maybe 12 of them can be in review. The rest of them can be divided into
+   approved and rejected … add some rejected with some good details for why they are rejected."
+
+   Every moved draft opened To review, so the Approve and Reject cards read 0 and Contact support had nothing to show.
+   The first twelve stay To review; of the rest, every third is rejected with a reason an admin would really give, and
+   the others are approved. The reasons are the kinds of thing a move can get wrong: a lost step, a missing range, a
+   changed time zone, a merged group, a shortened period. */
+export const REVIEW_MIX_KEEP = 12
+
+export const REJECT_REASONS: readonly string[] = [
+  'The second factor is missing. The old policy asked for one on every sign-in.',
+  'The office range 203.0.113.0/24 is not in the zone this rule checks, so office sign-ins fall through to Deny.',
+  'Two groups were merged into one rule. Contractors must stay on password plus OTP, apart from Employees.',
+  'Sign-in hours came over as 09:00 to 18:00 UTC. The old policy used India time.',
+  'The rule order changed. Executives now match the general rule before their own.',
+  'The limit of 2 registered devices per user was left out, and nothing replaces it.',
+  'The India location restriction became a zone with no country in it.',
+  'Remember this device was 30 days in the old policy and is 7 days here.',
+  'The old adaptive policy checked the time of day. No rule here has a Sign-in time condition.',
+  'The custom deny message was replaced with the default text.',
+  'Admins could turn off their own second factor in the old policy. Here it is forced.',
+  'This application was grouped with two others. It needs a policy of its own.',
+]
+
+/** Sets the mix on the moved drafts, in the order given: the first few stay To review, then two approved for each one
+    rejected. `approve` is the store's own write (`reviewMoved`); the rejections are kept here, each with its request
+    number, as a rejection made by hand is. */
+export function seedReviewMix(ids: readonly string[], approve: (id: string) => void): void {
+  const next: Record<string, ReviewFact> = { ...facts }
+  let reason = 0
+  ids.slice(REVIEW_MIX_KEEP).forEach((id, i) => {
+    if (i % 3 === 2) {
+      next[id] = { ...(next[id] ?? {}), rejected: { reason: REJECT_REASONS[reason++ % REJECT_REASONS.length], ref: `MO-${nextRef++}` } }
+    } else approve(id)
+  })
+  facts = next
+  emit()
+}
+
+/** Sends rejected drafts to support as ONE request, and returns its number. Each keeps its own rejection and reason;
+    what they share is the request they travel in (rollout.ts `contactSupport`). */
+export function sendToSupport(ids: readonly string[]): string {
+  const request = `MO-${nextRef++}`
+  facts = { ...facts, ...Object.fromEntries(ids.map((id) => [id, { ...(facts[id] ?? {}), support: { request } }])) }
+  emit()
+  return request
+}
+
+/** The facts as they stand, outside React (the seed's test, and anything that only reads once). */
+export const reviewFactsNow = (): Readonly<Record<string, ReviewFact>> => facts
 
 const EMPTY: Record<string, ReviewFact> = {}
 export function useReviewFacts(): Record<string, ReviewFact> {

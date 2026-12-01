@@ -331,7 +331,10 @@ export const REPLACE_RUNS_CHECKS: boolean = false
    Both kept, not deleted: a flag is how the owner compares the two. Add existing policy, on an application with no
    policy, stays a slider; nothing here changes it. */
 export const FORK_IN_POPUP: boolean = true
-export const REPLACE_IN_POPUP: boolean = true
+/* Off on the Design line since 1 Dec 2026 (rollout.ts `replaceAsSlider`; owner: "This should open as a slider as well
+   … Like this", pointing at Add existing policy): Replace is the slider and its confirm again, with the Add slider's
+   cards. The popup stays for the other lines. */
+export const REPLACE_IN_POPUP: boolean = !shows('replaceAsSlider')
 
 /* THREE BUTTONS IN THE HEAD, ONE POPUP EACH (owner, 26 Oct 2026, of the popup that offered Edit for all and Duplicate as
    two cards: "give me 3 buttons there, not inside the popup, so based on the button selected we show a different popup,
@@ -375,6 +378,26 @@ export const HEAD_SPLIT_EDIT: boolean = true
 /* Back in use on the Design line (rollout `replaceActive`; owner, 1 Dec 2026, on the On hold row: "make this active").
    Every other line keeps the row on hold until he has checked it. */
 export const HEAD_REPLACE_ON_HOLD: boolean = !shows('replaceActive')
+
+/* The application's read-only rules canvas carries the builder's Shared policy note (rollout.ts `sharedNoteOnApp`;
+   owner, 1 Dec 2026). */
+export const SHARED_NOTE_ON_APP: boolean = shows('sharedNoteOnApp')
+
+/* The head's draft note says it in one sentence, with Review in builder as its button (rollout.ts
+   `draftNoteGeneral`; owner, 1 Dec 2026). */
+export const DRAFT_NOTE_GENERAL: boolean = shows('draftNoteGeneral')
+
+/* The head's status pills stand a gap apart (rollout.ts `statusPillGap`; owner, 1 Dec 2026). */
+export const STATUS_PILL_GAP: boolean = shows('statusPillGap')
+
+/* Add existing policy offers Add and activate beside Add as inactive when the pick is inactive (rollout.ts
+   `addAndActivate`; owner, 1 Dec 2026). */
+export const ADD_AND_ACTIVATE: boolean = shows('addAndActivate')
+
+/** Whether this pick can be added AND made active in one press: an inactive policy with no applications of its own.
+    One already on other applications would start deciding on those too, which this slider is not the place to say. */
+export const canAddActive = (p: Pick<Policy, 'status' | 'appIds' | 'isSystem'>, appId: string): boolean =>
+  ADD_AND_ACTIVATE && !p.isSystem && p.status === 'inactive' && attachKind(p as Policy, appId) === 'fresh'
 
 /* REMOVE RUNS THE CHECKS (owner, 23 Oct 2026: "take the Before saving page off Remove as well, so the two
    paths are consistent").

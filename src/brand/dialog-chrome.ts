@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
+import { shows } from './rollout'
+
 /* -----------------------------------------------------------------------------
    Dialog chrome: the stack of open dialogs, and what every surface with a scrim
    owes a keyboard.
@@ -17,6 +19,34 @@ import { useEffect, useRef, type RefObject } from 'react'
    one another's DOM: a Modal portals to the app root, so a confirmation opened
    from a drawer sits beside the drawer in the DOM and inside it in React. */
 const openDialogs: symbol[] = []
+
+/* ONE POP-UP AT A TIME (rollout.ts `oneOverlay`; owner, 1 Dec 2026: "can't showcase two types of pop-up together.
+   Close the last one and only show the latest one").
+
+   A confirm opened from a slider was drawn over it: two surfaces, two scrims, two orange buttons. Now only the
+   innermost open surface is drawn. The ones under it are marked `data-overlay-covered` and kit.css hides them and
+   their scrims. Hidden, not unmounted: a slider keeps its pick, its scroll and its typed text, and is back as it was
+   when the newer one closes (Keep editing, Cancel, Escape). Hidden with `visibility`, so it also leaves the tab order
+   and the accessibility tree while it is covered. */
+export const ONE_OVERLAY: boolean = shows('oneOverlay')
+export const COVERED_ATTR = 'data-overlay-covered'
+
+/** Each open dialog's panel, by its place in the stack. */
+const panels = new Map<symbol, RefObject<HTMLElement | null>>()
+
+type Markable = Pick<HTMLElement, 'setAttribute' | 'removeAttribute'>
+
+/** Marks every surface but the last as covered, and clears the mark on the last. Outermost first, as the stack is. */
+export function coverAllButTop(stack: readonly (Markable | null | undefined)[], on: boolean = ONE_OVERLAY): void {
+  if (!on) return
+  stack.forEach((node, i) => {
+    if (!node) return
+    if (i === stack.length - 1) node.removeAttribute(COVERED_ATTR)
+    else node.setAttribute(COVERED_ATTR, '')
+  })
+}
+
+const syncCovered = () => coverAllButTop(openDialogs.map((id) => panels.get(id)?.current))
 
 /** True while any kit dialog (Modal, Drawer, or a sheet using useDialogChrome) is open. */
 export function hasOpenDialog(): boolean {
@@ -133,6 +163,8 @@ export function useDialogChrome(open: boolean, onClose: () => void, panel: RefOb
 
     const me = Symbol('dialog')
     openDialogs.push(me)
+    panels.set(me, panel)
+    syncCovered()
     const innermost = () => openDialogs[openDialogs.length - 1] === me
 
     /* Focus the panel itself rather than its first control. A frame AND a
@@ -176,6 +208,10 @@ export function useDialogChrome(open: boolean, onClose: () => void, panel: RefOb
       window.removeEventListener('keydown', onKey)
       const at = openDialogs.indexOf(me)
       if (at !== -1) openDialogs.splice(at, 1)
+      panels.delete(me)
+      /* Before focus goes back: the control that opened this may sit in the surface under it, which cannot take
+         focus while it is still marked covered. */
+      syncCovered()
       /* Only restore to a control that still exists: focus() on a detached
          node silently drops focus to <body>. */
       const back = returnTo.current

@@ -11,7 +11,7 @@ import { isPostSignIn } from '../post-sign-in'
 import { listNames } from '../rule-who'
 import { AlsoNote } from './AppProtection'
 import { policyOption } from './policy-option'
-import { REPLACE_IN_POPUP, REPLACE_MAKES_DRAFT, attachKind, attachTo, detachFrom, type AttachKind } from './app-policies'
+import { REPLACE_IN_POPUP, REPLACE_MAKES_DRAFT, attachKind, attachTo, canAddActive, detachFrom, type AttachKind } from './app-policies'
 import { appStanding, deciderChanges, rowTip, takenFrom, whoLabel, type RowState } from './app-standing'
 import { replaceFacts, replaceTone } from './applications-model'
 import { ReplaceCard } from './replace-dialog'
@@ -102,7 +102,7 @@ export function AddExistingPolicy({
   checking?: boolean
   onClose: () => void
   /** Puts the policy on this application: the page's one attach. False when it no longer exists; 'checking' when the checks run first, and the page closes this drawer once they let the add through; 'confirming' when a replace asks its confirm first (replace-dialog.tsx), over this drawer, which the page closes once the swap is made and which keeps the pick if it is cancelled. As the popup (`REPLACE_IN_POPUP`) a replace is never 'confirming': the popup is the confirm, and a press writes. */
-  onAdd: (policyId: string) => boolean | 'checking' | 'confirming'
+  onAdd: (policyId: string, opts?: { activate?: boolean }) => boolean | 'checking' | 'confirming'
   /** A draft copy with this application alone, opened in the builder. False when the policy no longer exists. */
   onCopy: (policyId: string) => boolean
   /** Swapping the application's one policy: the one it has now, which the pick takes the place of. */
@@ -193,22 +193,30 @@ export function AddExistingPolicy({
      Inactive sign-in policies, not on this application. No application first (nothing else is using them), then the ones
      on other applications. Searched by name and by the applications they are on. */
   const cardGroups = useMemo(() => {
-    if (!CARDS || replacing) return null
+    /* A replace in the slider (rollout.ts `replaceAsSlider`) is drawn with the same cards. As the popup it keeps its
+       own list. */
+    if (!CARDS || (replacing && REPLACE_IN_POPUP)) return null
     const k = q.trim().toLowerCase()
     const fits = policies.filter(
       (p) =>
         !p.isSystem &&
         !isPostSignIn(p) &&
         p.type === 'App Access' &&
-        (p.status === 'active' || p.status === 'inactive') &&
-        attachKind(p, app.id) !== 'already-here' &&
+        p.id !== replacing?.id &&
+        /* An add offers what decides something once it is here. A replace offers what its list always has: drafts
+           too, and a draft already parked on this application, which is the edited copy most likely meant. */
+        (replacing
+          ? attachKind(p, app.id) !== 'already-here' || p.status === 'draft'
+          : (p.status === 'active' || p.status === 'inactive') && attachKind(p, app.id) !== 'already-here') &&
         (!k || [p.name, ...appsOf(p, apps).map((a) => a.name)].join(' ').toLowerCase().includes(k)),
     )
+    const here = (p: Policy) => p.appIds.includes(app.id)
     return [
+      { title: `On ${app.name}`, items: fits.filter(here) },
       { title: 'No application', items: fits.filter((p) => p.appIds.length === 0) },
-      { title: 'On other applications', items: fits.filter((p) => p.appIds.length > 0) },
+      { title: 'On other applications', items: fits.filter((p) => p.appIds.length > 0 && !here(p)) },
     ].filter((g) => g.items.length > 0)
-  }, [policies, app.id, apps, q, replacing])
+  }, [policies, app.id, app.name, apps, q, replacing])
 
   const picked = pickId ? (policies.find((p) => p.id === pickId) ?? null) : null
   /* Deleted since it was picked, or found gone when Add re-read it. */
@@ -276,10 +284,14 @@ export function AddExistingPolicy({
   const others = picked ? appsOf(picked, apps).filter((a) => a.id !== app.id) : []
   const named = picked ? namedApp(picked, others) : null
 
-  const add = () => {
+  /* An inactive pick with no applications of its own can go on active (rollout.ts `addAndActivate`): the footer then
+     offers both, Add as inactive and Add and activate. */
+  const offersActive = !!picked && !replacing && canAddActive(picked, app.id)
+
+  const add = (activate = false) => {
     setTried(true)
     if (!pickId || checking) return
-    const added = onAdd(pickId)
+    const added = onAdd(pickId, activate ? { activate: true } : undefined)
     /* A policy that decides sign-ins is checked first, and a replace asks its
        confirm first: the drawer stays, with the pick, and the page closes it
        once the write is made. */
@@ -306,13 +318,15 @@ export function AddExistingPolicy({
       /* Not while replacing: a replace is one gesture with one way forward, so the footer is Cancel and
          Replace (owner, 23 Oct 2026: two buttons at most). With the draft copy (`REPLACE_MAKES_DRAFT`) a
          second button offering a copy would also have been the same press twice under two names. */
-      another={kind === 'also' && !replacing ? { label: 'Duplicate and add', run: copy } : null}
+      /* An inactive pick: both ways on, so the admin need not come back to make it active (owner, 1 Dec 2026). Two
+         buttons, so Cancel goes, as it does beside Duplicate and add; the two cases never meet (`canAddActive`). */
+      another={offersActive ? { label: 'Add as inactive', run: () => add() } : kind === 'also' && !replacing ? { label: 'Duplicate and add', run: copy } : null}
       primary={{
         /* A button is a verb for what it does. With the draft copy the press made a draft, so it said so;
            the live swap (24 Oct 2026) is "Replace", the word on the confirm it opens, and that confirm
            names both policies, so the button need not. */
-        label: checking ? 'Checking…' : replacing ? (REPLACE_MAKES_DRAFT ? 'Add as a draft' : 'Replace') : 'Add this policy',
-        run: add,
+        label: checking ? 'Checking…' : replacing ? (REPLACE_MAKES_DRAFT ? 'Add as a draft' : 'Replace') : offersActive ? 'Add and activate' : 'Add this policy',
+        run: () => add(offersActive),
         /* Nothing picked yet is a reason, so the button stays in the tab order and says it (Button `blocked`)
            rather than being skipped by the keyboard. Checking is not: its label already says what it waits on. */
         disabled: checking,
@@ -382,7 +396,7 @@ export function AddExistingPolicy({
             (q.trim() ? (
               <NoMatches compact noun="policies" query={q} onClear={() => setQ('')} />
             ) : (
-              <p className="bapp__pickgroup">No active or inactive policies to add</p>
+              <p className="bapp__pickgroup">{replacing ? 'No other policies to replace it with' : 'No active or inactive policies to add'}</p>
             ))}
           {cardGroups.map((g) => (
             <Fragment key={g.title}>

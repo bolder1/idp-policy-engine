@@ -1,10 +1,12 @@
 import { ArrowRight, ShieldCheck, ShieldX } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { Badge, Button } from '../../kit'
 import { shows } from '../../rollout'
 import { AnchoredPopover } from '../testing/AnchoredPopover'
+import { appRoot } from '../../dialog-chrome'
 import type { DefaultFlip } from './default-flip'
 import './default-flip.css'
 
@@ -105,7 +107,90 @@ function FlipLook({ toDeny, onAllow, onClose }: { toDeny: boolean; onAllow: () =
   )
 }
 
-export function DefaultFlipNote({ flip, stamp, onAllow, onClose }: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
+/* DOCKED (rollout.ts `flipNoteDocked`; owner, 1 Dec 2026, of the note opening beside the default's card: "move it
+   somewhere else, maybe on the left or at the bottom. Don't disturb the card … it's actually to hide all the rules
+   behind it", and of its hero: "this feels broken … a little odd").
+
+   The note sits in the canvas's bottom left corner, where no rule ever is, and stays until it is answered. It keeps
+   what it says, the old outcome struck and the new one beside it, a title and one line, and loses the tinted band and
+   its rings: at this size they were cut off by the card's own edge, which is what read as broken. */
+const DOCKED: boolean = shows('flipNoteDocked')
+
+function DockedFlip({ flip, stamp, onAllow, onClose }: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
+  const reduce = useReducedMotion() === true
+  const [at, setAt] = useState<{ left: number; bottom: number } | null>(null)
+  /* The canvas's own corner, wherever the rail and the panel leave it; kept as the window is resized. */
+  useEffect(() => {
+    const place = () => {
+      const stage = document.querySelector<HTMLElement>('.bb__stage')
+      if (!stage) return setAt(null)
+      const r = stage.getBoundingClientRect()
+      setAt({ left: r.left + 16, bottom: Math.max(16, window.innerHeight - r.bottom + 16) })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [stamp])
+  /* Escape puts it away, as it does every note; a press elsewhere does not, since it covers nothing. */
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [onClose])
+  if (!at) return null
+  const toDeny = flip === 'to-deny'
+  return createPortal(
+    <motion.div
+      key={stamp}
+      className={`bdfd ${toDeny ? 'is-to-deny' : 'is-to-allow'}`}
+      role="status"
+      aria-label="Nothing else matched changed"
+      style={{ left: at.left, bottom: at.bottom }}
+      initial={reduce ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduce ? 0 : 0.22, ease: 'easeOut' }}
+    >
+      <div className="bdfd__swap" aria-hidden>
+        <span className="bdfd__was">
+          <Badge tone={toDeny ? 'positive' : 'negative'}>{toDeny ? 'Allow' : 'Deny'}</Badge>
+        </span>
+        <ArrowRight size={14} strokeWidth={2} className="bdfd__arrow" />
+        <Badge tone={toDeny ? 'negative' : 'positive'} icon={toDeny ? ShieldX : ShieldCheck}>
+          {toDeny ? 'Deny' : 'Allow'}
+        </Badge>
+      </div>
+      <p className="bdfd__title">
+        {toDeny ? 'Nothing else matched is now ' : 'Nothing else matched is '}
+        <span className="bdfd__word">{toDeny ? 'Deny' : 'Allow'}</span>
+        {toDeny ? '' : ' again'}
+      </p>
+      <p className="bdfd__line">
+        {toDeny
+          ? 'With a rule in place, a sign-in that no rule matches is denied. With no rules, every sign-in was allowed with a password.'
+          : 'With no rules, every sign-in is allowed with a password.'}
+      </p>
+      <div className="bdfd__acts">
+        {toDeny && (
+          <Button variant="secondary" size="sm" icon={ShieldCheck} onClick={onAllow}>
+            Allow instead
+          </Button>
+        )}
+        <Button variant="neutral" size="sm" onClick={onClose}>
+          {toDeny ? 'Keep Deny' : 'Got it'}
+        </Button>
+      </div>
+    </motion.div>,
+    appRoot(),
+  )
+}
+
+export function DefaultFlipNote(props: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
+  return DOCKED ? <DockedFlip {...props} /> : <BesideFlip {...props} />
+}
+
+function BesideFlip({ flip, stamp, onAllow, onClose }: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
   const reduce = useReducedMotion()
   const anchor = useRef<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)

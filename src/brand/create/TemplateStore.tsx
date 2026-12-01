@@ -7,7 +7,7 @@ import { SearchBox } from '../kit'
 import { useDialogChrome } from '../dialog-chrome'
 import { EmptyState, NoMatches } from '../empty'
 import type { Scenario } from '../data'
-import { templateHit } from '../template-phase'
+import { MARKET_CLASS, templateHit } from '../template-phase'
 import { useBrand } from '../store'
 import { addedFromStore, scenarioFromStore } from '../template-from-policy'
 import type { TemplateLibrary } from '../screens/board/apply-template'
@@ -76,7 +76,7 @@ export function TemplateStore({ open, onClose }: { open: boolean; onClose: () =>
     <AnimatePresence>
       {open && (
         <motion.div
-          className="bmarket"
+          className={MARKET_CLASS}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

@@ -215,5 +215,6 @@ export function patchRule(r: Rule, p: Partial<Rule>): Rule {
      Guided setup's What happens, a twin's merge (23 Nov 2026 audit). */
   const base = (r.pristine || r.outcomeOpen) && ('decision' in p || 'action' in p) ? { ...r, pristine: undefined, outcomeOpen: undefined } : r
   if (!('who' in p)) return { ...base, ...p }
-  return { ...base, ...p, who: normaliseWho(p.who) }
+  /* Any write to `who` is the admin's answer, the Default group included, so the open Who closes on it (`whoOpen`). */
+  return { ...base, ...p, who: normaliseWho(p.who), ...(r.whoOpen ? { whoOpen: undefined } : null) }
 }

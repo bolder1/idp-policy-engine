@@ -15,7 +15,7 @@ import { leaves } from '../predicate'
 import { useBrand, useNameLookup } from '../store'
 import { copySources } from '../screens/board/copy-rules'
 import { scenarioFromPolicy } from '../template-from-policy'
-import { GALLERY_REMOVE_TEMPLATE, TEMPLATES_MANAGED, templateHit } from '../template-phase'
+import { GALLERY_REMOVE_TEMPLATE, MARKET_CLASS, TEMPLATES_MANAGED, templateHit } from '../template-phase'
 import { canSaveAsTemplate, policyTemplateHold } from '../screens/status-options'
 import { buildTemplate, type TemplateLibrary } from '../screens/board/apply-template'
 import type { WhoDirectory } from '../rule-who'
@@ -374,7 +374,7 @@ export function TemplateSheet({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="bmarket"
+          className={MARKET_CLASS}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

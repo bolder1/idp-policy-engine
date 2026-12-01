@@ -64,9 +64,11 @@ const EMAIL_VIEW_ONLY: boolean = shows('emailViewOnly')
 const EMAIL_SIMPLE: boolean = shows('emailSimple')
 
 /* The two who can get the email, as the simple version's cards say them. */
-const SEND_TO: { value: 'user' | 'admins'; label: string; hint: string; icon: typeof UserRound }[] = [
-  { value: 'user', label: AUDIENCE_LABEL.user, hint: 'The person signing in', icon: UserRound },
-  { value: 'admins', label: AUDIENCE_LABEL.admins, hint: 'Your administrators', icon: ShieldCheck },
+/* A name and a mark each, and no line under the name (owner, 1 Dec 2026, of "The person signing in" and "Your
+   administrators": "remove this"). */
+const SEND_TO: { value: 'user' | 'admins'; label: string; icon: typeof UserRound }[] = [
+  { value: 'user', label: AUDIENCE_LABEL.user, icon: UserRound },
+  { value: 'admins', label: AUDIENCE_LABEL.admins, icon: ShieldCheck },
 ]
 
 type Who = 'user' | 'admins' | 'both'
@@ -175,7 +177,6 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
                     </span>
                     <span className="pem-sendto__text">
                       <b>{o.label}</b>
-                      <em>{o.hint}</em>
                     </span>
                     {on && <Check className="pem-sendto__check" size={15} strokeWidth={2.4} aria-hidden />}
                   </button>

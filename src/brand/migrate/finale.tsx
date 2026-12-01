@@ -7,6 +7,8 @@ import { useBrand } from '../store'
 import { AppTile } from './parts'
 import { NewBuilderButton } from './new-builder-button'
 import { ReviewApproveCards } from './review-cards'
+import { ContactSupportDialog } from './contact-support'
+import { CONTACT_SUPPORT } from './phase'
 import { useBannerVariant } from './banner-variant'
 import { isBuilt, useExperience, useReviewFacts } from './experience'
 import './finale.css'
@@ -202,6 +204,8 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
   const [confirm, setConfirm] = useState(false)
   /* Publish approved: the drafts somebody has approved, through the one publish confirm. */
   const [approvedAsk, setApprovedAsk] = useState<string[] | null>(null)
+  /* Contact support, from the Reject card: the rejected policies, to send to miniOrange (contact-support.tsx). */
+  const [supportOpen, setSupportOpen] = useState(false)
   const variant = useBannerVariant()
   const experience = useExperience()
   const liveFacts = useReviewFacts()
@@ -276,7 +280,7 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
       onReview={() => openList[0] && store.go({ name: 'board', policyId: openList[0].id })}
       onPublishApproved={() => setApprovedAsk(approvedIds)}
       onPublishAll={() => setConfirm(true)}
-      onContactSupport={() => store.showToast('Contact support: this flow is planned next')}
+      onContactSupport={() => (CONTACT_SUPPORT ? setSupportOpen(true) : store.showToast('Contact support: this flow is planned next'))}
     />
   )
   const current = (
@@ -345,6 +349,7 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
     <>
       {asCards ? cards : current}
       <PublishMovedConfirm ids={approvedAsk} approving onClose={() => setApprovedAsk(null)} />
+      {CONTACT_SUPPORT && <ContactSupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} policies={rejectedList} />}
       <Confirm
         open={confirm}
         onClose={() => setConfirm(false)}

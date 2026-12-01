@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 import { conditionType, type Condition, type Policy, type Rule } from '../../data'
 import { whoCoversNobody } from '../../rule-who'
@@ -59,6 +59,15 @@ export const GAP_TEXT: Record<GapField, string> = {
    nothing about why, so it now says it in words: that it cannot be saved or activated, and the least it needs. */
 export const CARD_GAP_NOTE: boolean = shows('cardGapNote')
 
+/* A NEW RULE'S WHO STARTS EMPTY (rollout `whoStartsEmpty`; owner, 1 Dec 2026: "by default, make this empty … we are
+   planning to remove choosing a default value by default … not like by default we are assuming", then: "only the if
+   part can be empty. The rest of the part has to be filled, and the user will fill it by himself").
+
+   Until then a new rule arrived holding the Default group, which is "everyone the policy covers": an answer nobody had
+   given. Now it arrives with `Rule.whoOpen`, the panel asks who it is for, and a save is refused until the admin has
+   answered, with Default one of the answers. If stays optional; Then was already asked (`outcomeOpen`). */
+export const WHO_STARTS_EMPTY: boolean = shows('whoStartsEmpty')
+
 /* What each gap asks for, as a card says it: a clause, and where on the rule it is. */
 const CARD_NEED: Record<GapField, string> = {
   outcome: 'choose Allow or Deny in Then',
@@ -73,14 +82,47 @@ const CARD_NEED: Record<GapField, string> = {
   'alert-email': 'enter a valid email address',
 }
 
-/** The note for a rule's card: why it cannot be saved, and the least it needs. Null when nothing is left empty. */
-export function cardGapNote(gaps: readonly RuleGap[], empty: boolean): { title: string; need: string } | null {
+/* The same, as few words as a pill holds: what a FOLDED card says on its head (owner, 1 Dec 2026, of the note at the
+   foot of a folded card: "this can be shown while open … while close, think something clever and subtle"). */
+const CARD_SHORT: Record<GapField, string> = {
+  outcome: 'Needs Allow or Deny',
+  'first-factor': 'Needs a first factor',
+  methods: 'Needs a method',
+  chain: 'Needs a step',
+  condition: 'A condition needs a value',
+  group: 'A group is empty',
+  name: 'Needs a name',
+  who: 'Applies to nobody',
+  alerts: 'Needs an email event',
+  'alert-email': 'Needs a valid email address',
+}
+
+/* The part of the rule each gap is in, for the pill when several are missing. */
+const CARD_PART: Record<GapField, string> = {
+  name: 'a name',
+  who: 'Who',
+  condition: 'If',
+  group: 'If',
+  outcome: 'Then',
+  'first-factor': 'Then',
+  methods: 'Then',
+  chain: 'Then',
+  alerts: 'Then',
+  'alert-email': 'Then',
+}
+const listWords = (w: string[]) => (w.length < 3 ? w.join(' and ') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`)
+
+/** The note for a rule's card: why it cannot be saved, and the least it needs. Null when nothing is left empty.
+    `short` is the folded card's pill: the one thing missing, or that several are. */
+export function cardGapNote(gaps: readonly RuleGap[], empty: boolean): { title: string; need: string; short: string } | null {
   if (gaps.length === 0) return null
   const needs = [...new Set(gaps.map((g) => CARD_NEED[g.field]))]
   const list = needs.length === 1 ? needs[0] : `${needs.slice(0, -1).join(', ')} and ${needs[needs.length - 1]}`
   return {
     title: empty ? 'This rule is empty, so it cannot be saved or activated.' : 'This rule cannot be saved or activated yet.',
     need: `At a minimum, ${list}.`,
+    /* One thing missing is named; several are named by the part of the rule they are in: "Needs Who and Then". */
+    short: needs.length === 1 ? CARD_SHORT[gaps[0].field] : `Needs ${listWords([...new Set(gaps.map((g) => CARD_PART[g.field]))])}`,
   }
 }
 
@@ -156,6 +198,8 @@ export function gapsOf(rule: Rule, at: string = rule.id, terminal = false, post 
   if (!terminal && !rule.name.trim()) out.push(gap(at, 'name'))
   /* Every included group or person is also an exception: the rule decides nobody's sign-in. */
   if (!terminal && whoCoversNobody(rule.who)) out.push(gap(at, 'who'))
+  /* Nobody has said who it is for yet (`whoOpen`). */
+  else if (!terminal && rule.whoOpen) out.push(gap(at, 'who', undefined, 'Choose who this rule applies to.'))
   if (!terminal) {
     const clashes = NUMBER_TWICE ? numberClashes(rule.when) : null
     for (const card of rule.when.cards) {
@@ -197,6 +241,31 @@ export function policyGaps(p: Pick<Policy, 'rules' | 'fallback'>, post = false):
 export const gapPart = (g: RuleGap): Part => (g.field === 'name' || g.field === 'who' ? 'who' : 'when')
 
 /* The gaps being shown: empty until a save was refused, then every gap left, until none is. */
+/* EACH REFUSED SAVE, COUNTED (owner, 1 Dec 2026, of the card's note standing on every new rule: "this shouldn't have
+   happened. It's very awkward. Every time, I can see this thing … add it while only activate policy. It will showcase
+   for a few times and then can hide").
+
+   A new rule says nothing about being unfinished: of course it is. The card's note belongs to the moment a save or an
+   activate is refused over it, so the builder counts those here, and a card shows its note for `GAP_NOTE_MS` after
+   each one, then folds it away. What stays until the rule is fixed is the card's red edge and its one small pill. */
+export const GAP_NOTE_MS = 7000
+let refusedSaves = 0
+const refusedListeners = new Set<() => void>()
+/** Called by the builder each time a save or an activate is refused over unfinished rules. */
+export function noteRefusedSave(): void {
+  refusedSaves += 1
+  refusedListeners.forEach((l) => l())
+}
+const subscribeRefused = (l: () => void) => {
+  refusedListeners.add(l)
+  return () => {
+    refusedListeners.delete(l)
+  }
+}
+const readRefused = () => refusedSaves
+/** How many saves have been refused so far: a card re-shows its note when this moves. */
+export const useRefusedSaves = (): number => useSyncExternalStore(subscribeRefused, readRefused, readRefused)
+
 export const RuleGapsContext = createContext<readonly RuleGap[]>([])
 export const useRuleGaps = (): readonly RuleGap[] => useContext(RuleGapsContext)
 

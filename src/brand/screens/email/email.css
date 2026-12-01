@@ -494,5 +494,4 @@ button.pem-inrow:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(
 .pem-sendto .pem-sendto__card.is-on .pem-sendto__ico { background: var(--surface-raised); color: var(--text-primary); }
 .pem-sendto .pem-sendto__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pem-sendto .pem-sendto__text b { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-.pem-sendto .pem-sendto__text em { font-style: normal; font-size: var(--fs-sm); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pem-sendto .pem-sendto__check { flex: none; color: var(--accent); }

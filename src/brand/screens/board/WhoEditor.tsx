@@ -156,7 +156,30 @@ export function WhoEditor({
      show that selected, add a default group in the group list"). Nothing named reads as the Groups row holding Default,
      beside an empty People row, rather than the "Applies to everyone" empty state. */
   const pair =
-    named === 0 && DEFAULT_GROUP ? (
+    named === 0 && rule.whoOpen ? (
+      /* Not chosen yet (`Rule.whoOpen`, rollout `whoStartsEmpty`): the If section's empty state, asking the question.
+         Nothing is assumed, so no Default row stands in the Groups field until the admin puts it there. */
+      <div className="bb__ifblank bb__whoblank">
+        <span className="bb__ifblank__mark" aria-hidden>
+          <Users size={18} strokeWidth={1.8} />
+        </span>
+        <h4>Choose who this rule is for</h4>
+        {/* Two lines, the Default on its own (owner, 1 Dec 2026: "make it two liner. Move the default part down"). */}
+        <p className="bb__whoblank__line">
+          Add groups or people.
+          <br />
+          Default covers everyone on this policy.
+        </p>
+        <div className="bb__ifblank__acts">
+          {(['group', 'user'] as WhoKind[]).map((kind) => (
+            <button key={kind} type="button" className="bb__ifadd" onClick={() => setPicking({ kind, view: 'all' })}>
+              <Plus size={11} strokeWidth={2.4} aria-hidden />
+              {KIND_WORD[kind].add}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : named === 0 && DEFAULT_GROUP ? (
       <div className="bb__whorows">
         <WhoRow kind="group" faces={[{ kind: 'group', key: DEFAULT_ID, name: DEFAULT_NAME }]} outside={0} onOpen={() => setPicking({ kind: 'group', view: 'all' })} />
         <EmptyWhoRow kind="user" onAdd={() => setPicking({ kind: 'user', view: 'all' })} />

@@ -58,3 +58,8 @@ export function templateHit(s: { name: string; description: string }, q: string)
    on the toast (testers' sheet, 28 Nov 2026: "remove from template option is not present in my templates"). Design
    only (rollout `galleryRemoveTemplate`). */
 export const GALLERY_REMOVE_TEMPLATE: boolean = shows('galleryRemoveTemplate')
+
+/* A card keeps a third of the row in the template popups, never stretched to fill it (rollout.ts `cardsEvenWidth`;
+   owner, 1 Dec 2026). The class the popups' root takes; create.css reads it. */
+export const CARDS_EVEN_WIDTH: boolean = shows('cardsEvenWidth')
+export const MARKET_CLASS: string = CARDS_EVEN_WIDTH ? 'bmarket is-even' : 'bmarket'

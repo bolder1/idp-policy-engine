@@ -15,5 +15,7 @@
 .bb__ifkw.is-open { color: var(--fb-notice-fg); }
 
 /* Why a rule cannot be saved, at the foot of its card (RuleCard.tsx, rollout `cardGapNote`). */
-.bb__card > .bb__gapnote { padding: 0 var(--space-4) var(--space-4); }
-.bb__card > .bb__gapnote .bx-callout { padding: var(--space-3) var(--space-5); gap: var(--space-4); }
+.bb__card .bb__gapnote { padding: 0 var(--space-4) var(--space-4); overflow: hidden; }
+.bb__card .bb__gapnote .bx-callout { padding: var(--space-3) var(--space-5); gap: var(--space-4); }
+/* The folded card's version: the state pill's own shape, in the refusal's colour. */
+.bb__titlerow .bb__state.is-gap { background: var(--fb-negative-bg); color: var(--fb-negative-fg); }

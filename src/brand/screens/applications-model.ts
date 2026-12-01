@@ -91,12 +91,18 @@ export function removeFromApp(store: PolicyWriter, policyId: string, app: Pick<A
 /* Puts the policy on the application, and says so with Undo. Same re-read and
    the same Undo as `removeFromApp`. `apps` is the catalogue `attachTo`
    checks the id against. */
-export function addToApp(store: PolicyWriter, policyId: string, app: Pick<App, 'id' | 'name'>, apps: App[]): boolean {
+/* `activate` (rollout.ts `addAndActivate`): the policy goes on the application and is made active in the SAME write,
+   so there is one toast and one Undo, which takes it back to inactive and off the application together. */
+export function addToApp(store: PolicyWriter, policyId: string, app: Pick<App, 'id' | 'name'>, apps: App[], opts: { activate?: boolean } = {}): boolean {
   const before = store.policyById(policyId)
   if (!before || before.isSystem) return false
-  store.savePolicy(attachTo(before, app.id, apps))
+  const on = attachTo(before, app.id, apps)
+  store.savePolicy(opts.activate ? { ...on, status: 'active' } : on)
   const saved = store.policyById(policyId)
-  store.showToast(`${before.name} added to ${app.name}.`, { label: 'Undo', run: () => undoTo(store, before, saved) })
+  store.showToast(opts.activate ? `${before.name} added to ${app.name} and is now active.` : `${before.name} added to ${app.name}.`, {
+    label: 'Undo',
+    run: () => undoTo(store, before, saved),
+  })
   return true
 }
 

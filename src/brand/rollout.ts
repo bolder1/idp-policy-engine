@@ -679,14 +679,118 @@ export const ROLLOUT = {
    *  "Combine both into one and give it a good heading"). The Medium and High fields are not drawn, and the step-up is
    *  read from the one answer. device-step-up.ts. Design only. */
   stepUpOneField: ['design'],
-  /** A rule that cannot be saved says why at the foot of its card, folded or open: that it cannot be saved or
-   *  activated, and the least it needs ("At a minimum, choose Allow or Deny in Then"). Shown once a save has been
-   *  refused over it, and from the start on a rule with no outcome yet (1 Dec, owner: "add a note with a card at the
-   *  bottom of the card … the red thing is not enough"). rule-gaps.ts `cardGapNote`. Design only. */
+  /** A rule a save or an activate was refused over says why on its card: that it cannot be saved or activated, and the
+   *  least it needs (1 Dec, owner: "add a note with a card at the bottom of the card … the red thing is not enough").
+   *  Never on a rule nobody has tried to save (same day: "every time, I can see this thing … add it while only
+   *  activate policy. It will showcase for a few times and then can hide"): the full note stands at the open card's
+   *  foot for a few seconds after each refusal, then folds away, and one small pill in the head ("Needs Who and Then")
+   *  stays until the rule is fixed. rule-gaps.ts `cardGapNote`, `noteRefusedSave`. Design only. */
   cardGapNote: ['design'],
   /** "Nothing else matched" carries what it decides on its head, in the card's own colour, so the folded card says it
    *  too (1 Dec, owner: "if nothing is matched, add the deny in this state anyway"). RuleCard.tsx. Design only. */
   terminalOutcome: ['design'],
+  /** A new rule's Who starts empty and has to be answered: the panel asks "Choose who this rule is for", the card says
+   *  "Not chosen yet", and a save is refused until the admin picks groups, people or Default (1 Dec, owner: "by default,
+   *  make this empty … not like by default we are assuming", then "only the if part can be empty. The rest … the user
+   *  will fill it by himself"). If stays optional. `Rule.whoOpen`, board/rule-gaps.ts. Design only. */
+  whoStartsEmpty: ['design'],
+  /** "Nothing else matched is now Deny" sits in the canvas's bottom left corner as a plain card, over no rule, and
+   *  without its tinted band and rings (1 Dec, owner: "move it somewhere else, maybe on the left or at the bottom.
+   *  Don't disturb the card", and of the rings: "this feels broken"). board/default-flip-note.tsx. Design only. */
+  flipNoteDocked: ['design'],
+  /** The rule panel's empty states say their two sentences on two lines: the fact, then what to do (1 Dec, owner, of
+   *  Who's: "make it two liner. Move the default part down", then of If's: "same for this"). board/WhenEditor.tsx;
+   *  Who's is already Design only by `whoStartsEmpty`. Design only. */
+  blankTwoLines: ['design'],
+  /** While the open rule has unsaved changes and the bar is held back, Activate policy stays the primary button,
+   *  dimmed, as it is when there is nothing to save, where it turned into a grey outline beside Save draft (1 Dec,
+   *  owner: "don't make all those deactivate. Just make it like a disabled mode, as we used to have in the normal
+   *  state"). board/BoardBar.tsx. Design only. */
+  stoppedKeepsLook: ['design'],
+  /** The showcase opens on a migration review under way: twelve moved policies To review, and of the rest two approved
+   *  for each one rejected, every rejection with a reason an admin would give and a request number (1 Dec, owner:
+   *  "maybe 12 of them can be in review. The rest … divided into approved and rejected … add some rejected with some
+   *  good details for why they are rejected"). migrate/experience.ts `seedReviewMix`. Design only. */
+  reviewMixSeed: ['design'],
+  /** Contact support on the migration's Reject card opens a pop-up, "Send rejected policies to support": the
+   *  rejected policies as a read-only list (policy, the reason given at the rejection, status and request number),
+   *  each row opening in place to preview the old policies it came from and the rules it became, then one optional
+   *  message and Send to support, which makes one request for every rejected policy not yet sent. They then read
+   *  "With support" with the request number until a fix returns them to To review (1 Dec, owner: "a showcase of …
+   *  rejected policies … add an option to send it to our contact support"; round one had ticks, a Reply to address
+   *  and a detail panel, and he cut it back the same day: "Simplify it, make it read-only … just any message will
+   *  be enough … maybe as an accordion"). migrate/contact-support.tsx. Design only. */
+  contactSupport: ['design'],
+  /** Device health and Trusted device each draw their own mark in the builder: the monitor with a tick and the
+   *  fingerprint, the same two the Device profiles page gives its two kinds (`MODE_ICON`). Both rows drew the one
+   *  Device profile mark, because they are two rows over one stored type (1 Dec, owner: "Is the icon based on device
+   *  and the trusted device?", then "Yes, separate icons"). On the If menu's rows, the condition's own field, the
+   *  rule card and the profiles offered as values; the family pill keeps the shared mark. board/tones.ts
+   *  `profileKindIcon`. Design only. */
+  profileKindIcons: ['design'],
+  /** Add existing policy, with an inactive policy picked: the footer offers Add as inactive and Add and activate,
+   *  where it had Add this policy alone. Adding an inactive policy left the application with a policy that decides
+   *  nothing, and making it active was a second trip (1 Dec, owner: "this policy is inactive, right … you need an
+   *  option … like 'Add and activate'"). Add and activate puts the policy on the application and makes it active in
+   *  one write with one Undo, after the same checks an active policy's add runs. Not offered on a replace, nor for
+   *  a policy already on other applications, where activating would start it deciding there too.
+   *  screens/AddExistingPolicy.tsx, app-policies.ts `ADD_AND_ACTIVATE`. Design only. */
+  addAndActivate: ['design'],
+  /** Replace policy opens as the side slider again, drawn like Add existing policy: the same cards (applications as
+   *  logos, name and status, where it is, rules, audience) under the same search, the pick's details and rules, and
+   *  Replace in the footer, which asks its one confirm over the slider. It was one centred popup since 26 Oct
+   *  (`REPLACE_IN_POPUP`); that is kept for the other lines (1 Dec, owner, on the popup: "This should open as a slider
+   *  as well", then, on the Add slider, "Like this"). app-policies.ts `REPLACE_IN_POPUP`,
+   *  screens/AddExistingPolicy.tsx. Design only. */
+  replaceAsSlider: ['design'],
+  /** One pop-up at a time, everywhere: while a newer pop-up or slider is open over another, the one underneath is
+   *  not drawn, and it comes back as it was when the newer one closes. A confirm over a slider showed both at once,
+   *  with two orange buttons in view (1 Dec, owner, on "Save the applications?" over Add existing policy: "the
+   *  background should be closed … this is a global change. Can't showcase two types of pop-up together. Close the
+   *  last one and only show the latest one"). Hidden, not unmounted, so the slider keeps its pick for Keep editing.
+   *  dialog-chrome.ts `ONE_OVERLAY`, kit.css `[data-overlay-covered]`. Design only. */
+  oneOverlay: ['design'],
+  /** An application's Policies tab shows the builder's Shared policy note on its read-only canvas when the policy
+   *  is on more than one application: the same card, with the applications as logos, saying a change reaches all of
+   *  them. The tab only said "and 1 more" in the start node (1 Dec, owner: "here we can showcase the shared policy
+   *  easily because of view-only mode … the sticky note that can be added here"). board/PolicyNotice.tsx
+   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Design only. */
+  sharedNoteOnApp: ['design'],
+  /** Discard is back in the builder's bar while a policy is being edited, beside Save draft. It was kept out of
+   *  "View and edit" since 24 Nov; a saved draft then had no way to be thrown away from the bar (1 Dec, owner: "add a
+   *  discard button, we had one before, add that"). Unsaved edits are rolled back with Undo; a saved draft asks its
+   *  confirm first, as before. screens/board/BoardBuilder.tsx `DISCARD_IN_EDIT`. Design only. */
+  discardInEdit: ['design'],
+  /** The application head's two status pills, Active and Has draft, stand a small gap apart; they touched (1 Dec,
+   *  owner: "fix this, two pills stick together"). screens/app-policy-view.tsx. Design only. */
+  statusPillGap: ['design'],
+  /** The application head's "Draft changes not published" note is general: one sentence that the policy has saved
+   *  changes that are not active yet, and Review in builder as the note's own button at its end. It listed each
+   *  added and removed rule, with the link on a line of its own under them (1 Dec, owner: "this should have general
+   *  info, not detailed, no need to add what's inside, just a general message with Review, and move the button,
+   *  utilize the space well"). The detail is in the builder. screens/app-policy-view.tsx. Design only. */
+  draftNoteGeneral: ['design'],
+  /** The Design line's side nav is locked the way Dev handoff's is: a row whose page only Design has (the admin
+   *  pages, Risk signal profile, External Hooks, Sign-in Messages) is greyed with a lock, as a row with no page is
+   *  for the other lines. What is being worked on stays open: Dashboard, Apps, All Policies, Zones, Device
+   *  profiles, Authentication methods, Users and Groups, as on Dev handoff (1 Dec, owner: "lock all the other screens and only keep the
+   *  screens like All Policies … Zones, Device Profile, whatever we are currently working on in dev mode … for the
+   *  side nav for design same like developer, will unlock when needed"). Unlock one by adding it to rail-lock.ts
+   *  `DESIGN_OPEN`. The pages are kept; only the rail's way in is locked. Design only. */
+  designRailLock: ['design'],
+  /** A template card keeps a third of the row in every template popup, however few cards there are. One card alone
+   *  was stretched across the whole popup, and past 600px turned into a wide two-column card (the 2 Nov rule, "fewer
+   *  share the row rather than leave a gap"). Now the empty places stay empty and a lone card is the size of any
+   *  other (1 Dec, owner: "I don't like this idea, remove it globally. I don't want one card to be stretched like
+   *  this. Add a max width"). create/create.css `.bmarket.is-even`, template-phase.ts `CARDS_EVEN_WIDTH`. Design
+   *  only. */
+  cardsEvenWidth: ['design'],
+  /** Step-up MFA method, on a Trusted device profile, shows its info mark and a fuller tip: what step-up is, when it
+   *  is asked, what happens at the other two risk levels and what the pick means. The device profile pages hide every
+   *  info mark (device-fingerprint-v2.css), so the tip this field already had could not be reached; this one field
+   *  is let through (1 Dec, owner: "add tooltip with explanation, with context, what it does and all").
+   *  device-step-up.ts `STEP_UP_TIP_SHOWN`, screens/device-profile-parts.tsx. Design only. */
+  stepUpTip: ['design'],
   /** A Deny's Then is the Deny tile and its Deny message box, as it was before the previewed Deny screen card (1 Dec,
    *  owner: "give me the old version for this Deny … the Deny and the Deny message box, that much only. This we can
    *  propose later in the discussion when we try to improve the whole app, or maybe in later phases"). The Deny screen

@@ -568,6 +568,9 @@ function PoliciesTab({
      the pick. It stands only while `from` is still the application's policy, so what it says stays true; once it is
      not, the confirm goes and the slider, which reads the application afresh, is left with the pick. */
   const [swapping, setSwapping] = useState<{ from: string; to: string } | null>(null)
+  /* Add and activate (rollout.ts `addAndActivate`): the policy the press is making active as it goes on. Kept for
+     Before saving: applications, whose own confirm writes later and has to write the same thing. */
+  const [activating, setActivating] = useState<string | null>(null)
   if (swapping && swapping.from !== replacing?.id) setSwapping(null)
   /* The confirm whose Replace has been pressed. AnimatePresence keeps a closing confirm's footer mounted and clickable
      through its exit, holding the closure of the render before it closed, so a second press ran the swap again and
@@ -633,9 +636,11 @@ function PoliciesTab({
      opens only when a Must pass or Protected sign-in newly fails, or somebody
      is newly let in. A draft, or a policy that is off or monitoring, decides
      nobody's sign-in either way, so it is written at once. */
-  const putOn = (policyId: string): boolean => {
-    const live = store.policyById(policyId)
-    if (!live || live.isSystem) return false
+  const putOn = (policyId: string, activate = false): boolean => {
+    const stored = store.policyById(policyId)
+    if (!stored || stored.isSystem) return false
+    /* Add and activate (rollout.ts `addAndActivate`): read as it will be written, active. */
+    const live: Policy = activate ? { ...stored, status: 'active' } : stored
     /* A replace is read with both halves applied, as its confirm was: with the old policy still on, the one going on
        can look shadowed by it. */
     const off = replacing ? store.policyById(replacing.id) : undefined
@@ -649,7 +654,7 @@ function PoliciesTab({
        `replaceOnApp`, which refuses a swap whose old policy is no longer here). */
     const wrote = replacing
       ? replaceOnApp(store, replacing.id, policyId, app, store.apps, { decides: decidesNow, afterUndo: focusHead })
-      : addToApp(store, policyId, app, store.apps)
+      : addToApp(store, policyId, app, store.apps, { activate })
     if (!wrote) return false
     if (replacing) setReplaceOpen(false)
     /* Before the toast, which then stays quiet under it (sound.ts). */
@@ -704,9 +709,12 @@ function PoliciesTab({
     const live = store.policyById(replacing.id)
     return live && !live.isSystem ? [detachFrom(live, app.id)] : undefined
   }
-  const attach = (policyId: string): boolean | 'checking' | 'confirming' => {
+  const attach = (policyId: string, opts: { activate?: boolean } = {}): boolean | 'checking' | 'confirming' => {
     const live = store.policyById(policyId)
     if (!live || live.isSystem) return false
+    /* Add and activate: a plain add of an inactive policy, made active as it goes on. Never a replace. */
+    const activate = !!opts.activate && !replacing && live.status === 'inactive'
+    setActivating(activate ? policyId : null)
     /* A replace makes a draft copy and writes nothing live, so there is nothing to check first. The guard below
        still runs for a plain add, which does put a live policy on this application. */
     if (replacing && REPLACE_MAKES_DRAFT) return draftCopy(policyId)
@@ -724,21 +732,24 @@ function PoliciesTab({
       setSwapping({ from: from.id, to: policyId })
       return 'confirming'
     }
-    return checkThenPutOn(live)
+    return checkThenPutOn(live, activate)
   }
   /* The checks, when the change moves somebody (board/apps-guard.ts), and then the write. A plain add moves somebody
      when the policy going on decides sign-ins. A replace does when EITHER policy does: a deciding policy replaced by a
      draft, an inactive or a monitoring one drops every sign-in it decided to the Global Default, which is the swap the
      checks most need to see, though the policy going on decides nothing. A replace reads the tenant with the old
      policy off as well (`alsoOff`). */
-  const checkThenPutOn = (live: Policy): boolean | 'checking' => {
+  /* `activate`: the checks read the policy as active, which is what the press makes it, so a policy that will start
+     deciding sign-ins here is checked as one that does. */
+  const checkThenPutOn = (stored: Policy, activate = false): boolean | 'checking' => {
+    const live: Policy = activate ? { ...stored, status: 'active' } : stored
     const off = replacing ? store.policyById(replacing.id) : undefined
-    if (!appsGuard.guards(live) && !(off && !off.isSystem && appsGuard.guards(off))) return putOn(live.id)
+    if (!appsGuard.guards(live) && !(off && !off.isSystem && appsGuard.guards(off))) return putOn(live.id, activate)
     appsGuard.check(
       live,
       attachTo(live, app.id, store.apps).appIds,
       () => {
-        if (putOn(live.id)) setAdding(false)
+        if (putOn(live.id, activate)) setAdding(false)
       },
       undefined,
       alsoOff(),
@@ -802,10 +813,12 @@ function PoliciesTab({
       ? `Remove from ${app.name}`
       : replacing
         ? `Replace on ${app.name}`
-        : `Add to ${app.name}`,
+        : activating && appsGuard.held?.policyId === activating
+          ? 'Add and activate'
+          : `Add to ${app.name}`,
     onConfirm: (ids, p) => {
       if (!ids.includes(app.id)) return takeOff(p.id)
-      if (putOn(p.id)) setAdding(false)
+      if (putOn(p.id, activating === p.id)) setAdding(false)
     },
   })
 
@@ -912,6 +925,7 @@ function PoliciesTab({
           setAdding(false)
           setReplaceOpen(false)
           setSwapping(null)
+          setActivating(null)
         }}
         onAdd={attach}
         onCopy={addCopy}

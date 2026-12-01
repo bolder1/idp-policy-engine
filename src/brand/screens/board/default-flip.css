@@ -106,3 +106,31 @@
 .bdf.is-look .bdf__acts .bx-btn:last-child:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 /* Allow instead keeps the secondary's ground, with Allow's green on its shield. */
 .bdf.is-look .bdf__acts .bx-btn:not(:last-child) svg { color: var(--fb-positive-fg); }
+
+/* The note, docked in the canvas's bottom left corner (default-flip-note.tsx `DockedFlip`, rollout `flipNoteDocked`).
+   A plain raised card: no band and no rings. Its place comes from the component; Motion owns its transform. */
+.bdfd {
+  position: fixed;
+  z-index: var(--z-popover, 500);
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-overlay, var(--surface-raised));
+  box-shadow: var(--el-high, var(--el-mid));
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+}
+.bdfd .bdfd__swap { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.bdfd .bdfd__was { display: inline-flex; opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.bdfd .bdfd__arrow { flex: none; color: var(--text-tertiary); }
+.bdfd .bdfd__title { margin: 0 0 var(--space-2); font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bdfd .bdfd__word { color: var(--fb-negative-fg); }
+.bdfd.is-to-allow .bdfd__word { color: var(--fb-positive-fg); }
+.bdfd .bdfd__line { margin: 0; line-height: 1.45; color: var(--text-secondary); }
+.bdfd .bdfd__acts { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+/* Its one primary, the last button: the solid accent, never a second orange. */
+.bdfd .bdfd__acts .bx-btn:last-child { background: var(--accent); border-color: var(--accent); color: var(--text-inverse); }
+.bdfd .bdfd__acts .bx-btn:last-child:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.bdfd .bdfd__acts .bx-btn:not(:last-child) svg { color: var(--fb-positive-fg); }

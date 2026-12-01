@@ -1275,6 +1275,13 @@ html[data-theme='dark'] {
   z-index: var(--z-modal);
 }
 .bx-modal__body { overflow-y: auto; padding: var(--space-7); }
+
+/* One pop-up at a time (dialog-chrome.ts `ONE_OVERLAY`): a surface with a newer one open over it is not drawn, and
+   neither is its scrim, so the page is dimmed once. `visibility`, not `display`: it keeps its state and its scroll,
+   and leaves the tab order while it is covered. The attribute is only ever set on the Design line. */
+[data-overlay-covered] { visibility: hidden; }
+.bx-scrim:has(+ .bx-drawer[data-overlay-covered]),
+.bx-scrim--center:has(> [data-overlay-covered]) { visibility: hidden; }
 .bx-modal__body.is-flush { padding: 0; }
 
 /* --- Save bar ------------------------------------------------------------- */

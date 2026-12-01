@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useContext, useId, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useContext, useEffect, useId, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -35,7 +35,7 @@ import { isPristine, stateLabel } from './parts'
 import { postActionLabel } from '../../post-sign-in'
 import { postTone, usePostBoard } from './post-board'
 import { RULE_ON_OFF } from './bar-tools'
-import { CARD_GAP_NOTE, cardGapNote, gapsOf, useRuleGaps } from './rule-gaps'
+import { CARD_GAP_NOTE, GAP_NOTE_MS, cardGapNote, gapsOf, useRefusedSaves, useRuleGaps } from './rule-gaps'
 
 /* "Nothing else matched" says what it decides on its head, folded or open (rollout `terminalOutcome`; owner, 1 Dec
    2026: "if nothing is matched, add the deny in this state anyway"). */
@@ -345,10 +345,23 @@ export function RuleCard({
   /* And while a refused save has a part of this rule left empty (rule-gaps.ts). */
   const gapsShown = useRuleGaps()
   const refused = postBoard.refusal?.at === rule.id || gapsShown.some((g) => g.at === rule.id)
-  /* Why it cannot be saved, in words at the card's foot (rule-gaps.ts `cardGapNote`): once a save has been refused
-     over it, and from the start on a rule nobody has given an outcome, which is the empty one. Not on a run's card. */
-  const ownGaps = CARD_GAP_NOTE && !run && !postBoard.on ? gapsOf(rule) : []
-  const gapNote = refused || ownGaps.some((g) => g.field === 'outcome') ? cardGapNote(ownGaps, isPristine(rule)) : null
+  /* Why it cannot be saved, in words (rule-gaps.ts `cardGapNote`), and only once a save or an activate has been
+     refused over it: a new rule is not told it is unfinished. The full note shows at the open card's foot for a few
+     seconds after each refusal and then folds away; the head's pill stays until the rule is fixed. Not on a run's card. */
+  const ownGaps = CARD_GAP_NOTE && !run && !postBoard.on && refused ? gapsOf(rule) : []
+  const gapNote = refused ? cardGapNote(ownGaps, isPristine(rule)) : null
+  const refusedSaves = useRefusedSaves()
+  const reduceMotion = useReducedMotion() === true
+  const [noteUp, setNoteUp] = useState(false)
+  useEffect(() => {
+    if (!refused || refusedSaves === 0) {
+      setNoteUp(false)
+      return
+    }
+    setNoteUp(true)
+    const t = window.setTimeout(() => setNoteUp(false), GAP_NOTE_MS)
+    return () => window.clearTimeout(t)
+  }, [refused, refusedSaves])
   const titleId = `${idPrefix}bb-rule-${rule.id}-title`
   const bodyId = `${idPrefix}bb-rule-${rule.id}-body`
   const saidId = `${idPrefix}bb-rule-${rule.id}-said`
@@ -522,6 +535,13 @@ export function RuleCard({
                 </span>
               )
             )}
+            {/* The reason as one small pill in the head, with the whole of it on hover: on the folded card, and on the
+                open one once its note has folded away. */}
+            {gapNote && (!expanded || !noteUp) && (
+              <span className="bb__state is-gap" title={`${gapNote.title} ${gapNote.need}`}>
+                {gapNote.short}
+              </span>
+            )}
             {fresh && (
               <Badge tone="info" className="bb__fresh">
                 New
@@ -640,17 +660,26 @@ export function RuleCard({
               back, still at zero height, the moment test mode closes, so the
               first press of the chevron after it still glides. */}
           <div className="bb__cardbody">{!route && <IfBlock rule={rule} resolve={resolve} mark={run?.mark} />}</div>
+          {/* At the open card's foot, inside its fold, for a few seconds after a refused save: a red edge alone does
+              not say why. It folds away by itself; the head's pill keeps saying it in a few words. */}
+          <AnimatePresence initial={false}>
+            {gapNote && noteUp && (
+              <motion.div
+                key="gapnote"
+                className="bb__gapnote"
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
+              >
+                <Callout tone="negative" title={gapNote.title}>
+                  {gapNote.need}
+                </Callout>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
-
-      {/* At the card's foot, folded or open: a red edge alone does not say why. */}
-      {gapNote && (
-        <div className="bb__gapnote">
-          <Callout tone="negative" title={gapNote.title}>
-            {gapNote.need}
-          </Callout>
-        </div>
-      )}
 
       {/* What the sign-in being tried made of this rule: one pill per check. */}
       {route?.checks}

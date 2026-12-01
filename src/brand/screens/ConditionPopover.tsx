@@ -91,7 +91,7 @@ import { Button } from '../kit'
 import { FOCUSABLE, appRoot } from '../dialog-chrome'
 import { EmptyState, NoMatches } from '../empty'
 import { modeLabel } from '../fingerprint'
-import { conditionIcon, conditionTone } from './board/tones'
+import { conditionIcon, conditionTone, profileKindIcon, profileModeIcon } from './board/tones'
 import { usePostBoard } from './board/post-board'
 import { Picker } from '../picker'
 import { useBrand, type BrandStore } from '../store'
@@ -667,7 +667,7 @@ export function ConditionPopover({
         <Field
           ref={whatRef}
           kind="what"
-          icon={conditionIcon(t.id, t.group)}
+          icon={profileKindIcon(profileKind) ?? conditionIcon(t.id, t.group)}
           tone={conditionTone(t.id, t.group)}
           open={open === 'what'}
           label={`Change what is checked. Currently ${whatLabel}.`}
@@ -1143,7 +1143,7 @@ function attributeOptions(version: AttrMenuVersion = 'v1', post = false): ValueO
     const tip = (post && x.postHint) || x.hint
     /* Device profile is two rows, one per kind, under one family (condition-trim.ts). */
     if (CONDITION_TRIM && x.id === 'fingerprint')
-      return PROFILE_KINDS.map((k) => ({ value: `${x.id}:${k}`, label: PROFILE_KIND[k].label, icon, kind: DEVICE_PROFILE, tone, tip: PROFILE_KIND[k].hint }))
+      return PROFILE_KINDS.map((k) => ({ value: `${x.id}:${k}`, label: PROFILE_KIND[k].label, icon: profileKindIcon(k) ?? icon, kind: DEVICE_PROFILE, tone, tip: PROFILE_KIND[k].hint }))
     return x.keys?.length
       ? trimKeys(x.id, x.keys).map((k) => ({ value: `${x.id}:${k}`, label: attrLabel(k), icon, kind, tone, tip }))
       : [{
@@ -2127,14 +2127,14 @@ export function valueSource(
           ? pk
             ? store.fingerprints
                 .filter((p) => p.mode === PROFILE_KIND[pk].mode || values.includes(p.id))
-                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
+                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: profileModeIcon(p.mode, MonitorSmartphone) }))
             : equalsKind('fingerprint')
             ? /* Device health is ticked, several at once; a Trusted device is picked alone (library-equals.ts). The
                  ticked rows first, so the two kinds of row are not interleaved. */
               [...store.fingerprints]
                 .sort((a, b) => Number(a.mode === 'device') - Number(b.mode === 'device'))
-                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone, single: p.mode === 'device' }))
-            : store.fingerprints.map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
+                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: profileModeIcon(p.mode, MonitorSmartphone), single: p.mode === 'device' }))
+            : store.fingerprints.map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: profileModeIcon(p.mode, MonitorSmartphone) }))
           : /* Sync hooks only. An attribute-sync hook writes values onto the
                user out of band; it has no answer to give a rule that is waiting
                on it, and offering one here would be offering a condition that

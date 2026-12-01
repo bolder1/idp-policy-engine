@@ -92,6 +92,8 @@ import { shows } from '../../rollout'
 
 /* Leaving a canvas that holds no rule asks first (owner, 20 Nov 2026). rollout.ts `noRuleAlert`. */
 const NO_RULE_ALERT: boolean = shows('noRuleAlert')
+/* Discard stays in the bar under "View and edit" too (rollout.ts `discardInEdit`; owner, 1 Dec 2026). */
+const DISCARD_IN_EDIT: boolean = shows('discardInEdit')
 /* The start chooser's bar: Back and the name, no Save draft, Save policy or ⋯ (owner, 20 Nov 2026). rollout.ts
    `emptyStartBar`. */
 const EMPTY_START_BAR: boolean = shows('emptyStartBar')
@@ -142,7 +144,7 @@ import { DEFAULT_FLIPS, adminFallback, defaultFlip, withFlip, type DefaultFlip }
 import { DefaultFlipNote } from './default-flip-note'
 import { CanvasViewPick, FirstPublishAsk, FixChip, LiveDraftSwitch, LiveViewTag, type CanvasView, type FirstStatus } from './draft-fix'
 import { useDraftV3, type V3Calls } from './draft-v3'
-import { RULE_GAPS, RuleGapsContext, gapPart, policyGaps, type RuleGap } from './rule-gaps'
+import { RULE_GAPS, RuleGapsContext, WHO_STARTS_EMPTY, gapPart, noteRefusedSave, policyGaps, type RuleGap } from './rule-gaps'
 
 /* Lazy, the way the trail loads its own.
 
@@ -681,7 +683,8 @@ export function BoardBuilder({
   const present = hist.present
   /* Who is a rule's question only (owner, 14 Oct 2026): a new rule starts empty, which reads as Everyone. */
   /* Its Then starts unanswered where `ruleGaps` is on: the Allow a blank holds is a default, not a choice (rule-gaps.ts). */
-  const newRule = (): Rule => (RULE_GAPS ? { ...blankRule(), outcomeOpen: true } : blankRule())
+  /* And its Who, where `whoStartsEmpty` shows: no group is assumed, the admin says who it is for. */
+  const newRule = (): Rule => (RULE_GAPS ? { ...blankRule(), outcomeOpen: true, ...(WHO_STARTS_EMPTY ? { whoOpen: true as const } : null) } : blankRule())
   /* A post sign-in policy's links are a standing fact too: they are made from
      the applications' pages while the board may be open, so the stored ones
      are read here and a save never writes old links back. */
@@ -1722,6 +1725,8 @@ export function BoardBuilder({
     const first = left[0]
     if (!first) return
     setGapsTried((t) => new Set([...t, ...left.map((g) => g.at)]))
+    /* The cards say why for a few seconds after each refusal (rule-gaps.ts `noteRefusedSave`). */
+    noteRefusedSave()
     /* Out of whatever keeps the rule panel shut, so the reason can be said where it belongs: Check access, Fix's Live
        view, the Fixes panel (23 Nov 2026 audit). Where something still covers it (Describe it, Guided setup beside the
        canvas), the first reason is said in a toast as well. */
@@ -2998,7 +3003,7 @@ export function BoardBuilder({
                 />
               ) : undefined
             }
-            noDiscard={viewEdit && !post}
+            noDiscard={viewEdit && !post && !DISCARD_IN_EDIT}
             onDiscard={discard}
             saveBlocked={saveBlocked}
             stop={stop ?? (RULE_FIRST && ruleSaveLeads ? RULE_FIRST_REASON : null)}

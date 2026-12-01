@@ -26,7 +26,7 @@ import type { NameLookup } from '../predicate-prose'
 import { DECISION_NAME, TONE, journeyOf } from './model'
 import { isPristine } from './parts'
 import { POST_TONE, usePostBoard } from './post-board'
-import { conditionIcon, conditionTone } from './tones'
+import { conditionIcon, conditionTone, profileKindIcon } from './tones'
 
 /* -----------------------------------------------------------------------------
    The rule, as a conditional.
@@ -240,8 +240,10 @@ export function CondReadout({ c, resolve }: { c: Condition; resolve: NameLookup 
   const post = usePostBoard().on
   /* A Device profile condition is named by its kind, "Device health" or "Trusted device" (condition-trim.ts). */
   const { fingerprintById } = useBrand()
-  const name = profileKindLabel(profileKindOf(c, (id) => fingerprintById(id)?.mode)) ?? conditionName(c, post)
-  const Ico = conditionIcon(t.id, t.group)
+  const kind = profileKindOf(c, (id) => fingerprintById(id)?.mode)
+  const name = profileKindLabel(kind) ?? conditionName(c, post)
+  /* …and drawn with its kind's own mark (tones.ts `profileKindIcon`). */
+  const Ico = profileKindIcon(kind) ?? conditionIcon(t.id, t.group)
   const tone = conditionTone(t.id, t.group)
   /* Which half of each zone (per zone since 22 Sep 2026). One half shared by
      every zone is said once after the names, as before; different halves go on
@@ -576,7 +578,10 @@ export function IfBlock({
             <span className="bb__ifkw">who</span>
           </div>
           <IfSub className="bb__ifwho">
-            {peekWho(
+            {rule.whoOpen ? (
+              /* Nobody has said who it is for yet (`Rule.whoOpen`): the card says so, and assumes no group. */
+              <span className="bb__ifkw is-blank">Not chosen yet</span>
+            ) : peekWho(
               WHO_COUNT && WHO_DEFAULT_GROUP ? (
                 /* Counts (rollout.ts `whoCount`): nobody named is the Default group, as the panel's Groups row says. */
                 <span className="bb__ifwho__count" title={CARD_PEEKS ? undefined : 'Default: everyone this policy covers'}>

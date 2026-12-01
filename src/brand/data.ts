@@ -813,6 +813,11 @@ export interface Rule {
       `pristine`, adding a condition or a who does not clear it, so a save can still refuse the unanswered Then
       (board/rule-gaps.ts; owner, 23 Nov 2026: "I didn't choose any Allow or anything, so this cannot be saved"). */
   outcomeOpen?: true
+  /** Nobody has chosen who the rule is for yet: the empty `who` a new rule holds is the blank's default, not the
+      answer "everyone". Set by the board's new rule where `whoStartsEmpty` shows; cleared by the first write to `who`,
+      Default included (board/model.ts). While set, the panel shows Who empty and a save is refused over it
+      (board/rule-gaps.ts; owner, 1 Dec 2026: "by default, make this empty … not like by default we are assuming"). */
+  whoOpen?: true
   /** "Nothing else matched" only: who last set its outcome. 'auto' is the builder turning it to Deny at the first rule;
       'admin' is a hand edit in its panel. Absent is the blank default, Allow. Only an untouched default turns, so an
       outcome the admin chose is never changed for them (board/default-flip.ts, rollout.ts `defaultFlips`). */

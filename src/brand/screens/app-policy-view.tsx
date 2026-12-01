@@ -42,7 +42,8 @@ import { useBrand, useNameLookup, type AppTab } from '../store'
 import { HIDE_CHECKS, TESTER } from '../tester'
 import { AppPolicyFocusOverride } from './app-policy-focus'
 import { AppActivity, AppBreakIn, GlanceActivity } from './app-activity'
-import { HEAD_REPLACE_ON_HOLD, HEAD_SPLIT_EDIT, HEAD_THREE_BUTTONS, rulesLabel } from './app-policies'
+import { HEAD_REPLACE_ON_HOLD, HEAD_SPLIT_EDIT, HEAD_THREE_BUTTONS, DRAFT_NOTE_GENERAL, SHARED_NOTE_ON_APP, STATUS_PILL_GAP, rulesLabel } from './app-policies'
+import { SharedPolicyNote } from './board/PolicyNotice'
 import {
   GLANCE_ROWS,
   appCheckForm,
@@ -148,7 +149,7 @@ const ease = (reduced: boolean) => ({ duration: reduced ? 0 : 0.18, ease: [0.2, 
    the rest of the actions. One place to look for a verb on this tab. */
 export function StatusChip({ policy }: { policy: Policy }) {
   return (
-    <span className="apol__status">
+    <span className={STATUS_PILL_GAP ? 'apol__status is-spaced' : 'apol__status'}>
       <PolicyStatus policy={policy} />
     </span>
   )
@@ -257,6 +258,8 @@ function StateLine({
   let body: ReactNode
   let more: ReactNode
   let moreLabel: string | undefined
+  /* The note's own button, at its end (kit Note `action`). */
+  let action: ReactNode
   if (notice.kind === 'also') {
     title = `Also on ${app.name}`
     body = (
@@ -326,11 +329,20 @@ function StateLine({
       </ul>
     )
     /* Past three lines the rest is the Note's own fold, not a second Show all of the state line's own. */
-    if (lines.length > 3) {
+    if (lines.length > 3 && !DRAFT_NOTE_GENERAL) {
       more = diff(lines.slice(3))
       moreLabel = 'Show all'
     }
-    body = (
+    /* General, not the list (`draftNoteGeneral`): what changed is read in the builder, one press away. */
+    if (DRAFT_NOTE_GENERAL)
+      action = (
+        <Button variant="secondary" size="sm" icon={ArrowUpRight} onClick={onReview}>
+          Review in builder
+        </Button>
+      )
+    body = DRAFT_NOTE_GENERAL ? (
+      <span className="apol__notetext">This policy has saved changes that are not active yet.</span>
+    ) : (
       <>
         {diff(lines.slice(0, 3))}
         <span className="apol__notelinks">
@@ -367,7 +379,7 @@ function StateLine({
   }
   return (
     <motion.div className="apol__state" key={notice.kind} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={ease(reduced)}>
-      <Note title={title} more={more} moreLabel={moreLabel}>
+      <Note title={title} more={more} moreLabel={moreLabel} action={action}>
         {body}
       </Note>
     </motion.div>
@@ -1141,7 +1153,7 @@ function RulesPanel({
       )}
       <div className={`btable-wrap apol__frame${strip && policy ? ' has-foot' : ''}`}>
         <div className={plain ? 'apol__body apol__rulesbody is-plain' : 'apol__body apol__rulesbody'} ref={glance.rulesBody} onFocus={intoCanvas} onPointerDown={intoCanvas}>
-          {own && <ReadOnlyCanvas policy={own} traced={glance.target ? [glance.target] : []} framed={!plain} appFirst={plain ? app.id : undefined} open={glance.openIds} onOpen={glance.openCard} />}
+          {own && <ReadOnlyCanvas policy={own} traced={glance.target ? [glance.target] : []} framed={!plain} appFirst={plain ? app.id : undefined} open={glance.openIds} onOpen={glance.openCard} note={SHARED_NOTE_ON_APP && plain ? <SharedPolicyNote policy={own} /> : undefined} />}
         </div>
         {plain && own && <FoldAll ids={[...own.rules.map((r) => r.id), 'fallback']} open={glance.openIds} onFold={glance.foldAll} />}
         {strip && policy && (

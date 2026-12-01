@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA, ROSTER_SAMPLE, ROSTER_SAMPLE_CSV } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
-import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, stepUpOf, type StepUp } from '../device-step-up'
+import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, STEP_UP_TIP_SHOWN, stepUpOf, type StepUp } from '../device-step-up'
 import {
   Activity,
   AlertTriangle,
@@ -1308,12 +1308,15 @@ export function AttrControl({
 function EnrolField({
   label,
   tip,
+  showTip = false,
   inline,
   children,
 }: {
   label: string
   /** The caveat, on a mark. */
   tip?: string
+  /** Draw the mark here, where these pages hide every other one (device-fingerprint-v2.css `.has-tip`). */
+  showTip?: boolean
   /** Label and control on ONE line, for a control that is the answer rather
       than a field to fill — a switch. See `.bfp2__enrolfield--inline`. */
   inline?: boolean
@@ -1321,7 +1324,7 @@ function EnrolField({
 }) {
   return (
     <div className={`bfp2__enrolfield${inline ? ' bfp2__enrolfield--inline' : ''}`}>
-      <span className="bfp2__enrollabel">
+      <span className={showTip ? 'bfp2__enrollabel has-tip' : 'bfp2__enrollabel'}>
         {label}
         {tip && <TipDot label={label} text={tip} />}
       </span>
@@ -1688,7 +1691,7 @@ export function EnrolmentFields({
           same day: "club this like we did inside the policy builder"): the user's own method first, then the MFA list
           with each method's mark. */}
       {REGISTRATION_MFA && mode === 'device' && (
-        <EnrolField label={MFA_FIELD.label} tip={MFA_FIELD.tip}>
+        <EnrolField label={MFA_FIELD.label} tip={MFA_FIELD.tip} showTip={STEP_UP_ONE_FIELD && STEP_UP_TIP_SHOWN}>
           <Picker
             label={MFA_FIELD.label}
             width="fill"

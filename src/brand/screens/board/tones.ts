@@ -32,6 +32,11 @@ import {
   Webhook,
 } from 'lucide-react'
 
+import { PROFILE_KIND, type ProfileKind } from '../../condition-trim'
+import type { ProfileMode } from '../../fingerprint'
+import { shows } from '../../rollout'
+import { MODE_ICON } from '../device-profile-choices'
+
 /* One mark and one tone per condition, shared by the card, the editor and the
    catalogue so a Network zone looks the same in all three.
    Never `negative` — red means danger in this kit, and a network condition is
@@ -127,6 +132,18 @@ const COND_ICON: Record<string, LucideIcon> = {
 }
 
 export const conditionIcon = (id: string, group: string): LucideIcon => COND_ICON[id] ?? groupIcon(group)
+
+/* Device health and Trusted device are two rows over ONE stored type (condition-trim.ts), so both drew the Device
+   profile mark and only the label told them apart. Each takes the mark the Device profiles page already gives its
+   kind, so the builder and the library cannot disagree (rollout.ts `profileKindIcons`; owner, 1 Dec 2026). */
+export const PROFILE_KIND_ICONS: boolean = shows('profileKindIcons')
+
+/** A Device profile condition's own mark once its kind is known; undefined leaves the type's mark. */
+export const profileKindIcon = (kind: ProfileKind | undefined): LucideIcon | undefined =>
+  PROFILE_KIND_ICONS && kind ? MODE_ICON[PROFILE_KIND[kind].mode] : undefined
+
+/** The same mark for one profile offered as a value, by what kind of profile it is. */
+export const profileModeIcon = (mode: ProfileMode, fallback: LucideIcon): LucideIcon => (PROFILE_KIND_ICONS ? MODE_ICON[mode] : fallback)
 
 /* The tone, keyed the same way and for the same reason.
 

@@ -7,7 +7,7 @@ import type { Policy } from '../data'
 import { useBrand } from '../store'
 import { DraftTag } from '../leave-guard'
 import { DRAFT_TAG } from '../draft-tag'
-import { useExperience, useMovedState, type MovedReview } from './experience'
+import { useExperience, useMovedState, useReviewFacts, type MovedReview } from './experience'
 
 /* -----------------------------------------------------------------------------
    A policy's status, said the same way everywhere (owner, 18 Nov 2026: "fix the status everywhere").
@@ -39,6 +39,7 @@ export function PolicyStatus({ policy }: { policy: Policy }) {
   const { moved } = useBrand()
   const old = useExperience() === 'yesterday'
   const { review, rolledBack } = useMovedState(policy)
+  const withSupport = !!useReviewFacts()[policy.id]?.support
   if (old && !!policy.movedFrom?.length && policy.status === 'draft') {
     return (
       <>
@@ -47,6 +48,8 @@ export function PolicyStatus({ policy }: { policy: Policy }) {
       </>
     )
   }
+  /* A rejection that has gone to support says where it is now (contact-support.tsx). */
+  if (review === 'rejected' && withSupport) return <Badge tone="notice">With support</Badge>
   if (review) return <ReviewBadge review={review} />
   return (
     <>

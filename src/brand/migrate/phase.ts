@@ -1,4 +1,5 @@
 import { TESTER } from '../tester'
+import { shows } from '../rollout'
 
 /* -----------------------------------------------------------------------------
    Migration first (owner, 6 Nov 2026: "first we only show the old policies ... from the
@@ -22,6 +23,10 @@ export const MIGRATION_FIRST: boolean = !TESTER
    current version is perfect, no more dropdowns"). Off: the pickers are hidden and the values pinned to With policies,
    Today and the cards. Kept, not deleted: turning it on brings the comparison back. */
 export const MIGRATION_PICKERS: boolean = false
+
+/* Contact support on the Reject card opens the "Send rejected policies to support" pop-up (contact-support.tsx;
+   rollout.ts `contactSupport`, owner 1 Dec 2026). Off: the button says the flow is planned, as it did. */
+export const CONTACT_SUPPORT: boolean = shows('contactSupport')
 
 /* The showcase opens after the migration (owner, 18 Nov 2026: "by default showcase the after migration page … in the top
    profile icon add an option to bring back old policy, and there we can start the migration flow"). On, the console loads

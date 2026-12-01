@@ -24,6 +24,13 @@ import { shows } from '../../rollout'
 
 /* No status pill on a new policy nobody has saved (rollout.ts `newPolicyUnsaved`). */
 const NEW_POLICY_UNSAVED: boolean = shows('newPolicyUnsaved')
+/* While the bar is held back ("Save the rule first"), Activate policy keeps its own look, switched off, as it has when
+   there is nothing to save: the dimmed primary, not a grey outline (rollout `stoppedKeepsLook`; owner, 1 Dec 2026:
+   "don't make all those deactivate. Just make it like a disabled mode, as we used to have in the normal state").
+   The rule panel's Save rule is still the view's one working orange button. */
+const STOPPED_KEEPS_LOOK: boolean = shows('stoppedKeepsLook')
+/* Discard is in the bar while a policy is being edited, whatever the builder version (rollout.ts discardInEdit; owner, 1 Dec 2026: 'add a discard button, we had one before'). */
+const DISCARD_IN_EDIT: boolean = shows('discardInEdit')
 /* The pill is a plain status and the switches are in the ⋯ (rollout.ts `statusInMenu`). */
 const STATUS_IN_MENU: boolean = shows('statusInMenu')
 /** A saved draft reads on Save draft, not as a pill beside the status (rollout `draftOffPill`). */
@@ -503,7 +510,8 @@ export function BoardBarActions({
   onCopyRules?: () => void
 }) {
   const showTesting = useShows('testing')
-  const discard = useShows('discard')
+  /* On every builder version on the Design line, 'View and edit' included (rollout.ts discardInEdit). */
+  const discard = useShows('discard') || DISCARD_IN_EDIT
   const features = useBrand().features
   return (
     <>
@@ -586,7 +594,7 @@ export function BoardBarActions({
       {!publish && !viewOnly && (
       <span className="bbtop__reviewwrap" data-tour="review">
         <Button
-          variant={quietSave || publish ? 'secondary' : 'brand'}
+          variant={(quietSave && !(STOPPED_KEEPS_LOOK && stop)) || publish ? 'secondary' : 'brand'}
           size="sm"
           disabled={!toPublish || saveBlocked || checking}
           blocked={stop && toPublish ? stop : undefined}

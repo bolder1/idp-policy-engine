@@ -44,9 +44,14 @@ export const STEP_UP_LABEL: Record<StepUpAction, string> = { mfa: 'Ask for MFA',
    the registration answer, and a `stepUp` stored before this is left where it is and not read. */
 export const STEP_UP_ONE_FIELD: boolean = shows('stepUpOneField')
 
+/* The field's info mark is drawn, though the device profile pages hide the rest (rollout.ts `stepUpTip`). */
+export const STEP_UP_TIP_SHOWN: boolean = shows('stepUpTip')
+
 export const STEP_UP_FIELD = {
   label: 'Step-up MFA method',
-  tip: 'The MFA a user completes to register a new device, and when a device’s risk is medium. A high risk device is denied.',
+  /* What step-up is, when it is asked, what happens at the other two risk levels, and what the pick means (owner,
+     1 Dec 2026: "add tooltip with explanation, with context, what it does and all"). */
+  tip: 'Step-up is an extra MFA check on top of the policy’s sign-in factors. It is asked when a user registers a new device, and when a registered device’s risk is medium. A low risk device is not asked, and a high risk device is denied. Choose each user’s own active method, or one method for everyone.',
 }
 
 /** A profile's step-up; one saved before this feature reads as the defaults. */

@@ -722,9 +722,12 @@ export function ReadOnlyCanvas({
   appFirst,
   still = false,
   idPrefix,
+  note,
 }: {
   policy: Policy
   traced: readonly string[]
+  /** A note pinned beside the rules, as the builder's is (the application's tab, for a shared policy). */
+  note?: ReactNode
   /** The application whose page this is: the start pill names it first (21 Oct 2026), the others after it. */
   appFirst?: string
   framed?: boolean
@@ -807,6 +810,7 @@ export function ReadOnlyCanvas({
         cardHead={cardHead}
         still={still}
         idPrefix={idPrefix}
+        note={note}
       />
     </div>
   )

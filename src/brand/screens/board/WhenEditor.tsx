@@ -19,6 +19,11 @@ import { scheduleSummary } from '../../schedule'
 import { useBrand, useNameLookup } from '../../store'
 import { ConditionDraft, ConditionPopover, summarise, valueSource } from '../ConditionPopover'
 import { CheckedFirstNote } from '../checked-first-mark'
+import { shows } from '../../rollout'
+
+/* The If's empty state says its two sentences on two lines (rollout `blankTwoLines`; owner, 1 Dec 2026, of Who's and
+   then of this one: "make it two liner … same for this"). */
+const BLANK_TWO_LINES: boolean = shows('blankTwoLines')
 import { conditionTone } from './tones'
 import { gapText, useRuleGaps } from './rule-gaps'
 import { withRisk } from '../../risk-level'
@@ -299,9 +304,18 @@ export function WhenEditor({
             {/* Who is ANDed with the If, so with a who set it is not every
                 sign-in that matches — only those people's. */}
             <p>
-              {hasWho(rule.who)
-                ? 'Any sign-in by the people in Who matches. Add a condition to narrow that.'
-                : 'Every sign-in that reaches this rule matches it. Add a condition to narrow that.'}
+              {BLANK_TWO_LINES ? (
+                /* The fact, then what to do about it, each on its own line (rollout `blankTwoLines`). */
+                <>
+                  {hasWho(rule.who) ? 'Any sign-in by the people in Who matches.' : 'Every sign-in that reaches this rule matches it.'}
+                  <br />
+                  Add a condition to narrow that.
+                </>
+              ) : hasWho(rule.who) ? (
+                'Any sign-in by the people in Who matches. Add a condition to narrow that.'
+              ) : (
+                'Every sign-in that reaches this rule matches it. Add a condition to narrow that.'
+              )}
             </p>
             {/* Either button replaces this whole state with the bracket and the
                 member being added in it — the empty condition row, or a new

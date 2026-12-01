@@ -1011,6 +1011,11 @@
    adaptable … single, double or max 3 in a row … based on the card size fix the experience"). Each card then reads its
    own width: past 600px (a card alone in its row) the picture goes to the left and the words to the right, bigger. */
 .bmarket .bgal__grid { grid-template-columns: repeat(auto-fit, minmax(max(296px, calc((100% - 36px) / 3)), 1fr)); }
+/* Not stretched (rollout `cardsEvenWidth`; owner, 1 Dec 2026: "I don't want one card to be stretched like this. Add a
+   max width"): `auto-fill` keeps the empty places in the row, so one card or two are the width a card has in a full
+   row, a third of it, and start at the left. The widest a card gets is then the row's third, or the whole row only
+   where the popup is too narrow for two. */
+.bmarket.is-even .bgal__grid { grid-template-columns: repeat(auto-fill, minmax(max(296px, calc((100% - 36px) / 3)), 1fr)); }
 .bgcard { container-type: inline-size; }
 .bgcard__in { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 @container (min-width: 600px) {

@@ -183,6 +183,20 @@ export function StickyNote({ id, title, children }: { id: string; title: string;
   )
 }
 
+/** The Shared policy note where nothing is being edited: an application's read-only rules canvas (rollout.ts
+    `sharedNoteOnApp`; owner, 1 Dec 2026). The same card as the builder's, said for a reader: there is no save here, so
+    it says what a change would reach. Nothing for a policy on one application. */
+export function SharedPolicyNote({ policy }: { policy: Policy }) {
+  const { apps } = useBrand()
+  const on = appsOf(policy, apps)
+  if (on.length < 2) return null
+  return (
+    <Sticky id={policy.id} title="Shared policy" logos={on} kind="shared">
+      A change to this policy reaches all of these applications.
+    </Sticky>
+  )
+}
+
 /** Who a save reaches, in a phrase: the groups and people the policy is narrowed to, or everyone. */
 const whoText = (audience: string[] | null | undefined) => (audience && audience.length > 0 ? appNames(audience) : 'everyone')
 

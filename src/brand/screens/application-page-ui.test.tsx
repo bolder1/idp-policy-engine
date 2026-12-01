@@ -740,7 +740,8 @@ describe('Replace policy', () => {
 
   it('runs the checks, when they are on, if either policy decides here — the one coming off as much as the one going on', () => {
     const code = appPageSrc.replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(code).toMatch(/if \(!appsGuard\.guards\(live\) && !\(off && !off\.isSystem && appsGuard\.guards\(off\)\)\) return putOn\(live\.id\)/)
+    /* `activate`: Add and activate's write, made after the same checks (rollout.ts `addAndActivate`). */
+    expect(code).toMatch(/if \(!appsGuard\.guards\(live\) && !\(off && !off\.isSystem && appsGuard\.guards\(off\)\)\) return putOn\(live\.id, activate\)/)
   })
 
   describe('the confirm card', () => {

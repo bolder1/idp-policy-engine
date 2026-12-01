@@ -1,0 +1,67 @@
+/* The Proposed rail (ProposedRail.tsx). Rows are Today's .bshell__item; these only tighten them and add the fold. */
+
+/* A section heading is a button: reset it to look like the plain .bshell__section label, plus a chevron. */
+.cx-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% - 16px);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cx-section:hover { color: var(--shell-text); }
+/* Focus on the dark ground, as .bshell__item's (shell.css). Drawn outside the heading: its margin has room. */
+.cx-section:focus-visible {
+  outline: var(--bw-thin) solid var(--shell-text);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* The section that holds the page always draws open, so its heading does nothing. */
+.cx-section[aria-disabled='true'] { cursor: default; }
+.cx-section__chev {
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.cx-section__chev.is-folded { transform: rotate(-90deg); }
+
+/* Denser rows on a fine pointer; coarse pointers keep Today's 40px target. */
+@media (pointer: fine) {
+  .bshell__item.cx-row {
+    min-height: var(--space-9);
+    padding-block: var(--space-3);
+  }
+}
+/* A heading is at least as tall a target as one of today's rows. */
+@media (pointer: coarse) {
+  .cx-section { min-height: var(--space-10); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-section__chev { transition: none; }
+}
+
+/* Hub tabs (HubTabs.tsx): the kit's line tabs as page navigation. Nothing in dashboard.css reaches this (it is scoped under .bdash). */
+/* The wrapper scrolls, not the nav: a tab's active bar sits 1px over the nav's rule, and a scrolling nav would clip it and
+   the focus ring (the same fix as .bapp__tabbar in applications.css). */
+.cx-hub-bar {
+  box-sizing: border-box;
+  max-width: 1560px;
+  margin: 0 0 calc(-1 * var(--space-1));
+  /* First tab text lands on the page title: the gutter less the tab's own inline padding. The same room holds the focus ring. */
+  padding: var(--space-1) calc(var(--space-9) - var(--space-3));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+/* The gutter follows .bpage: 20px under 1120px (console-theme.css), 24px compact and 40px spacious (appearance.css). */
+@media (max-width: 1120px) {
+  .cx-hub-bar { padding-inline: calc(var(--space-7) - var(--space-3)); }
+}
+:root[data-density='compact'] .cx-hub-bar { padding-inline: calc(var(--space-8) - var(--space-3)); }
+:root[data-density='spacious'] .cx-hub-bar { padding-inline: calc(var(--space-10) - var(--space-3)); }
+.cx-hub-bar::-webkit-scrollbar { display: none; }
+.cx-hub-bar > .cx-hub { display: flex; width: max-content; min-width: 100%; }
+.cx-hub .bx-tabs__tab { flex: none; white-space: nowrap; }

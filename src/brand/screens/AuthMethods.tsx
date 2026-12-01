@@ -42,6 +42,9 @@ import { NEW_LAYOUT, SETTING_WAS } from '../tour/methods-tour'
 import { PASSKEYS_APART, SHEET_FIXES, methodBlocker, type AuthMethod } from '../methods'
 import { shows } from '../rollout'
 import { useBrand, type Role } from '../store'
+import { useConsoleVersion } from '../console/version'
+import { PasswordTab } from '../console/settings/PasswordTab'
+import { ProposedGeneralSettings } from '../console/settings/ProposedGeneralSettings'
 import { EmptyState, NoMatches } from '../empty'
 import { MethodIcon, RecoveryTab } from './recovery'
 import { EnrolForm, ProfileFacts, UserMethodCard } from './user-config'
@@ -63,7 +66,8 @@ import { ActiveMethod } from './active-method'
 import { SettingField } from '../setting-field'
 import { ConfigFields } from './method-forms'
 import { configFor, invalidFields, missingFields, setField, storeSecrets, type ConfigField } from '../method-config'
-import { familySettingKey, familySettingsFor, methodSettingsFor, readFamilySetting, settingKey, type MfaValue, type MfaValues } from '../mfa-join'
+import { firstFocus, focusSetting, isNewVisit } from '../console/settings/arrive'
+import { channelForSetting, familySettingKey, familySettingsFor, methodSettingsFor, readFamilySetting, settingKey, type MfaValue, type MfaValues } from '../mfa-join'
 import { fieldValue, type MfaSetting } from '../mfa-settings'
 import {
   LINK_SCREENS,
@@ -125,7 +129,11 @@ import { useCaChains } from './ca-chains'
    V5's component unchanged.
    -------------------------------------------------------------------------- */
 
-type Tab = 'methods' | 'recovery' | 'general'
+type Tab = 'methods' | 'recovery' | 'general' | 'password'
+
+/* The Proposed console holds every two-step setting here and the password rules too, on a fourth tab (spec
+   2026-11-28-console-round2-one-home, 5.1). Today's tabs, panes and save are untouched. */
+const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
 
 /* Each tab carries an icon, as the zone page's tabs do: one tab spec across the product.
 
@@ -136,6 +144,7 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'methods', label: 'Methods', icon: ShieldCheck },
   { id: 'recovery', label: 'Recovery', icon: LifeBuoy },
   { id: 'general', label: 'General settings', icon: SlidersHorizontal },
+  { id: 'password', label: 'Password', icon: KeyRound },
 ]
 
 /* The eleven families, in the order the shipping console's rail lists them, so
@@ -312,7 +321,22 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
      says what it can also do, and a row can honestly appear under both. */
   const [use, setUse] = useState<UseFilter>('all')
 
-  const [tab, setTab] = useState<Tab>('methods')
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = CONSOLE_PROPOSED && consoleVersion === 'proposed'
+  const routeTab = proposed && store.screen.name === 'methods' ? store.screen.tab : undefined
+  const routeField = proposed && store.screen.name === 'methods' ? store.screen.field : undefined
+  const [tab, setTab] = useState<Tab>(routeTab ?? 'methods')
+  /* A new tab on the route (a search result) moves the page. */
+  const [seenTab, setSeenTab] = useState<object>()
+  if (isNewVisit(seenTab, store.screen)) {
+    setSeenTab(store.screen)
+    if (routeTab) setTab(routeTab)
+  }
+  const tabs = proposed ? TABS : TABS.filter((t) => t.id !== 'password')
+  /* A tab the console no longer offers (Password, after the Console switch goes to Today) falls back to Methods. Only
+     the Design line can flip the switch, so elsewhere the tab is always offered. */
+  if (!tabs.some((t) => t.id === tab)) setTab('methods')
+  const proposedSaves = proposed && (tab === 'general' || tab === 'password')
   /* What moved (tour/methods-tour.ts), for admins who knew the five 2-Factor Authentication pages: open
      or shut. The announcement above the tabs starts it, and nothing else does. */
   const [touring, setTouring] = useState(false)
@@ -321,6 +345,13 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
   /* The slider, as a stack of pages — a family, its settings, or a method's
      setup — deepest last. Empty closes it. See `PanelPage`. */
   const [panel, setPanel] = useState<PanelPage[]>([])
+  /* A search result naming a method-family setting opens that family's settings page, where the row is. */
+  const [seenScreen, setSeenScreen] = useState<object>()
+  if (isNewVisit(seenScreen, store.screen)) {
+    setSeenScreen(store.screen)
+    const channel = routeTab === 'methods' && routeField ? channelForSetting(routeField) : undefined
+    if (channel) setPanel([{ kind: 'settings', channel }])
+  }
 
   /* Which mark a settings row wears at its end: the chevron every other row
      has, or a gear that says the row opens settings rather than a list. Only
@@ -702,7 +733,7 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
           does not get the tab — and a single-tab tab bar is furniture. */}
       {!isUser && (
         <div className="bm8__tabbar" role="tablist" aria-label="Authentication methods">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               role="tab"
@@ -717,7 +748,7 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
                 }
                 /* General settings' typed values may be waiting for Save (GENERAL_SAVE): another tab unmounts them, so
                    it asks first, as the rail does. Every other tab switch is as it was. */
-                if (GENERAL_SAVE && tab === 'general' && t.id !== 'general') store.requestLeave(open)
+                if ((proposedSaves || (GENERAL_SAVE && tab === 'general')) && t.id !== tab) store.requestLeave(open)
                 else open()
               }}
             >
@@ -739,7 +770,9 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
       {/* The same rows the slide-over holds, inline on the page: a column, so a switch never ends up a page's width
           from the label it belongs to. Each switch saves as it is flicked; with GENERAL_SAVE the two typed values wait
           for the footer's Save (auth-general-settings.tsx). */}
-      {tab === 'general' && !isUser && (
+      {tab === 'general' && !isUser && proposed && <ProposedGeneralSettings field={routeField} />}
+      {tab === 'password' && !isUser && proposed && <PasswordTab field={routeField} />}
+      {tab === 'general' && !isUser && !proposed && (
         <div className="bm8__genpane">
           {GENERAL_SAVE ? <GeneralSettingsTab value={general} onSave={setGeneral} /> : <GeneralSettings value={general} onChange={setGeneral} />}
         </div>
@@ -2238,6 +2271,15 @@ function SettingsPane({
 }) {
   const read = (key: string, fallback: MfaValue): MfaValue => behaviour[key] ?? fallback
 
+  /* A search result names the setting (Proposed): bring its row into view and put focus on its control. */
+  const { screen } = useBrand()
+  const field = screen.name === 'methods' ? screen.field : undefined
+  const pane = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    /* Once per navigation: the pane opened again later, while the route still names the field, leaves focus alone. */
+    return field ? firstFocus(screen, () => focusSetting(pane.current, field)) : undefined
+  }, [field, screen])
+
   /* Who a change here reaches, said once at the top of the pane in its own note,
      naming the methods rather than leaving the reader to count them. A family
      whose only "setting" is a way through to another page changes nothing
@@ -2277,7 +2319,7 @@ function SettingsPane({
       : setting
 
   return (
-    <div className="bm8__settings" data-tour="drawer-settings">
+    <div className="bm8__settings" data-tour="drawer-settings" ref={pane}>
       {notes.length > 0 && (
         <Note title="Note" className="bm8__setnote">
           {notes.map((n) => (

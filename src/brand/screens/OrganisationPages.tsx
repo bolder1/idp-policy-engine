@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, Eye, Info, Megaphone, Plus, Search } from 'lucide-react'
 
 import { Badge, Button, Confirm, Drawer, RowMenu, SaveBar, Toggle, type MenuItem, type ReviewRow } from '../kit'
@@ -11,17 +11,27 @@ import { shownOnDashboard } from '../app-setup'
 import { UserAppsLayout } from './user-apps-layout'
 import { LauncherPreview } from './app-launcher'
 import { APP_LAUNCHER, toLauncherApp } from '../user-launcher'
-import { changeTime, formatDate, zoneOf } from '../region-time'
+import { changeTime } from '../region-time'
+import { shows } from '../rollout'
+import { useLeaveGuard } from '../leave-guard'
+import { useConsoleVersion } from '../console/version'
+import { firstFocus, focusSetting } from '../console/settings/arrive'
+import { brands } from '../admin/seed3-custom'
+import { tenantSettings } from '../admin/seed3-ops'
+import { DASHBOARD_LOOKS, previewHeading } from '../console/sign-in-pages/dashboard-preview'
+import { keepsDashboard } from '../console/sign-in-pages/brand-arrival'
 import {
-  CLOCKS,
-  DATE_FORMATS,
-  DENSITIES,
-  OFFERED_MODES,
-  PAGE_SIZE_CHOICES,
-  START_PAGES,
-  TIME_ZONES,
-  WEEK_STARTS,
-} from '../appearance'
+  APPLY_LABEL,
+  APPLY_NAMES,
+  COLOUR_NAMES,
+  DEFAULT_LABELS,
+  IDENTITY_LABELS,
+  consoleDefaultKey,
+  defaultOptions,
+  same,
+  useConsoleDraft,
+  type ConsoleDraft,
+} from './console-draft'
 import {
   CAPTION_MAX,
   DEFAULT_KEYS,
@@ -37,13 +47,11 @@ import {
   envLabel,
   setOrganisation,
   useOrganisation,
-  type AdminDefaults,
   type Announcement,
   type Audience,
   type ConsoleIdentity,
   type DefaultKey,
   type EndUserDashboard,
-  type EnvColour,
   type SaveMark,
 } from '../organisation'
 
@@ -60,18 +68,21 @@ import {
    Every save says who made it and when.
    -------------------------------------------------------------------------- */
 
-const COLOUR_NAMES: Record<EnvColour, string> = { crimson: 'Crimson', amber: 'Amber', teal: 'Teal', violet: 'Violet', slate: 'Slate' }
+/* Search (Ctrl+K) finds a row by its data-setting key; only the lines that see the Proposed console carry it. */
+const SEARCH_TARGETS: boolean = shows('consoleProposed')
 
 /** "Last saved by Designer, 2 h ago", or nothing for a page never saved. */
-function SavedLine({ mark }: { mark?: SaveMark }) {
+export function SavedLine({ mark }: { mark?: SaveMark }) {
   if (!mark) return null
   return <p className="borg__saved">{`Last saved by ${mark.by}, ${changeTime(mark.at, new Date()).toLowerCase()}`}</p>
 }
 
 /** A question: its label over its control (the Preferences page's shape). */
-function Field({ label, extra, children }: { label: string; extra?: ReactNode; children: ReactNode }) {
+/* `setting` is the key search (Ctrl+K) scrolls to: a data attribute, nothing visible, and only on the lines that see the
+   Proposed console (its Settings page draws the Admin console form). */
+function Field({ label, extra, setting, children }: { label: string; extra?: ReactNode; setting?: string; children: ReactNode }) {
   return (
-    <div className="bap__field">
+    <div className="bap__field" data-setting={SEARCH_TARGETS ? setting : undefined}>
       <div className="bap__label">
         <span>{label}</span>
         {extra}
@@ -94,82 +105,15 @@ function Segments<T extends string>({ label, options, names, value, onPick }: { 
   )
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
 /* =============================================================================
    Admin console
    ========================================================================== */
 
-type ConsoleDraft = { identity: ConsoleIdentity; defaults: AdminDefaults }
-
-/** Who a default reaches (organisation.ts AdminDefaults.apply). */
-const APPLY_NAMES = { unset: 'Admins who have not chosen', new: 'New admins only' } as const
-
-const DEFAULT_LABELS: Record<DefaultKey, string> = {
-  mode: 'Mode',
-  density: 'Density',
-  start: 'Start page',
-  timeZone: 'Time zone',
-  dateFormat: 'Date format',
-  clock: 'Clock',
-  weekStart: 'First day of week',
-  pageSize: 'Rows per page',
-}
-
-/** Each default's choices, as the Preferences page names them. */
-function defaultOptions(now: Date): Record<DefaultKey, { value: string; label: string }[]> {
-  const modeNames = { light: 'Light', ash: 'Ash', dark: 'Dark', onyx: 'Onyx', system: 'Sync with computer' } as const
-  return {
-    mode: OFFERED_MODES.map((m) => ({ value: m, label: modeNames[m] })),
-    density: DENSITIES.map((d) => ({ value: d, label: d.charAt(0).toUpperCase() + d.slice(1) })),
-    start: START_PAGES.map((p) => ({ value: p, label: { policies: 'Policies', home: 'Dashboard', 'sign-in-activity': 'Sign-in activity', last: 'Where I left off' }[p] })),
-    timeZone: [
-      { value: 'tenant', label: `Tenant (${zoneOf('tenant')})` },
-      { value: 'browser', label: 'Each admin’s computer' },
-      ...TIME_ZONES.map((z) => ({ value: z, label: z })),
-    ],
-    dateFormat: DATE_FORMATS.map((f) => ({ value: f, label: formatDate(now, zoneOf('tenant'), f) })),
-    clock: CLOCKS.map((c) => ({ value: c, label: `${c}-hour` })),
-    weekStart: WEEK_STARTS.map((w) => ({ value: w, label: w === 'mon' ? 'Monday' : 'Sunday' })),
-    pageSize: PAGE_SIZE_CHOICES.map((n) => ({ value: String(n), label: String(n) })),
-  }
-}
-
-export function AdminConsolePage() {
-  const org = useOrganisation()
-  const { account, showToast } = useBrand()
-  const saved: ConsoleDraft = { identity: org.identity, defaults: org.defaults }
-  const [draft, setDraft] = useState<ConsoleDraft>(saved)
-  const dirty = !same(draft, saved)
+/** The identity and defaults sections with the preview: no head, no save bar. */
+export function AdminConsoleForm({ draft, setDraft }: { draft: ConsoleDraft; setDraft: (d: ConsoleDraft | ((d: ConsoleDraft) => ConsoleDraft)) => void }) {
   const now = useMemo(() => new Date(), [])
   const options = useMemo(() => defaultOptions(now), [now])
   const label = envLabel(draft.identity)
-
-  const optionLabel = (k: DefaultKey, v: unknown) => options[k].find((o) => o.value === String(v))?.label ?? 'Not set'
-  const valueWords = (d: AdminDefaults, k: DefaultKey) =>
-    d.values[k] === undefined ? 'Not set' : `${optionLabel(k, d.values[k])}${d.locked.includes(k) ? ' · Locked' : ''}`
-
-  const review: ReviewRow[] = [
-    ...(same(draft.identity, saved.identity)
-      ? []
-      : [
-          {
-            group: 'Console identity',
-            label: 'Environment',
-            before: envLabel(saved.identity) ? `${envLabel(saved.identity)} · ${COLOUR_NAMES[saved.identity.colour]}` : 'None',
-            after: label ? `${label} · ${COLOUR_NAMES[draft.identity.colour]}` : 'None',
-          },
-        ]),
-    ...(draft.defaults.apply === saved.defaults.apply
-      ? []
-      : [{ group: 'Defaults for admins', label: 'Defaults reach', before: APPLY_NAMES[saved.defaults.apply], after: APPLY_NAMES[draft.defaults.apply] }]),
-    ...DEFAULT_KEYS.filter((k) => valueWords(draft.defaults, k) !== valueWords(saved.defaults, k)).map((k) => ({
-      group: 'Defaults for admins',
-      label: DEFAULT_LABELS[k],
-      before: valueWords(saved.defaults, k),
-      after: valueWords(draft.defaults, k),
-    })),
-  ]
 
   const setIdentity = (patch: Partial<ConsoleIdentity>) => setDraft((d) => ({ ...d, identity: { ...d.identity, ...patch } }))
   const setDefault = (k: DefaultKey, raw: string) =>
@@ -182,133 +126,136 @@ export function AdminConsolePage() {
   const setLock = (k: DefaultKey, on: boolean) =>
     setDraft((d) => ({ ...d, defaults: { ...d.defaults, locked: on ? [...new Set([...d.defaults.locked, k])] : d.defaults.locked.filter((x) => x !== k) } }))
 
-  const save = () => {
-    setOrganisation({ ...org, ...draft, identity: { ...draft.identity, custom: draft.identity.custom.trim() }, saved: { ...org.saved, console: { at: new Date().toISOString(), by: account.name } } })
-    showToast('Admin console saved')
-  }
+  return (
+    <div className="bap__cols">
+      <div className="bap__form">
+        <section className="bap__section" aria-labelledby="borg-identity">
+          <h2 id="borg-identity">Console identity</h2>
+          <Field label={IDENTITY_LABELS.kind} setting="consoleEnvironment">
+            <Picker
+              label={IDENTITY_LABELS.kind}
+              size="md"
+              width="fill"
+              value={draft.identity.kind}
+              options={ENV_KINDS.map((k) => ({ value: k, label: ENV_NAMES[k] }))}
+              onChange={(v) => {
+                const kind = ENV_KINDS.find((k) => k === v) ?? 'none'
+                setIdentity({ kind, colour: ENV_DEFAULT_COLOUR[kind] })
+              }}
+            />
+          </Field>
+          {draft.identity.kind === 'custom' && (
+            <Field label={IDENTITY_LABELS.custom} setting="consoleLabel">
+              <span className="borg__inputwrap">
+                <input
+                  className="borg__input"
+                  value={draft.identity.custom}
+                  maxLength={ENV_LABEL_MAX}
+                  aria-label={IDENTITY_LABELS.custom}
+                  placeholder="Sandbox"
+                  onChange={(e) => setIdentity({ custom: e.target.value })}
+                />
+                <CharCount value={draft.identity.custom} max={ENV_LABEL_MAX} />
+              </span>
+            </Field>
+          )}
+          {draft.identity.kind !== 'none' && (
+            <Field label={IDENTITY_LABELS.colour} setting="consoleColour">
+              <div className="borg__colours" role="radiogroup" aria-label={IDENTITY_LABELS.colour}>
+                {ENV_COLOURS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.identity.colour === c}
+                    className={`borg__colour${draft.identity.colour === c ? ' is-on' : ''}`}
+                    data-env-preview={c}
+                    onClick={() => setIdentity({ colour: c })}
+                  >
+                    <span className="borg__dot" aria-hidden />
+                    {COLOUR_NAMES[c]}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
+        </section>
+
+        <section className="bap__section" aria-labelledby="borg-defaults">
+          <h2 id="borg-defaults">Defaults for admins</h2>
+          <Field label={APPLY_LABEL} setting="consoleDefaultsReach">
+            <Segments
+              label={APPLY_LABEL}
+              options={['unset', 'new'] as const}
+              names={APPLY_NAMES}
+              value={draft.defaults.apply}
+              onPick={(apply) => setDraft((d) => ({ ...d, defaults: { ...d.defaults, apply } }))}
+            />
+          </Field>
+          <div className="borg__table" role="table" aria-label="Defaults for admins">
+            <div className="borg__tr is-head" role="row">
+              <span role="columnheader">Setting</span>
+              <span role="columnheader">Default</span>
+              <span role="columnheader">Locked</span>
+            </div>
+            {DEFAULT_KEYS.map((k) => {
+              const value = draft.defaults.values[k]
+              const set = value !== undefined
+              return (
+                <div className="borg__tr" role="row" key={k} data-setting={SEARCH_TARGETS ? consoleDefaultKey(k) : undefined}>
+                  <span role="cell" className="borg__setting">
+                    {DEFAULT_LABELS[k]}
+                  </span>
+                  <span role="cell">
+                    <Picker
+                      label={`${DEFAULT_LABELS[k]} default`}
+                      size="sm"
+                      width="fill"
+                      value={set ? String(value) : ''}
+                      placeholder="Not set"
+                      options={[{ value: '', label: 'Not set' }, ...options[k]]}
+                      onChange={(v) => setDefault(k, v)}
+                    />
+                  </span>
+                  <span role="cell">
+                    <Toggle checked={draft.defaults.locked.includes(k)} disabled={!set} onChange={(on) => setLock(k, on)} label={`Lock ${DEFAULT_LABELS[k].toLowerCase()}`} />
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      </div>
+
+      <aside className="bap__preview" aria-label="Preview">
+        <div className="borg__bar" data-env-preview={label ? draft.identity.colour : undefined} aria-hidden>
+          <span className="borg__bar-logo" />
+          {label && <span className="borg-env">{label}</span>}
+          <span className="borg__bar-search">
+            <Search size={13} strokeWidth={2} />
+            Search
+          </span>
+          <span className="borg__bar-avatar" />
+        </div>
+        <p className="borg__tab" aria-hidden>
+          {label ? `[${label}] Policies · xecurify IdP` : 'Policies · xecurify IdP'}
+        </p>
+      </aside>
+    </div>
+  )
+}
+
+export function AdminConsolePage() {
+  const { draft, setDraft, dirty, review, save, discard, savedMark } = useConsoleDraft()
 
   return (
     <div className="bpage bap borg">
       <PageHead title="Admin console" caption="Every admin in this tenant gets these." />
-      <SavedLine mark={org.saved.console} />
+      <SavedLine mark={savedMark} />
 
-      <div className="bap__cols">
-        <div className="bap__form">
-          <section className="bap__section" aria-labelledby="borg-identity">
-            <h2 id="borg-identity">Console identity</h2>
-            <Field label="Environment">
-              <Picker
-                label="Environment"
-                size="md"
-                width="fill"
-                value={draft.identity.kind}
-                options={ENV_KINDS.map((k) => ({ value: k, label: ENV_NAMES[k] }))}
-                onChange={(v) => {
-                  const kind = ENV_KINDS.find((k) => k === v) ?? 'none'
-                  setIdentity({ kind, colour: ENV_DEFAULT_COLOUR[kind] })
-                }}
-              />
-            </Field>
-            {draft.identity.kind === 'custom' && (
-              <Field label="Label">
-                <span className="borg__inputwrap">
-                  <input
-                    className="borg__input"
-                    value={draft.identity.custom}
-                    maxLength={ENV_LABEL_MAX}
-                    aria-label="Label"
-                    placeholder="Sandbox"
-                    onChange={(e) => setIdentity({ custom: e.target.value })}
-                  />
-                  <CharCount value={draft.identity.custom} max={ENV_LABEL_MAX} />
-                </span>
-              </Field>
-            )}
-            {draft.identity.kind !== 'none' && (
-              <Field label="Colour">
-                <div className="borg__colours" role="radiogroup" aria-label="Colour">
-                  {ENV_COLOURS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      role="radio"
-                      aria-checked={draft.identity.colour === c}
-                      className={`borg__colour${draft.identity.colour === c ? ' is-on' : ''}`}
-                      data-env-preview={c}
-                      onClick={() => setIdentity({ colour: c })}
-                    >
-                      <span className="borg__dot" aria-hidden />
-                      {COLOUR_NAMES[c]}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-            )}
-          </section>
+      <AdminConsoleForm draft={draft} setDraft={setDraft} />
 
-          <section className="bap__section" aria-labelledby="borg-defaults">
-            <h2 id="borg-defaults">Defaults for admins</h2>
-            <Field label="Defaults reach">
-              <Segments
-                label="Defaults reach"
-                options={['unset', 'new'] as const}
-                names={APPLY_NAMES}
-                value={draft.defaults.apply}
-                onPick={(apply) => setDraft((d) => ({ ...d, defaults: { ...d.defaults, apply } }))}
-              />
-            </Field>
-            <div className="borg__table" role="table" aria-label="Defaults for admins">
-              <div className="borg__tr is-head" role="row">
-                <span role="columnheader">Setting</span>
-                <span role="columnheader">Default</span>
-                <span role="columnheader">Locked</span>
-              </div>
-              {DEFAULT_KEYS.map((k) => {
-                const value = draft.defaults.values[k]
-                const set = value !== undefined
-                return (
-                  <div className="borg__tr" role="row" key={k}>
-                    <span role="cell" className="borg__setting">
-                      {DEFAULT_LABELS[k]}
-                    </span>
-                    <span role="cell">
-                      <Picker
-                        label={`${DEFAULT_LABELS[k]} default`}
-                        size="sm"
-                        width="fill"
-                        value={set ? String(value) : ''}
-                        placeholder="Not set"
-                        options={[{ value: '', label: 'Not set' }, ...options[k]]}
-                        onChange={(v) => setDefault(k, v)}
-                      />
-                    </span>
-                    <span role="cell">
-                      <Toggle checked={draft.defaults.locked.includes(k)} disabled={!set} onChange={(on) => setLock(k, on)} label={`Lock ${DEFAULT_LABELS[k].toLowerCase()}`} />
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        </div>
-
-        <aside className="bap__preview" aria-label="Preview">
-          <div className="borg__bar" data-env-preview={label ? draft.identity.colour : undefined} aria-hidden>
-            <span className="borg__bar-logo" />
-            {label && <span className="borg-env">{label}</span>}
-            <span className="borg__bar-search">
-              <Search size={13} strokeWidth={2} />
-              Search
-            </span>
-            <span className="borg__bar-avatar" />
-          </div>
-          <p className="borg__tab" aria-hidden>
-            {label ? `[${label}] Policies · xecurify IdP` : 'Policies · xecurify IdP'}
-          </p>
-        </aside>
-      </div>
-
-      <SaveBar open={dirty} review={review} saveLabel="Save" onSave={save} onDiscard={() => setDraft(saved)} discardLabel="Cancel" />
+      <SaveBar open={dirty} review={review} saveLabel="Save" onSave={save} onDiscard={discard} discardLabel="Cancel" />
     </div>
   )
 }
@@ -319,9 +266,29 @@ export function AdminConsolePage() {
 
 export function EndUserDashboardPage() {
   const org = useOrganisation()
-  const { account, apps, showToast, setRole, go } = useBrand()
+  const { account, apps, showToast, setRole, go, screen } = useBrand()
+  const root = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<EndUserDashboard>(org.dashboard)
-  const dirty = !same(draft, org.dashboard)
+  /* Proposed only (rollout `consoleProposed`): the look of the dashboard, and the sign-in page the preview speaks for. */
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = SEARCH_TARGETS && consoleVersion === 'proposed'
+  const settings = tenantSettings.use()
+  const savedLook = String(settings.values.dashboardLook ?? 'classic')
+  const [look, setLook] = useState<string>(savedLook)
+  const signInPages = brands.use()
+  const [pageId, setPageId] = useState<string>(() => (brands.all().find((b) => b.isDefault) ?? brands.all()[0])?.id ?? '')
+  /* The Console switch keeps this page mounted. A flip out of Proposed drops the look from the draft and the guard with
+     it, so it asks first (Shell.tsx, console/flip-asks.ts) and the draft starts again from what is saved. A flip into
+     Proposed asked nothing (Today has no guard here), so the draft carries over and the guard takes it on. */
+  const [drawnFor, setDrawnFor] = useState(proposed)
+  if (drawnFor !== proposed) {
+    setDrawnFor(proposed)
+    if (!proposed) {
+      setDraft(org.dashboard)
+      setLook(savedLook)
+    }
+  }
+  const dirty = !same(draft, org.dashboard) || (proposed && look !== savedLook)
   const shown = useMemo(() => apps.filter((a) => shownOnDashboard(a.setup)).map((a) => ({ id: a.id, name: a.name, protocol: a.protocol })), [apps])
   /* The launcher's preview reads the description and when an app was added too (user-launcher.ts). */
   const launcherApps = useMemo(
@@ -344,15 +311,42 @@ export function EndUserDashboardPage() {
   )
     .filter(([, f]) => f(draft) !== f(org.dashboard))
     .map(([label, f]) => ({ group: label === 'Heading' || label === 'Caption' ? 'Page' : 'Apps', label, before: f(org.dashboard), after: f(draft) }))
+  const lookName = (v: string) => DASHBOARD_LOOKS.find((o) => o.value === v)?.label ?? v
+  if (proposed && look !== savedLook) {
+    const at = review.findIndex((r) => r.group === 'Page')
+    review.splice(at < 0 ? review.length : at, 0, { group: 'Page', label: 'Look and feel', before: lookName(savedLook), after: lookName(look) })
+  }
 
   const save = () => {
+    if (proposed && look !== savedLook) tenantSettings.set({ ...settings, values: { ...settings.values, dashboardLook: look } })
     setOrganisation({ ...org, dashboard: { ...draft, heading: draft.heading.trim() || org.dashboard.heading }, saved: { ...org.saved, dashboard: { at: new Date().toISOString(), by: account.name } } })
     showToast('End-user dashboard saved')
   }
+  /* Cancel resets every field, the look included. Leaving the page drops the draft with the screen, so the leave guard has no discard of its own. */
+  const discard = () => {
+    setDraft(org.dashboard)
+    setLook(savedLook)
+  }
+  useLeaveGuard({
+    dirty,
+    save: () => {
+      save()
+      return true
+    },
+    active: proposed,
+    /* A hit on a field of this page moves it in place and keeps the draft (brand-arrival.ts). */
+    keeps: proposed ? keepsDashboard : undefined,
+  })
+  /* A search result names a field (Look and feel, Heading): bring its row into view and focus it, once per navigation. */
+  const field = screen.name === 'org-dashboard' ? screen.field : undefined
+  useEffect(() => {
+    if (!field) return
+    return firstFocus(screen, () => focusSetting(root.current, field))
+  }, [field, screen])
   const toggleFeatured = (id: string) => set({ featured: draft.featured.includes(id) ? draft.featured.filter((x) => x !== id) : [...draft.featured, id] })
 
   return (
-    <div className="bpage bap borg">
+    <div className="bpage bap borg" ref={root}>
       <PageHead title="End-user dashboard" caption="What end users see when they sign in." />
       <SavedLine mark={org.saved.dashboard} />
 
@@ -390,7 +384,18 @@ export function EndUserDashboardPage() {
           </section>
           <section className="bap__section" aria-labelledby="borg-words">
             <h2 id="borg-words">Page</h2>
-            <Field label="Heading">
+            {proposed && (
+              <Field label="Look and feel" setting="dashboardLook">
+                <Segments
+                  label="Look and feel"
+                  options={DASHBOARD_LOOKS.map((o) => o.value)}
+                  names={Object.fromEntries(DASHBOARD_LOOKS.map((o) => [o.value, o.label]))}
+                  value={look}
+                  onPick={setLook}
+                />
+              </Field>
+            )}
+            <Field label="Heading" setting="dashboardHeading">
               <span className="borg__inputwrap">
                 <input className="borg__input" value={draft.heading} maxLength={HEADING_MAX} aria-label="Heading" onChange={(e) => set({ heading: e.target.value })} />
                 <CharCount value={draft.heading} max={HEADING_MAX} />
@@ -407,6 +412,15 @@ export function EndUserDashboardPage() {
 
         <aside className="bap__preview" aria-label="Preview">
           <div className="borg__previewhead">
+            {proposed && signInPages.length > 1 && (
+              <Picker
+                label="Sign-in page"
+                size="md"
+                value={pageId}
+                options={[...signInPages].sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault)).map((b) => ({ value: b.id, label: b.name }))}
+                onChange={setPageId}
+              />
+            )}
             <Button
               variant="neutral"
               size="sm"
@@ -423,7 +437,7 @@ export function EndUserDashboardPage() {
           </div>
           <div className="borg__userview buapps" aria-hidden>
             <header className="buapps__head">
-              <h1>{draft.heading || org.dashboard.heading}</h1>
+              <h1>{proposed ? previewHeading(pageId, draft.heading || org.dashboard.heading) : draft.heading || org.dashboard.heading}</h1>
               {draft.caption && <p>{draft.caption}</p>}
             </header>
             {APP_LAUNCHER ? (
@@ -435,7 +449,7 @@ export function EndUserDashboardPage() {
         </aside>
       </div>
 
-      <SaveBar open={dirty} review={review} saveLabel="Save" onSave={save} onDiscard={() => setDraft(org.dashboard)} discardLabel="Cancel" />
+      <SaveBar open={dirty} review={review} saveLabel="Save" onSave={save} onDiscard={discard} discardLabel="Cancel" />
     </div>
   )
 }

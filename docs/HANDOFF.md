@@ -532,6 +532,61 @@ A second Dashboard behind the head switch **Dashboard: Classic / New**. Classic 
   - Dragging a widget in from the library went away with the popup; `startNew` in `Board.tsx` is kept for it.
   - No interaction tests: the browser checks were Playwright rigs against a local server.
 
+## 28 Nov 2026: the Proposed console, round 1 (`consoleProposed`, Design only)
+
+The start of the whole-console revamp. A **Console: Today / Proposed** picker in the admin top bar flips the left rail; Today is untouched on every line.
+
+- **Where:** `src/brand/console/`: `version.ts` (the pick and the folded sections), `phase.ts` (`CONSOLE_PICKERS`, shows in the showcase build), `proposed-nav.ts` (the tree, the hub tabs, which row lights, search entries), `ProposedRail.tsx`, `HubTabs.tsx`, `console.css`. `Shell.tsx` draws them when Proposed is on. Rollout entry `consoleProposed: ['design']`.
+- **Storage:** `idp.console` ('today' | 'proposed') and `idp.consoleRail.folds` (folded section ids), both per browser.
+- **The rail:** labelled sections, every page one click, no accordions: Home · Directory · Access · Libraries · Branding · Automation · Monitoring · Settings (owner's pick, option B). Sections fold; the one holding the current page always draws open. Customize sidebar is off in Proposed.
+- **Hub tabs:** Home, Users, Groups, Devices, Hooks, Email and SMS, Settings (and Old policies before migration) draw a strip of page links above the page, so every page that lost its rail row stays one click away.
+- **One page edit:** in Proposed, Sign-in activity's own Sign-ins / Policy changes tab updates the route so the rail follows (Sign-in activity ↔ Audit log); Today keeps its local switch.
+- **Not yet (later rounds):** page titles still carry today's names in places ("Manage shared identity", "SIEM management"); Sign-in activity's back crumb still says Policies; the merged pages (Home with setup and health, one Settings, Email and SMS, Profile fields, Requests, Audit log, Hooks, Password policy into Authentication methods) are not built: rows open today's closest page.
+- **Spec and plan** are local only (`docs/superpowers/`, kept out of the public repos).
+
+## 28 Nov 2026: the Proposed console, round 2a: one home per setting (`consoleProposed`, Design only)
+
+Settings that today live in two or three places get one home each, inside Proposed. Today is unchanged on every line.
+
+- **One Settings page:** `console/settings/ConsoleSettingsPage.tsx`, route `{ name: 'console-settings', section?, field? }`, the Settings rail row's page. Six sections: General · Sign-in and sessions · User lifecycle · Notifications · Developer · Billing. Today's Settings fields, Admin console, Licenses, Saved cards and Custom scopes draw inside it from extracted bodies (`admin/settings-data.ts`, `AdminConsoleForm`, `LicensesBody`, a `head` prop on the cards and scopes pages; `extractions.test.tsx` pins Today's markup). One draft across sections, one save bar and one toast ("Settings saved.") for every section. Review & save lists each change before and after: the tenant settings under the section that draws them, the Admin console's under its own two groups, Console identity and Defaults for admins. A row moving to another home carried a tag (`placement.ts`); round 2b removed those rows and their tags once the settings had arrived at their new homes.
+  - **One leave guard.** The page's guard is `PageGuard`. Embedded there (an `embedded` prop), the Custom scopes and Saved cards sliders guard only while open and hand the guard back when they shut (`LeaveGuardHost` and `active` in `leave-guard.tsx`), so leaving with changes asks after Developer or Billing too. Today's pages pass nothing and keep their behaviour.
+  - **One orange button.** Embedded, Add scope, Add card and Make payment are secondary; the save bar holds the orange. Today's pages keep theirs.
+  - **Moving between sections never asks.** A Ctrl+K result for another section of the page open now moves the page and keeps the draft (`staysOnSettingsPage` in `arrive.ts`, used by `go` in `store.tsx`). Opening the page afresh from the rail or the gear still asks, as every other move does.
+- **Authentication methods, Proposed:** four tabs, Methods · Recovery · General settings · Password. General settings holds the two-step settings (additional admins, mobile issuer, device profile expiry as one value, 90 days), Require setup at first sign-in and Passkey sign-in (`auth-store.ts`). Password copies the live Password Policy page's fields, words and order (complexity, similarity, history, locked-account options, change after an admin reset) in sentence case, "sign-in" for "login" (`password-store.ts`; the reason replaces the hint under the field). Its Password reset section also holds Today's four options under recovery by email (reset link or OTP, to the registered or the alternate email), in Today's words and order, shown while recovery by email is on and seeded from Today's values. The Proposed Settings page does not draw them. A tab switch with changes asks first. So does the Console switch on this page, since a flip swaps the General settings tab and adds or drops Password; a tab the console no longer offers falls back to Methods.
+- **Ctrl+K finds each setting:** a new `setting` hit kind, built from the pages' exported field lists (`settings-catalogue.ts`, with keywords for common words such as "timeout" and "2fa"). The Admin console's fields are found one by one under the form's own labels (Environment, Label, Colour, Defaults reach and each default, such as Time zone and Rows per page; `CONSOLE_FIELDS` in `screens/console-draft.ts`). Label and Colour show only for some environments, so a hit while hidden lands on the Admin console block. Licenses, Saved cards and Custom scopes are found as settings, and the Admin console page is listed once under Pages, so no place is listed twice. A pick opens the home at its section or tab, opens a method family's drawer when the setting lives there (the first family in `FAMILIES` that holds it), and focuses the control once per navigation (`arrive.ts` `firstFocus`, whose teardown hands the turn back during React StrictMode's dev rehearsal, so a drawer torn down and rebuilt there still ends on the field): coming back to that section or tab later leaves focus alone. Picking the same hit again re-focuses it. Rows carry `data-setting` only on the lines that see Proposed (`SEARCH_TARGETS` in `setting-field.tsx`, `auth-general-settings.tsx` and `OrganisationPages.tsx`).
+- **The rail before migration:** Old policies' Password policy tab opens Authentication methods' Password tab, and only that route (`{ name: 'methods', tab: 'password' }`, a Ctrl+K hit on that tab included) lights Old policies, with Password policy as its tab. Every other Authentication methods screen lights its own row (`sameScreen` in `proposed-nav.ts`).
+- **Values** live for the session, in memory, like Today's settings: a reload returns to the seed. No new storage keys.
+- **Not yet:** round 2c (an admin-only account page).
+
+## 29 Nov 2026: the Proposed console, round 2b: sign-in pages, one sender, one dashboard header (`consoleProposed`, Design only)
+
+Registration moves onto each sign-in page. The email sender and the end-user dashboard header each get one tenant default that a sign-in page may override. Today is unchanged on every line.
+
+- **Quick wins first (from the metrics, research E2):**
+  - The Proposed rail folds Automation and Libraries by default (`DEFAULT_FOLDS`, `console/version.ts`). This applies only when nothing is stored, and a stored choice wins.
+  - Sign-in pages, Sign-in activity and Zones carry search keywords (`PAGE_KEYWORDS`, `proposed-nav.ts`), so "logo", "denied", "blocked", "why" and "country" find them.
+- **Sign-in pages (the brand editor, `admin/branding-page.tsx`), Proposed:**
+  - Tabs: Theme · Labels · Registration · Domains · Endpoints · Settings.
+  - Registration holds Allow users to register, Show IdPs based on user groups, and Today's 10 onboarding options in Today's words and order.
+  - Settings → Email options and Labels → User dashboard header text offer "Use the default …" or "Use own …" on every page but the default one. The default page shows the default read-only, with a link to where it is set.
+  - One draft per page covers the brand and its Proposed values (`console/sign-in-pages/stores.ts`, in memory). A new page copies the default page's registration once.
+- **Email and SMS:**
+  - Providers has a Default sender section above the gateway choice, used whichever gateway is picked. The custom primary server no longer asks for a sender; the secondary keeps its own.
+  - Each email template's From shows which sender applies. A customized template may set its own From name. Order: template, then page, then default.
+- **End-user dashboard:**
+  - "Look and feel" (Modern / Classic) moves here.
+  - The page's Heading is the default header text, so the brand's separate Cloud apps header became the page override and the setting exists once.
+  - The preview has a sign-in page picker.
+  - The page gains a leave guard in Proposed only, and Cancel resets the look too.
+- **Settings (2a)** loses its "Moving to …" rows: onboarding, Show IdPs based on user groups, and the look have arrived.
+- **Ctrl+K** opens each moved field at its new home with the field focused: Sign-in pages · Registration, Email and SMS · Providers, End-user dashboard.
+  - A hit into the page already open keeps its unsaved draft: the sign-in page switches tab in place, Custom providers opens its Email tab for the default sender, the End-user dashboard moves to the field. The guard owner declares what it can absorb: `LeaveGuardOptions.keeps` (the predicates in `console/sign-in-pages/brand-arrival.ts`), `keepsWithoutAsking` in `store.go`, which never keeps a move `go` would remount the screen for.
+  - A hit to another page asks first, as before.
+- **The Console switch** asks first on Sign-in pages, Custom providers and the End-user dashboard too, since a flip there changes what the page's draft covers (`console/flip-asks.ts`); after the flip the draft starts again from what is saved. A tab that console does not offer falls back to Theme.
+- **The IdP page's group-mapping note** points to the sign-in page's Registration tab in Proposed.
+- **Product change for developers:** live keeps onboarding tenant-wide, so per-page onboarding needs back-end support. With one sign-in page, nothing changes for a tenant.
+- **Spec and plan** are local only (`docs/superpowers/`).
+
 ## Git
 
 - `main` is the line of work. The old worktree branches (`claude/*`, the dated `2026-09-*` branches) are kept as archive backups. Don't merge them.

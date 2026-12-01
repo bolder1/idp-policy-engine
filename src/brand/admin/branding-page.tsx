@@ -1,15 +1,24 @@
-import { useId, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Copy, Palette, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 
 import { Badge, Button, IconButton, Note, SaveBar, Tabs, Toggle } from '../kit'
 import { useLeaveGuard } from '../leave-guard'
+import { useOrganisation } from '../organisation'
 import { Picker } from '../picker'
+import { shows } from '../rollout'
+import { Seg } from '../screens/board/Section'
 import { PageHead } from '../Shell'
 import { useBrand } from '../store'
+import { useConsoleVersion } from '../console/version'
+import { firstFocus, focusSetting, isNewVisit, spendFocus } from '../console/settings/arrive'
+import { keepsBrand } from '../console/sign-in-pages/brand-arrival'
+import { LABEL_ERROR, MAIL, extrasToSave, proposedErrors } from '../console/sign-in-pages/page-errors'
+import { REGISTRATION_FIELDS } from '../console/sign-in-pages/fields'
+import { senderFor, useDefaultSender, usePageExtras, writePageExtras, type Mode, type Onboarding, type PageExtras } from '../console/sign-in-pages/stores'
 import { AdminList } from './AdminList'
 import { FormRow, FormSlider, TextRow } from './FormSlider'
 import { editDelete, useDelete } from './list-actions'
-import { BRAND_NAME_MAX, blankBrand, brands, type Brand, type BrandLabels } from './seed3-custom'
+import { BRAND_NAME_MAX, blankBrand, brands, providers, type Brand, type BrandLabels } from './seed3-custom'
 import './admin-custom.css'
 
 /* -----------------------------------------------------------------------------
@@ -24,14 +33,52 @@ import './admin-custom.css'
 
 const HEX = /^#[0-9a-f]{6}$/i
 const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
-const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/* The Proposed console: Registration moves onto the sign-in page, and a page can use the tenant's email sender and
+   dashboard heading or its own. Design only (rollout.ts `consoleProposed`), read once. */
+const PROPOSED_PAGES: boolean = shows('consoleProposed')
+
+/* Search (Ctrl+K) finds a row by its data-setting key; only the lines that see the Proposed console carry it. */
+const SEARCH_TARGETS: boolean = shows('consoleProposed')
+
+/** The tabs a search result can open the editor on. */
+const isTab = (v: string | undefined): v is Tab => !!v && PROPOSED_TABS.some((t) => t.value === v)
 
 export function BrandingPage() {
+  const { screen } = useBrand()
+  const [consoleVersion] = useConsoleVersion()
   const [open, setOpen] = useState<string | null>(null)
+  /* A search result names a brand, a tab and a field (`brand: 'default'` is the default brand). The editor is keyed by
+     brand, so a hit on the brand already open moves it in place (BrandEditor) and keeps its draft; a hit on another brand
+     opens that one on the hit's tab, after the leave guard has asked. The field is the route's, which the editor reads. */
+  const [arrivalTab, setArrivalTab] = useState<Tab>()
+  const [seen, setSeen] = useState<object>()
   const rows = brands.use()
+  if (isNewVisit(seen, screen)) {
+    setSeen(screen)
+    if (PROPOSED_PAGES && consoleVersion === 'proposed' && screen.name === 'admin' && screen.page === 'branding' && screen.brand) {
+      const hit = screen.brand === 'default' ? (rows.find((b) => b.isDefault) ?? rows[0]) : rows.find((b) => b.id === screen.brand)
+      if (hit) {
+        setOpen(hit.id)
+        setArrivalTab(isTab(screen.tab) ? screen.tab : undefined)
+      }
+    }
+  }
+  /* Back to the list, or a brand opened from it: the last hit's tab and field are spent, so the next editor starts on
+     Theme with focus left alone. */
+  const openFromList = (id: string) => {
+    setArrivalTab(undefined)
+    spendFocus(screen)
+    setOpen(id)
+  }
+  const back = () => {
+    setArrivalTab(undefined)
+    spendFocus(screen)
+    setOpen(null)
+  }
   const brand = open ? rows.find((b) => b.id === open) : undefined
-  if (brand) return <BrandEditor key={brand.id} brand={brand} onBack={() => setOpen(null)} />
-  return <BrandList onOpen={setOpen} />
+  if (brand) return <BrandEditor key={brand.id} brand={brand} onBack={back} initialTab={arrivalTab} />
+  return <BrandList onOpen={openFromList} />
 }
 
 /* --- The list ------------------------------------------------------------------------------------------------------ */
@@ -172,7 +219,7 @@ function NameRow({ value, onChange, error, tip }: { value: string; onChange: (v:
 
 /* --- The editor ---------------------------------------------------------------------------------------------------- */
 
-type Tab = 'theme' | 'labels' | 'domains' | 'endpoints' | 'settings'
+type Tab = 'theme' | 'labels' | 'registration' | 'domains' | 'endpoints' | 'settings'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'theme', label: 'Theme' },
   { value: 'labels', label: 'Labels' },
@@ -180,8 +227,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'endpoints', label: 'Endpoints' },
   { value: 'settings', label: 'Settings' },
 ]
-
-const LABEL_ERROR = 'Enter this label.'
+const PROPOSED_TABS: { value: Tab; label: string }[] = [...TABS.slice(0, 2), { value: 'registration', label: 'Registration' }, ...TABS.slice(2)]
 
 function brandErrors(d: Brand) {
   return {
@@ -197,8 +243,10 @@ function brandErrors(d: Brand) {
     senderEmail: d.senderEmail.trim() && !MAIL.test(d.senderEmail.trim()) ? 'Enter a valid email address.' : null,
   }
 }
-type ErrorKey = keyof ReturnType<typeof brandErrors>
+type ErrorKey = keyof ReturnType<typeof brandErrors> | 'senderName' | 'activationExpiry'
 const TAB_OF: Record<ErrorKey, Tab> = {
+  senderName: 'settings',
+  activationExpiry: 'registration',
   primary: 'theme',
   background: 'theme',
   signInHeading: 'labels',
@@ -211,16 +259,52 @@ const TAB_OF: Record<ErrorKey, Tab> = {
   senderEmail: 'settings',
 }
 
-function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
+export function BrandEditor({ brand, onBack, initialTab }: { brand: Brand; onBack: () => void; initialTab?: Tab }) {
   const store = useBrand()
-  const [tab, setTab] = useState<Tab>('theme')
+  const root = useRef<HTMLDivElement>(null)
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = PROPOSED_PAGES && consoleVersion === 'proposed'
+  const tabs = proposed ? PROPOSED_TABS : TABS
+  const stored = usePageExtras(brand.id)
+  const defaultSender = useDefaultSender()
+  const org = useOrganisation()
+  const gateway = providers.use().email.gateway
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'theme')
+  /* The tab drawn: one this console offers, else Theme (Registration is Proposed's, and the Console switch keeps the
+     editor mounted). */
+  const shown: Tab = tabs.some((t) => t.value === tab) ? tab : 'theme'
+  /* A search hit on this brand while it is open (the guard's `keeps`): move to its tab in place, draft kept. */
+  const { screen } = store
+  const [seen, setSeen] = useState<object>(screen)
+  if (isNewVisit(seen, screen)) {
+    setSeen(screen)
+    if (proposed && keepsBrand(brand, screen) && screen.name === 'admin' && isTab(screen.tab)) setTab(screen.tab)
+  }
   const [draft, setDraft] = useState<Brand>(brand)
+  const [extras, setExtras] = useState<PageExtras>(stored)
   const [tried, setTried] = useState(false)
-  const dirty = JSON.stringify(draft) !== JSON.stringify(brand)
-  const errors = brandErrors(draft)
+  /* A flip changes what the draft covers (the page's Proposed values), so the Console switch asks first (Shell.tsx,
+     console/flip-asks.ts) and the draft starts again from what is saved. */
+  const [drawnFor, setDrawnFor] = useState(proposed)
+  if (drawnFor !== proposed) {
+    setDrawnFor(proposed)
+    setDraft(brand)
+    setExtras(stored)
+    setTried(false)
+  }
+  const dirty = JSON.stringify(draft) !== JSON.stringify(brand) || (proposed && JSON.stringify(extras) !== JSON.stringify(stored))
+  const errors: Record<ErrorKey, string | null> = {
+    ...brandErrors(draft),
+    senderName: null,
+    activationExpiry: null,
+    ...(proposed ? nulled(proposedErrors({ brand: draft, extras })) : {}),
+  }
   const show = (k: ErrorKey) => (tried ? errors[k] : null)
   const set = (p: Partial<Brand>) => setDraft((d) => ({ ...d, ...p }))
   const setLabel = (k: keyof BrandLabels, v: string) => setDraft((d) => ({ ...d, labels: { ...d.labels, [k]: v } }))
+  const setExtra = (p: Partial<PageExtras>) => setExtras((x) => ({ ...x, ...p }))
+  const setOnboarding = (p: Partial<Onboarding>) => setExtras((x) => ({ ...x, onboarding: { ...x.onboarding, ...p } }))
+  const sender = senderFor(draft, extras, defaultSender)
 
   const save = (): boolean => {
     const first = (Object.keys(errors) as ErrorKey[]).find((k) => errors[k])
@@ -231,25 +315,37 @@ function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
     }
     const clean = { ...draft, name: draft.name.trim(), orgName: draft.orgName.trim(), primary: draft.primary.toUpperCase(), background: draft.background.toUpperCase() }
     brands.update(clean)
+    if (proposed) {
+      const kept = extrasToSave(extras, stored)
+      writePageExtras(brand.id, kept)
+      setExtras(kept)
+    }
     setDraft(clean)
     setTried(false)
     store.showToast(`${clean.name} saved.`)
     return true
   }
-  const confirmLeave = useLeaveGuard({ dirty, save })
+  const confirmLeave = useLeaveGuard({ dirty, save, keeps: proposed ? (to) => keepsBrand(brand, to) : undefined })
+
+  /* A search result on this brand names a field: bring its row into view and focus it, once per navigation (arrive.ts). */
+  const field = screen.name === 'admin' && keepsBrand(brand, screen) ? screen.field : undefined
+  useEffect(() => {
+    if (!field) return
+    return firstFocus(screen, () => focusSetting(root.current, field))
+  }, [field, screen, shown])
 
   return (
-    <div className="bpage badm">
+    <div className="bpage badm" ref={root}>
       <PageHead
         title={brand.name}
         caption="Customize the look and feel of your sign-in, sign-up and password reset pages to match your brand."
         crumb={{ label: 'Brands', onClick: () => confirmLeave(onBack) }}
       />
-      <Tabs className="bx-tabs--line badm__tabs" name="Brand configuration" value={tab} onChange={setTab} options={TABS} />
+      <Tabs className="bx-tabs--line badm__tabs" name="Brand configuration" value={shown} onChange={setTab} options={tabs} />
       <div className="badm-cus__split">
         {/* The save bar's buttons end with this column (footer-edge.ts, 15 Oct). */}
         <div className="bmc__fields" data-footer-edge>
-          {tab === 'theme' && (
+          {shown === 'theme' && (
             <>
               <FileRow label="Upload logo" value={draft.logo} onChange={(logo) => set({ logo })} />
               <FileRow label="Upload favicon" value={draft.favicon} onChange={(favicon) => set({ favicon })} accept="image/*,.ico" />
@@ -264,7 +360,7 @@ function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
             </>
           )}
 
-          {tab === 'labels' && (
+          {shown === 'labels' && (
             <>
               <TextRow label="Sign-in page heading" required value={draft.labels.signInHeading} onChange={(v) => setLabel('signInHeading', v)} error={show('signInHeading')} />
               <TextRow label="Forgot password page heading" required value={draft.labels.forgotHeading} onChange={(v) => setLabel('forgotHeading', v)} error={show('forgotHeading')} />
@@ -281,14 +377,41 @@ function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
               </section>
               <section className="badm-cus__section">
                 <h2 className="badm-cus__heading">User dashboard header text</h2>
-                <TextRow label="Cloud apps section header text" required value={draft.labels.appsHeader} onChange={(v) => setLabel('appsHeader', v)} error={show('appsHeader')} />
+                {proposed ? (
+                  <>
+                    {!draft.isDefault && <ModeChoice label="Heading" noun="heading" value={extras.headingMode} onChange={(headingMode) => setExtra({ headingMode })} />}
+                    {!draft.isDefault && extras.headingMode === 'own' ? (
+                      <TextRow label="Cloud apps section header text" required value={draft.labels.appsHeader} onChange={(v) => setLabel('appsHeader', v)} error={show('appsHeader')} />
+                    ) : (
+                      <>
+                        <TextRow label="Cloud apps section header text" readOnly value={org.dashboard.heading} onChange={() => {}} />
+                        <Button variant="link" onClick={() => confirmLeave(() => store.go({ name: 'org-dashboard', field: 'dashboardHeading' }))}>
+                          Change the default heading
+                        </Button>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <TextRow label="Cloud apps section header text" required value={draft.labels.appsHeader} onChange={(v) => setLabel('appsHeader', v)} error={show('appsHeader')} />
+                )}
               </section>
             </>
           )}
 
-          {tab === 'domains' && <DomainsTab draft={draft} set={set} orgError={show('orgName')} />}
+          {shown === 'registration' && (
+            <RegistrationTab
+              allowRegister={draft.allowRegister}
+              onAllowRegister={(allowRegister) => set({ allowRegister })}
+              extras={extras}
+              onIdps={(idpsByGroup) => setExtra({ idpsByGroup })}
+              onOnboarding={setOnboarding}
+              expiryError={show('activationExpiry')}
+            />
+          )}
 
-          {tab === 'endpoints' && (
+          {shown === 'domains' && <DomainsTab draft={draft} set={set} orgError={show('orgName')} />}
+
+          {shown === 'endpoints' && (
             <>
               <TextRow label="Sign-in URL" value={draft.endpoints.signIn} onChange={(signIn) => set({ endpoints: { ...draft.endpoints, signIn } })} />
               <TextRow label="Sign-up URL" value={draft.endpoints.signUp} onChange={(signUp) => set({ endpoints: { ...draft.endpoints, signUp } })} />
@@ -301,7 +424,7 @@ function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
             </>
           )}
 
-          {tab === 'settings' && (
+          {shown === 'settings' && (
             <>
               <section className="badm-cus__section">
                 <h2 className="badm-cus__heading">Basic options</h2>
@@ -309,40 +432,81 @@ function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
                 <FormRow label="Show “Forgot password” link to users" toggle tip="Controls whether the forgot password option is visible on the sign-in page.">
                   <Toggle checked={draft.showForgot} onChange={(showForgot) => set({ showForgot })} label="Show “Forgot password” link to users" />
                 </FormRow>
-                <FormRow label="Allow users to register" toggle tip="Enables self-service user registration through the sign-up page.">
-                  <Toggle checked={draft.allowRegister} onChange={(allowRegister) => set({ allowRegister })} label="Allow users to register" />
-                </FormRow>
+                {!proposed && (
+                  <FormRow label="Allow users to register" toggle tip="Enables self-service user registration through the sign-up page.">
+                    <Toggle checked={draft.allowRegister} onChange={(allowRegister) => set({ allowRegister })} label="Allow users to register" />
+                  </FormRow>
+                )}
               </section>
               <section className="badm-cus__section">
                 <h2 className="badm-cus__heading">Email options</h2>
-                <TextRow
-                  label="Sender name"
-                  placeholder="Enter sender name"
-                  tip="The name that will appear in the “From” field of authentication emails."
-                  value={draft.senderName}
-                  onChange={(senderName) => set({ senderName })}
-                />
-                <TextRow
-                  label="Sender email"
-                  type="email"
-                  placeholder="Enter sender email"
-                  tip="The email address that will be used to send authentication emails."
-                  value={draft.senderEmail}
-                  onChange={(senderEmail) => set({ senderEmail })}
-                  error={show('senderEmail')}
-                />
+                {proposed ? (
+                  <>
+                    {!draft.isDefault && <ModeChoice label="Sender" noun="sender" value={extras.senderMode} onChange={(senderMode) => setExtra({ senderMode })} />}
+                    {sender.source === 'default' ? (
+                      <>
+                        <TextRow label="Sender name" readOnly value={sender.name} onChange={() => {}} />
+                        <TextRow label="Sender email" type="email" readOnly value={sender.email} onChange={() => {}} />
+                        <Button variant="link" onClick={() => confirmLeave(() => store.go({ name: 'admin', page: 'custom-providers', field: 'defaultSenderName' }))}>
+                          Change the default sender
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <TextRow
+                          label="Sender name"
+                          required
+                          placeholder="Enter sender name"
+                          tip="The name that will appear in the “From” field of authentication emails."
+                          value={draft.senderName}
+                          onChange={(senderName) => set({ senderName })}
+                          error={show('senderName')}
+                        />
+                        <TextRow
+                          label="Sender email"
+                          type="email"
+                          required
+                          placeholder="Enter sender email"
+                          tip={gateway === 'custom' ? 'Your email server must be allowed to send from this address.' : 'The email address that will be used to send authentication emails.'}
+                          value={draft.senderEmail}
+                          onChange={(senderEmail) => set({ senderEmail })}
+                          error={show('senderEmail')}
+                        />
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <TextRow
+                      label="Sender name"
+                      placeholder="Enter sender name"
+                      tip="The name that will appear in the “From” field of authentication emails."
+                      value={draft.senderName}
+                      onChange={(senderName) => set({ senderName })}
+                    />
+                    <TextRow
+                      label="Sender email"
+                      type="email"
+                      placeholder="Enter sender email"
+                      tip="The email address that will be used to send authentication emails."
+                      value={draft.senderEmail}
+                      onChange={(senderEmail) => set({ senderEmail })}
+                      error={show('senderEmail')}
+                    />
+                  </>
+                )}
               </section>
             </>
           )}
         </div>
 
         <aside className="badm-cus__aside">
-          {tab === 'domains' ? (
+          {shown === 'domains' ? (
             <Note title="DNS records">
               To enable a custom domain, update the required DNS records with your domain registrar or DNS provider. Then share your SSL certificate and private key with
               support.
             </Note>
-          ) : tab === 'endpoints' ? null : (
+          ) : shown === 'endpoints' ? null : (
             <BrandPreview brand={draft} />
           )}
         </aside>
@@ -353,11 +517,102 @@ function BrandEditor({ brand, onBack }: { brand: Brand; onBack: () => void }) {
         saveLabel="Save"
         onDiscard={() => {
           setDraft(brand)
+          setExtras(stored)
           setTried(false)
         }}
         discardLabel="Cancel"
       />
     </div>
+  )
+}
+
+/** The Proposed errors in the editor's null-or-text shape. */
+function nulled(e: ReturnType<typeof proposedErrors>) {
+  return {
+    senderName: e.senderName ?? null,
+    senderEmail: e.senderEmail ?? null,
+    appsHeader: e.appsHeader ?? null,
+    activationExpiry: e.activationExpiry ?? null,
+  }
+}
+
+/** The page uses the tenant's value or its own. */
+function ModeChoice({ label, noun, value, onChange }: { label: string; noun: 'sender' | 'heading'; value: Mode; onChange: (m: Mode) => void }) {
+  return (
+    <FormRow label={label}>
+      <Seg
+        label={label}
+        block
+        value={value}
+        options={[
+          { value: 'default', label: `Use the default ${noun}` },
+          { value: 'own', label: `Use own ${noun}` },
+        ]}
+        onChange={onChange}
+      />
+    </FormRow>
+  )
+}
+
+const ONBOARDING_TIPS: Partial<Record<string, string>> = {
+  autoRegistration: 'System-generated random passwords are assigned to users automatically.',
+  usernameAlias: 'In beta. Lets users sign in with several usernames across applications, tied to one identity.',
+}
+
+/** Registration and user onboarding, moved here from Settings and the tenant's General settings. */
+function RegistrationTab({
+  allowRegister,
+  onAllowRegister,
+  extras,
+  onIdps,
+  onOnboarding,
+  expiryError,
+}: {
+  allowRegister: boolean
+  onAllowRegister: (v: boolean) => void
+  extras: PageExtras
+  onIdps: (v: boolean) => void
+  onOnboarding: (p: Partial<Onboarding>) => void
+  expiryError: string | null
+}) {
+  const label = (key: string) => REGISTRATION_FIELDS.find((f) => f.key === key)?.label ?? key
+  const target = (key: string) => (SEARCH_TARGETS ? key : undefined)
+  const onboarding = REGISTRATION_FIELDS.slice(2).filter((f) => f.key !== 'activationExpiry')
+  return (
+    <>
+      <section className="badm-cus__section">
+        <h2 className="badm-cus__heading">Registration</h2>
+        <FormRow label={label('allowRegister')} toggle tip="Enables self-service user registration through the sign-up page." dataSetting={target('allowRegister')}>
+          <Toggle checked={allowRegister} onChange={onAllowRegister} label={label('allowRegister')} />
+        </FormRow>
+        <FormRow label={label('idpsByGroup')} toggle dataSetting={target('idpsByGroup')}>
+          <Toggle checked={extras.idpsByGroup} onChange={onIdps} label={label('idpsByGroup')} />
+        </FormRow>
+      </section>
+      <section className="badm-cus__section">
+        <h2 className="badm-cus__heading">User onboarding</h2>
+        {onboarding.map((f) => {
+          const key = f.key as keyof Onboarding
+          return (
+            <Fragment key={f.key}>
+              <FormRow label={f.label} toggle tip={ONBOARDING_TIPS[f.key]} dataSetting={target(f.key)}>
+                <Toggle checked={Boolean(extras.onboarding[key])} onChange={(v) => onOnboarding({ [key]: v })} label={f.label} />
+              </FormRow>
+              {key === 'activationEmail' && extras.onboarding.activationEmail && (
+                <TextRow
+                  label={label('activationExpiry')}
+                  dataSetting={target('activationExpiry')}
+                  type="number"
+                  value={Number.isNaN(extras.onboarding.activationExpiry) ? '' : String(extras.onboarding.activationExpiry)}
+                  onChange={(v) => onOnboarding({ activationExpiry: v.trim() === '' ? Number.NaN : Number(v) })}
+                  error={expiryError}
+                />
+              )}
+            </Fragment>
+          )
+        })}
+      </section>
+    </>
   )
 }
 

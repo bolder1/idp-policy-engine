@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { FilePen } from 'lucide-react'
 
 import { Badge, Confirm } from './kit'
-import { useBrand, type LeaveGuard } from './store'
+import { useBrand, type BrandScreen, type LeaveGuard } from './store'
 import { useSimpleDraft } from './screens/board/draft-model'
+import { holdLeaveGuard } from './leave-hold'
 import { shows } from './rollout'
 import { HAS_DRAFT } from './draft-tag'
 
@@ -57,10 +58,25 @@ export interface LeaveGuardOptions {
   blocked?: string | null | (() => string | null)
   /** The canvas holds no rule (rollout.ts `noRuleAlert`): the dialog asks No rule added, Discard or Continue. */
   noRule?: boolean
+  /** Registered only while true (default true): a slider drawn inside a page that holds the guard itself. */
+  active?: boolean
+  /** Targets this screen absorbs in place, so a move to one never asks (leave-hold.ts `keepsWithoutAsking`), unless `go`
+      would remount the screen for it (a revisit). */
+  keeps?: (to: BrandScreen) => boolean
+}
+
+/* A page that draws other pages' lists inside it holds the one guard the store keeps (the Proposed Settings page). The
+   sliders of those lists guard only while they are open (`active`), and one that shuts or goes hands the guard back
+   through this, so the page's own draft is asked about again. No other screen sets it. */
+const GuardHost = createContext<(() => void) | null>(null)
+
+export function LeaveGuardHost({ handBack, children }: { handBack: () => void; children: ReactNode }) {
+  return <GuardHost value={handBack}>{children}</GuardHost>
 }
 
 export function useLeaveGuard(opts: LeaveGuardOptions): (run: () => void) => void {
   const { registerLeaveGuard, releaseLeaveGuard, requestLeave } = useBrand()
+  const handBack = useContext(GuardHost)
   const latest = useRef(opts)
   latest.current = opts
 
@@ -76,19 +92,20 @@ export function useLeaveGuard(opts: LeaveGuardOptions): (run: () => void) => voi
         return typeof b === 'function' ? b() : (b ?? null)
       },
       noRule: () => !!latest.current.noRule,
+      keeps: (to) => latest.current.keeps?.(to) ?? false,
     }),
     [],
   )
   /* `save` is optional on the options but always present on the guard, so the
      dialog needs to know whether there is a real one behind it. */
   const hasSave = !!opts.save
+  const active = opts.active ?? true
 
   useEffect(() => {
     /* Released by identity, so release exactly the object that was registered. */
     const registered = hasSave ? guard : { ...guard, save: undefined }
-    registerLeaveGuard(registered)
-    return () => releaseLeaveGuard(registered)
-  }, [guard, hasSave, registerLeaveGuard, releaseLeaveGuard])
+    return holdLeaveGuard(registered, active, registerLeaveGuard, releaseLeaveGuard, handBack)
+  }, [guard, hasSave, active, handBack, registerLeaveGuard, releaseLeaveGuard])
 
   useEffect(() => {
     if (!opts.dirty) return

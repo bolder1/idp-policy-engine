@@ -15,15 +15,16 @@ import { LICENSE, PAYMENTS, RELEASES } from './seed2'
 
 type LicenseTab = 'premium' | 'releases'
 
-export function LicensesPage() {
+/** The tabs, toolbar, table and keys drawer without the page head: Today's page and the Proposed Settings both draw it.
+ *  `embedded` (the Proposed Settings page, whose save bar holds the one orange button): Make payment is secondary too. */
+export function LicensesBody({ embedded = false }: { embedded?: boolean } = {}) {
   const store = useBrand()
   const [tab, setTab] = useState<LicenseTab>('premium')
   const [keys, setKeys] = useState(false)
   const outside = (what: string) => store.showToast(`${what} is not part of this prototype.`)
 
   return (
-    <div className="bpage badm">
-      <PageHead title="Manage license" />
+    <>
       <div className="btoolbar bbar">
         <div className="bbar__left">
           <Tabs
@@ -44,7 +45,7 @@ export function LicensesPage() {
           <Button variant="secondary" icon={KeyRound} onClick={() => setKeys(true)}>
             View license keys
           </Button>
-          <Button variant="brand" icon={CreditCard} onClick={() => outside('Making a payment')}>
+          <Button variant={embedded ? 'secondary' : 'brand'} icon={CreditCard} onClick={() => outside('Making a payment')}>
             Make payment
           </Button>
         </div>
@@ -160,6 +161,15 @@ export function LicensesPage() {
           ))}
         </dl>
       </Drawer>
+    </>
+  )
+}
+
+export function LicensesPage() {
+  return (
+    <div className="bpage badm">
+      <PageHead title="Manage license" />
+      <LicensesBody />
     </div>
   )
 }

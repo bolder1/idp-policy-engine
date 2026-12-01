@@ -74,6 +74,9 @@ const TITLE: Record<GuardKind, string> = {
 
 /* The critical popup as the hero ask, and a failed check as a warning the admin may go past (rollout.ts `guardHero`). */
 const GUARD_HERO: boolean = shows('guardHero')
+/* The failed-checks confirm says it generally, naming no one (rollout.ts `guardGeneric`; owner, 1 Dec 2026). */
+const GUARD_GENERIC: boolean = shows('guardGeneric')
+const GUARD_GENERIC_LINE = 'With this change, some saved sign-ins no longer get the result you expected.'
 
 /* The critical popup's titles (CRITICAL_GUARD): the question it asks, in active / inactive words (owner, 5 Nov 2026). */
 const POPUP_TITLE: Record<GuardKind, string> = {
@@ -674,7 +677,7 @@ export function GuardDrawer({
           destructive={false}
           onConfirm={onConfirm}
         >
-          {blocked ? `${first ? blockLine(first) : blockedReason}${more}` : lead}
+          {blocked ? (GUARD_GENERIC ? GUARD_GENERIC_LINE : `${first ? blockLine(first) : blockedReason}${more}`) : lead}
         </Confirm>
       )
     }

@@ -130,7 +130,7 @@
 .bdfd.is-to-allow .bdfd__word { color: var(--fb-positive-fg); }
 .bdfd .bdfd__line { margin: 0; line-height: 1.45; color: var(--text-secondary); }
 .bdfd .bdfd__acts { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
-/* Its one primary, the last button: the solid accent, never a second orange. */
-.bdfd .bdfd__acts .bx-btn:last-child { background: var(--accent); border-color: var(--accent); color: var(--text-inverse); }
-.bdfd .bdfd__acts .bx-btn:last-child:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+/* Both buttons are the kit's quiet button. The last one was a solid accent, which the rebrand draws blue, and a blue
+   "Keep Deny" sat badly beside the red word above it (owner, 1 Dec 2026: "Keep Deny in blue doesn't sit well, fix the
+   colour"). Keeping what is already there needs no emphasis; the note's colour is in its badges and its one word. */
 .bdfd .bdfd__acts .bx-btn:not(:last-child) svg { color: var(--fb-positive-fg); }

@@ -248,7 +248,8 @@ export const gapPart = (g: RuleGap): Part => (g.field === 'name' || g.field === 
    A new rule says nothing about being unfinished: of course it is. The card's note belongs to the moment a save or an
    activate is refused over it, so the builder counts those here, and a card shows its note for `GAP_NOTE_MS` after
    each one, then folds it away. What stays until the rule is fixed is the card's red edge and its one small pill. */
-export const GAP_NOTE_MS = 7000
+/* Four seconds, down from seven (owner, 1 Dec 2026: "reduce the duration"): long enough to read two lines once. */
+export const GAP_NOTE_MS = 4000
 let refusedSaves = 0
 const refusedListeners = new Set<() => void>()
 /** Called by the builder each time a save or an activate is refused over unfinished rules. */

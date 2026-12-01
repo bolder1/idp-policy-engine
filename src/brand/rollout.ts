@@ -791,6 +791,11 @@ export const ROLLOUT = {
    *  is let through (1 Dec, owner: "add tooltip with explanation, with context, what it does and all").
    *  device-step-up.ts `STEP_UP_TIP_SHOWN`, screens/device-profile-parts.tsx. Design only. */
   stepUpTip: ['design'],
+  /** "Some checks did not pass" says it in one general sentence, with no person, device or outcome named. It named
+   *  the first failed check in full and counted the rest (1 Dec, owner: "give a generic one, same like what we did
+   *  for zone and trusted device, they don't want all this details"). The checks themselves are read in Access
+   *  checks. screens/guard-page.tsx `GUARD_GENERIC`. Design only. */
+  guardGeneric: ['design'],
   /** A Deny's Then is the Deny tile and its Deny message box, as it was before the previewed Deny screen card (1 Dec,
    *  owner: "give me the old version for this Deny … the Deny and the Deny message box, that much only. This we can
    *  propose later in the discussion when we try to improve the whole app, or maybe in later phases"). The Deny screen

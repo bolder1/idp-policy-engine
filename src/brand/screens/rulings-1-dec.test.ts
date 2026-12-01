@@ -12,6 +12,9 @@ import storeSrc from '../create/TemplateStore.tsx?raw'
 import { MARKET_CLASS } from '../template-phase'
 import { STEP_UP_FIELD } from '../device-step-up'
 import partsSrc from './device-profile-parts.tsx?raw'
+import guardSrc from './guard-page.tsx?raw'
+import flipCss from './board/default-flip.css?raw'
+import { GAP_NOTE_MS } from './board/rule-gaps'
 import profileCss from './device-fingerprint-v2.css?raw'
 
 /* The small rulings of 1 Dec 2026, each behind its own Design-only entry. Every one of them is drawn only on the
@@ -21,7 +24,7 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('the rulings of 1 Dec, wired behind Design-only entries', () => {
   it('ships every one to Design alone', () => {
-    for (const change of ['discardInEdit', 'designRailLock', 'cardsEvenWidth', 'stepUpTip', 'statusPillGap', 'draftNoteGeneral', 'sharedNoteOnApp', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const)
+    for (const change of ['discardInEdit', 'designRailLock', 'cardsEvenWidth', 'stepUpTip', 'guardGeneric', 'statusPillGap', 'draftNoteGeneral', 'sharedNoteOnApp', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const)
       expect(ROLLOUT[change]).toEqual(['design'])
   })
 
@@ -67,5 +70,15 @@ describe('the rulings of 1 Dec, wired behind Design-only entries', () => {
     expect(strip(partsSrc)).toContain('showTip={STEP_UP_ONE_FIELD && STEP_UP_TIP_SHOWN}')
     /* The one mark these pages let through; the rest stay hidden. */
     expect(strip(profileCss)).toContain('.bfp2 .bfp2__enrollabel.has-tip .bx-tip:has(> .bx-tipdot)')
+  })
+  it('says failed checks generally, naming no person, device or outcome', () => {
+    const code = strip(guardSrc)
+    expect(code).toContain("const GUARD_GENERIC_LINE = 'With this change, some saved sign-ins no longer get the result you expected.'")
+    expect(code).toContain('GUARD_GENERIC ? GUARD_GENERIC_LINE :')
+  })
+
+  it('draws Keep Deny as a quiet button, not a blue one, and shows the card note for four seconds', () => {
+    expect(strip(flipCss)).not.toMatch(/.bdfd[^{]*bx-btn:last-child[^{]*{[^}]*--accent/)
+    expect(GAP_NOTE_MS).toBe(4000)
   })
 })

@@ -144,8 +144,8 @@ describe('one field’s pane', () => {
 })
 
 describe('rollout and sheet', () => {
-  it('ships to Design only', () => {
-    expect(ROLLOUT.moreFiltersCompact).toEqual(['design'])
+  it('ships to every line (1 Dec)', () => {
+    expect(ROLLOUT.moreFiltersCompact).toEqual(['design', 'handoff', 'tester'])
   })
 
   const compact = css.slice(css.indexOf('--- Compact'))

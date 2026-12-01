@@ -79,7 +79,7 @@ import { TONE_ICON } from './toast-tone'
 import { screenOffered } from './edition-screens'
 import { useBrand, useToast, type BrandScreen } from './store'
 import { pressToastAction } from './toast-action'
-import { useTheme } from './theme-mode'
+import { CAN_BE_DARK, useTheme } from './theme-mode'
 import { playCue, playToastCue, useSoundSetting } from './sound'
 import { RequestsButton } from './user-dash/RequestsDrawer'
 /* Appearance → Home and navigation: the sidebar's first state, and its door into Customize sidebar (Design only). */
@@ -90,15 +90,16 @@ import { Picker } from './picker'
 /* The Proposed console (console/): a rail of sections and a strip of tabs over a hub's pages. Design only. */
 import { CONSOLE_PICKERS } from './console/phase'
 import { flipChangesDraft } from './console/flip-asks'
-import { useConsoleVersion, useRailFolds } from './console/version'
+import { useConsoleVersion, useRailFolds, type ConsoleVersion } from './console/version'
 import { proposedBadges, proposedRowFor, proposedSearchPages, proposedSections, rowById } from './console/proposed-nav'
 import { ProposedRail } from './console/ProposedRail'
 import { HubTabs } from './console/HubTabs'
+import { FLIP_RELOADS, proposedOnly } from './console/proposed-only'
 
 /* Search, the theme switch and the sound switch in the top bar: Design only (rollout.ts `topBarTools`). */
 const TOP_BAR_TOOLS: boolean = shows('topBarTools')
 /* The proposed User Dashboard's Requests: what people asked for, for the admin to decide (user-dash/). Design only. */
-const USER_DASH: boolean = shows('userDashboard')
+const USER_DASH: boolean = proposedOnly('userDashboard')
 /* The Proposed console's rail, search and hub strip (console/; rollout.ts `consoleProposed`). Design only. */
 const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
 const CONSOLE_VERSIONS = [
@@ -414,7 +415,13 @@ export function Shell({ children }: { children: ReactNode }) {
   /* The Policy builder is new until the move is through: something old left, or moved and not yet approved. */
   const migrating = legacy.policies.some((lp) => !movedLegacy[lp.id]) || Object.values(moved).some((m) => !m.approved)
   const nav = useRef<HTMLElement>(null)
-  const [picked, setPicked] = useConsoleVersion()
+  const [picked, pickConsole] = useConsoleVersion()
+  /* Dark mode, Appearance, Organisation, the User Dashboard and live cards are Proposed only and read at load
+     (console/proposed-only.ts), so a real flip reloads to bring them or take them away. */
+  const setPicked = (v: ConsoleVersion) => {
+    pickConsole(v)
+    if (FLIP_RELOADS && v !== picked) window.location.reload()
+  }
   const proposed = CONSOLE_PROPOSED && picked === 'proposed'
   const [folded, toggleFold] = useRailFolds()
   const sections = useMemo(() => proposedSections(migrationStarted, (s) => screenOffered(s, features)), [migrationStarted, features])
@@ -773,7 +780,8 @@ export function Shell({ children }: { children: ReactNode }) {
           {/* The Mode button, in the showcase build too (owner, 4 Oct 2026: "bring the old Mode button at the
               top"); the Access checks canvas follows it (canvas-shelf.ts `useStageFollowsTheme`). */}
           {/* While Customization → Admin console locks the mode, the switch stays in place and says why it does nothing. */}
-          {TOP_BAR_TOOLS && <Tip text={isLocked('mode') ? 'Mode is set by your organisation' : `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
+          {/* Only where dark exists: dark mode is Proposed only (console/proposed-only.ts), so Today draws no switch. */}
+          {TOP_BAR_TOOLS && CAN_BE_DARK && <Tip text={isLocked('mode') ? 'Mode is set by your organisation' : `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
             <button
               type="button"
               className="bshell__icon"

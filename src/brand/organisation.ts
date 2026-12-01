@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-import { shows } from './rollout'
 import type { Appearance } from './appearance'
+import { proposedOnly } from './console/proposed-only'
 
 /* -----------------------------------------------------------------------------
    Organisation: what one admin sets for everyone in the tenant (owner, 26 Nov 2026: "the admin as well … a good
@@ -21,7 +21,7 @@ import type { Appearance } from './appearance'
    Design only (rollout.ts `organisation`): elsewhere nothing is read and nothing is drawn.
    -------------------------------------------------------------------------- */
 
-export const ORGANISATION: boolean = shows('organisation')
+export const ORGANISATION: boolean = proposedOnly('organisation')
 
 export const ORG_KEY = 'idp.organisation'
 const DISMISSED_KEY = 'idp.announcements.dismissed'

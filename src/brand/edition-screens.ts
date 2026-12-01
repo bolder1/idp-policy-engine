@@ -4,14 +4,15 @@ import { CHECKS_WITHHELD, TESTER, TESTER_WITHHELD } from './tester'
 import { shows } from './rollout'
 import { ADMIN_PAGES } from './admin/pages'
 import { EMAIL_ON_THEN } from './policy-email'
+import { proposedOnly } from './console/proposed-only'
 
 /* Risk signal profile and External Hooks: Design only (rollout.ts `riskAndHooks`). */
 const RISK_AND_HOOKS: boolean = shows('riskAndHooks')
 const RISK_AND_HOOKS_SCREENS: ReadonlyArray<BrandScreen['name']> = ['risk-signals', 'hooks']
 /* Settings → Appearance: Design only (rollout.ts `appearance`). */
-const APPEARANCE_PAGE: boolean = shows('appearance')
+const APPEARANCE_PAGE: boolean = proposedOnly('appearance')
 /* Customization → Admin console, End-user dashboard, Announcements: Design only (rollout.ts `organisation`). */
-const ORGANISATION_PAGES: boolean = shows('organisation')
+const ORGANISATION_PAGES: boolean = proposedOnly('organisation')
 const ORGANISATION_SCREENS: ReadonlyArray<BrandScreen['name']> = ['org-console', 'org-dashboard', 'org-announcements']
 
 /* -----------------------------------------------------------------------------

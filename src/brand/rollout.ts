@@ -519,6 +519,12 @@ export const ROLLOUT = {
    *  (Email templates), edited in a centred popup with a mail preview; a template other rules use asks "Update for all"
    *  or "Save as a new template". policy-email.ts. Design only. */
   emailOnThen: ['design'],
+  /** Device step-up on the Trusted device profile (30 Nov, owner: "the user not only can set up the device profile but
+   *  also set up … the step-up … reuse the device profile"): under Registration MFA method, "Medium risk device" (Ask for
+   *  MFA / Deny) and "High risk device" (Deny / Ask for MFA); low continues. A rule whose If names the profile shows it
+   *  read-only in Then ("Step-up from <profile>", Edit in profile) in place of the Device risk field, and the engine
+   *  applies it before the rule's Then. device-step-up.ts. Design only. */
+  deviceStepUp: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

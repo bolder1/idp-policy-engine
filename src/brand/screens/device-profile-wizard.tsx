@@ -329,6 +329,7 @@ export function DeviceProfileWizard({
                 roster={s.roster}
                 registrationMfa={s.registrationMfa}
                 registrationMfaMethod={s.registrationMfaMethod}
+                stepUp={s.stepUp}
                 onChange={(p) => update((cur) => ({ ...cur, ...p }))}
               />
               {/* The roster, the one thing this section can leave unanswered. */}

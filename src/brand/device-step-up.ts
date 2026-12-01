@@ -1,0 +1,93 @@
+import type { AccessDecision, Rule } from './data'
+import type { FingerprintProfile } from './fingerprint'
+import { AUTH_METHODS } from './methods'
+import { leaves } from './predicate'
+import type { RiskLevel } from './risk-level'
+import { shows } from './rollout'
+
+/* -----------------------------------------------------------------------------
+   Device step-up (rollout.ts `deviceStepUp`; owner, 30 Nov 2026).
+
+   A Trusted device profile says, once, what a risky device must do — under its
+   Registration MFA method:
+
+     Low risk      continue to the rule's own Then (no field)
+     Medium risk   Ask for MFA (default) or Deny
+     High risk     Deny (default) or Ask for MFA
+
+   The risk LEVEL comes from the backend; nothing here scores. Every rule whose If
+   names the profile picks the step-up up, read-only, and the engine applies it
+   before the rule's own Then. A Deny from either side wins.
+   -------------------------------------------------------------------------- */
+
+export const DEVICE_STEP_UP: boolean = shows('deviceStepUp')
+
+export type StepUpAction = 'mfa' | 'deny'
+
+export interface StepUp {
+  medium: StepUpAction
+  high: StepUpAction
+  /** An AUTH_METHODS id when Ask for MFA names a method; absent is the user's active method. */
+  mediumMethod?: string
+  highMethod?: string
+}
+
+export const DEFAULT_STEP_UP: StepUp = { medium: 'mfa', high: 'deny' }
+
+export const STEP_UP_LABEL: Record<StepUpAction, string> = { mfa: 'Ask for MFA', deny: 'Deny' }
+
+/** A profile's step-up; one saved before this feature reads as the defaults. */
+export const stepUpOf = (p: Pick<FingerprintProfile, 'stepUp'>): StepUp => p.stepUp ?? DEFAULT_STEP_UP
+
+const methodName = (id: string | undefined): string | undefined =>
+  id ? AUTH_METHODS.find((m) => m.id === id && m.active)?.name : undefined
+
+/** What a level does, in the card's words: "Allow", "Ask for MFA", "Ask for MFA · Email OTP", "Deny". */
+export function stepUpWords(s: StepUp, level: RiskLevel): string {
+  if (level === 'low') return 'Allow'
+  const action = level === 'high' ? s.high : s.medium
+  if (action === 'deny') return STEP_UP_LABEL.deny
+  const name = methodName(level === 'high' ? s.highMethod : s.mediumMethod)
+  return name ? `${STEP_UP_LABEL.mfa} · ${name}` : STEP_UP_LABEL.mfa
+}
+
+/** The first Trusted device profile a rule's If names, or null. */
+export function stepUpProfile(rule: Pick<Rule, 'when'>, profiles: readonly FingerprintProfile[]): FingerprintProfile | null {
+  for (const c of leaves(rule.when)) {
+    if (c.typeId !== 'fingerprint') continue
+    for (const id of c.values) {
+      const p = profiles.find((x) => x.id === id)
+      if (p && p.mode === 'device') return p
+    }
+  }
+  return null
+}
+
+/* "Edit in profile": the profiles page keeps its open profile in its own state, so the rule panel leaves the id here
+   and the page takes it once as it mounts. */
+let wantedProfile: string | null = null
+export const openProfileNext = (id: string) => {
+  wantedProfile = id
+}
+export function takeWantedProfile(): string | null {
+  const id = wantedProfile
+  wantedProfile = null
+  return id
+}
+
+/* What the engine does when the backend gives no level. The owner's open question
+   from the 0–100 ladder (27 Nov) was answered with "the middle band". */
+export function levelWhenUnknown(): RiskLevel {
+  // TODO(human): decide the level a sign-in gets when the backend sends no risk level.
+  return 'medium'
+}
+
+/**
+ * The decision once the profile's step-up has run. Low keeps the rule's own
+ * decision; a Deny from either side wins; Ask for MFA makes an Allow a two-step one.
+ */
+export function stepUpDecision(s: StepUp, own: AccessDecision, level: RiskLevel): AccessDecision {
+  if (own === 'deny' || level === 'low') return own
+  const action = level === 'high' ? s.high : s.medium
+  return action === 'deny' ? 'deny' : '2fa'
+}

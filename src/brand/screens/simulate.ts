@@ -30,6 +30,7 @@ import type { AuthMethod } from '../methods'
 import { sameName, type PlaceKind } from '../places'
 import { riskBand, riskOf, riskWords, type RiskLevel } from '../risk-level'
 import { activeLadder, ladderDecision, type LadderResult } from '../risk-ladder'
+import { DEVICE_STEP_UP, levelWhenUnknown, stepUpDecision, stepUpOf, stepUpProfile, stepUpWords } from '../device-step-up'
 import { allOf, anyOf, blame, cardJoin, cardName, credit, leaves, notState, predicatePasses, predicateState, topJoin, type CondState } from '../predicate'
 import { hasWho, normaliseWho, whoPasses, type WhoPerson } from '../rule-who'
 import { WEEKDAYS, holdsAt, holdsAtSomeDay, readSchedule, scheduleSummary, type Weekday } from '../schedule'
@@ -1038,7 +1039,29 @@ export interface PossibleOutcome {
 
 /* A matched rule that decides by device risk (risk-ladder.ts, rollout `riskLadder`): the score picks the step, and
    the step is the decision. No score stated is the middle band. Rules without a ladder keep their own decision. */
-const decisionOf = (rule: Rule, facts: SignInFacts): { decision: AccessDecision; ladder: LadderResult | null } => {
+/* The profile's step-up (device-step-up.ts, rollout `deviceStepUp`): a matched rule whose If names a Trusted device
+   profile runs that profile's step-up before its own Then. The level is the backend's; here it is read from the stated
+   score's band, and no score is `levelWhenUnknown()`. */
+export interface StepUpResult {
+  profile: string
+  level: RiskLevel
+  step: string
+  decision: AccessDecision
+}
+
+const decisionOf = (
+  rule: Rule,
+  facts: SignInFacts,
+  env?: SimEnv,
+): { decision: AccessDecision; ladder: LadderResult | null; stepUp?: StepUpResult } => {
+  if (DEVICE_STEP_UP) {
+    const p = stepUpProfile(rule, env?.library?.fingerprints ?? [])
+    if (!p) return { decision: rule.decision, ladder: null }
+    const s = stepUpOf(p)
+    const level = facts.risk ? riskBand(facts.risk.score) : levelWhenUnknown()
+    const decision = stepUpDecision(s, rule.decision, level)
+    return { decision, ladder: null, stepUp: { profile: p.name, level, step: stepUpWords(s, level), decision } }
+  }
   const l = activeLadder(rule)
   if (!l) return { decision: rule.decision, ladder: null }
   const ladder = ladderDecision(l, rule.decision, facts.risk ? facts.risk.score : null)
@@ -1069,6 +1092,8 @@ export interface PolicyTrace {
   unknowns: ConditionResult[]
   /** The deciding rule's device risk step, when it decides by device risk (rollout `riskLadder`). */
   ladder?: LadderResult | null
+  /** The deciding rule's profile step-up, when its If names a Trusted device profile (rollout `deviceStepUp`). */
+  stepUp?: StepUpResult
 }
 
 // --- The clock ---------------------------------------------------------------
@@ -1740,17 +1765,17 @@ export function tracePolicy(policy: Policy, facts: SignInFacts, env: SimEnv): Po
     if (!rule.enabled || ruleExpired(rule, facts.when?.date)) continue
     const m = traced[i].match
     if (m === 'yes') {
-      possible.push({ decision: decisionOf(rule, facts).decision, ruleIndex: i, ruleName: rule.name, assumes })
+      possible.push({ decision: decisionOf(rule, facts, env).decision, ruleIndex: i, ruleName: rule.name, assumes })
       stopped = true
     } else if (m === 'unknown') {
-      possible.push({ decision: decisionOf(rule, facts).decision, ruleIndex: i, ruleName: rule.name, assumes: [...assumes, { ruleIndex: i, matches: true }] })
+      possible.push({ decision: decisionOf(rule, facts, env).decision, ruleIndex: i, ruleName: rule.name, assumes: [...assumes, { ruleIndex: i, matches: true }] })
       assumes = [...assumes, { ruleIndex: i, matches: false }]
       for (const r of traced[i].conditions) if (r.status === 'unknown' && !unknowns.some((u) => u.conditionId === r.conditionId)) unknowns.push(r)
     }
   }
   if (!stopped) possible.push({ decision: fallbackOf(policy), ruleIndex: null, ruleName: FALLBACK_NAME, assumes })
 
-  const hit = hitIndex === null ? null : decisionOf(policy.rules[hitIndex], facts)
+  const hit = hitIndex === null ? null : decisionOf(policy.rules[hitIndex], facts, env)
   const seen = new Set<string>()
   const distinct = possible.filter((o) => {
     const k = `${o.decision}|${o.ruleIndex}`
@@ -1771,5 +1796,6 @@ export function tracePolicy(policy: Policy, facts: SignInFacts, env: SimEnv): Po
     possible: distinct,
     unknowns,
     ...(hit?.ladder ? { ladder: hit.ladder } : {}),
+    ...(hit?.stepUp ? { stepUp: hit.stepUp } : {}),
   }
 }

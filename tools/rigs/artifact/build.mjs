@@ -29,11 +29,67 @@ const dirty = execSync('git status --porcelain -- src public index.html', { cwd:
 const sha = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim()
 if (dirty) console.warn(`! ${root} has uncommitted changes under src/public; the artifact will include them.\n${dirty}`)
 
+/* Stylesheet order. One chunk makes Vite write the sheets in the bundle's module order, which puts every lazy
+   screen's sheet BEFORE the eager ones. The app relies on the opposite: a lazy sheet (board.css) loads after
+   kit.css, so `.bb__outcard` beats the `.brand-root :where(button)` reset on a specificity tie. In the artifact
+   the reset won and the Allow / Deny cards lost their border, fill and padding.
+
+   So each sheet is tagged with a marker rule, and the finished stylesheet is cut at the markers and put back in
+   the order the browser runs the modules: the entry's static imports first (dependencies before importers, in
+   import order), then each lazy import's own, in the order the code reaches them. */
+const MARK = '--artifact-sheet'
+const sheetIds = []
+const sheetOrder = () => ({
+  name: 'artifact-sheet-order',
+  enforce: 'pre',
+  transform(code, id) {
+    const file = id.split('?')[0]
+    if (!file.endsWith('.css') || id.includes('?')) return null
+    let n = sheetIds.indexOf(file)
+    if (n < 0) n = sheetIds.push(file) - 1
+    return { code: `.artifact-sheet-${n}{${MARK}:${n}}
+${code}`, map: null }
+  },
+  buildEnd() {
+    const seen = new Set()
+    const order = []
+    const lazy = []
+    const visit = (id) => {
+      if (seen.has(id)) return
+      seen.add(id)
+      const info = this.getModuleInfo(id)
+      if (!info) return
+      for (const dep of info.importedIds) visit(dep)
+      const file = id.split('?')[0]
+      if (file.endsWith('.css') && sheetIds.includes(file)) order.push(sheetIds.indexOf(file))
+      lazy.push(...info.dynamicallyImportedIds)
+    }
+    for (const id of this.getModuleIds()) if (this.getModuleInfo(id)?.isEntry) visit(id)
+    while (lazy.length) visit(lazy.shift())
+    sheetOrder.order = order
+  },
+})
+
+/** Cuts the one stylesheet at the marker rules and joins the parts in run order. */
+function reorderSheets(css) {
+  const re = /\.artifact-sheet-(\d+)\{--artifact-sheet:\s*\d+;?\}/g
+  const marks = [...css.matchAll(re)]
+  if (marks.length !== sheetIds.length) throw new Error(`expected ${sheetIds.length} sheet markers, found ${marks.length}`)
+  if (marks[0].index !== 0) throw new Error('stylesheet has text before the first sheet marker')
+  const part = new Map()
+  marks.forEach((m, i) => part.set(Number(m[1]), css.slice(m.index + m[0].length, marks[i + 1]?.index ?? css.length)))
+  const order = sheetOrder.order ?? []
+  const rest = [...part.keys()].filter((n) => !order.includes(n))
+  if (rest.length) console.warn(`! ${rest.length} sheets not reached from the entry; kept at the end`)
+  return [...order, ...rest].map((n) => part.get(n)).join('')
+}
+
 await build({
   root,
   configFile: path.join(root, 'vite.config.ts'),
   base: './',
   logLevel: 'warn',
+  plugins: [sheetOrder()],
   build: {
     outDir: site,
     emptyOutDir: true,
@@ -56,7 +112,7 @@ const inJs = new RegExp(`(["'\`])/(${names})(?=[/"'\`?#])`, 'g')
 const inCss = new RegExp(`url\\((["']?)/(${names})(?=[/"')?#])`, 'g')
 
 const jsText = fs.readFileSync(path.join(assets, js[0]), 'utf8').replace(inJs, '$1./$2')
-const cssText = fs.readFileSync(path.join(assets, css[0]), 'utf8').replace(inCss, 'url($1../$2')
+const cssText = reorderSheets(fs.readFileSync(path.join(assets, css[0]), 'utf8')).replace(inCss, 'url($1../$2')
 fs.rmSync(assets, { recursive: true })
 fs.mkdirSync(assets)
 fs.writeFileSync(path.join(assets, 'app.js'), jsText)
@@ -75,6 +131,8 @@ const page = `<title>IdP Policy Engine</title>
 <script type="module" src="assets/app.js"></script>
 `
 fs.writeFileSync(path.join(out, 'index.html'), page)
+/* The order the sheets were written in, to compare with the dev server's style tags. */
+fs.writeFileSync(path.join(out, 'sheet-order.json'), JSON.stringify((sheetOrder.order ?? []).map((n) => path.relative(root, sheetIds[n]).split(path.sep).join('/')), null, 1))
 
 /* published path -> source path, every file under site/ */
 const files = {}

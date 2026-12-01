@@ -13,15 +13,15 @@ export const LOCK_APPS: boolean = shows('lockApps')
    other screens and only keep the screens like All Policies … Zones, Device Profile, whatever we are currently working
    on in dev mode … for the side nav for design same like developer, will unlock when needed").
 
-   Design has pages the other lines do not: the admin pages replica, Risk signal profile, External Hooks and Sign-in
-   Messages. Their rows
+   Design has pages the other lines do not: the admin pages replica, Risk signal profile and External Hooks. (Sign-in
+   Messages was one of them until every line got it on 1 Dec, rollout emailOnThen.) Their rows
    were open on Design and locked or absent elsewhere, so the Design rail was a longer console than the one being
    handed off. Here those rows lose their page for the rail's purposes, and are then locked like any row with no page.
    The pages themselves are untouched and still open from a link, a search or a stored last screen. */
 export const DESIGN_RAIL_LOCK: boolean = shows('designRailLock')
 
 /** Screens only the Design line has, by name. */
-const DESIGN_ONLY: readonly BrandScreen['name'][] = ['admin', 'risk-signals', 'hooks', 'email-templates']
+const DESIGN_ONLY: readonly BrandScreen['name'][] = ['admin', 'risk-signals', 'hooks']
 
 /** Unlocked again when one is needed: a screen's name ('risk-signals'), or an admin page's id ('branding'). */
 export const DESIGN_OPEN: readonly string[] = []

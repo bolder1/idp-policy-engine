@@ -771,9 +771,9 @@ export const ROLLOUT = {
    *  utilize the space well"). The detail is in the builder. screens/app-policy-view.tsx. Design only. */
   draftNoteGeneral: ['design'],
   /** The Design line's side nav is locked the way Dev handoff's is: a row whose page only Design has (the admin
-   *  pages, Risk signal profile, External Hooks, Sign-in Messages) is greyed with a lock, as a row with no page is
-   *  for the other lines. What is being worked on stays open: Dashboard, Apps, All Policies, Zones, Device
-   *  profiles, Authentication methods, Users and Groups, as on Dev handoff (1 Dec, owner: "lock all the other screens and only keep the
+   *  pages, Risk signal profile, External Hooks) is greyed with a lock, as a row with no page is for the other
+   *  lines. What is being worked on stays open: Dashboard, Apps, All Policies, Zones, Device profiles, Sign-in
+   *  Messages, Authentication methods, Users and Groups, as on Dev handoff (1 Dec, owner: "lock all the other screens and only keep the
    *  screens like All Policies … Zones, Device Profile, whatever we are currently working on in dev mode … for the
    *  side nav for design same like developer, will unlock when needed"). Unlock one by adding it to rail-lock.ts
    *  `DESIGN_OPEN`. The pages are kept; only the rail's way in is locked. Design only. */

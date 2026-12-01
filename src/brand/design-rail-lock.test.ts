@@ -17,7 +17,8 @@ describe('the Design rail, locked as Dev handoff’s is', () => {
     expect(railScreen(admin, true)).toBeUndefined()
     expect(railScreen(risk, true)).toBeUndefined()
     expect(railScreen(hooks, true)).toBeUndefined()
-    expect(railScreen({ name: 'email-templates' } as BrandScreen, true)).toBeUndefined()
+    /* Sign-in Messages reached every line on 1 Dec (rollout emailOnThen), so it is open on Design as well. */
+    expect(railScreen({ name: 'email-templates' } as BrandScreen, true)).toEqual({ name: 'email-templates' })
   })
 
   it('keeps what is being worked on open', () => {

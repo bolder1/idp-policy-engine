@@ -12,6 +12,7 @@ import { CARD_PEEKS } from './card-peek-store'
 import { PeekTrigger } from './card-peek'
 import { CondPeek, ThenPeek, WhoPeek } from './card-peek-content'
 import { shows } from '../../rollout'
+import { equalsKind, opWord } from '../library-equals'
 
 /* Nobody named is the Default group on this line (rollout.ts `whoDefaultGroup`), so the card counts it as one. */
 const WHO_DEFAULT_GROUP: boolean = shows('whoDefaultGroup')
@@ -255,7 +256,14 @@ export function CondReadout({ c, resolve }: { c: Condition; resolve: NameLookup 
      line, which is the one most likely to push the values off it. */
   const shared = uniform ? halves[0] : undefined
   const scope = shared === 'ip' ? 'on the network only' : shared === 'location' ? 'by location only' : ''
-  const head = name.length + ATTR + c.operator.length + OP + (scope ? scope.length + OP : 0)
+  /* "=" / "≠" for a zone or a profile (library-equals.ts), as its panel field says; a profile's "is" otherwise
+     (rollout `profileRisk`). */
+  const opText = equalsKind(c.typeId)
+    ? opWord(c.typeId, c.operator)
+    : PROFILE_RISK && t.valueKind === 'fingerprint' && c.operator === 'matches'
+      ? 'is'
+      : c.operator
+  const head = name.length + ATTR + opText.length + OP + (scope ? scope.length + OP : 0)
   const n = valuesShown(chips, head)
   const shown = chips.slice(0, n)
   const rest = chips.length - n
@@ -264,8 +272,7 @@ export function CondReadout({ c, resolve }: { c: Condition; resolve: NameLookup 
       <IfChip tone={tone} variant="attr" icon={<Ico size={11} strokeWidth={2.2} />} title={t.group}>
         {name}
       </IfChip>
-      {/* Device profile reads "is" (rollout `profileRisk`), as its panel field does. */}
-      <IfKw tone="op">{PROFILE_RISK && t.valueKind === 'fingerprint' && c.operator === 'matches' ? 'is' : c.operator}</IfKw>
+      <IfKw tone="op">{opText}</IfKw>
       {/* As many names as the line holds, then how many more.
 
           Every value was a chip, so a condition naming eleven zones drew

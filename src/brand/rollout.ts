@@ -523,7 +523,8 @@ export const ROLLOUT = {
   thenAddons: ['design'],
   /** A zone or device profile condition holds one pick, not a list: the menu is a single-select with a check, and a
    *  new pick replaces the old (28 Nov, owner: "they cannot add multiple device profiles in one condition … zones and
-   *  all, the same"). Rules that already hold several still read and run. Design only. */
+   *  all, the same"). Rules that already hold several still read and run. Where `libraryEquals` shows (30 Nov), it gives
+   *  way: zones and Device health take several, a Trusted device stays alone. Design only. */
   singleLibraryPick: ['design'],
   /** External hook and ML risk score are not offered in the If menu for now (28 Nov, owner: "hide these two as of
    *  now"). Rules that already hold one still read and run. Design only. */
@@ -637,6 +638,12 @@ export const ROLLOUT = {
    *  `Zone.deny`. A blacklisted entry is no part of the zone's match, and Access checks refuses a sign-in on it in any
    *  policy that names the zone before a rule runs (simulate.ts `blacklistOf`). Design only. */
   zoneBlacklist: ['design'],
+  /** Network zone and Device profile conditions read "=" (30 Nov, owner: "the operator can be just like zones = this.
+   *  Same goes for device"). The operator is a fixed "=" with no menu; a rule stored with "not in zone" / "does not
+   *  match" reads "≠" and keeps its menu so it can be put right. Zones are a multi-select; device profiles are too for
+   *  Device health, but a Trusted device is picked alone ("for trusted device it has to be a single selector").
+   *  Reverses the 28 Nov one-zone/profile-per-condition pick for zones and device health. library-equals.ts. Design only. */
+  libraryEquals: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -116,12 +116,14 @@ import { SIGN_IN_TIME, scheduleSummary } from '../schedule'
 import { PROFILE_RISK, RISK_LEVELS, RISK_PICK, riskOf, riskWords, sharedRisk, type RiskLevel } from '../risk-level'
 import { shows } from '../rollout'
 
-/* One zone or one device profile per condition (rollout `singleLibraryPick`). */
-const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick')
+/* One zone or one device profile per condition (rollout `singleLibraryPick`), except where `libraryEquals` shows: its
+   30 Nov ruling reverses that for zones and Device health, and picks a Trusted device alone row by row. */
+const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick') && !LIBRARY_EQUALS
 /* External hook and ML risk score are left out of the menu for now (rollout `hideHookAndMl`; owner, 28 Nov 2026:
    "hide these two as of now"). A rule that already holds one still reads and runs. */
 const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')
 import { SchedulePicker } from './schedule-picker'
+import { LIBRARY_EQUALS, equalsKind, fixedEquals, opWord, pickMixed } from './library-equals'
 
 import './condition-popover.css'
 
@@ -186,6 +188,8 @@ export interface ValueOption {
   kind?: { label: string; icon: LucideIcon; tone: string }
   /** Said on hover and matched by the search, not drawn. */
   tip?: string
+  /** Picked alone in a list whose other rows are ticked: a Trusted device among Device health profiles (library-equals.ts). */
+  single?: boolean
   /* Shown, and not choosable.
 
      Only one thing uses it today — the ML risk row, which is listed so the
@@ -433,7 +437,11 @@ export function ConditionPopover({
      The first UNANSWERED decision is the operator, so that is where it lands,
      and picking one carries on to the values. Nothing else opens by itself:
      this is the one moment the next step is certain. */
-  const [open, setOpen] = useState<Part | null>(autoOpen ? 'op' : null)
+  /* An operator with nothing to choose ("=" for a zone or a profile, library-equals.ts; or a profile's "is",
+     rollout `profileRisk`) is drawn as text, so a fresh row starts at its values instead. */
+  const fixedOp = (typeId: string, op: string) =>
+    fixedEquals(typeId, op) || (!LIBRARY_EQUALS && PROFILE_RISK && conditionType(typeId).valueKind === 'fingerprint' && op === 'matches')
+  const [open, setOpen] = useState<Part | null>(autoOpen ? (fixedOp(c.typeId, c.operator) ? 'val' : 'op') : null)
   const values = c.values.filter(Boolean)
   const rowRef = useRef<HTMLDivElement | null>(null)
 
@@ -442,8 +450,18 @@ export function ConditionPopover({
   const valRef = useRef<HTMLButtonElement | null>(null)
   const anchorFor: Record<Part, RefObject<HTMLButtonElement | null>> = { what: whatRef, op: opRef, val: valRef }
 
+  /* A row picked alone among ticked rows (a Trusted device among Device health profiles, library-equals.ts). */
+  const alone = (v: string) => !!options.find((o) => o.value === v)?.single
   const toggle = (v: string) =>
-    onValues(single ? [v] : values.includes(v) ? values.filter((x) => x !== v) : [...values, v])
+    onValues(
+      single
+        ? [v]
+        : options.some((o) => o.single)
+          ? pickMixed(values, v, alone)
+          : values.includes(v)
+            ? values.filter((x) => x !== v)
+            : [...values, v],
+    )
 
   /* A pick that finishes the value (a one-value kind) closes the dropdown and
      puts focus back on the value field, as Escape does — a bare close left it
@@ -654,8 +672,10 @@ export function ConditionPopover({
 
         {/* Device profile reads "is", with nothing to pick (rollout `profileRisk`). A rule stored with "does not match"
             keeps its dropdown, so it can be put right. */}
-        {PROFILE_RISK && t.valueKind === 'fingerprint' && c.operator === 'matches' ? (
-          <span className="cp__fld is-op is-idle is-fixed">is</span>
+        {/* A zone or a profile reads "=" with nothing to pick (library-equals.ts); a stored negation reads "≠" and keeps
+            its dropdown. */}
+        {fixedOp(c.typeId, c.operator) ? (
+          <span className="cp__fld is-op is-idle is-fixed">{LIBRARY_EQUALS ? '=' : 'is'}</span>
         ) : (
           <Field
             ref={opRef}
@@ -664,7 +684,7 @@ export function ConditionPopover({
             label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
             onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
           >
-            {c.operator}
+            {opWord(c.typeId, c.operator)}
           </Field>
         )}
 
@@ -707,15 +727,21 @@ export function ConditionPopover({
         {whatLabel}
       </Seg>
 
-      <Seg
-        ref={opRef}
-        kind="op"
-        open={open === 'op'}
-        label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
-        onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
-      >
-        {c.operator}
-      </Seg>
+      {fixedEquals(c.typeId, c.operator) ? (
+        <span className="cp__seg is-op">
+          <span className="cp__seg__text">=</span>
+        </span>
+      ) : (
+        <Seg
+          ref={opRef}
+          kind="op"
+          open={open === 'op'}
+          label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
+          onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
+        >
+          {opWord(c.typeId, c.operator)}
+        </Seg>
+      )}
 
       <Seg
         ref={valRef}
@@ -789,7 +815,9 @@ export function ConditionPopover({
                   return
                 }
                 onRetype(id)
-                setOpen('op')
+                /* A retype takes the type's first operator, the affirmative one. */
+                const nextType = id.split(':')[0]
+                setOpen(fixedOp(nextType, conditionType(nextType).operators[0]) ? 'val' : 'op')
               }}
             />
           )}
@@ -801,7 +829,7 @@ export function ConditionPopover({
                  the affirmative or the negation, so that is what the glyph
                  says. `between` is the one worth drawing separately: it is
                  neither, it is a range. */
-              items={t.operators.map((o) => ({ value: o, label: o, icon: operatorIcon(o), tone: stacked ? operatorTone(o) : undefined }))}
+              items={t.operators.map((o) => ({ value: o, label: opWord(c.typeId, o), icon: operatorIcon(o), tone: stacked ? operatorTone(o) : undefined }))}
               picked={[c.operator]}
               single
               menu={stacked}
@@ -1615,6 +1643,8 @@ function List({
       ) : menu ? (
         items.map((o) => {
           const on = picked.includes(o.value)
+          /* This row is picked alone: the whole list, or just it (a Trusted device, library-equals.ts). */
+          const one = single || !!o.single
           const Ico = o.icon
           const extra = rowExtra?.(o, on)
           return (
@@ -1634,7 +1664,7 @@ function List({
                 if (!o.disabled) e.currentTarget.focus({ preventScroll: true })
               }}
             >
-              {!single && (
+              {!one && (
                 <span className="bx-tick" aria-hidden>
                   <Check size={11} strokeWidth={3} />
                 </span>
@@ -1651,7 +1681,7 @@ function List({
                 )}
               </span>
               {o.note && <i className="cp__msoon">{o.note}</i>}
-              {single && on && <Check className="cp__mcheck" size={14} strokeWidth={2.4} aria-hidden />}
+              {one && on && <Check className="cp__mcheck" size={14} strokeWidth={2.4} aria-hidden />}
             </button>
             {extra}
             </Fragment>
@@ -1660,13 +1690,15 @@ function List({
       ) : (
         items.map((o) => {
           const on = picked.includes(o.value)
+          /* This row is picked alone: the whole list, or just it (a Trusted device, library-equals.ts). */
+          const one = single || !!o.single
           const Ico = o.icon
           const extra = rowExtra?.(o, on)
           return (
             <Fragment key={o.value}>
             <button
               type="button"
-              className={`cp__opt ${on ? 'is-on' : ''} ${single ? 'is-single' : ''} ${o.disabled ? 'is-soon' : ''} ${o.tone ? `is-tone-${o.tone}` : ''}`}
+              className={`cp__opt ${on ? 'is-on' : ''} ${one ? 'is-single' : ''} ${o.disabled ? 'is-soon' : ''} ${o.tone ? `is-tone-${o.tone}` : ''}`}
               role={single ? 'option' : 'checkbox'}
               aria-selected={single ? on : undefined}
               aria-checked={single ? undefined : on}
@@ -1689,12 +1721,12 @@ function List({
                   The tick column survives for lists with no icons — operators
                   are four words with no marks, and those genuinely need
                   somewhere to put the answer. */}
-              {single && !Ico && (
+              {one && !Ico && (
                 <span className="cp__pickmark" aria-hidden>
                   {on && <Check size={12} strokeWidth={3} />}
                 </span>
               )}
-              {!single && (
+              {!one && (
                 <span className="bx-tick" aria-hidden>
                   {on && <Check size={11} strokeWidth={3} />}
                 </span>
@@ -1955,7 +1987,7 @@ function ValueBody({
           /* A single-value kind is finished the moment it is chosen; a
              multi-value one is not, and closing under somebody about to tick a
              second group is the whole reason a multi-select stays open. */
-          if (single) close()
+          if (single || options.find((o) => o.value === v)?.single) close()
         }}
         rowExtra={
           t.valueKind === 'zone'
@@ -2065,7 +2097,13 @@ export function valueSource(
             icon: Globe,
           }))
         : kind === 'fingerprint'
-          ? store.fingerprints.map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
+          ? equalsKind('fingerprint')
+            ? /* Device health is ticked, several at once; a Trusted device is picked alone (library-equals.ts). The
+                 ticked rows first, so the two kinds of row are not interleaved. */
+              [...store.fingerprints]
+                .sort((a, b) => Number(a.mode === 'device') - Number(b.mode === 'device'))
+                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone, single: p.mode === 'device' }))
+            : store.fingerprints.map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
           : /* Sync hooks only. An attribute-sync hook writes values onto the
                user out of band; it has no answer to give a rule that is waiting
                on it, and offering one here would be offering a condition that

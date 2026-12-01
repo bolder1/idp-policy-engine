@@ -81,7 +81,8 @@ describe('the shell’s Proposed console', { timeout: 30_000 }, () => {
     })
     vi.doMock('./version', async (importOriginal) => {
       const actual = await importOriginal<typeof import('./version')>()
-      return { ...actual, useConsoleVersion: () => ['proposed', () => {}], useRailFolds: () => [[], () => {}] }
+      /* After a flip the page reloads into Proposed, so the load-time read (console/proposed-only.ts) says Proposed too. */
+      return { ...actual, readConsoleVersion: () => 'proposed', useConsoleVersion: () => ['proposed', () => {}], useRailFolds: () => [[], () => {}] }
     })
     vi.doMock('../store', async (importOriginal) => {
       const actual = await importOriginal<typeof import('../store')>()

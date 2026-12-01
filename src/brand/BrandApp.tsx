@@ -14,7 +14,7 @@ import { AppsHome } from './user-dash/AppsHome'
 import { useUserDashVersion } from './user-dash/version'
 
 /* The end user's landing: today's apps page, or the proposed Apps home on the lines that see it (Design). */
-const USER_DASH: boolean = shows('userDashboard')
+const USER_DASH: boolean = proposedOnly('userDashboard')
 function UserAppsRoute() {
   const [version] = useUserDashVersion()
   return USER_DASH && version === 'proposed' ? <AppsHome /> : <UserApps />
@@ -59,6 +59,7 @@ const Templates = lazy(() => import('./screens/Library').then((m) => ({ default:
 import { AutoAdd } from './migrate/finale'
 import { StartAfterMigration } from './migrate/start-after'
 import { MigratePopup } from './migrate/MoveDialog'
+import { proposedOnly } from './console/proposed-only'
 const ReviewMoved = lazy(() => import('./migrate/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 const MovePolicies = lazy(() => import('./migrate/MovePolicies').then((m) => ({ default: m.MovePolicies })))
 const OldLoginPolicies = lazy(() => import('./migrate/OldPolicies').then((m) => ({ default: m.OldLoginPolicies })))

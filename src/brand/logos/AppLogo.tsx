@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { AppWindow } from 'lucide-react'
 
-import { shows } from '../rollout'
 import { RESOLVED_LOGOS } from './manifest.generated'
 import { LOGO_SOURCES } from './sources'
+import { proposedOnly } from '../console/proposed-only'
 
 /* Marks drawn in dark ink on a clear ground, which vanish on the console in dark (26 Nov 2026, rollout.ts darkSweep):
    measured from public/logos, more than a quarter of their opaque pixels under 22% lightness and no tile of their own.
    dark-theme.css turns their ink light, keeping the hue. Coloured marks, and marks on a tile of their own (Notion,
    Linear, Intercom, Okta, ServiceNow), are left as their brands draw them. */
-const DARK_INK = shows('darkSweep') ? new Set(['github', 'zendesk', 'smartsheet', 'docusign', 'dropbox-sign']) : new Set<string>()
+const DARK_INK = proposedOnly('darkSweep') ? new Set(['github', 'zendesk', 'smartsheet', 'docusign', 'dropbox-sign']) : new Set<string>()
 
 /* -----------------------------------------------------------------------------
    AppLogo — one component, every app mark in the console.

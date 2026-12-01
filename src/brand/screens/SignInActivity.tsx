@@ -27,10 +27,11 @@ import { useConsoleVersion } from '../console/version'
 import { ReportBanner } from '../user-dash/ReportBanner'
 
 /* The proposed User Dashboard's report line (user-dash/). Design only. */
-const USER_DASH: boolean = shows('userDashboard')
+const USER_DASH: boolean = proposedOnly('userDashboard')
 /* The Proposed console's rail follows the page's own view tab, so there the tab opens the route (console/). Design only. */
 const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
 import { PAGE_SIZES, PAGINATION, usePaged } from '../pager-state'
+import { proposedOnly } from '../console/proposed-only'
 
 /* -----------------------------------------------------------------------------
    Sign-in activity: the week's sign-ins across every application, and why any

@@ -24,8 +24,8 @@ export const ROLLOUT = {
    *  on 26 Nov (owner: "hide the new dashboard from dev handoff and tester"). Those lines get Classic (HomeHub). */
   dashboardV2: ['design'],
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
-   *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). */
-  moreFilters: ['design'],
+   *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  moreFilters: ALL,
   /** All Policies' bar on one line: its buttons drop to icons as it narrows (19 Nov). Every line on the owner's
    *  check (20 Nov). */
   oneLineBar: ALL,
@@ -53,8 +53,8 @@ export const ROLLOUT = {
   /** The empty tenant, from `npm run dev:empty` or the profile menu's Show / Hide empty states (20 and 23 Nov, empty-tenant.ts): every page's
    *  empty state. A review tool, not product (owner: "will remove it eventually"). Design only. */
   emptyTenant: ['design'],
-  /** Every page-level empty state drawn like Zones and Device profiles (20 Nov, empty-art.tsx). Design only. */
-  emptyArt: ['design'],
+  /** Every page-level empty state drawn like Zones and Device profiles (20 Nov, empty-art.tsx). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  emptyArt: ALL,
   /** An application's Policies tab with no policy and no Global Default to show draws the page empty state (drawing,
    *  "No policy on <app>", Create new policy orange + Add existing policy), not a heading over a blank page (26 Nov,
    *  app-policy-view.tsx `AppNoPolicyView`). Every line on the owner's word (26 Nov, "update all 3 roles"). */
@@ -80,19 +80,19 @@ export const ROLLOUT = {
   dashboardGrid: ALL,
   /** Dashboard audit fixes (22 Nov): the dark board no longer shifts the page when it turns on, Customize's row tools
    *  stay in reach below 1120px instead of slipping under the rail, and initials on the board meet the 12px floor.
-   *  Design only until the owner has checked it. */
-  dashboardPolish: ['design'],
+   *  Design only until the owner has checked it. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  dashboardPolish: ALL,
   /** The widget picked up in Customize stays dark on the night board (26 Nov, owner: "when I pick any widget it turns
    *  into white in dark mode"). The lifted copy and its name chip open outside the page, so they take the night tokens
-   *  from the document mark. Design only until the owner has checked it. */
-  dashboardNightLift: ['design'],
+   *  from the document mark. Design only until the owner has checked it. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  dashboardNightLift: ALL,
   /** Dashboard interface review, the four HIGH findings (25 Nov): a visible focus ring on every board control, the
    *  full text of a cut-off row or label on hover and to screen readers, words beside colour-only states, and the
    *  row menu and remove button kept when the board stacks at narrow widths. Then the MEDIUM ones: Add widgets is
    *  neutral (Done is the dock's one orange), warning amber and sky/teal series 3:1 on white, Cancel offers Undo, the
    *  widget and layout popups hold focus, Customize tags' reasons reach screen readers, the row-layout picker is
-   *  pressed buttons, and the two sentences explaining Customize are gone. Design only until the owner checks. */
-  dashboardA11y: ['design'],
+   *  pressed buttons, and the two sentences explaining Customize are gone. Design only until the owner checks. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  dashboardA11y: ALL,
   /** Deny in the policy builder carries the live console's email alerts: send to administrators and end users, the
    *  administrator address, and the four events, above the Deny message (23 Nov). Every line, on the owner's word
    *  ("change this globally ... update all 3 roles"). */
@@ -178,8 +178,8 @@ export const ROLLOUT = {
    *  / Turn off (5 Nov ruling). Design only (24 Nov, owner: "Design only, fix wording"). */
   activeWords: ALL,
   /** All Policies → More filters, compact: = / ≠ (is / is not) per field, app logos, faces and outcome marks in the
-   *  lists, and the operator in the chip (23 Nov 2026, owner: "just like Jira … = and ≠ … in a dropdown"). Design only. */
-  moreFiltersCompact: ['design'],
+   *  lists, and the operator in the chip (23 Nov 2026, owner: "just like Jira … = and ≠ … in a dropdown"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  moreFiltersCompact: ALL,
   /** All Policies: the one-line bar sits one layer above the table's sticky footer, so the More filters dropdown opens
    *  over the footer rather than under it (24 Nov, screens.css `.is-bar-over`). The Status menu portals out and was never
    *  under it. Design only. */
@@ -302,8 +302,8 @@ export const ROLLOUT = {
   ruleSaveFocus: ALL,
   /** More filters: no summary chip beside the button; the button itself lights in the active chip's colours while a
    *  filter is applied, and its title names them (25 Nov evening, owner: "can remove, and just make the More filters
-   *  button active somehow with color"; more-filters.tsx). Clearing stays in the dropdown. Design only. */
-  filtersOnButton: ['design'],
+   *  button active somehow with color"; more-filters.tsx). Clearing stays in the dropdown. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  filtersOnButton: ALL,
   /** Builder: "Nothing else matched"'s Save rule saves that row only, as every rule's does, never the whole policy
    *  (25 Nov evening, owner: changing it and pressing Save rule opened the make-active popup). A policy save marks it
    *  saved with the rules (`rulesSaveWithPolicy`). Every line on the owner's word (26 Nov, "update all 3 roles"). */
@@ -372,8 +372,8 @@ export const ROLLOUT = {
    *  attached to any policy … think in a creative way"). Replaces `appPoliciesEmpty`'s generic drawing. Every line on the owner's word (26 Nov, "update all 3 roles"). */
   appEmptyLogo: ALL,
   /** All Policies rows: no Read as text in the row's ⋯ (26 Nov, owner: "No need"). The drawer it opened stays in the
-   *  code for the other lines. Design only. */
-  noRowReadText: ['design'],
+   *  code for the other lines. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  noRowReadText: ALL,
   /** Add existing policy lists Active and Inactive sign-in policies only, as cards: the applications' logos (or the
    *  unlinked mark), the name and status, and "where · rules · who" (26 Nov, owner: "only showcase the Active and
    *  Inactive part … headless policies with no application and the policies which have some applications … redo the
@@ -388,13 +388,13 @@ export const ROLLOUT = {
    *  … distinguished by color based on need … some of them have shared policies, and some of them have some issues", with
    *  pinned-card references): a white card with a glossy pin and a tinted panel. Shared policy peach, a copy lavender, an
    *  issue rose — a new note, "No application yet", with Add application — and the template preview's note blue.
-   *  Design only. */
-  stickyKinds: ['design'],
+   *  Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  stickyKinds: ALL,
   /** Who, as counts: the panel's Groups and People rows say "1 group", "3 people" in link blue, and a press on the count
    *  opens the chosen list (the review) — the eye goes, the pencil stays; a rule card's who reads the same counts
    *  (26 Nov, owner: "just showcase the number … in blue text. On click, they showcase the review … the same goes
-   *  inside the card … for both user and group"). Design only. */
-  whoCount: ['design'],
+   *  inside the card … for both user and group"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  whoCount: ALL,
   /** The Unsaved changes ask has a subheading, as the no-application ask does: "Your changes here are not saved yet.
    *  Save as draft to keep them, or discard them." (the save's own label in it). 26 Nov, owner: "add the subheading as
    *  we have for when we have no application and try to activate". Every screen that asks; Every line on the owner's word (26 Nov, "update all 3 roles"). */
@@ -402,37 +402,37 @@ export const ROLLOUT = {
   /** All Policies → Live policies: the selection bar offers Mark as template and Delete for the ticked rows, where it
    *  offered the review tab's Approve and Publish, greyed (26 Nov, owner: "we don't have any bulk option in live policy …
    *  they can bulk mark as template, and they can bulk delete"). One toast with Undo for the marks; one typed-DELETE
-   *  dialog naming the policies for the delete. Under review keeps Approve and Publish. Design only. */
-  bulkLive: ['design'],
+   *  dialog naming the policies for the delete. Under review keeps Approve and Publish. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  bulkLive: ALL,
   /** Five more seed policies for the edge cases (26 Nov, owner: "some should be inactive with no application, and some
    *  should be in draft"): two Inactive with no application, a never-active Draft on Workday, one with no application,
    *  and an Active policy on Salesforce with a saved draft (showcase-seed.ts `varietyPolicies`). Design only. */
   seedVariety: ['design'],
   /** The Policies table's checkboxes, drawn: an 18px rounded box, a blue fill with a white tick that scales in, a dash for
    *  a partial select-all, a hover halo and a focus ring; still the native input underneath (26 Nov, owner: "change the
-   *  experience for the check box component, give me a better new one which looks pretty"). Design only. */
-  checkLook: ['design'],
+   *  experience for the check box component, give me a better new one which looks pretty"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  checkLook: ALL,
   /** Device profile reads "is" (no operator to pick) and carries one risk level, Any / Low / Medium / High, picked in its
    *  value menu: "Device profile is Corporate devices · High risk". The engine ANDs the profile with the device's risk
    *  score band (Low < 40, Medium 40–69, High ≥ 70). Device risk score leaves the attribute menu; conditions already
    *  written with it still read and run (26 Nov, owner: "device profile … =", "high, medium, low … together", "One level
-   *  only", "is"). Design only. */
-  profileRisk: ['design'],
+   *  only", "is"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  profileRisk: ALL,
   /** Then: Deny keeps the rule's factors and asks them before it denies — First factor, Second factor and its methods,
    *  then the deny message and email alerts — and switching Allow ↔ Deny clears nothing, so each side comes back as it
    *  was left. A Deny's step count is `Rule.denyAfter` (26 Nov, owner: "the allow configuration should be as it is and
    *  switch to deny … the same configuration for first factor and second factor in deny as well", then "Sign in, then
-   *  deny"). Remember MFA stays with Allow. Design only. */
-  denyFactors: ['design'],
+   *  deny"). Remember MFA stays with Allow. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  denyFactors: ALL,
   /** Card peeks: a rule card's who, each condition's values and its outcome open a small read-only peek on the canvas —
    *  the groups with their sizes and the people with their emails; a zone's entries, a device profile's checks and risk
    *  level, the days and hours; the steps in order and a Deny's message and alerts. Hover previews after a beat, a click
    *  pins it until Esc or a click elsewhere, Enter pins from the keyboard, one at a time (26 Nov, owner: "a small widget
-   *  will open in the canvas and showcase what's inside", "Hover previews, click pins"). Design only. */
-  cardPeeks: ['design'],
+   *  will open in the canvas and showcase what's inside", "Hover previews, click pins"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  cardPeeks: ALL,
   /** The Dashboard's own Dark board / Light board button goes: the top bar's theme switch is the one dark-mode control
-   *  (26 Nov, owner: "no need this any more, one dark mode button is enough"). Design only. */
-  noDashDarkButton: ['design'],
+   *  (26 Nov, owner: "no need this any more, one dark mode button is enough"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  noDashDarkButton: ALL,
   /** The checks before a save or an activation ("Save your edits?") take the hero shape of the Discard and "No
    *  application chosen" asks: rings and badge, a title, one line, two buttons. A failed check no longer stops it: the
    *  title says "Some checks did not pass", the line says which, and the admin picks Keep editing or "<Activate policy>
@@ -443,8 +443,8 @@ export const ROLLOUT = {
   /** Manage columns on the list tables: a Columns button on the bar opens a tick per column — the name always there,
    *  the defaults on, and extras to add (Policies: Who, Rules, Modified by) — kept per table in the browser, with Reset
    *  to default (26 Nov, owner: "for every table … add Manage columns so the user can select what the user wanted to
-   *  showcase in the table"; columns.ts, manage-columns.tsx). Design only. */
-  manageColumns: ['design'],
+   *  showcase in the table"; columns.ts, manage-columns.tsx). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  manageColumns: ALL,
   /** Empty states and their lines for a console with no Global Default (`noGlobalDefault`): no policy means sign-ins
    *  are blocked, never "fall through to the tenant default". All Policies' "No policies yet", the Applications list's
    *  "No policy" (was "Default only"), the protection slider's empty list and its callout, and the replace flow's
@@ -480,8 +480,8 @@ export const ROLLOUT = {
    *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
    *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
    *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). */
-  liveCards: ['design'],
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  liveCards: ALL,
   /** The console revamp, round 1 (owner, 27-28 Nov): a Console Today / Proposed switch, the Proposed left rail and
    *  its hub tabs (spec 2026-11-28-console-proposed-rail-design.md). Today is the live console, untouched. Design only. */
   consoleProposed: ['design'],
@@ -515,140 +515,140 @@ export const ROLLOUT = {
    *  X"; an Allow whose If names a profile gets "Device risk" in Then, set up in the rule panel itself (28 Nov: "remove the
    *  popup, use the right panel only"): a band bar with springy grips (snap 5, Reset), then below 40 Allow, 40–69 Ask for
    *  MFA / Give time to fix / Limited access / Allow and alert, 70 and up Deny. Done folds it to a line per band with
-   *  Edit. Access checks says the score and the step. Rules already stored with a level still read and run. Design only. */
-  riskLadder: ['design'],
+   *  Edit. Access checks says the score and the step. Rules already stored with a level still read and run. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  riskLadder: ALL,
   /** Device risk as an add-on card in Then, the Email card's shape (28 Nov, owner: "the very big button and the setup
    *  don't look good … doesn't feel like it's an optional part … it doesn't feel like it's a part of the then part").
    *  A switch adds it; on, the slider and only the scores that change the rule's result (the Allow row is the Then
-   *  above, so it is not said again). No Done, Edit or folded summary: edited in place, removed by the switch. Design only. */
-  riskCard: ['design'],
+   *  above, so it is not said again). No Done, Edit or folded summary: edited in place, removed by the switch. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  riskCard: ALL,
   /** Then's two add-ons, Device risk and Email, as flat settings rows rather than outlined boxes, each with a name
    *  that says what it does ("Device risk check", "Email notification") and an ⓘ saying what it does and why it is
-   *  there (28 Nov, owner: "a better name and tooltip … I don't like the box style"). then-addons.ts. Design only. */
-  thenAddons: ['design'],
+   *  there (28 Nov, owner: "a better name and tooltip … I don't like the box style"). then-addons.ts. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  thenAddons: ALL,
   /** A zone or device profile condition holds one pick, not a list: the menu is a single-select with a check, and a
    *  new pick replaces the old (28 Nov, owner: "they cannot add multiple device profiles in one condition … zones and
    *  all, the same"). Rules that already hold several still read and run. Where `libraryEquals` shows (30 Nov), it gives
-   *  way: zones and Device health take several, a Trusted device stays alone. Design only. */
-  singleLibraryPick: ['design'],
+   *  way: zones and Device health take several, a Trusted device stays alone. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  singleLibraryPick: ALL,
   /** External hook and ML risk score are not offered in the If menu for now (28 Nov, owner: "hide these two as of
-   *  now"). Rules that already hold one still read and run. Design only. */
-  hideHookAndMl: ['design'],
+   *  now"). Rules that already hold one still read and run. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  hideHookAndMl: ALL,
   /** While the rule open in the panel has unsaved changes, the bar's Save draft and Activate policy are off (the
    *  blocked look) and say on hover to save the rule first (28 Nov, owner: "deactivate this until the user saves the
-   *  rule"). Design only. */
-  ruleFirst: ['design'],
+   *  rule"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  ruleFirst: ALL,
   /** The Policies list says draft one way: "Has draft" wears the Draft status pill's look, with no icon or blue (28
-   *  Nov, owner: "we don't need two types of draft … pills. Make it once only"). Design only. */
-  oneDraftPill: ['design'],
+   *  Nov, owner: "we don't need two types of draft … pills. Make it once only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  oneDraftPill: ALL,
   /** Tooltips wait less: an ⓘ mark opens after 250 ms, a control's name after 0.8 s, where both waited 2 s (28 Nov,
    *  owner: "all the tooltips are not working … I hover, I can't see anything" — they worked, the wait read as broken).
-   *  kit.tsx TIP_DELAY / TIP_MARK_DELAY. Design only. */
-  quickTips: ['design'],
+   *  kit.tsx TIP_DELAY / TIP_MARK_DELAY. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  quickTips: ALL,
   /** The email editor: More options is a toggle in the head beside Show preview and opens under the message, and
    *  without the preview the dialog is as tall as its form (28 Nov, owner: "because the More option is down, we have
-   *  to give it a lot of empty space … make a better option for this layout"). Design only. */
-  emailEditorCompact: ['design'],
+   *  to give it a lot of empty space … make a better option for this layout"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  emailEditorCompact: ALL,
   /** The showcase policies rewritten for today's builder (28 Nov, owner: "rewrite all the policies … based on whatever
    *  changes have been implemented till now"). "Access the app through corporate devices only" is one rule on a
    *  corporate device with its Device risk check (0–39 password, 40–69 adds an OTP, 70+ denied) where three rules used
    *  the hidden score condition, and so is the "Step up as device risk rises" template; HRMS's office rule and the
    *  corporate-device rule send the default email; AWS's contractor refusal emails the admins. Every condition
-   *  already held one zone or one device profile, and none used External hook or ML risk score. Design only. */
-  seedToday: ['design'],
+   *  already held one zone or one device profile, and none used External hook or ML risk score. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  seedToday: ALL,
   /** Between the intro's last Continue and the Start migration consent, one step: "How your policies move" — each
    *  application's App Login and Adaptive Access fold into one draft policy, and the zones, device profiles and risk
    *  signals inside them break out into the library, animated once with Replay (30 Nov, owner: "the old policies, and
    *  the adaptive are actually now breaking apart … that thing is missing in between these two transitions").
-   *  migrate/move-breakdown.tsx. Design only. */
-  moveBreakdown: ['design'],
+   *  migrate/move-breakdown.tsx. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  moveBreakdown: ALL,
   /** A rule's Who is chosen in the rule panel itself: the picker (chosen list, all list, search, Select all, Cancel /
    *  Save) takes the Groups / People rows' place instead of opening a pop-up (28 Nov, owner: "Yes, both" to moving the
    *  Who picker into the panel). Its Save is not orange; the panel's Save rule is. The policy audience keeps its
    *  pop-up. Since 28 Nov evening (owner: "get back to the popup … a dropdown for testing, by default the popup") it is
-   *  a choice: the bar's Who dropdown (who-place.ts), Pop-up by default, Panel to try this. Design only. */
-  whoInPanel: ['design'],
+   *  a choice: the bar's Who dropdown (who-place.ts), Pop-up by default, Panel to try this. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  whoInPanel: ALL,
   /** Simple's Show active version opens the side panel the other draft models use (view-edit.tsx `PublishedPanel`,
    *  on the left by `publishedLeft`) instead of a pop-up over the board, so the active rules sit beside the draft being
-   *  edited (28 Nov, owner: "Show the active version can have a side panel", then "Yes, both"). Design only. */
-  liveInPanel: ['design'],
+   *  edited (28 Nov, owner: "Show the active version can have a side panel", then "Yes, both"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  liveInPanel: ALL,
   /** Email on a rule's result, in place of Deny's Email alerts card (27 Nov, owner: "an email alert is an optional
    *  action in a rule's Then … default email per outcome … saved and reused as templates … Gmail-like preview … only the
    *  intended recipient"). Every Then (Allow, MFA, Deny) gets an Email card: the events of that result, the person and
    *  administrators each with their own template, and how often it repeats. Templates are a library under Policies
    *  (Email templates), edited in a centred popup with a mail preview; a template other rules use asks "Update for all"
-   *  or "Save as a new template". policy-email.ts. Design only. */
-  emailOnThen: ['design'],
+   *  or "Save as a new template". policy-email.ts. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  emailOnThen: ALL,
   /** A rule's email opens in the rule panel itself, taking the whole panel like the Who picker (Back arrow, title,
    *  Cancel / Save), instead of a centred pop-up (28 Nov, owner: "why not this also in a right side tab only like
    *  groups"). The preview starts hidden there and stacks under the form. Save is not orange; the panel's Save rule
-   *  is. The Sign-in Messages page keeps its pop-up. Design only. */
-  emailInPanel: ['design'],
+   *  is. The Sign-in Messages page keeps its pop-up. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  emailInPanel: ALL,
   /** Device step-up on the Trusted device profile (30 Nov, owner: "the user not only can set up the device profile but
    *  also set up … the step-up … reuse the device profile"): under Registration MFA method, "Medium risk device" (Ask for
    *  MFA / Deny) and "High risk device" (Deny / Ask for MFA); low continues. A rule whose If names the profile shows it
    *  read-only in Then ("Step-up from <profile>", Edit in profile) in place of the Device risk field, and the engine
-   *  applies it before the rule's Then. device-step-up.ts. Design only. */
-  deviceStepUp: ['design'],
+   *  applies it before the rule's Then. device-step-up.ts. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  deviceStepUp: ALL,
 
   /* The testers' sheet, 28 Nov 2026 ("Missing Test Cases, Attributes, settings (Policy Engine)"). Each entry is one fix
      from it. All Design only until the owner has checked them. */
 
   /** Zones → IP networks: an address already inside a range or network in the list is refused ("Already covered by
    *  …"), as a place inside a listed country is; a wider range added later keeps the narrower rows, each with a quiet
-   *  "In …" pill (the 23 Sep locations ruling). Sheet: Zones #23. Design only. */
-  ipCoveredByRange: ['design'],
+   *  "In …" pill (the 23 Sep locations ruling). Sheet: Zones #23. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  ipCoveredByRange: ALL,
   /** Zones copy: the list's search says "networks or locations" (the tab's word), and the page and the IP note say how
-   *  a zone matches (a network AND a location; an empty half matches any). Sheet: Zones #18, #25. Design only. */
-  zonesCopy: ['design'],
+   *  a zone matches (a network AND a location; an empty half matches any). Sheet: Zones #18, #25. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  zonesCopy: ALL,
   /** Search matches names only: Authentication methods (not a method's description) and templates (not the line under
-   *  the name), on the Templates page, the store and the builder's gallery. Sheet: MFA search, template search. */
-  searchByName: ['design'],
+   *  the name), on the Templates page, the store and the builder's gallery. Sheet: MFA search, template search. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  searchByName: ALL,
   /** A number condition (device risk score, user risk score …) set twice in one rule is a gap: the rule is not
-   *  Complete and says "Device risk score is set twice. Keep one." Sheet: "above 70 AND above 69". Design only. */
-  numberTwiceGap: ['design'],
+   *  Complete and says "Device risk score is set twice. Keep one." Sheet: "above 70 AND above 69". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  numberTwiceGap: ALL,
   /** Remember MFA takes a number and a unit (Minutes / Hours / Days) in one box, like the zone Range (owner, 28 Nov:
-   *  "Number + unit"). Old rules stored in days read as days. Sheet: Remember MFA in days only. Design only. */
-  rememberUnits: ['design'],
+   *  "Number + unit"). Old rules stored in days read as days. Sheet: Remember MFA in days only. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  rememberUnits: ALL,
   /** The Device Agent runs on Windows, macOS and Linux (owner, 28 Nov): the agent-based note says so, and a Linux OS
-   *  version signal joins the device attributes. Sheet: agent download, "Linux agent not visible". Design only. */
-  agentAllPlatforms: ['design'],
-  /** Device profile roster: "Download sample CSV" beside Upload CSV. Sheet: "sample csv". Design only. */
-  rosterSampleCsv: ['design'],
+   *  version signal joins the device attributes. Sheet: agent download, "Linux agent not visible". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  agentAllPlatforms: ALL,
+  /** Device profile roster: "Download sample CSV" beside Upload CSV. Sheet: "sample csv". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  rosterSampleCsv: ALL,
   /** All Policies → More filters gains "Two-step" (a rule asks for a second factor) and "Conditions" (a rule has a
-   *  zone, device, risk or time condition: the old adaptive authentication). Sheet: 2FA / Adaptive filters. Design only. */
-  mfaConditionFilters: ['design'],
+   *  zone, device, risk or time condition: the old adaptive authentication). Sheet: 2FA / Adaptive filters. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  mfaConditionFilters: ALL,
   /** The builder's template gallery: a card on My templates has Remove from templates. Sheet: "remove from template
-   *  option is not present in my templates". Design only. */
-  galleryRemoveTemplate: ['design'],
+   *  option is not present in my templates". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  galleryRemoveTemplate: ALL,
   /** Migration: an Adaptive Access policy no App Login policy uses is said to stay behind. Sheet: time restriction
-   *  policy assigned to no App Login policy. Design only. */
-  migrationUnattached: ['design'],
+   *  policy assigned to no App Login policy. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  migrationUnattached: ALL,
   /** Authentication methods, from the sheet's Authentication Methods Issues: one OTP length and validity for every
    *  OTP method (SMS and Email families share it, as the old console did); the transactions chip names its pool and a
    *  method with none left says so on its card; "Configured" on the user's set-up methods; RSA named "RSA Authenticator
    *  (SecurID)" everywhere, its Base URL required; Device profile expiry 1 to 365 days with the range in the hint;
-   *  wording fixes; Manage tokens leads back to Authentication methods. Design only. */
-  methodsSheetFixes: ['design'],
+   *  wording fixes; Manage tokens leads back to Authentication methods. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  methodsSheetFixes: ALL,
   /** Passkeys and FIDO2 / Passkey told apart (owner, 28 Nov: "keep both, make it clear"): Passkeys signs in without a
-   *  password and has its own icon; FIDO2 / Passkey is a second step after the password. Design only. */
-  passkeysApart: ['design'],
+   *  password and has its own icon; FIDO2 / Passkey is a second step after the password. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  passkeysApart: ALL,
   /** End users may turn two-step verification on or off for themselves, if the admin allows it (owner, 28 Nov: "Yes,
    *  if the admin allows it"): a General settings switch, and the switch on the user's Two-step verification page.
-   *  Design only. */
-  userTwoStepSwitch: ['design'],
+   *  Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  userTwoStepSwitch: ALL,
   /** Whitelist and blacklist inside each zone (30 Nov, owner: "based on the IP or location, they can add it to the
    *  whitelist and blacklist inside each and every zone"; then: deny before any rule, the console's words, a pick on each
    *  row). Every IP and Locations row of a zone gets an Access pick, Allow (Whitelist) or Deny (Blacklist), stored in
    *  `Zone.deny`. A blacklisted entry is no part of the zone's match, and Access checks refuses a sign-in on it in any
-   *  policy that names the zone before a rule runs (simulate.ts `blacklistOf`). Design only. */
-  zoneBlacklist: ['design'],
+   *  policy that names the zone before a rule runs (simulate.ts `blacklistOf`). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  zoneBlacklist: ALL,
   /** Network zone and Device profile conditions read "=" (30 Nov, owner: "the operator can be just like zones = this.
    *  Same goes for device"). The operator is a fixed "=" with no menu; a rule stored with "not in zone" / "does not
    *  match" reads "≠" and keeps its menu so it can be put right. Zones are a multi-select; device profiles are too for
    *  Device health, but a Trusted device is picked alone ("for trusted device it has to be a single selector").
-   *  Reverses the 28 Nov one-zone/profile-per-condition pick for zones and device health. library-equals.ts. Design only. */
-  libraryEquals: ['design'],
+   *  Reverses the 28 Nov one-zone/profile-per-condition pick for zones and device health. library-equals.ts. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
+  libraryEquals: ALL,
   /** The If menu trimmed to seven rows (1 Dec, owner: "we only get … network zone, and … two types of device profile …
    *  an option of time, email as a user attribute, username as a user attribute, one custom attribute. That's it.
    *  Remove all the rest"): Network zone, Device health, Trusted device, Sign-in time, Email, Username, one custom

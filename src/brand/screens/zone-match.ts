@@ -1,4 +1,4 @@
-import { ipSectionEmpty, locationEmpty, type Zone, type ZoneRange, type ZoneScope } from '../data'
+import { denyKey, ipSectionEmpty, isDenied, locationEmpty, type Zone, type ZoneLocation, type ZoneRange, type ZoneScope } from '../data'
 import { sameName, withinRange } from '../places'
 import { allOf, anyOf, type CondState } from '../predicate'
 import { lookUpAddress } from './geo-fixture'
@@ -82,8 +82,40 @@ const push = (into: FactKey[], k: FactKey) => {
   if (!into.includes(k)) into.push(k)
 }
 
-/** Both halves of one zone against one sign-in, each three-valued or 'any'. */
+/* The two parts of a zone with a blacklist (rollout `zoneBlacklist`): the entries set to Allow (Whitelist), which are
+   what the zone matches, and the ones set to Deny (Blacklist), which refuse a sign-in outright. Each is a zone of its
+   own, so both are read by the same arithmetic. A zone with no blacklist is its own allowed part, unchanged. */
+function partOf(zone: Zone, denied: boolean): Zone {
+  if (!zone.deny?.length) return denied ? { ...zone, ip: [], asn: [], location: { countries: [], states: [], cities: [], ranges: [] } } : zone
+  const keep = (key: string) => isDenied(zone, key) === denied
+  const l = zone.location
+  const location: ZoneLocation = {
+    countries: l.countries.filter((c) => keep(denyKey.place('country', c))),
+    states: l.states.filter((s) => keep(denyKey.place('state', s))),
+    cities: l.cities.filter((c) => keep(denyKey.place('city', c))),
+    ranges: l.ranges.filter((r) => keep(denyKey.place('city', r.label))),
+  }
+  return { ...zone, ip: zone.ip.filter((e) => keep(denyKey.net(e))), asn: zone.asn.filter((e) => keep(denyKey.net(e))), location }
+}
+export const allowedPart = (zone: Zone) => partOf(zone, false)
+export const deniedPart = (zone: Zone) => partOf(zone, true)
+
+/** Whether a sign-in is on one of the zone's blacklisted entries: either half, any entry. 'fail' when it has none. */
+export function blacklistHit(zone: Zone, facts: SignInFacts): { state: CondState; entry?: string; missing: FactKey[] } {
+  const d = deniedPart(zone)
+  if (ipSectionEmpty(d) && locationEmpty(d.location)) return { state: 'fail', missing: [] }
+  const h = halvesOf(d, facts)
+  const halves = [h.network, h.location].filter((x): x is CondState => x !== 'any')
+  const state = anyOf(halves)
+  return { state, entry: h.networkEntry ?? h.locationEntry, missing: state === 'unknown' ? h.missing : [] }
+}
+
+/** Both halves of one zone against one sign-in, each three-valued or 'any'. Blacklisted entries are no part of the match. */
 export function zoneHalves(zone: Zone, facts: SignInFacts): ZoneHalves {
+  return halvesOf(allowedPart(zone), facts)
+}
+
+function halvesOf(zone: Zone, facts: SignInFacts): ZoneHalves {
   const netMissing: FactKey[] = []
   const locMissing: FactKey[] = []
   let networkEntry: string | undefined

@@ -1,4 +1,4 @@
-import { ipSectionEmpty, locationEmpty, nameTaken, type Zone } from '../data'
+import { denyKey, ipSectionEmpty, isDenied, locationEmpty, nameTaken, type Zone } from '../data'
 
 /* -----------------------------------------------------------------------------
    Network zone validation.
@@ -320,7 +320,8 @@ export function validateZone(z: Zone, otherNames: Iterable<string> = []): ZoneIs
      claiming to know where the address is, because the objection holds for any
      exact address: it already determines its own country, so intersecting it
      with a location either changes nothing or empties the zone. */
-  const exact = z.ip.filter(isExactAddress)
+  /* A blacklisted address (rollout `zoneBlacklist`) refuses on its own and is never ANDed with the location. */
+  const exact = z.ip.filter((e) => isExactAddress(e) && !isDenied(z, denyKey.net(e)))
   if (exact.length > 0 && !noLoc) {
     out.push({
       id: 'exact-vs-location',

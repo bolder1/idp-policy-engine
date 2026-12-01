@@ -47,7 +47,7 @@ import {
   type SignInFacts,
   type SignInPlace,
 } from './sign-in-facts'
-import { placeOfSignIn, zoneMember, type ZonePart } from './zone-match'
+import { blacklistHit, placeOfSignIn, zoneMember, type ZonePart } from './zone-match'
 import { isAddress } from './zone-validation'
 
 /* The sign-in facts model and the chip adapter live beside this file and are
@@ -1095,6 +1095,30 @@ export interface PolicyTrace {
   ladder?: LadderResult | null
   /** The deciding rule's profile step-up, when its If names a Trusted device profile (rollout `deviceStepUp`). */
   stepUp?: StepUpResult
+  /** Set when a zone this policy names has the sign-in on its blacklist: refused before any rule ran (`blacklistOf`). */
+  blacklist?: { zoneId: string; zoneName: string; entry: string }
+}
+
+/** The name the deciding row carries when a zone's blacklist refused the sign-in. */
+export const BLACKLIST_NAME = 'Blacklist'
+
+/* A zone's blacklist, before any rule (rollout `zoneBlacklist`; owner, 30 Nov 2026: "deny before any rule"). Every zone
+   an enabled rule of the policy names counts, whatever the rule says about it: the blacklist belongs to the zone, not
+   to the condition. Only a definite hit refuses, as `decide` counts an undecided rule as no match. */
+function blacklistOf(policy: Policy, facts: SignInFacts, env: SimEnv): PolicyTrace['blacklist'] {
+  const zones = env.library?.zones
+  if (!zones?.some((z) => z.deny?.length)) return undefined
+  const ids = new Set<string>()
+  for (const r of policy.rules) {
+    if (!r.enabled) continue
+    for (const c of leaves(r.when)) if (c.typeId === 'zone') for (const v of c.values) ids.add(v)
+  }
+  for (const z of zones) {
+    if (!ids.has(z.id) || !z.deny?.length) continue
+    const hit = blacklistHit(z, facts)
+    if (hit.state === 'pass') return { zoneId: z.id, zoneName: z.name, entry: hit.entry ?? z.name }
+  }
+  return undefined
 }
 
 // --- The clock ---------------------------------------------------------------
@@ -1741,6 +1765,35 @@ export function tracePolicy(policy: Policy, facts: SignInFacts, env: SimEnv): Po
   }
 
   const traced = policy.rules.map((r, i) => traceRule(r, i, facts, person, env))
+
+  const black = blacklistOf(policy, facts, env)
+  if (black) {
+    const row: RuleTrace = {
+      index: -1,
+      ruleId: `${policy.id}-blacklist`,
+      ruleName: BLACKLIST_NAME,
+      kind: 'hit',
+      who: 'none',
+      whoReason: null,
+      match: 'yes',
+      conditions: [],
+      card: null,
+      reason: `${black.entry} is on the blacklist of ${black.zoneName}`,
+    }
+    return {
+      policyId: policy.id,
+      outOfAudience: false,
+      audienceKnown: audience === 'in',
+      steps: traced.map((t) => ({ ...t, kind: 'unreached' as const })),
+      lastRow: row,
+      hitIndex: null,
+      decision: 'deny',
+      settled: true,
+      possible: [{ decision: 'deny', ruleIndex: null, ruleName: BLACKLIST_NAME, assumes: [] }],
+      unknowns: [],
+      blacklist: black,
+    }
+  }
 
   let hitIndex: number | null = null
   const steps: RuleTrace[] = []

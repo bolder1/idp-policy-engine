@@ -183,6 +183,16 @@
 /* After focus, so a field that failed stays red while it is being fixed. */
 .bz7__rowin[aria-invalid='true'] { border-color: var(--fb-negative-border); }
 .bz7__rowdel { flex: none; display: inline-flex; }
+/* A row's Access pick, Allow (Whitelist) or Deny (Blacklist) (rollout `zoneBlacklist`): its own column beside the
+   remove, so every row's pick lines up, and a row still being typed keeps the track empty. */
+.bz7__accesscol { flex: none; width: 156px; display: flex; align-items: center; }
+.bz7__accesscol > * { width: 100%; }
+.bz7__sec--access:not(.bz7__sec--empty) { max-width: calc(max(50%, 360px) + 164px); }
+.bz7__sec--places.bz7__sec--access:not(.bz7__sec--empty) { max-width: calc(max(50%, 360px) + 356px); }
+@media (max-width: 720px) {
+  .bz7__sec--access:not(.bz7__sec--empty),
+  .bz7__sec--places.bz7__sec--access:not(.bz7__sec--empty) { max-width: none; }
+}
 /* The row's kind — IPv4, IPv4 network, ASN — inside the field at the right, as
    a Locations row says "City" (owner, 1 Oct 2026). An input holds no children,
    so the field and its kind share a wrapper and the kind is laid over the

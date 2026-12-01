@@ -631,6 +631,12 @@ export const ROLLOUT = {
    *  if the admin allows it"): a General settings switch, and the switch on the user's Two-step verification page.
    *  Design only. */
   userTwoStepSwitch: ['design'],
+  /** Whitelist and blacklist inside each zone (30 Nov, owner: "based on the IP or location, they can add it to the
+   *  whitelist and blacklist inside each and every zone"; then: deny before any rule, the console's words, a pick on each
+   *  row). Every IP and Locations row of a zone gets an Access pick, Allow (Whitelist) or Deny (Blacklist), stored in
+   *  `Zone.deny`. A blacklisted entry is no part of the zone's match, and Access checks refuses a sign-in on it in any
+   *  policy that names the zone before a rule runs (simulate.ts `blacklistOf`). Design only. */
+  zoneBlacklist: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

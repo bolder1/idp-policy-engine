@@ -1,10 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AppWindow, Clock, FileText, type LucideIcon, Search, ShieldCheck, UserRound, Users, Library } from 'lucide-react'
+import { AppWindow, Clock, FileText, type LucideIcon, Search, ShieldCheck, UserRound, Users, Library, SlidersHorizontal } from 'lucide-react'
 
 import { appRoot, useDialogChrome } from './dialog-chrome'
-import { buildIndex, hitFor, pushRecent, search, type Hit, type HitKind, type SearchSources } from './global-search'
+import { buildIndex, hitFor, pushRecent, screenFor, search, type Hit, type HitKind, type SearchSources } from './global-search'
 import { useBrand } from './store'
 
 /* Global search: the top bar's field and the palette it opens (global-search.ts). */
@@ -16,6 +16,7 @@ const KIND_ICON: Record<HitKind, LucideIcon> = {
   user: UserRound,
   group: Users,
   library: Library,
+  setting: SlidersHorizontal,
 }
 
 /* The pages opened most recently, for this visit: a prototype with seed data has nothing to remember between visits. */
@@ -23,7 +24,7 @@ let recent: string[] = []
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
-export function GlobalSearch({ pages }: { pages: SearchSources['pages'] }) {
+export function GlobalSearch({ pages, settings }: { pages: SearchSources['pages']; settings?: SearchSources['settings'] }) {
   const store = useBrand()
   const { screen, go } = store
   const [open, setOpen] = useState(false)
@@ -41,8 +42,9 @@ export function GlobalSearch({ pages }: { pages: SearchSources['pages'] }) {
         fingerprints: store.fingerprints,
         riskProfiles: store.riskProfiles,
         hooks: store.hooks,
+        settings,
       }),
-    [pages, store.policies, store.apps, store.users, store.groups, store.zones, store.fingerprints, store.riskProfiles, store.hooks],
+    [pages, settings, store.policies, store.apps, store.users, store.groups, store.zones, store.fingerprints, store.riskProfiles, store.hooks],
   )
 
   /* Every place opened goes to the front of Recent. */
@@ -78,7 +80,7 @@ export function GlobalSearch({ pages }: { pages: SearchSources['pages'] }) {
         index={index}
         onPick={(hit) => {
           setOpen(false)
-          go(hit.screen)
+          go(screenFor(hit))
         }}
       />
     </>

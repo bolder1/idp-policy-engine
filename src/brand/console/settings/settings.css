@@ -1,0 +1,20 @@
+/* The Proposed Settings page (ConsoleSettingsPage.tsx). Every class here is the page's own (`.cset`), so the sheet
+   loading on every line changes nothing elsewhere. Tokens only. The nav, form column, fields and event table are
+   Today's Settings classes (admin-ops.css), drawn the same way. */
+
+/* The sections' nav keeps its place while the long sections scroll. */
+.cset__nav { position: sticky; top: var(--space-6); }
+
+.cset__setting { scroll-margin-block: var(--space-9); }
+
+/* The admin console form is wider than a field column: it draws its own two halves (the Admin console page's shape). */
+.cset__wide { max-width: none; }
+.cset__wide .bap__cols { margin-top: var(--space-4); }
+
+/* Lists that Today draws as pages (licenses, saved cards, custom scopes) sit in the section, not as pages of their
+   own: the page's gutter and head are the section's, so the embed asks for neither. */
+.cset__embed { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.cset__embed .bpage { padding: 0; }
+.cset__listhead { display: flex; flex-direction: column; gap: var(--space-2); }
+.cset__listhead h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.cset__listhead p { margin: 0; font-size: var(--fs-md); color: var(--text-secondary); }

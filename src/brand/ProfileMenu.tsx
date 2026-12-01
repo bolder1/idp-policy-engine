@@ -17,16 +17,17 @@ import { EMPTY_TENANT } from './empty-tenant'
 import { EmptyWipe } from './empty-wipe'
 import { ROLE_ACCOUNT } from './role-account'
 import { useUserDashVersion } from './user-dash/version'
+import { proposedOnly } from './console/proposed-only'
 
 /* The admin's name and badge follow the line (rollout.ts `roleIdentity`), with the sign-in's email under the name. */
 const ROLE_IDENTITY: boolean = shows('roleIdentity')
 /* Show / Hide empty states: a review tool, not product (empty-tenant.ts). Design only, on every server. */
 const GO_EMPTY: boolean = shows('emptyTenant')
 /* The proposed User Dashboard (user-dash/): Personal Profile and Change Password open its pages. Design only. */
-const USER_DASH: boolean = shows('userDashboard')
+const USER_DASH: boolean = proposedOnly('userDashboard')
 /* Preferences (theme, display, accessibility, navigation, dashboard, tables, sounds, region and time), the way Discord's
    User Settings open from the account: Design only (rollout.ts `appearance`). */
-const APPEARANCE_ITEM: boolean = shows('appearance')
+const APPEARANCE_ITEM: boolean = proposedOnly('appearance')
 
 /* -----------------------------------------------------------------------------
    The account menu, and the only way between the two sides.

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { shows } from './rollout'
+import { proposedOnly } from './console/proposed-only'
 
 /* -----------------------------------------------------------------------------
    Light or dark, for the whole console and the end-user site alike.
@@ -36,7 +37,7 @@ export function readTheme(): Theme {
    it, so the stored theme holds in the showcase too. */
 /* A line without the theme switch (rollout.ts `topBarTools`) is light, whatever another line stored. Dark itself is the
    26 Nov sweep's (rollout.ts `darkSweep`, dark-theme.css): where that does not show, the page is light too. */
-export const CAN_BE_DARK = shows('topBarTools') && shows('darkSweep')
+export const CAN_BE_DARK = shows('topBarTools') && proposedOnly('darkSweep')
 let current: Theme = CAN_BE_DARK ? readTheme() : 'light'
 const listeners = new Set<() => void>()
 

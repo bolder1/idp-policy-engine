@@ -61,6 +61,6 @@ describe('the approve popup', () => {
   it('drawer hidden off Design', () => {
     const code = shellSrc.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(code).toMatch(/USER_DASH\s*&&\s*<RequestsButton/)
-    expect(code).toContain("shows('userDashboard')")
+    expect(code).toContain("proposedOnly('userDashboard')")
   })
 })

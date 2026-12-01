@@ -67,6 +67,9 @@ export interface AdminListProps<T extends { id: string }> {
   className?: string
   /** Replaces the head (a page with tabs above its list draws its own). */
   head?: ReactNode
+  /** Drawn inside another page (the Proposed Settings page), whose save bar holds the one orange button: the add
+      button is secondary. */
+  embedded?: boolean
 }
 
 export function AdminList<T extends { id: string }>(props: AdminListProps<T>) {
@@ -88,7 +91,7 @@ export function AdminList<T extends { id: string }>(props: AdminListProps<T>) {
 
   const paged = usePagedList(shown, { rowHeight: props.rowHeight ?? 52, resetKey: [q, sort, filters?.set] })
   const addButton = add && (
-    <Button variant="brand" icon={add.icon ?? Plus} onClick={add.run}>
+    <Button variant={props.embedded ? 'secondary' : 'brand'} icon={add.icon ?? Plus} onClick={add.run}>
       {add.label}
     </Button>
   )

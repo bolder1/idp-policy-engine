@@ -465,9 +465,11 @@ export const ROLLOUT = {
    *  the dark mode, just like we did for the dashboard"). dark-theme.css says every token again in the `--night-*`
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where
    *  this and `topBarTools` both show (theme-mode.ts); everywhere else the page is light. Design only. */
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). */
   darkSweep: ['design'],
   /** The proposed User Dashboard (26 Nov, owner's demo for his manager; spec 2026-11-26-user-dashboard-design.md): a
    *  Today / Proposed switch on the end-user site, Apps + My account, Travel notice, and the admin's Requests. */
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). */
   userDashboard: ['design'],
   /** The live console's admin pages the prototype lacked, copied for parity and working on seed data (26 Nov, owner:
    *  "in design role only try to replicate all the pages that we have in our current product first for admin").
@@ -478,7 +480,11 @@ export const ROLLOUT = {
    *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
    *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
    *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). */
   liveCards: ['design'],
+  /** The console revamp, round 1 (owner, 27-28 Nov): a Console Today / Proposed switch, the Proposed left rail and
+   *  its hub tabs (spec 2026-11-28-console-proposed-rail-design.md). Today is the live console, untouched. Design only. */
+  consoleProposed: ['design'],
   /** The Appearance page, from the account menu (26 Nov, owner: "add some theming for the whole admin product in the
    *  settings part … just like Discord", then "only those colors which go well with the orange" and "a good sweep for
    *  the entire customization part"; appearance.ts, AppearancePage.tsx). The account menu's Preferences, eight tabs:
@@ -488,6 +494,7 @@ export const ROLLOUT = {
    *  library view, relative or exact times), Sounds (volume, kinds) and Region and time (zone, clock, date format,
    *  first day; how times are shown, never what a policy stores). Remembered in this browser; the top bar's theme
    *  switch picks a mode through it. The dark modes need `darkSweep` too (theme-mode.ts `CAN_BE_DARK`). Design only. */
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). */
   appearance: ['design'],
   /** Organisation settings, in the rail's Customization section (26 Nov, owner: "the admin as well … a good sweep for
    *  the entire customization part"; plan agreed the same day; organisation.ts, OrganisationPages.tsx). Admin console:
@@ -495,6 +502,7 @@ export const ROLLOUT = {
    *  locked per setting, "Set by your organisation" in Preferences). End-user dashboard: the User Dashboard's layout,
    *  labels, sort, featured apps, Recently used, heading. Announcements: banners for end users, admins or both, drafted
    *  then published to an audience. What end users may change waits for the super admin plan. Design only. */
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). */
   organisation: ['design'],
   /** The User Dashboard's apps as cards or a list, each person's choice (26 Nov, owner: "Add both card and list views,
    *  and provide good cards and lists based on need, with strong content and useful functions"; plan agreed the same
@@ -520,7 +528,8 @@ export const ROLLOUT = {
   thenAddons: ['design'],
   /** A zone or device profile condition holds one pick, not a list: the menu is a single-select with a check, and a
    *  new pick replaces the old (28 Nov, owner: "they cannot add multiple device profiles in one condition … zones and
-   *  all, the same"). Rules that already hold several still read and run. Design only. */
+   *  all, the same"). Rules that already hold several still read and run. Where `libraryEquals` shows (30 Nov), it gives
+   *  way: zones and Device health take several, a Trusted device stays alone. Design only. */
   singleLibraryPick: ['design'],
   /** External hook and ML risk score are not offered in the If menu for now (28 Nov, owner: "hide these two as of
    *  now"). Rules that already hold one still read and run. Design only. */

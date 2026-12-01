@@ -4,14 +4,15 @@ import { CHECKS_WITHHELD, TESTER, TESTER_WITHHELD } from './tester'
 import { shows } from './rollout'
 import { ADMIN_PAGES } from './admin/pages'
 import { EMAIL_ON_THEN } from './policy-email'
+import { proposedOnly } from './console/proposed-only'
 
 /* Risk signal profile and External Hooks: Design only (rollout.ts `riskAndHooks`). */
 const RISK_AND_HOOKS: boolean = shows('riskAndHooks')
 const RISK_AND_HOOKS_SCREENS: ReadonlyArray<BrandScreen['name']> = ['risk-signals', 'hooks']
 /* Settings → Appearance: Design only (rollout.ts `appearance`). */
-const APPEARANCE_PAGE: boolean = shows('appearance')
+const APPEARANCE_PAGE: boolean = proposedOnly('appearance')
 /* Customization → Admin console, End-user dashboard, Announcements: Design only (rollout.ts `organisation`). */
-const ORGANISATION_PAGES: boolean = shows('organisation')
+const ORGANISATION_PAGES: boolean = proposedOnly('organisation')
 const ORGANISATION_SCREENS: ReadonlyArray<BrandScreen['name']> = ['org-console', 'org-dashboard', 'org-announcements']
 
 /* -----------------------------------------------------------------------------
@@ -36,7 +37,7 @@ export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, fea
   if (CHECKS_WITHHELD && screen && (screen.name === 'sign-in-activity' || screen.name === 'sign-in-tests')) return false
   if (!RISK_AND_HOOKS && screen && RISK_AND_HOOKS_SCREENS.includes(screen.name)) return false
   /* The copied admin pages are Design only (admin/pages.ts). */
-  if (!ADMIN_PAGES && screen?.name === 'admin') return false
+  if (!ADMIN_PAGES && (screen?.name === 'admin' || screen?.name === 'console-settings')) return false
   if (!APPEARANCE_PAGE && screen?.name === 'settings') return false
   if (!ORGANISATION_PAGES && screen && ORGANISATION_SCREENS.includes(screen.name)) return false
   /* Email templates under Policies are Design only (rollout `emailOnThen`). */

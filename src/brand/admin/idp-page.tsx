@@ -21,6 +21,9 @@ import { NoMatches } from '../empty'
 import { Picker } from '../picker'
 import { PageHead } from '../Shell'
 import { useBrand } from '../store'
+import { shows } from '../rollout'
+import { useConsoleVersion } from '../console/version'
+import { groupMappingNote } from './idp-notes'
 import { AppLogo } from '../logos/AppLogo'
 import { Seg } from '../screens/board/Section'
 import { SliderActions } from '../screens/select-rows'
@@ -47,6 +50,9 @@ import {
   type LdapConfig,
 } from './seed3-idp'
 import './admin-idp.css'
+
+/* The Proposed console moves Show IdPs based on user groups to the sign-in page's Registration tab. Design only, read once. */
+const PROPOSED_PAGES: boolean = shows('consoleProposed')
 
 /* -----------------------------------------------------------------------------
    Configure > Identity providers (live "External Identity Providers", read 26 Nov 2026, A-setup-and-devices.md §2).
@@ -759,6 +765,8 @@ function SamlForm({ tab, draft, set, show }: PartProps & { tab: Tab }) {
   const [xmlErr, setXmlErr] = useState<string | null>(null)
   const [meta, setMeta] = useState(false)
   const store = useBrand()
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = PROPOSED_PAGES && consoleVersion === 'proposed'
 
   if (tab === 'advanced')
     return (
@@ -794,10 +802,7 @@ function SamlForm({ tab, draft, set, show }: PartProps & { tab: Tab }) {
           />
           <CheckRow label="Sign SAML request" checked={s.signRequest} onChange={(signRequest) => put({ signRequest })} />
         </div>
-        <Note title="Group-based IdP mapping">
-          Turn on Show IdPs based on user groups in Settings first. In the discovery flow, a user in a mapped group picks the identity provider from a list,
-          which shows this IdP only when Show IdP to users is on.
-        </Note>
+        <Note title="Group-based IdP mapping">{groupMappingNote(proposed)}</Note>
       </>
     )
 

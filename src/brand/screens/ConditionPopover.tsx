@@ -116,8 +116,9 @@ import { SIGN_IN_TIME, scheduleSummary } from '../schedule'
 import { PROFILE_RISK, RISK_LEVELS, RISK_PICK, riskOf, riskWords, sharedRisk, type RiskLevel } from '../risk-level'
 import { shows } from '../rollout'
 
-/* One zone or one device profile per condition (rollout `singleLibraryPick`). */
-const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick')
+/* One zone or one device profile per condition (rollout `singleLibraryPick`), except where `libraryEquals` shows: its
+   30 Nov ruling reverses that for zones and Device health, and picks a Trusted device alone row by row. */
+const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick') && !LIBRARY_EQUALS
 /* External hook and ML risk score are left out of the menu for now (rollout `hideHookAndMl`; owner, 28 Nov 2026:
    "hide these two as of now"). A rule that already holds one still reads and runs. */
 const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')

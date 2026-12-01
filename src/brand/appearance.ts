@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { hasReducedMotionListener, initPrefersReducedMotion, prefersReducedMotion } from 'motion/react'
 
-import { shows } from './rollout'
 import { CAN_BE_DARK, readTheme, routeThemeSwitch, setBaseTheme, type Theme } from './theme-mode'
 import { DEFAULT_KEYS, onOrganisationChange, orgDefaultsNow, type AdminDefaults, type DefaultKey } from './organisation'
 import {
@@ -18,6 +17,7 @@ import {
   type SidebarId,
   type ThemeVars,
 } from './appearance-color'
+import { proposedOnly } from './console/proposed-only'
 
 export type { AccentId, BaseId, SidebarId } from './appearance-color'
 
@@ -55,7 +55,7 @@ export type { AccentId, BaseId, SidebarId } from './appearance-color'
    Design only (rollout.ts `appearance`). Elsewhere nothing is read, nothing is painted and everything works as before.
    -------------------------------------------------------------------------- */
 
-export const APPEARANCE: boolean = shows('appearance')
+export const APPEARANCE: boolean = proposedOnly('appearance')
 
 export const APPEARANCE_KEY = 'idp.appearance'
 const LAST_SCREEN_KEY = 'idp.lastScreen'

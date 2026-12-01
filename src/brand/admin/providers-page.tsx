@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
 import { Badge, Button, IconButton, Note, SaveBar, Tabs, Toggle } from '../kit'
@@ -6,8 +6,14 @@ import { useLeaveGuard } from '../leave-guard'
 import { Picker } from '../picker'
 import { Seg } from '../screens/board/Section'
 import { PageHead } from '../Shell'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
+import { useConsoleVersion } from '../console/version'
+import { firstFocus, focusSetting, isNewVisit } from '../console/settings/arrive'
+import { keepsProviders } from '../console/sign-in-pages/brand-arrival'
+import { useDefaultSender, writeDefaultSender, type Sender } from '../console/sign-in-pages/stores'
 import { FormRow, TextRow } from './FormSlider'
+import { channelErrors, channelOf, draftDirty, hasError, switchGateway, type Channel, type Draft } from './providers-errors'
 import {
   ADMIN_EMAIL,
   CONTENT_TYPES,
@@ -25,6 +31,11 @@ import {
 } from './seed3-custom'
 import './admin-custom.css'
 
+/* The Proposed console keeps one default sender for the tenant, set here above the gateway choice. Design only
+   (rollout.ts `consoleProposed`), read once. Search finds its rows by data-setting. */
+const PROPOSED_PAGES: boolean = shows('consoleProposed')
+const SEARCH_TARGETS: boolean = shows('consoleProposed')
+
 /* -----------------------------------------------------------------------------
    Customization > Custom providers (read 26 Nov 2026): the live page's Email, SMS and WhatsApp gateways, each with its
    provider options and the fields each option asks, in the live order. Switch the option and the fields follow.
@@ -35,105 +46,73 @@ import './admin-custom.css'
    were not read, so they repeat the primary's).
    -------------------------------------------------------------------------- */
 
-type Channel = 'email' | 'sms' | 'whatsapp'
 const CHANNELS: { value: Channel; label: string }[] = [
   { value: 'email', label: 'Email' },
   { value: 'sms', label: 'SMS' },
   { value: 'whatsapp', label: 'WhatsApp' },
 ]
 
-type Errors = Record<string, string | null>
-const need = (v: string, msg: string) => (v.trim() ? null : msg)
-const URL_RE = /^https?:\/\/\S+$/
-
-function serverErrors(s: EmailServer): Errors {
-  const oauth = s.auth === 'google' || s.auth === 'office365'
-  return {
-    clientId: oauth ? need(s.clientId, 'Enter the client ID.') : null,
-    clientSecret: oauth ? need(s.clientSecret, 'Enter the client secret.') : null,
-    authUrl: s.auth === 'google' ? need(s.authUrl, 'Enter the auth URL.') : null,
-    host: need(s.host, 'Enter the host name.'),
-    port: !/^\d{1,5}$/.test(s.port.trim()) ? 'Enter a port number, such as 587.' : null,
-    username: s.auth !== 'none' ? need(s.username, 'Enter the SMTP username.') : null,
-    password: s.auth === 'basic' ? need(s.password, 'Enter the SMTP password.') : null,
-    encryption: !s.encryption ? 'Choose an encryption type.' : null,
-    senderEmail: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.senderEmail.trim()) ? 'Enter the sender email.' : null,
-    senderName: need(s.senderName, 'Enter the sender name.'),
-  }
-}
-
-function channelErrors(d: Providers, c: Channel): Errors {
-  if (c === 'email') {
-    if (d.email.gateway !== 'custom') return {}
-    const p = serverErrors(d.email.primary)
-    const s = d.email.secondaryOn ? serverErrors(d.email.secondary) : {}
-    return { ...Object.fromEntries(Object.entries(p).map(([k, v]) => [`p.${k}`, v])), ...Object.fromEntries(Object.entries(s).map(([k, v]) => [`s.${k}`, v])) }
-  }
-  if (c === 'sms') {
-    const s = d.sms
-    if (s.gateway !== 'custom') return {}
-    return {
-      url: !URL_RE.test(s.url.trim()) ? 'Enter a URL that starts with https://' : null,
-      username: s.auth === 'basic' ? need(s.username, 'Enter a username.') : null,
-      password: s.auth === 'basic' ? need(s.password, 'Enter a password.') : null,
-      headerKey: s.auth === 'header' ? need(s.headerKey, 'Enter the header key.') : null,
-      headerValue: s.auth === 'header' ? need(s.headerValue, 'Enter the header value.') : null,
-      postFields: s.kind !== 'get' && !s.postFields.some((f) => f.key.trim()) ? 'Add at least one post field.' : null,
-    }
-  }
-  const w = d.whatsapp
-  const template = w.provider !== 'http'
-  let bodyError: string | null = null
-  if (w.provider === 'http' && w.method === 'POST' && w.body.trim()) {
-    try {
-      JSON.parse(w.body)
-    } catch {
-      bodyError = 'Enter the request body as JSON.'
-    }
-  }
-  return {
-    phoneNumberId: w.provider === 'meta' ? need(w.phoneNumberId, 'Enter the phone number ID.') : null,
-    accessToken: w.provider === 'meta' ? need(w.accessToken, 'Enter the permanent access token.') : null,
-    apiKey: w.provider === '360dialog' ? need(w.apiKey, 'Enter the API key.') : null,
-    namespace: w.provider === '360dialog' ? need(w.namespace, 'Enter the namespace.') : null,
-    bspToken: w.provider === 'interakt' ? need(w.bspToken, 'Enter the BSP authorization token.') : null,
-    templateName: template ? need(w.templateName, 'Enter the template name.') : null,
-    languageCode: template ? need(w.languageCode, 'Enter the language code.') : null,
-    endpoint: w.provider === 'http' && !URL_RE.test(w.endpoint.trim()) ? 'Enter a URL that starts with https://' : null,
-    body: bodyError,
-  }
-}
-
-const hasError = (e: Errors) => Object.values(e).some(Boolean)
-
 export function CustomProvidersPage() {
   const store = useBrand()
-  const saved = providers.use()
+  const root = useRef<HTMLDivElement>(null)
+  const savedProviders = providers.use()
+  const savedSender = useDefaultSender()
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = PROPOSED_PAGES && consoleVersion === 'proposed'
+  const saved: Draft = { providers: savedProviders, sender: savedSender }
   const [tab, setTab] = useState<Channel>('email')
-  const [draft, setDraft] = useState<Providers>(saved)
+  const [draft, setDraft] = useState<Draft>(saved)
   const [tried, setTried] = useState<Record<Channel, boolean>>({ email: false, sms: false, whatsapp: false })
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
-  const errors = channelErrors(draft, tab)
+  /* The Console switch keeps this page mounted, and a flip changes what the draft covers (the default sender is
+     Proposed's), so the flip asks first (Shell.tsx, console/flip-asks.ts) and the draft starts again from what is saved. */
+  const [drawnFor, setDrawnFor] = useState(proposed)
+  if (drawnFor !== proposed) {
+    setDrawnFor(proposed)
+    setDraft(saved)
+    setTried({ email: false, sms: false, whatsapp: false })
+  }
+  const dirty = draftDirty(draft, saved, proposed)
+  /* A search result names a field (the default sender). A new one opens the tab it is drawn on (an effect below then
+     focuses it), so a hit while SMS or WhatsApp shows still lands on its row. */
+  const { screen } = store
+  const field = screen.name === 'admin' && screen.page === 'custom-providers' ? screen.field : undefined
+  const [seen, setSeen] = useState<object>(screen)
+  if (isNewVisit(seen, screen)) {
+    setSeen(screen)
+    const at = proposed ? channelOf(field) : undefined
+    if (at) setTab(at)
+  }
+  const errorsOf = (c: Channel) => channelErrors(draft.providers, c, proposed, draft.sender)
+  const errors = errorsOf(tab)
   const show = (k: string) => (tried[tab] ? (errors[k] ?? null) : null)
-  const oauth = draft.email.gateway === 'custom' && (draft.email.primary.auth === 'google' || draft.email.primary.auth === 'office365')
+  const oauth = draft.providers.email.gateway === 'custom' && (draft.providers.email.primary.auth === 'google' || draft.providers.email.primary.auth === 'office365')
   const saveLabel = tab === 'email' && oauth ? 'Save and authorize' : 'Save'
+  const setProviders = (p: Partial<Providers>) => setDraft((d) => ({ ...d, providers: { ...d.providers, ...p } }))
 
   const save = (): boolean => {
-    const bad = CHANNELS.map((c) => c.value).find((c) => hasError(channelErrors(draft, c)))
+    const bad = CHANNELS.map((c) => c.value).find((c) => hasError(errorsOf(c)))
     if (bad) {
       setTried((t) => ({ ...t, [bad]: true }))
       setTab(bad)
       return false
     }
-    providers.set(draft)
+    providers.set(draft.providers)
+    if (proposed) writeDefaultSender(draft.sender)
     setTried({ email: false, sms: false, whatsapp: false })
     store.showToast(oauth ? 'Gateways saved and authorized.' : 'Gateways saved.')
     return true
   }
-  useLeaveGuard({ dirty, save })
+  /* A hit on a field of this page moves it in place and keeps the draft (brand-arrival.ts). */
+  useLeaveGuard({ dirty, save, keeps: proposed ? keepsProviders : undefined })
+
+  /* Bring the search result's row into view and focus it, once per navigation. */
+  useEffect(() => {
+    if (!field) return
+    return firstFocus(screen, () => focusSetting(root.current, field))
+  }, [field, screen, tab])
 
   const test = (c: Channel) => {
-    if (hasError(channelErrors(draft, c))) {
+    if (hasError(errorsOf(c))) {
       setTried((t) => ({ ...t, [c]: true }))
       return
     }
@@ -149,30 +128,37 @@ export function CustomProvidersPage() {
   )
 
   return (
-    <div className="bpage badm">
+    <div className="bpage badm" ref={root}>
       <PageHead title="Custom providers" />
       <Tabs className="bx-tabs--line badm__tabs" name="Channels" value={tab} onChange={setTab} options={CHANNELS} />
       <div className="badm-cus__split">
         {/* The save bar's buttons end with this column (footer-edge.ts, 15 Oct). */}
         <div className="bmc__fields" data-footer-edge>
           {tab === 'email' && (
-            <EmailForm draft={draft.email} onChange={(email) => setDraft((d) => ({ ...d, email }))} show={show} test={testButton('email')} />
+            <EmailForm
+              draft={draft.providers.email}
+              onChange={(email) => setProviders({ email })}
+              onGateway={(g) => setDraft((d) => switchGateway(d, g))}
+              defaultSender={proposed ? { value: draft.sender, onChange: (sender) => setDraft((d) => ({ ...d, sender })), show } : undefined}
+              show={show}
+              test={testButton('email')}
+            />
           )}
-          {tab === 'sms' && <SmsForm draft={draft.sms} onChange={(sms) => setDraft((d) => ({ ...d, sms }))} show={show} test={testButton('sms')} />}
+          {tab === 'sms' && <SmsForm draft={draft.providers.sms} onChange={(sms) => setProviders({ sms })} show={show} test={testButton('sms')} />}
           {tab === 'whatsapp' && (
-            <WhatsAppForm draft={draft.whatsapp} onChange={(whatsapp) => setDraft((d) => ({ ...d, whatsapp }))} show={show} test={testButton('whatsapp')} />
+            <WhatsAppForm draft={draft.providers.whatsapp} onChange={(whatsapp) => setProviders({ whatsapp })} show={show} test={testButton('whatsapp')} />
           )}
         </div>
         <aside className="badm-cus__aside">
-          {tab === 'email' && draft.email.gateway === 'custom' && (
+          {tab === 'email' && draft.providers.email.gateway === 'custom' && (
             <Note title="Firewall">
               If your SMTP or email servers are behind a firewall, open the right ports and allow inbound connections from our IP addresses. Contact us to get them. Use
               Test configuration to test the connection after saving.
             </Note>
           )}
-          {tab === 'sms' && draft.sms.gateway === 'custom' && <Note title="Test configuration">Use Test configuration to test the connection before saving.</Note>}
+          {tab === 'sms' && draft.providers.sms.gateway === 'custom' && <Note title="Test configuration">Use Test configuration to test the connection before saving.</Note>}
           {tab === 'whatsapp' &&
-            (draft.whatsapp.provider === 'http' ? (
+            (draft.providers.whatsapp.provider === 'http' ? (
               <Note title="Placeholders">
                 <ul className="badm-cus__tags">
                   {WHATSAPP_PLACEHOLDERS.map((p) => (
@@ -288,18 +274,66 @@ function Pairs({ label, rows, onChange, add, required, error }: { label: string;
 
 /* --- Email --------------------------------------------------------------------------------------------------------- */
 
-function EmailForm({ draft, onChange, show, test }: { draft: Providers['email']; onChange: (v: Providers['email']) => void; show: Show; test: ReactNode }) {
+/* The default sender, when the Proposed console passes one: its section goes first, above the gateway choice, and
+   the primary server then draws no sender rows of its own. */
+interface DefaultSenderProps {
+  value: Sender
+  onChange: (s: Sender) => void
+  show: Show
+}
+
+function DefaultSender({ value, onChange, show }: DefaultSenderProps) {
   return (
+    <section className="badm-cus__section">
+      <h2 className="badm-cus__heading">Default sender</h2>
+      <TextRow
+        label="Sender name"
+        required
+        tip="Used for authentication emails from every sign-in page that does not set its own."
+        dataSetting={SEARCH_TARGETS ? 'defaultSenderName' : undefined}
+        value={value.name}
+        onChange={(name) => onChange({ ...value, name })}
+        error={show('defaultSenderName')}
+      />
+      <TextRow
+        label="Sender email"
+        required
+        type="email"
+        dataSetting={SEARCH_TARGETS ? 'defaultSenderEmail' : undefined}
+        value={value.email}
+        onChange={(email) => onChange({ ...value, email })}
+        error={show('defaultSenderEmail')}
+      />
+    </section>
+  )
+}
+
+function EmailForm({
+  draft,
+  onChange,
+  onGateway,
+  defaultSender,
+  show,
+  test,
+}: {
+  draft: Providers['email']
+  onChange: (v: Providers['email']) => void
+  onGateway: (g: Gateway) => void
+  defaultSender?: DefaultSenderProps
+  show: Show
+  test: ReactNode
+}) {
+  const body = (
     <>
       <h2 className="badm-cus__heading">Email gateway configuration</h2>
-      <GatewayChoice label="Email gateway" value={draft.gateway} onChange={(gateway) => onChange({ ...draft, gateway })} xecurify="Use miniOrange gateway" custom="Use custom gateway" />
+      <GatewayChoice label="Email gateway" value={draft.gateway} onChange={onGateway} xecurify="Use miniOrange gateway" custom="Use custom gateway" />
       {draft.gateway === 'xecurify' ? (
         <Managed channel="email" />
       ) : (
         <>
           <section className="badm-cus__section">
             <h2 className="badm-cus__heading">Primary email server</h2>
-            <ServerFields server={draft.primary} onChange={(primary) => onChange({ ...draft, primary })} show={(k) => show(`p.${k}`)} />
+            <ServerFields server={draft.primary} onChange={(primary) => onChange({ ...draft, primary })} show={(k) => show(`p.${k}`)} noSender={!!defaultSender} />
           </section>
           <section className="badm-cus__section">
             <FormRow label="Add secondary server" toggle>
@@ -317,9 +351,18 @@ function EmailForm({ draft, onChange, show, test }: { draft: Providers['email'];
       )}
     </>
   )
+  /* Today's markup stays as it was: the section wraps it only when the Proposed console passes one. */
+  return defaultSender ? (
+    <>
+      <DefaultSender {...defaultSender} />
+      {body}
+    </>
+  ) : (
+    body
+  )
 }
 
-function ServerFields({ server: s, onChange, show }: { server: EmailServer; onChange: (s: EmailServer) => void; show: Show }) {
+function ServerFields({ server: s, onChange, show, noSender }: { server: EmailServer; onChange: (s: EmailServer) => void; show: Show; noSender?: boolean }) {
   const set = (p: Partial<EmailServer>) => onChange({ ...s, ...p })
   const oauth = s.auth === 'google' || s.auth === 'office365'
   return (
@@ -366,8 +409,8 @@ function ServerFields({ server: s, onChange, show }: { server: EmailServer; onCh
         onChange={(encryption) => set({ encryption })}
         error={show('encryption')}
       />
-      <TextRow label="Sender email" required type="email" value={s.senderEmail} onChange={(senderEmail) => set({ senderEmail })} error={show('senderEmail')} />
-      <TextRow label="Sender name" required value={s.senderName} onChange={(senderName) => set({ senderName })} error={show('senderName')} />
+      {!noSender && <TextRow label="Sender email" required type="email" value={s.senderEmail} onChange={(senderEmail) => set({ senderEmail })} error={show('senderEmail')} />}
+      {!noSender && <TextRow label="Sender name" required value={s.senderName} onChange={(senderName) => set({ senderName })} error={show('senderName')} />}
     </>
   )
 }

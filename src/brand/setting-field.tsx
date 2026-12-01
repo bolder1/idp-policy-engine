@@ -3,7 +3,11 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, Trash2 } from 'lucide-
 
 import { Button, TipDot, Toggle } from './kit'
 import { fieldValue, type MfaSetting } from './mfa-settings'
+import { shows } from './rollout'
 import type { MfaValue } from './mfa-join'
+
+/* Search (Ctrl+K) finds a row by its data-setting key; only the lines that see the Proposed console carry it. */
+const SEARCH_TARGETS: boolean = shows('consoleProposed')
 
 /* -----------------------------------------------------------------------------
    One settings row, and the three controls it can carry.
@@ -163,7 +167,7 @@ export function SettingField({
   )
 
   return (
-    <div className={`bsf${inline ? ' is-inline' : ''}`}>
+    <div className={`bsf${inline ? ' is-inline' : ''}`} data-setting={SEARCH_TARGETS ? setting.id : undefined}>
       {/* The setting's name, and what it does on the tip beside it: row details
           go in tooltips, not on a second line under the name. */}
       <div className="bsf__head">

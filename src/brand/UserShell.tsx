@@ -7,20 +7,20 @@ import { Picker } from './picker'
 import { useBrand } from './store'
 import { useTheme } from './theme-mode'
 import { SHOWCASE } from './showcase'
-import { shows } from './rollout'
 import { USER_DASH_PICKERS } from './user-dash/phase'
 import { UserBell } from './user-dash/UserBell'
 import { navFor, useUserDashVersion } from './user-dash/version'
 import './user-dash/user-dash.css'
 
 /* The proposed User Dashboard (user-dash/) reaches only the lines in its rollout entry: Design. */
-const USER_DASH: boolean = shows('userDashboard')
+const USER_DASH: boolean = proposedOnly('userDashboard')
 const VERSIONS = [
   { value: 'today', label: 'Today' },
   { value: 'proposed', label: 'Proposed' },
 ]
 import { AnnouncementBanners } from './announcement-banner'
 import { APP_LAUNCHER } from './user-launcher'
+import { proposedOnly } from './console/proposed-only'
 
 /* -----------------------------------------------------------------------------
    The end-user site's chrome, which is the admin console's minus almost all of

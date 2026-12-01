@@ -8,7 +8,10 @@ import { Picker } from '../picker'
 import { Seg } from '../screens/board/Section'
 import { PageBar } from '../screens/page-bar'
 import { PageHead } from '../Shell'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
+import { useConsoleVersion } from '../console/version'
+import { useDefaultSender } from '../console/sign-in-pages/stores'
 import { FormRow, TextRow } from './FormSlider'
 import {
   ADMIN_EMAIL,
@@ -34,6 +37,9 @@ import './admin-custom.css'
    here it is plain text with the tags, beside a preview that reads the tags as a sample user. The live SMS page strips
    URLs on save, and so does this one.
    -------------------------------------------------------------------------- */
+
+/* The Proposed console reads an email's From from the tenant's default sender. Design only (rollout.ts `consoleProposed`), read once. */
+const PROPOSED_PAGES: boolean = shows('consoleProposed')
 
 type Channel = 'email' | 'sms'
 type View = { at: 'home' } | { at: 'email'; id: string } | { at: 'sms'; id: string }
@@ -209,7 +215,7 @@ function insertAt(el: Field | null, value: string, text: string): { value: strin
 
 /* --- Email editor -------------------------------------------------------------------------------------------------- */
 
-function EmailEditor({ template, onBack }: { template: EmailTemplate; onBack: () => void }) {
+export function EmailEditor({ template, onBack }: { template: EmailTemplate; onBack: () => void }) {
   const store = useBrand()
   const [mode, setMode] = useState(template.mode)
   const [custom, setCustom] = useState(template.custom)
@@ -222,8 +228,19 @@ function EmailEditor({ template, onBack }: { template: EmailTemplate; onBack: ()
   const bodyId = useId()
   const subjectId = useId()
 
+  const [consoleVersion] = useConsoleVersion()
+  const defaultSender = useDefaultSender()
+  const proposed = PROPOSED_PAGES && consoleVersion === 'proposed'
+
   const editing = mode === 'custom'
   const shown = editing ? custom : template.defaults
+  /* Proposed: the default mode sends from the default sender, so that name is what From shows. */
+  const from = proposed && !editing ? defaultSender.name : shown.from
+  const fromTip = proposed
+    ? editing
+      ? 'Replaces the sender’s name for this email.'
+      : 'The default sender’s name. A sign-in page with its own sender uses that page’s name.'
+    : undefined
   const dirty = mode !== template.mode || JSON.stringify(custom) !== JSON.stringify(template.custom)
   const errors = {
     subject: editing && !custom.subject.trim() ? 'Enter a subject.' : null,
@@ -277,7 +294,7 @@ function EmailEditor({ template, onBack }: { template: EmailTemplate; onBack: ()
               setTried(false)
             }}
           />
-          <TextRow label="From" value={shown.from} readOnly={!editing} onChange={(from) => setCustom((c) => ({ ...c, from }))} />
+          <TextRow label="From" tip={fromTip} value={from} readOnly={!editing} onChange={(from) => setCustom((c) => ({ ...c, from }))} />
           <FormRow label="Subject" htmlFor={subjectId} required={editing} error={tried ? errors.subject : null}>
             <input
               id={subjectId}
@@ -321,7 +338,7 @@ function EmailEditor({ template, onBack }: { template: EmailTemplate; onBack: ()
           <div className="badm-cus__mail" aria-label="Email preview">
             <div className="badm-cus__mailhead">
               <strong>{fillSample(shown.subject) || 'No subject'}</strong>
-              <span>From {shown.from}</span>
+              <span>From {from}</span>
             </div>
             <pre className="badm-cus__mailbody">{fillSample(shown.body)}</pre>
           </div>

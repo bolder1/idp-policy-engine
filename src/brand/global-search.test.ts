@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PER_KIND, RECENT_MAX, hitFor, pushRecent, score, search, type Hit } from './global-search'
+import { PER_KIND, RECENT_MAX, hitFor, pushRecent, samePlace, score, search, type Hit } from './global-search'
 
 const hit = (id: string, kind: Hit['kind'], label: string, meta?: string, screen: Hit['screen'] = { name: 'policies' }): Hit => ({
   id,
@@ -48,6 +48,15 @@ describe('global search', () => {
     expect(hitFor(INDEX, { name: 'policy-details', policyId: 'p2' })?.id).toBe('policy:p2')
     expect(hitFor(INDEX, { name: 'application', appId: 'hrms', tab: 'users' })?.id).toBe('app:hrms')
     expect(hitFor(INDEX, { name: 'zones' })?.id).toBe('page:zones')
+  })
+
+  /* Round 2b final review, minor 1: Recent recorded the first admin page's hit for any admin page. */
+  it('tells admin pages apart', () => {
+    expect(samePlace({ name: 'admin', page: 'branding' }, { name: 'admin', page: 'templates' })).toBe(false)
+    expect(samePlace({ name: 'admin', page: 'branding', field: 'x' }, { name: 'admin', page: 'custom-providers', field: 'x' })).toBe(false)
+    expect(samePlace({ name: 'admin', page: 'templates' }, { name: 'admin', page: 'templates' })).toBe(true)
+    const admin = [hit('page:branding', 'page', 'Sign-in pages', undefined, { name: 'admin', page: 'branding' }), hit('page:templates', 'page', 'Templates', undefined, { name: 'admin', page: 'templates' })]
+    expect(hitFor(admin, { name: 'admin', page: 'templates' })?.id).toBe('page:templates')
   })
 
   it('keeps Recent short, newest first, each place once', () => {

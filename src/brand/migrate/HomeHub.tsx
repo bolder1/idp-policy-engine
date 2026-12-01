@@ -6,7 +6,6 @@ import { Button, Tip } from '../kit'
 import { useBrand } from '../store'
 import { CHECKS_WITHHELD } from '../tester'
 import { LOCK_APPS } from '../rail-lock'
-import { shows } from '../rollout'
 import { SHOWCASE } from '../showcase'
 import { ACCESS_CHECK } from '../screens/sign-in-tests/names'
 import { IntroWidget } from './intro-widgets'
@@ -32,7 +31,7 @@ import './home-hub.css'
    (login.xecurify.com, measured 26 Nov), and the hub card takes the same borderless shell.
    -------------------------------------------------------------------------- */
 
-const LIVE_CARDS = shows('liveCards')
+const LIVE_CARDS = proposedOnly('liveCards')
 const NOT_BUILT = SHOWCASE ? 'Coming soon.' : 'Not built in this prototype.'
 
 export function HomeHub({ preview }: { preview?: ReactNode } = {}) {
@@ -188,3 +187,5 @@ function LiveCard({ icon: Icon, name, act, line, onOpen }: { icon: typeof Check;
     </li>
   )
 }
+
+import { proposedOnly } from '../console/proposed-only'

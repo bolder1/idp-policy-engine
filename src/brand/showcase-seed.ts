@@ -23,6 +23,9 @@ import type { SavedSignIn } from './saved-sign-ins'
 import { devicePreset } from './screens/testing/device-presets'
 import { TENANT_TZ, type SignInDevice, type SignInFacts } from './screens/sign-in-facts'
 
+/** The seeded blacklist entry (rollout `zoneBlacklist`). */
+const ZONE_BLACKLIST_SEED: boolean = shows('zoneBlacklist')
+
 /* -----------------------------------------------------------------------------
    The showcase tenant: what the presentation build loads (24 Sep 2026).
 
@@ -136,7 +139,10 @@ export const showcaseZones: Zone[] = [
     id: 'corp-offices',
     name: 'Corporate offices',
     kind: 'allowed',
-    ip: ['203.0.113.0/24', '198.51.100.0/24'],
+    /* One address inside the office block on the blacklist (rollout `zoneBlacklist`): the shared guest Wi-Fi, refused
+       before any rule even though its block is on the whitelist. */
+    ip: ['203.0.113.0/24', '198.51.100.0/24', ...(ZONE_BLACKLIST_SEED ? ['203.0.113.66'] : [])],
+    ...(ZONE_BLACKLIST_SEED ? { deny: ['net:203.0.113.66'] } : {}),
     asn: [],
     location: {
       countries: [],

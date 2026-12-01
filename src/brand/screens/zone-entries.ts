@@ -239,7 +239,26 @@ export function zoneChanges(before: Zone, after: Zone): string[] {
   if (minus(na, nb).length > 0 || minus(nb, na).length > 0) parts.push('IP networks')
   const loc = locationDiff(before.location, after.location)
   if (loc.added.length > 0 || loc.removed.length > 0) parts.push('Locations')
+  if (accessChanges(before, after).length > 0) parts.push('Access')
   return parts
+}
+
+const ACCESS_WORD = { allow: 'Allow (Whitelist)', deny: 'Deny (Blacklist)' }
+
+/* The entries held before and after whose Access pick changed (rollout `zoneBlacklist`). An entry added or removed is
+   already in the added and removed rows, so only a change of pick on a kept entry counts here. */
+function accessChanges(before: Zone, after: Zone): { name: string; to: 'allow' | 'deny' }[] {
+  const was = new Set(before.deny ?? [])
+  const now = new Set(after.deny ?? [])
+  const held = (z: Zone) =>
+    new Set([
+      ...[...z.ip, ...z.asn].map((e) => `net:${e}`),
+      ...z.location.countries.map((c) => `country:${c}`),
+      ...z.location.states.map((v) => `state:${v}`),
+      ...[...z.location.cities, ...z.location.ranges.map((r) => r.label)].map((c) => `city:${c}`),
+    ])
+  const kept = [...held(after)].filter((k) => held(before).has(k))
+  return kept.filter((k) => was.has(k) !== now.has(k)).map((k) => ({ name: k.slice(k.indexOf(':') + 1), to: now.has(k) ? 'deny' : 'allow' }))
 }
 
 /* One location entry for the diff: what makes it a different entry (`key`),
@@ -330,6 +349,11 @@ export function zoneReviewRows(before: Zone, after: Zone): ZoneReviewRow[] {
   }
   if (loc.removed.length) {
     rows.push({ label: 'Locations: removed', before: listed(loc.removed), after: '', group: 'Locations', kind: 'removed', ...many(loc.removed) })
+  }
+
+  for (const c of accessChanges(before, after)) {
+    const from = c.to === 'deny' ? ACCESS_WORD.allow : ACCESS_WORD.deny
+    rows.push({ label: `Access: ${c.name}`, before: from, after: ACCESS_WORD[c.to], group: 'Access', kind: 'changed' })
   }
 
   return rows

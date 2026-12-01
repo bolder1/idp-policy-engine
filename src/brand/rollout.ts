@@ -596,47 +596,47 @@ export const ROLLOUT = {
 
   /** Zones → IP networks: an address already inside a range or network in the list is refused ("Already covered by
    *  …"), as a place inside a listed country is; a wider range added later keeps the narrower rows, each with a quiet
-   *  "In …" pill (the 23 Sep locations ruling). Sheet: Zones #23. Design only. */
-  ipCoveredByRange: ['design'],
+   *  "In …" pill (the 23 Sep locations ruling). Sheet: Zones #23. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  ipCoveredByRange: ALL,
   /** Zones copy: the list's search says "networks or locations" (the tab's word), and the page and the IP note say how
-   *  a zone matches (a network AND a location; an empty half matches any). Sheet: Zones #18, #25. Design only. */
-  zonesCopy: ['design'],
+   *  a zone matches (a network AND a location; an empty half matches any). Sheet: Zones #18, #25. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  zonesCopy: ALL,
   /** Search matches names only: Authentication methods (not a method's description) and templates (not the line under
-   *  the name), on the Templates page, the store and the builder's gallery. Sheet: MFA search, template search. */
-  searchByName: ['design'],
+   *  the name), on the Templates page, the store and the builder's gallery. Sheet: MFA search, template search. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  searchByName: ALL,
   /** A number condition (device risk score, user risk score …) set twice in one rule is a gap: the rule is not
-   *  Complete and says "Device risk score is set twice. Keep one." Sheet: "above 70 AND above 69". Design only. */
-  numberTwiceGap: ['design'],
+   *  Complete and says "Device risk score is set twice. Keep one." Sheet: "above 70 AND above 69". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  numberTwiceGap: ALL,
   /** Remember MFA takes a number and a unit (Minutes / Hours / Days) in one box, like the zone Range (owner, 28 Nov:
-   *  "Number + unit"). Old rules stored in days read as days. Sheet: Remember MFA in days only. Design only. */
-  rememberUnits: ['design'],
+   *  "Number + unit"). Old rules stored in days read as days. Sheet: Remember MFA in days only. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  rememberUnits: ALL,
   /** The Device Agent runs on Windows, macOS and Linux (owner, 28 Nov): the agent-based note says so, and a Linux OS
-   *  version signal joins the device attributes. Sheet: agent download, "Linux agent not visible". Design only. */
-  agentAllPlatforms: ['design'],
-  /** Device profile roster: "Download sample CSV" beside Upload CSV. Sheet: "sample csv". Design only. */
-  rosterSampleCsv: ['design'],
+   *  version signal joins the device attributes. Sheet: agent download, "Linux agent not visible". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  agentAllPlatforms: ALL,
+  /** Device profile roster: "Download sample CSV" beside Upload CSV. Sheet: "sample csv". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  rosterSampleCsv: ALL,
   /** All Policies → More filters gains "Two-step" (a rule asks for a second factor) and "Conditions" (a rule has a
    *  zone, device, risk or time condition: the old adaptive authentication). Sheet: 2FA / Adaptive filters. Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   mfaConditionFilters: ALL,
   /** The builder's template gallery: a card on My templates has Remove from templates. Sheet: "remove from template
-   *  option is not present in my templates". Design only. */
-  galleryRemoveTemplate: ['design'],
+   *  option is not present in my templates". Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  galleryRemoveTemplate: ALL,
   /** Migration: an Adaptive Access policy no App Login policy uses is said to stay behind. Sheet: time restriction
-   *  policy assigned to no App Login policy. Design only. */
-  migrationUnattached: ['design'],
+   *  policy assigned to no App Login policy. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  migrationUnattached: ALL,
   /** Authentication methods, from the sheet's Authentication Methods Issues: one OTP length and validity for every
    *  OTP method (SMS and Email families share it, as the old console did); the transactions chip names its pool and a
    *  method with none left says so on its card; "Configured" on the user's set-up methods; RSA named "RSA Authenticator
    *  (SecurID)" everywhere, its Base URL required; Device profile expiry 1 to 365 days with the range in the hint;
-   *  wording fixes; Manage tokens leads back to Authentication methods. Design only. */
-  methodsSheetFixes: ['design'],
+   *  wording fixes; Manage tokens leads back to Authentication methods. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  methodsSheetFixes: ALL,
   /** Passkeys and FIDO2 / Passkey told apart (owner, 28 Nov: "keep both, make it clear"): Passkeys signs in without a
-   *  password and has its own icon; FIDO2 / Passkey is a second step after the password. Design only. */
-  passkeysApart: ['design'],
+   *  password and has its own icon; FIDO2 / Passkey is a second step after the password. Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  passkeysApart: ALL,
   /** End users may turn two-step verification on or off for themselves, if the admin allows it (owner, 28 Nov: "Yes,
    *  if the admin allows it"): a General settings switch, and the switch on the user's Two-step verification page.
-   *  Design only. */
-  userTwoStepSwitch: ['design'],
+   *  Every line on the owner's word (1 Dec, "push the testers sheet fixes to all lines too"). */
+  userTwoStepSwitch: ALL,
   /** Whitelist and blacklist inside each zone (30 Nov, owner: "based on the IP or location, they can add it to the
    *  whitelist and blacklist inside each and every zone"; then: deny before any rule, the console's words, a pick on each
    *  row). Every IP and Locations row of a zone gets an Access pick, Allow (Whitelist) or Deny (Blacklist), stored in

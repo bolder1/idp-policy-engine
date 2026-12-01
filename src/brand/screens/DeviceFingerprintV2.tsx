@@ -97,6 +97,7 @@ import { SHOWCASE } from '../showcase'
 import { TESTER } from '../tester'
 import { DevicesArt } from '../empty-art'
 import { shows } from '../rollout'
+import { DEVICE_STEP_UP, takeWantedProfile } from '../device-step-up'
 import { MANAGE_COLUMNS, libraryColumns, useColumns } from '../columns'
 import { ManageColumns } from '../manage-columns'
 
@@ -140,7 +141,8 @@ const focusProfileHeading = () =>
 export function DeviceFingerprintV2() {
   const store = useBrand()
   const [width] = usePageWidth()
-  const [openId, setOpenId] = useState<string | null>(null)
+  /* "Edit in profile" from a rule's step-up card opens that profile straight away (rollout `deviceStepUp`). */
+  const [openId, setOpenId] = useState<string | null>(() => (DEVICE_STEP_UP ? takeWantedProfile() : null))
 
   const open = openId ? store.fingerprints.find((p) => p.id === openId) ?? null : null
 
@@ -1694,6 +1696,7 @@ function BasicDetailsForm({
           roster={profile.roster}
           registrationMfa={profile.registrationMfa}
           registrationMfaMethod={profile.registrationMfaMethod}
+          stepUp={profile.stepUp}
           onChange={onChange}
         />
       </section>

@@ -1,0 +1,87 @@
+/* The profile's step-up, read-only in a rule's Then (StepUpCard.tsx, rollout `deviceStepUp`). Scoped to `.bsu`. */
+
+.bsu { border-color: var(--fb-info-border); overflow: hidden; }
+
+/* Head: one line, info-tinted, so it reads as coming from the profile. */
+.bsu .bsu__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--fb-info-bg);
+  border-bottom: 1px solid var(--fb-info-border);
+}
+.bsu .bsu__ico { display: inline-flex; flex: none; color: var(--fb-info-fg); }
+.bsu .bsu__title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bsu .bsu__head .bsu__src {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 50%;
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--fb-info-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--fb-info-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.bsu .bsu__head .bsu__src:hover { border-color: var(--fb-info-fg); }
+.bsu .bsu__head .bsu__src:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* What happens. */
+.bsu .bsu__what { margin: 0; padding: var(--space-2) var(--space-4) 0; font-size: var(--fs-xs); color: var(--text-secondary); }
+.bsu .bsu__what b { color: var(--text-primary); }
+
+/* Cause → effect rows. */
+.bsu .bsu__table { display: flex; flex-direction: column; padding: var(--space-1) 0; }
+.bsu .bsu__more { overflow: hidden; }
+.bsu .bsu__tr {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-1) var(--space-4);
+}
+.bsu .bsu__then {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+.bsu .bsu__then svg { flex: none; }
+.bsu .bsu__then.is-mfa svg { color: var(--fb-positive-strong-fg); }
+.bsu .bsu__then.is-register svg { color: var(--fb-info-fg); }
+.bsu .bsu__then.is-deny { color: var(--fb-negative-fg); }
+.bsu .bsu__then.is-continue { font-weight: var(--fw-regular); color: var(--text-secondary); }
+.bsu .bsu__then.is-continue svg { color: var(--text-tertiary); }
+
+/* The accordion's handle. */
+.bsu .bsu__toggle.bsu__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.bsu .bsu__toggle.bsu__toggle:hover { color: var(--text-primary); }
+.bsu .bsu__toggle.bsu__toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.bsu .bsu__toggle svg { transition: transform 0.2s ease; }
+.bsu .bsu__toggle svg.is-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .bsu .bsu__toggle svg { transition: none; } }

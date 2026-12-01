@@ -1,6 +1,7 @@
 import type { AccessDecision, Rule } from './data'
 import { leaves } from './predicate'
 import { shows } from './rollout'
+import { DEVICE_STEP_UP } from './device-step-up'
 
 /* -----------------------------------------------------------------------------
    Decide by device risk (rollout.ts `riskLadder`; owner, 27 Nov 2026).
@@ -130,6 +131,8 @@ export const namesDeviceProfile = (rule: Pick<Rule, 'when'>): boolean => leaves(
 
 /** The ladder a rule decides by, or null: switched on, on an Allow, with a device profile in its If. */
 export function activeLadder(rule: Pick<Rule, 'when' | 'decision' | 'riskLadder'>): RiskLadder | null {
+  /* Replaced by the profile's own step-up where that shows (device-step-up.ts, rollout `deviceStepUp`). */
+  if (DEVICE_STEP_UP) return null
   return rule.riskLadder && rule.decision !== 'deny' && namesDeviceProfile(rule) ? rule.riskLadder : null
 }
 

@@ -38,6 +38,8 @@ import { useShows } from './builder-version'
 import { gapText, useRuleGaps } from './rule-gaps'
 import { RISK_LADDER, namesDeviceProfile } from '../../risk-ladder'
 import { RiskLadderBlock } from './RiskLadder'
+import { StepUpCard } from './StepUpCard'
+import { DEVICE_STEP_UP } from '../../device-step-up'
 import { EMAIL_ON_THEN } from '../../policy-email'
 import { EmailOnThen } from './email-on-then'
 import { DenyScreenCard } from '../email/DenyScreen'
@@ -554,7 +556,9 @@ export function WhatEditor({
               single-factor rule has nothing to remember. Not on a Deny: nothing is remembered before a denial. */}
           {twoStep && !denying && <RememberBlock rule={rule} onPatch={onPatch} />}
           {/* Decide by device risk, on an Allow whose If names a device profile (rollout `riskLadder`). */}
-          {RISK_LADDER && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
+          {RISK_LADDER && !DEVICE_STEP_UP && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
+          {/* The Trusted device profile's own step-up, read-only, in place of the Device risk field (rollout `deviceStepUp`). */}
+          {DEVICE_STEP_UP && !denying && !terminal && <StepUpCard rule={rule} />}
           {/* Deny, after its factors: the message and the email alerts (rollout `denyFactors`). */}
           {denying && <DenyMessage rule={rule} onPatch={onPatch} at={at} />}
           {/* An email on the result, on every Then (rollout `emailOnThen`); it takes over Deny's Email alerts card. */}

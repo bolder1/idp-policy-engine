@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
+import { DEVICE_STEP_UP, STEP_UP_LABEL, stepUpOf, type StepUp } from '../device-step-up'
 import {
   Activity,
   AlertTriangle,
+  Ban,
   Check,
   CirclePlus,
   Cpu,
@@ -1436,6 +1438,49 @@ const REGISTRATION_HELP: Record<Registration, string> = {
 
 /* The Registration MFA method's first answer, kept apart from every method id. */
 const ACTIVE_MFA = '__active'
+const DENY = '__deny'
+
+/* One step-up row: Deny, Ask for MFA (the user's active method), or Ask for MFA with a named method — one dropdown,
+   the shape Registration MFA method already has. */
+function StepUpField({
+  level,
+  label,
+  stepUp,
+  methods,
+  onChange,
+}: {
+  level: 'medium' | 'high'
+  label: string
+  stepUp: StepUp
+  methods: ReturnType<typeof registrationMfaMethods>
+  onChange: (next: StepUp) => void
+}) {
+  const action = stepUp[level]
+  const method = level === 'medium' ? stepUp.mediumMethod : stepUp.highMethod
+  const value = action === 'deny' ? DENY : method ?? ACTIVE_MFA
+  const methodKey = level === 'medium' ? 'mediumMethod' : 'highMethod'
+  return (
+    <EnrolField label={label} tip={`What a sign-in from a ${level} risk device must do. The risk level comes from device signals.`}>
+      <Picker
+        label={label}
+        width="fill"
+        value={value}
+        options={[
+          { value: ACTIVE_MFA, label: STEP_UP_LABEL.mfa, meta: "User's active MFA method", icon: UserRound },
+          ...methods.map((m) => ({ value: m.id, label: m.name, icon: METHOD_ICON[m.name] ?? KeyRound, group: 'Ask for MFA with' })),
+          { value: DENY, label: STEP_UP_LABEL.deny, icon: Ban, group: 'Block' },
+        ]}
+        onChange={(v) =>
+          onChange({
+            ...stepUp,
+            [level]: v === DENY ? 'deny' : 'mfa',
+            [methodKey]: v === DENY || v === ACTIVE_MFA ? undefined : v,
+          })
+        }
+      />
+    </EnrolField>
+  )
+}
 
 export function EnrolmentFields({
   enabled,
@@ -1449,6 +1494,7 @@ export function EnrolmentFields({
   roster,
   registrationMfa = 'active',
   registrationMfaMethod,
+  stepUp,
   onChange,
 }: {
   /* The chosen signals, and the only reason this form reads them: whether a
@@ -1468,6 +1514,8 @@ export function EnrolmentFields({
   /** Trusted device: the MFA to register a device. */
   registrationMfa?: RegistrationMfa
   registrationMfaMethod?: string
+  /** Trusted device: what a Medium / High risk device must do (rollout `deviceStepUp`). Absent is the defaults. */
+  stepUp?: StepUp
   onChange: (p: {
     registration?: Registration
     autoRegister?: boolean
@@ -1476,6 +1524,7 @@ export function EnrolmentFields({
     roster?: Roster | null
     registrationMfa?: RegistrationMfa
     registrationMfaMethod?: string
+    stepUp?: StepUp
   }) => void
 }) {
   const rosterPossible = mode === 'device' && reach === 'agent'
@@ -1632,6 +1681,15 @@ export function EnrolmentFields({
             }
           />
         </EnrolField>
+      )}
+
+      {/* The profile's step-up (rollout `deviceStepUp`, owner 30 Nov 2026): what a Medium / High risk device must do. The
+          level comes from the backend; low continues to the rule's Then, so it has no field. */}
+      {DEVICE_STEP_UP && mode === 'device' && (
+        <>
+          <StepUpField level="medium" label="Medium risk device" stepUp={stepUpOf({ stepUp })} methods={mfaList} onChange={(next) => onChange({ stepUp: next })} />
+          <StepUpField level="high" label="High risk device" stepUp={stepUpOf({ stepUp })} methods={mfaList} onChange={(next) => onChange({ stepUp: next })} />
+        </>
       )}
 
       {/* The two switches are hidden in this version (device-profile-phase.ts). */}

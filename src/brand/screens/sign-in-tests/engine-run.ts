@@ -664,7 +664,13 @@ function outcomeOfRun(res: TenantResolution, decider: Policy | null): EngineOutc
   const hitRule = decider && hit !== null ? decider.rules[hit] : undefined
   /* A rule that decides by device risk says the score and its step (rollout `riskLadder`): "Device risk 52 · Ask for MFA". */
   const l = trace?.ladder
-  const ladderSaid = l ? ` · ${l.score === null ? 'No device risk score' : `Device risk ${l.score}`} · ${l.step}` : ''
+  const su = trace?.stepUp
+  const levelWord = (lv: string) => `${lv[0].toUpperCase()}${lv.slice(1)} risk`
+  const ladderSaid = su
+    ? ` · ${su.profile} · ${levelWord(su.level)} · ${su.step}`
+    : l
+      ? ` · ${l.score === null ? 'No device risk score' : `Device risk ${l.score}`} · ${l.step}`
+      : ''
   const ruleLine = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} · ${hitRule.name}${ladderSaid}` : FALLBACK_NAME) : ''
   /* The outcome says the rule as "Rule 2 — Compliant device, working remotely": its number, then its name. */
   const ruleSaid = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} — ${hitRule.name}` : FALLBACK_NAME) : ''

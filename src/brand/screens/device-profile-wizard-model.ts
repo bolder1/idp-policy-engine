@@ -34,6 +34,7 @@ import {
   type Roster,
 } from '../fingerprint'
 import { LOCKED_SIGNALS, REGISTRATION_MFA, SIGNALS_STEP } from './device-profile-phase'
+import { DEVICE_STEP_UP, stepUpOf, stepUpWords, type StepUp } from '../device-step-up'
 import { checkLine } from './profile-aside'
 
 /* -----------------------------------------------------------------------------
@@ -107,6 +108,8 @@ export interface WizardState {
   /** Trusted device: the MFA to register a device (rollout.ts `registrationMfa`). Absent is the user's active one. */
   registrationMfa?: RegistrationMfa
   registrationMfaMethod?: string
+  /** Trusted device: the step-up (rollout.ts `deviceStepUp`). Absent is the defaults. */
+  stepUp?: StepUp
   /** Device health only, V1. */
   remediation: Remediation
 }
@@ -213,6 +216,7 @@ export function draftOf(s: WizardState): FingerprintProfile {
     restrictMobile: s.restrictMobile,
     /* A trusted device keeps an admin's pick only; the user's active method is the absence of one. */
     ...(s.mode === 'device' && s.registrationMfa === 'pick' ? { registrationMfa: 'pick' as const, registrationMfaMethod: s.registrationMfaMethod } : {}),
+    ...(DEVICE_STEP_UP && s.mode === 'device' && s.stepUp ? { stepUp: s.stepUp } : {}),
     restrictionSet: asksReach(s.mode),
     /* Only a health profile that shows instructions stores one, so every other draft is the profile it always was. */
     ...(s.mode === 'os' && s.remediation.show ? { remediation: s.remediation } : {}),
@@ -460,6 +464,12 @@ export function reviewSections(s: WizardState, step3: Step3Shape, v1 = false, wi
             }
           : { label: 'Allowed device registrations', value: String(d.maxDevices ?? DEFAULT_MAX_DEVICES), pill: true },
         ...(REGISTRATION_MFA && d.mode === 'device' ? [{ label: 'Registration MFA method', value: registrationMfaText(d), pill: true as const }] : []),
+        ...(DEVICE_STEP_UP && d.mode === 'device'
+          ? [
+              { label: 'Medium risk device', value: stepUpWords(stepUpOf(d), 'medium'), pill: true as const },
+              { label: 'High risk device', value: stepUpWords(stepUpOf(d), 'high'), pill: true as const },
+            ]
+          : []),
         { label: 'Mobile device restriction', value: d.restrictMobile ? 'On' : 'Off', pill: true },
         { label: 'Device auto-registration', value: d.autoRegister ? 'On' : 'Off', pill: true },
       ],

@@ -36,6 +36,7 @@
    -------------------------------------------------------------------------- */
 
 import { nameTaken } from './data'
+import { DEVICE_STEP_UP, stepUpOf, stepUpWords, type StepUp } from './device-step-up'
 import { AUTH_METHODS } from './methods'
 import { allOf, type CondState } from './predicate'
 import type { ReviewLine } from './review-rows'
@@ -1203,6 +1204,8 @@ export interface FingerprintProfile {
   registrationMfa?: RegistrationMfa
   /** The method the admin picked, with `registrationMfa: 'pick'`. An AUTH_METHODS id. */
   registrationMfaMethod?: string
+  /** Trusted device only: what a Medium / High risk device must do (rollout.ts `deviceStepUp`). Absent is the defaults. */
+  stepUp?: StepUp
   /* Whether anybody has answered these questions yet.
 
      Not derivable from the values: every field above has a working default, so
@@ -1529,6 +1532,10 @@ export function profileReview(before: FingerprintProfile, after: FingerprintProf
   const rosterText = (r: Roster | null) => (r ? `${r.fileName}, ${r.rows} devices` : '')
   push('Approved device roster', rosterText(before.roster), rosterText(after.roster), setup)
   push('Registration MFA method', registrationMfaText(before), registrationMfaText(after), setup)
+  if (DEVICE_STEP_UP && after.mode === 'device') {
+    push('Medium risk device', stepUpWords(stepUpOf(before), 'medium'), stepUpWords(stepUpOf(after), 'medium'), setup)
+    push('High risk device', stepUpWords(stepUpOf(before), 'high'), stepUpWords(stepUpOf(after), 'high'), setup)
+  }
   push('Mobile device restriction', onOff(before.restrictMobile), onOff(after.restrictMobile), setup)
   push('Device auto-registration', onOff(before.autoRegister), onOff(after.autoRegister), setup)
 
@@ -1574,7 +1581,7 @@ export function profileChangeParts(before: FingerprintProfile, after: Fingerprin
   const parts: string[] = []
   if (before.name !== after.name) parts.push('Name')
   if (before.reach !== after.reach) parts.push('Device restriction type')
-  const enrol = ['registration', 'maxDevices', 'roster', 'restrictMobile', 'autoRegister', 'registrationMfa', 'registrationMfaMethod'] as const
+  const enrol = ['registration', 'maxDevices', 'roster', 'restrictMobile', 'autoRegister', 'registrationMfa', 'registrationMfaMethod', 'stepUp'] as const
   if (enrol.some((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]))) parts.push('Device registration')
   /* Named only when nothing it covers is already named: "Device restriction type"
      beside "Basic details" says one change twice in a two-item footer. */

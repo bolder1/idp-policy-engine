@@ -13,6 +13,7 @@ import { normaliseWho, type WhoKind, type WhoList } from '../../rule-who'
 import { shows } from '../../rollout'
 import { WHO_COUNT, countWord } from '../../who-count'
 import { useShows } from './builder-version'
+import { useWhoInPanel } from './who-place'
 import { gapText, useRuleGaps } from './rule-gaps'
 
 /* -----------------------------------------------------------------------------
@@ -66,8 +67,8 @@ import { gapText, useRuleGaps } from './rule-gaps'
    which an empty Who already means. Ticked while nothing is named; ticking another group unticks it and the rule covers
    just those; unticking every group brings it back (owner, 25 Nov 2026: "Default, or pick groups"). */
 const DEFAULT_GROUP: boolean = shows('whoDefaultGroup')
-/* A rule's Who is chosen in the rule panel, not a pop-up (owner, 28 Nov 2026). The policy audience keeps its pop-up. */
-const WHO_IN_PANEL: boolean = shows('whoInPanel')
+/* A rule's Who is chosen in a pop-up, or in the rule panel when the bar's Who switch says Panel (who-place.ts; owner,
+   28 Nov 2026: pop-up by default, the panel kept for testing). The policy audience keeps its pop-up. */
 const DEFAULT_ID = '__default'
 const DEFAULT_NAME = 'Default'
 
@@ -100,6 +101,7 @@ export function WhoEditor({
      View opens on the chosen names, Edit and Add on the whole list. */
   const [picking, setPicking] = useState<{ kind: WhoKind; view: DialogView } | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const WHO_IN_PANEL = useWhoInPanel()
 
   const base: RuleWho = normaliseWho(rule.who) ?? { groupIds: [], userIds: [] }
   const ids = (kind: WhoKind): string[] => base[FIELD[kind]] ?? []

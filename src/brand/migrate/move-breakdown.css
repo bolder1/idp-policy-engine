@@ -1,0 +1,62 @@
+/* How the policies move (move-breakdown.tsx, rollout `moveBreakdown`). Scoped to `.bmb`; tokens only. Three columns —
+   the old pages, the new drafts, the library — read left to right. Selection colours are not spent here: the new
+   policy is lifted by its surface and weight, not by orange. */
+
+.bmb { display: flex; flex-direction: column; align-items: center; gap: var(--space-6); width: 100%; }
+.bmb__cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-3); width: 100%; }
+.bmb__col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.bmb__head { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-tertiary); }
+.bmb__arrow { display: inline-flex; color: var(--text-tertiary); }
+
+/* The old pages: plain rows, two per application, close together. */
+.bmb__pair { display: flex; flex-direction: column; gap: var(--space-1); }
+.bmb__old {
+  display: flex; align-items: center; gap: var(--space-3); min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border-default); border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: var(--fs-xs); color: var(--text-secondary); white-space: nowrap;
+}
+.bmb__old > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The new draft policy: a solid card, one per application. */
+.bmb__new {
+  display: flex; align-items: center; gap: var(--space-4); min-width: 0;
+  padding: var(--space-5) var(--space-5);
+  border: 1px solid var(--border-default); border-radius: var(--radius-lg);
+  background: var(--surface-raised); box-shadow: var(--el-low);
+}
+.bmb__newtext { display: flex; flex-direction: column; min-width: 0; }
+.bmb__newtext b { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bmb__newtext em { font-style: normal; font-size: var(--fs-xs); color: var(--text-tertiary); }
+
+/* The library parts: small cards, their kind over their name. */
+.bmb__part {
+  display: flex; align-items: center; gap: var(--space-3); min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--surface-raised); color: var(--text-secondary);
+}
+.bmb__parttext { display: flex; flex-direction: column; min-width: 0; }
+.bmb__parttext em { font-style: normal; font-size: var(--fs-xs); color: var(--text-tertiary); }
+.bmb__parttext b { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bmb__replay {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md); background: none;
+  font: inherit; font-size: var(--fs-xs); color: var(--text-tertiary); cursor: pointer;
+}
+.bmb > .bmb__replay:hover { color: var(--text-primary); background: var(--surface-raised); }
+.bmb > .bmb__replay:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); }
+
+/* Headings on one row; columns a little wider for the library; labels wrap rather than cut. */
+.bmb { gap: var(--space-4); }
+.bmb__cols { grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) 16px minmax(0, 1.1fr); }
+.bmb__heads { align-items: end; }
+.bmb__old { white-space: normal; line-height: 1.3; }
+.bmb__old > span { overflow: visible; }
+.bmb__parttext b { white-space: normal; line-height: 1.3; }
+.bmb__part { align-items: flex-start; }
+.bmb__part > svg { margin-top: 2px; flex: none; }
+.bmb__new { gap: var(--space-3); padding: var(--space-4); }
+.bis__stage:has(.bmb) { padding-left: var(--space-7); padding-right: var(--space-7); }

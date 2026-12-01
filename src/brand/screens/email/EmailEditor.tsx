@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { AlignLeft, ChevronDown, LayoutTemplate, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Send, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { AlignLeft, ArrowLeft, ChevronDown, LayoutTemplate, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Send, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { Seg } from '../board/Section'
 
-import { Button, CheckRow, MenuButton, Modal, Toggle } from '../../kit'
+import { Button, CheckRow, IconButton, MenuButton, Modal, Toggle } from '../../kit'
 import { CharCount } from '../../CharCount'
 import { useBrand } from '../../store'
 import { LINE_EMAIL } from '../../lines'
@@ -30,6 +30,10 @@ import {
 } from '../../policy-email'
 import type { EmailDelivery, EmailEvent } from '../../data'
 import './email.css'
+import { shows } from '../../rollout'
+
+/* More options in the head, and no fixed height without the preview (rollout `emailEditorCompact`). */
+const EDITOR_COMPACT: boolean = shows('emailEditorCompact')
 
 /* -----------------------------------------------------------------------------
    The email editor: one centred popup, the blocks on the left and the mail preview on the right (owner, 27 Nov 2026:
@@ -65,7 +69,18 @@ export interface EditorOpen {
   context?: EditorContext
 }
 
-export function EmailEditor({ open, onClose, onSaved }: { open: EditorOpen | null; onClose: () => void; onSaved?: (e: SignInEmail, forRuleOnly: boolean) => void }) {
+export function EmailEditor({
+  open,
+  onClose,
+  onSaved,
+  inline = false,
+}: {
+  open: EditorOpen | null
+  onClose: () => void
+  onSaved?: (e: SignInEmail, forRuleOnly: boolean) => void
+  /** Drawn in the rule panel instead of a popup (rollout `emailInPanel`): the caller portals it into the panel. */
+  inline?: boolean
+}) {
   /* The last thing opened stays drawn while the popup closes; each opening starts a fresh draft. */
   const [shown, setShown] = useState<EditorOpen | null>(open)
   const [opening, setOpening] = useState(0)
@@ -74,7 +89,7 @@ export function EmailEditor({ open, onClose, onSaved }: { open: EditorOpen | nul
     setOpening(opening + 1)
   }
   if (!shown) return null
-  return <EditorDialog key={opening} open={shown} visible={!!open} onClose={onClose} onSaved={onSaved} />
+  return <EditorDialog key={opening} open={shown} visible={!!open} onClose={onClose} onSaved={onSaved} inline={inline} />
 }
 
 /* --- The dialog ------------------------------------------------------------
@@ -85,7 +100,19 @@ export function EmailEditor({ open, onClose, onSaved }: { open: EditorOpen | nul
    row of chips. Everything else waits under More options: the look (Designed / Plain text), the headline, the details
    card, the button, and Reset to default. One message serves both looks: plain text writes the headline, the message
    and the details out as lines. */
-function EditorDialog({ open, visible, onClose, onSaved }: { open: EditorOpen; visible: boolean; onClose: () => void; onSaved?: (e: SignInEmail, forRuleOnly: boolean) => void }) {
+function EditorDialog({
+  open,
+  visible,
+  onClose,
+  onSaved,
+  inline,
+}: {
+  open: EditorOpen
+  visible: boolean
+  onClose: () => void
+  onSaved?: (e: SignInEmail, forRuleOnly: boolean) => void
+  inline: boolean
+}) {
   const store = useBrand()
   const all = signInEmails.use()
   const setup = emailSetup.use()
@@ -95,7 +122,8 @@ function EditorDialog({ open, visible, onClose, onSaved }: { open: EditorOpen; v
   const start: EmailBlocks = { subject: email.subject, headline: email.headline, intro: email.intro, fields: email.fields, button: email.button }
   const [blocks, setBlocks] = useState<EmailBlocks>(start)
   const [tried, setTried] = useState(false)
-  const [showPreview, setShowPreview] = useState(true)
+  /* The panel is narrow: there the preview waits for Show preview and stacks under the form. */
+  const [showPreview, setShowPreview] = useState(!inline)
   const [more, setMore] = useState(false)
   const refs = { subject: useRef<HTMLInputElement>(null), intro: useRef<HTMLTextAreaElement>(null) }
   const last = useRef<'subject' | 'intro'>('intro')
@@ -165,23 +193,26 @@ function EditorDialog({ open, visible, onClose, onSaved }: { open: EditorOpen; v
       </Button>
     </span>
   )
+  /* In the panel, the panel's Save rule is the one orange button; the editor's own save is secondary, as the Who
+     picker's is (one orange button per view). */
+  const size = inline ? 'sm' : undefined
   const footer = askShared ? (
     <>
       {sendTest}
-      <Button variant="secondary" onClick={forThisRule}>
+      <Button variant={inline ? 'ghost' : 'secondary'} size={size} onClick={forThisRule}>
         Use for this rule only
       </Button>
-      <Button variant="brand" onClick={save} disabled={!changed}>
+      <Button variant={inline ? 'secondary' : 'brand'} size={size} onClick={save} disabled={!changed}>
         Update for all {total} rules
       </Button>
     </>
   ) : (
     <>
       {sendTest}
-      <Button variant="secondary" onClick={onClose}>
+      <Button variant={inline ? 'ghost' : 'secondary'} size={size} onClick={onClose}>
         Cancel
       </Button>
-      <Button variant="brand" onClick={save} disabled={!changed}>
+      <Button variant={inline ? 'secondary' : 'brand'} size={size} onClick={save} disabled={!changed}>
         Save
       </Button>
     </>
@@ -189,17 +220,23 @@ function EditorDialog({ open, visible, onClose, onSaved }: { open: EditorOpen; v
 
   const words = [...WORD_TAGS, ...FACT_WORDS.filter((w) => email.audience === 'admins' || !w.adminOnly)]
 
-  return (
-    <Modal
-      open={visible}
-      onClose={onClose}
-      title={email.name}
-      width={showPreview ? 1000 : PREVIEWLESS_W}
-      padded={false}
-      footer={footer}
-      head={<PreviewToggle shown={showPreview} onToggle={() => setShowPreview(!showPreview)} />}
-    >
-      <div className={`pem-ed ${showPreview ? '' : 'is-solo'}`}>
+  /* Compact (rollout `emailEditorCompact`; owner, 28 Nov 2026: "because the More option is down, we have to give it a
+     lot of empty space … make a better option for this layout"). More options is a toggle in the head beside Show
+     preview — both change what the dialog shows — and opens under the message. Without the preview the dialog is as
+     tall as its form, so nothing empty waits for a section that is shut. */
+  const optionsToggle = EDITOR_COMPACT ? (
+    <Button variant="ghost" size="sm" icon={SlidersHorizontal} pressed={more} onClick={() => setMore(!more)}>
+      More options
+    </Button>
+  ) : null
+  const toggle = (
+    <>
+      {optionsToggle}
+      <PreviewToggle shown={showPreview} onToggle={() => setShowPreview(!showPreview)} />
+    </>
+  )
+  const body = (
+      <div className={`pem-ed ${showPreview ? '' : 'is-solo'}${EDITOR_COMPACT ? ' is-compact' : ''}`}>
         <div className="pem-ed__form">
           <p className="pem-ed__kind">
             {OUTCOME_LABEL[email.outcome]} · to {AUDIENCE_LABEL[email.audience].toLowerCase()}
@@ -246,12 +283,14 @@ function EditorDialog({ open, visible, onClose, onSaved }: { open: EditorOpen; v
           </div>
 
           {/* More options: for the admin who wants them, out of the way of the one who does not. */}
-          <div className={`pem-more ${more ? 'is-open' : ''}`}>
-            <button type="button" className="pem-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
-              <SlidersHorizontal size={15} aria-hidden />
-              More options
-              <ChevronDown size={15} aria-hidden className="pem-setup__chev" />
-            </button>
+          <div className={`pem-more ${more ? 'is-open' : ''}${EDITOR_COMPACT ? ' is-headless' : ''}`}>
+            {!EDITOR_COMPACT && (
+              <button type="button" className="pem-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+                <SlidersHorizontal size={15} aria-hidden />
+                More options
+                <ChevronDown size={15} aria-hidden className="pem-setup__chev" />
+              </button>
+            )}
             <AnimatePresence initial={false}>
               {more && (
                 <motion.div
@@ -333,6 +372,26 @@ function EditorDialog({ open, visible, onClose, onSaved }: { open: EditorOpen; v
           )}
         </AnimatePresence>
       </div>
+  )
+
+  /* In the rule panel (rollout `emailInPanel`): the whole panel, like the Who picker — Back, the title, the form,
+     and the footer. Same draft, same checks, same saves. */
+  if (inline)
+    return visible ? (
+      <section className="bb__whoinline pem-inline" aria-label={email.name}>
+        <header className="bb__whoinline__head">
+          <IconButton icon={ArrowLeft} size="sm" tone="ghost" label="Back to the rule" onClick={onClose} />
+          <b>{email.name}</b>
+          <span className="pem-inline__extra">{toggle}</span>
+        </header>
+        <div className="pem-inline__body">{body}</div>
+        <footer className="bb__whoinline__foot">{footer}</footer>
+      </section>
+    ) : null
+
+  return (
+    <Modal open={visible} onClose={onClose} title={email.name} width={showPreview ? 1000 : PREVIEWLESS_W} padded={false} footer={footer} head={toggle}>
+      {body}
     </Modal>
   )
 }

@@ -7,6 +7,8 @@ import { IntroWidget } from './intro-widgets'
 import './move-dialog.css'
 import { SceneCanvas, SceneCheck, SceneGroups, SceneOnePolicy, SceneParts } from './intro-scenes'
 import './intro-simple.css'
+import { shows } from '../rollout'
+import { MoveBreakdownArt } from './move-breakdown'
 
 /* -----------------------------------------------------------------------------
    The intro (owner, 9 Nov 2026: "simple version, no video"; 10 Nov: Carousel is final, the rest removed):
@@ -76,6 +78,16 @@ const SLIDES: Slide[] = [
   },
 ]
 
+/* The step after the last Continue (rollout `moveBreakdown`; owner, 30 Nov 2026). */
+const MOVE_BREAKDOWN: boolean = shows('moveBreakdown')
+const BREAKDOWN: Slide = {
+  kind: 'Migration',
+  title: 'How your policies move',
+  body: 'Each application’s App Login and Adaptive Access policies become one draft policy. The IP ranges, locations and device checks inside them become zones and device profiles.',
+  facts: ['One draft policy for each application', 'Zones and device profiles made for you', 'Old policies stay readable'],
+  art: (reduce) => <MoveBreakdownArt reduce={reduce} />,
+}
+
 export function IntroSimple({
   onMigrate,
   onLater,
@@ -87,6 +99,10 @@ export function IntroSimple({
   const slides = SLIDES
   const [i, setI] = useState(0)
   const [dir, setDir] = useState(1)
+  /* After the last slide's Continue, the breakdown (rollout `moveBreakdown`): how the old pages become drafts and
+     library parts. Its own Continue opens the consent; Back returns to the last slide. Not a dot: it is the step
+     after Continue, not another slide to browse. */
+  const [breaking, setBreaking] = useState(false)
 
   const go = (to: number) => {
     setDir(to >= i ? 1 : -1)
@@ -94,14 +110,16 @@ export function IntroSimple({
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      /* On the breakdown the arrows do nothing: its way back is Back, its way on is Continue. */
+      if (breaking) return
       if (e.key === 'ArrowRight') go(i + 1)
       if (e.key === 'ArrowLeft') go(i - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  const slide = slides[Math.min(i, slides.length - 1)]
-  const last = i >= slides.length - 1
+  const slide = breaking ? BREAKDOWN : slides[Math.min(i, slides.length - 1)]
+  const last = breaking || i >= slides.length - 1
   const t = { duration: reduce ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] as const }
 
   return (
@@ -110,7 +128,7 @@ export function IntroSimple({
         <AnimatePresence mode="wait" initial={false}>
 
           <motion.div
-            key={i}
+            key={breaking ? 'breakdown' : i}
             className="bis__copy"
             aria-live="polite"
             initial={{ opacity: 0, x: reduce ? 0 : 12 * dir }}
@@ -149,7 +167,18 @@ export function IntroSimple({
 
         <footer className="bis__foot">
           <span className="bis__gap" />
-          {i > 0 ? (
+          {breaking ? (
+            <Button
+              variant="secondary"
+              icon={ArrowLeft}
+              onClick={() => {
+                setDir(-1)
+                setBreaking(false)
+              }}
+            >
+              Back
+            </Button>
+          ) : i > 0 ? (
             <Button variant="secondary" icon={ArrowLeft} onClick={() => go(i - 1)}>
               Back
             </Button>
@@ -161,7 +190,18 @@ export function IntroSimple({
           {/* One path, one consent (owner, 9 Nov 2026: "the buttons all say the same"): the intro opens the Migrate popup,
               whose Continue leads to the consent and its Start migration. */}
           {last ? (
-            <NewBuilderButton label="Continue" door={false} onOpen={onMigrate} />
+            <NewBuilderButton
+              label="Continue"
+              door={false}
+              onOpen={
+                MOVE_BREAKDOWN && !breaking
+                  ? () => {
+                      setDir(1)
+                      setBreaking(true)
+                    }
+                  : onMigrate
+              }
+            />
           ) : (
             <Button variant="secondary" iconRight={ArrowRight} onClick={() => go(i + 1)}>
               Next
@@ -171,7 +211,7 @@ export function IntroSimple({
       </div>
 
       <div className="bis__stage">
-        {slides.length > 1 && (
+        {slides.length > 1 && !breaking && (
           <span className="bis__dots" role="group" aria-label={`Slide ${i + 1} of ${slides.length}`}>
             {slides.map((s, n) => (
               <button key={s.title} type="button" className={n === i ? 'is-on' : ''} aria-label={`Go to ${s.title}`} onClick={() => go(n)}>
@@ -183,7 +223,7 @@ export function IntroSimple({
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={i}
+            key={breaking ? 'breakdown' : i}
             aria-hidden
             className="bis__art"
             initial={{ opacity: 0 }}

@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, type ComponentProps } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useState, type ComponentProps } from 'react'
 import { MotionConfig } from 'motion/react'
 
 import { screenOffered } from './edition-screens'
@@ -307,6 +307,14 @@ export function BrandApp() {
   usePrefetchScreens()
   /* "user" lets the computer decide; Settings → Appearance's Reduce motion makes it "always" (appearance.ts). */
   const reducedMotion = useMotionConfig()
+  /* The guide can also open in place, by #migration-guide (guide-link.ts openGuide), and Back closes it: redraw on a
+     hash change so both are seen without a reload. */
+  const [, setHashSeen] = useState(0)
+  useEffect(() => {
+    const onHash = () => setHashSeen((n) => n + 1)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
   /* "See how it works" opens the migration guide in a tab of its own: an article, with no console around it. */
   if (guideRequested())

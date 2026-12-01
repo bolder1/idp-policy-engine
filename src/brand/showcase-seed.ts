@@ -257,6 +257,9 @@ const onCorporateDevice = () => cond('fingerprint', 'matches', ['fp-corp-devices
      Zoom meetings          Draft, never active, no application
      Salesforce for Sales   Active, with a saved draft that adds a rule */
 const SEED_VARIETY: boolean = shows('seedVariety')
+/* The policies rewritten for today's builder (rollout `seedToday`; owner, 28 Nov 2026: "rewrite all the policies that
+   we have as of now based on whatever you are providing in the condition and the other things"). */
+const SEED_TODAY: boolean = shows('seedToday')
 /* Built only when asked for, and only after the seven above: `rule()` numbers rules from one counter, so minting these
    at load moved every later rule's id on every line, and the recorded markup (board-markup.test) with it. */
 function varietyPolicies(): Policy[] {
@@ -468,6 +471,8 @@ export const showcasePolicies: Policy[] = [
         firstFactor: 'Password',
         secondFactor: 'specific',
         secondFactorMethods: ['Google Authenticator'],
+        /* Email notification on, default setup (rollout `seedToday`). */
+        ...(SEED_TODAY ? { email: {} } : {}),
         matchEstimate: 118,
       }),
     ],
@@ -486,7 +491,22 @@ export const showcasePolicies: Policy[] = [
     status: 'active',
     lastModified: '1 hour ago',
     modifiedBy: 'Jaspreet Toor',
-    rules: [
+    /* Today's builder (rollout `seedToday`): one rule on a corporate device, its Device risk check doing what three
+       rules on the hidden score condition did — 0–39 a password, 40–69 adds an OTP, 70 and up denied. */
+    rules: SEED_TODAY
+      ? [
+          rule({
+            name: 'Corporate device, by device risk',
+            who: { groupIds: ['sales', 'finance'], userIds: ['u-exec-2'] },
+            when: when(card(onCorporateDevice())),
+            decision: '1fa',
+            firstFactor: 'Password',
+            riskLadder: { middle: 'mfa', high: 'deny', mfaMethods: ['OTP over Email'] },
+            email: {},
+            matchEstimate: 211,
+          }),
+        ]
+      : [
       rule({
         name: 'Low risk — password',
         who: { groupIds: ['sales', 'finance'], userIds: ['u-exec-2'] },
@@ -513,7 +533,7 @@ export const showcasePolicies: Policy[] = [
         denyMessage: 'This sign-in looks risky. Try again later, or contact IT.',
         matchEstimate: 9,
       }),
-    ],
+        ],
     fallback: denyAll('Google Workspace opens only on a registered corporate device.'),
   },
 
@@ -645,6 +665,8 @@ export const showcasePolicies: Policy[] = [
         when: when(card(cond('zone', 'not in zone', ['corp-offices']))),
         decision: 'deny',
         denyMessage: 'Contractors reach AWS from a corporate office only.',
+        /* The admins hear of each refusal (rollout `seedToday`). */
+        ...(SEED_TODAY ? { email: { user: false, admins: true } } : {}),
         matchEstimate: 41,
       }),
       rule({
@@ -920,16 +942,32 @@ export const showcaseScenarios: Scenario[] = [
     id: 'st-risk', provided: true, name: 'Step up as device risk rises', category: 'Risk-based',
     description: 'High risk is denied, medium risk adds an OTP, low risk signs in with a password.',
     audience: EVERYONE,
-    rules: [
-      {
-        name: 'High risk', ifText: 'Device risk score above 70', decision: 'deny',
-        build: () => rule({ name: 'High risk', when: when(card(cond('device-risk', 'above', ['70']))), decision: 'deny', matchEstimate: 24 }),
-      },
-      {
-        name: 'Medium risk', ifText: 'Device risk score above 39', decision: '2fa',
-        build: () => rule({ name: 'Medium risk', when: when(card(cond('device-risk', 'above', ['39']))), decision: '2fa', firstFactor: 'Password', secondFactor: 'specific', secondFactorMethods: ['OTP over Email'], matchEstimate: 180 }),
-      },
-    ],
+    /* Today's builder (rollout `seedToday`): one rule on a corporate device with its Device risk check. */
+    rules: SEED_TODAY
+      ? [
+          {
+            name: 'Corporate device, by device risk', ifText: 'Device profile is Corporate devices · device risk check', decision: '1fa',
+            build: () =>
+              rule({
+                name: 'Corporate device, by device risk',
+                when: when(card(onCorporateDevice())),
+                decision: '1fa',
+                firstFactor: 'Password',
+                riskLadder: { middle: 'mfa', high: 'deny', mfaMethods: ['OTP over Email'] },
+                matchEstimate: 204,
+              }),
+          },
+        ]
+      : [
+          {
+            name: 'High risk', ifText: 'Device risk score above 70', decision: 'deny',
+            build: () => rule({ name: 'High risk', when: when(card(cond('device-risk', 'above', ['70']))), decision: 'deny', matchEstimate: 24 }),
+          },
+          {
+            name: 'Medium risk', ifText: 'Device risk score above 39', decision: '2fa',
+            build: () => rule({ name: 'Medium risk', when: when(card(cond('device-risk', 'above', ['39']))), decision: '2fa', firstFactor: 'Password', secondFactor: 'specific', secondFactorMethods: ['OTP over Email'], matchEstimate: 180 }),
+          },
+        ],
   },
   {
     id: 'st-india', provided: true, name: 'Sign in from India only', category: 'Compliance',

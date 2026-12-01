@@ -420,3 +420,37 @@ button.pem-inrow:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(
 .pem-sec__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
 .pem-sec__btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border: 1px solid var(--surface-inverse); border-radius: var(--radius-md); background: var(--surface-inverse); color: var(--text-inverse); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .pem-sec__btn.is-ghost { background: var(--surface-raised); border-color: var(--border-default); color: var(--text-primary); }
+
+/* The editor in the rule panel (rollout `emailInPanel`): the Who picker's takeover (board.css .bb__whoinline) with
+   the form in one column, the preview stacked under it, and the body scrolling between the fixed head and foot. */
+.bb__insp:has(> .pem-inline) { position: relative; }
+.pem-inline__extra { margin-left: auto; }
+.pem-inline__body { flex: 1; min-height: 0; overflow-y: auto; }
+.pem-inline .pem-ed { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: var(--space-5); }
+.pem-inline .pem-ed__form { padding: 0; border: 0; max-height: none; overflow: visible; }
+.pem-inline .pem-ed__preview { padding: var(--space-4); border-radius: var(--radius-md); }
+
+/* Then's email as an inbox (rollout `thenAddons`; owner, 28 Nov 2026: "this card looks very generic"). No box per
+   email: rows on hairlines, each read like the message in a mail list — who it is to, the subject, the first line of
+   the message — with Edit at the end. */
+.pem-lands.is-inbox { gap: 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.pem-lands.is-inbox .pem-row { align-items: flex-start; gap: var(--space-4); padding: var(--space-5) var(--space-3); border: 0; border-radius: 0; background: none; }
+.pem-lands.is-inbox .pem-row + .pem-row { border-top: 1px solid var(--border-subtle); }
+.pem-lands.is-inbox .pem-row:hover { background: var(--surface-sunken); }
+.pem-lands.is-inbox .pem-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.pem-lands.is-inbox .pem-row__avatar { width: 32px; height: 32px; }
+.pem-lands.is-inbox .pem-row__text { gap: 2px; }
+.pem-row__snip { font-size: var(--fs-sm); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pem-row__go { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); align-self: center; font-size: var(--fs-sm); color: var(--text-tertiary); }
+.pem-row:hover .pem-row__go { color: var(--blue-strong); }
+
+/* The deny screen in Then's add-on row (rollout `thenAddons`): the same flat row as the email, on hairlines. */
+.bb__addon .pds-row { gap: var(--space-4); padding: var(--space-5) var(--space-3); border: 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.bb__addon .pds-row:hover { background: var(--surface-sunken); }
+.bb__addon .pds-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+
+/* The compact editor (rollout `emailEditorCompact`): More options lives in the head, so its section has no toggle row
+   or rule of its own, and without the preview the dialog is as tall as its form. */
+.pem-ed.is-compact.is-solo { min-height: 0; }
+.pem-ed.is-compact .pem-more.is-headless { border-top: 0; padding-top: 0; }
+.pem-ed.is-compact .pem-more.is-headless .pem-more__inner { border-top: 1px solid var(--border-subtle); padding-top: var(--space-5); }

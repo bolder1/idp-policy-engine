@@ -4310,3 +4310,12 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
 .bb__insp > .bb__whoinline .bb__whopick { flex: 1; min-height: 0; }
 .bb__insp > .bb__whoinline .bb__wholist { flex: 1; min-height: 0; max-height: none; }
 .bb__whoinline__foot { display: flex; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+
+/* Then's add-ons as settings rows, not boxes (then-addons.ts, rollout `thenAddons`; owner, 28 Nov 2026: "I don't like
+   the box style"). A hairline above, the name with its ⓘ, the switch at the end; on, the settings hang under the name,
+   set in past the icon, with no frame or rule of their own. */
+.bb__dpanel.bb__addon { border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.bb__addon .bb__dpanel__head { padding: var(--space-5) 0; border-bottom: 0; }
+.bb__addon:has(.bb__dpanel__body) .bb__dpanel__head { border-bottom: 0; padding-bottom: var(--space-4); }
+.bb__addon .bb__dpanel__title { display: inline-flex; align-items: center; gap: var(--space-3); }
+.bb__addon .bb__dpanel__body { padding: 0 0 var(--space-5) calc(16px + var(--space-4)); }

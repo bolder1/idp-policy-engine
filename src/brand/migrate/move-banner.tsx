@@ -7,7 +7,7 @@ import { Button } from '../kit'
 import { addedLabel } from '../data'
 import { OLD_CLOSES, SHOW_TIME_DAYS, countdown, daysLeft, deadlineNow, stageOf, timeLeft, type DeadlineView } from './legacy'
 import { MoveArt } from './MoveArt'
-import { guideUrl } from './guide-link'
+import { openGuide } from './guide-link'
 import { BannerMark } from './AnnounceStrip'
 import './old-policies.css'
 
@@ -156,7 +156,9 @@ export function MoveBanner({
         <h2 className="bold__bannertitle">Old policies close on {addedLabel({ addedOn: OLD_CLOSES })}</h2>
         <p>Move them to the new builder. Anything still here then is merged for you.</p>
         {/* How it works, in a tab of its own (owner, 10 Nov 2026): a link in the words, not a second button. */}
-        <Button variant="link" size="sm" iconRight={ExternalLink} onClick={() => window.open(guideUrl(), '_blank', 'noopener')}>
+        {/* The console's own guide page (owner, 30 Nov 2026: "redirect it to the page we have in code"): a new tab where
+            one may open; where it is refused (the shared build, inside claude.ai), the same page in place. */}
+        <Button variant="link" size="sm" iconRight={ExternalLink} onClick={openGuide}>
           See how it works
         </Button>
       </div>

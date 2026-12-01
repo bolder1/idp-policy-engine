@@ -1,8 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { BellRing, Check, Gauge, KeyRound, Pencil, RotateCcw, Timer, Trash2, Users, UserCog, UserRound, Wrench, XCircle } from 'lucide-react'
 
-import { Button, CheckRow, IconButton } from '../../kit'
+import { Button, CheckRow, IconButton, TipDot, Toggle } from '../../kit'
+import { ADDON_CLASS, RISK_ADDON, THEN_ADDONS } from './then-addons'
+import { shows } from '../../rollout'
 import { Picker } from '../../picker'
 import type { Rule } from '../../data'
 import { METHOD_ICON } from '../../method-icons'
@@ -69,6 +71,62 @@ function detailOf(l: RiskLadder, band: Band): string {
 /* --- The panel's field ------------------------------------------------------------------------------------------- */
 
 export function RiskLadderBlock({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  if (RISK_CARD) return <RiskCard rule={rule} onPatch={onPatch} />
+  return <RiskLadderField rule={rule} onPatch={onPatch} />
+}
+
+/* --- The add-on card (rollout `riskCard`; owner, 28 Nov 2026) -----------------------------------------------------------
+
+   Device risk is an option on the rule's Then, so it wears the Email card's shape beside it: icon, title, switch. Off,
+   it is one line. On, it is the slider and the scores that CHANGE the result — the middle step and Deny. Below the
+   first grip the Then above applies as it stands, so Allow is not said a second time. Edited in place and saved with
+   Save rule like every other field in this panel; the switch is the only way out, so there is no Done, Edit or fold. */
+
+const RISK_CARD: boolean = shows('riskCard')
+
+function RiskCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  const id = useId()
+  const l = rule.riskLadder
+  /* A half-set middle step (days or hours missing) says so once something past the step pick has been touched. */
+  const [touched, setTouched] = useState(false)
+  const set = (p: Partial<RiskLadder>, fromStepPick = false) => {
+    setTouched(!fromStepPick)
+    onPatch({ riskLadder: { ...(l ?? DEFAULT_LADDER), ...p, high: 'deny' } })
+  }
+  const problem = l && touched ? ladderProblem(l) : null
+
+  return (
+    <section className={`bb__dpanel brl-card${ADDON_CLASS}`} aria-labelledby={`${id}-title`}>
+      <header className="bb__dpanel__head">
+        <span className="bb__dpanel__ico" aria-hidden="true">
+          <Gauge size={16} />
+        </span>
+        <span className="bb__dpanel__title" id={`${id}-title`}>
+          {RISK_ADDON.name}
+          {THEN_ADDONS && <TipDot text={RISK_ADDON.tip} label={`About ${RISK_ADDON.name}`} />}
+        </span>
+        <Toggle
+          size="sm"
+          checked={!!l}
+          label={RISK_ADDON.name}
+          onChange={(on) => {
+            setTouched(false)
+            onPatch({ riskLadder: on ? { ...DEFAULT_LADDER } : undefined })
+          }}
+        />
+      </header>
+      {l && (
+        <div className="bb__dpanel__body brl">
+          <LadderSetup l={l} set={set} problem={problem} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/* --- The field it replaces on the other lines ------------------------------------------------------------------------ */
+
+function RiskLadderField({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   const l = rule.riskLadder
   /* Open while being set up; a ladder left half set stays open with its reason under the row. */
   const [open, setOpen] = useState(false)
@@ -138,7 +196,9 @@ export function RiskLadderBlock({ rule, onPatch }: { rule: Rule; onPatch: (p: Pa
 
 /* --- The setup ---------------------------------------------------------------------------------------------------- */
 
-function LadderSetup({ l, set, problem }: { l: RiskLadder; set: (p: Partial<RiskLadder>) => void; problem: string | null }) {
+/* The card and the field share these pill rows, Allow included (owner, 28 Nov: "the allow part is also supposed to be
+   there"; a striped list tried the same day was rejected: "the old one is way better"). */
+function LadderSetup({ l, set, problem }: { l: RiskLadder; set: (p: Partial<RiskLadder>, fromStepPick?: boolean) => void; problem: string | null }) {
   return (
     <div className="brl__setup">
       <BandBar l={l} onChange={(next) => set({ bands: storedBands(next) })} onReset={l.bands ? () => set({ bands: undefined }) : undefined} />
@@ -149,7 +209,7 @@ function LadderSetup({ l, set, problem }: { l: RiskLadder; set: (p: Partial<Risk
         <span />
 
         <span className="brl__range is-middle">{bandRange(l, 'middle')}</span>
-        <Picker label={`Score ${bandRange(l, 'middle')}`} width="fill" value={l.middle} options={MIDDLE_OPTIONS} onChange={(v) => set({ middle: v as MiddleAction })} />
+        <Picker label={`Score ${bandRange(l, 'middle')}`} width="fill" value={l.middle} options={MIDDLE_OPTIONS} onChange={(v) => set({ middle: v as MiddleAction }, true)} />
         <MiddleField l={l} set={set} />
         {l.middle === 'grace' && (
           <div className="brl__under">

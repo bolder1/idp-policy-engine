@@ -16,7 +16,7 @@ import { ACCESS_CHECK } from '../sign-in-tests/names'
 import { StatusControl } from '../status-control'
 import { BAR_DEMO, BAR_READ, BAR_TOUR } from './bar-tools'
 import { BuilderVersionSwitch } from './BuilderVersionSwitch'
-import { DraftModelSwitch } from './draft-fix'
+import { DraftModelSwitch, WhoPlaceSwitch } from './draft-fix'
 import { PolicyCard } from './policy-card'
 import { useShows } from './builder-version'
 import { MARK_LABEL, UNMARK_LABEL } from '../../tester'
@@ -333,6 +333,7 @@ export function BoardBar({
           </button>
         )}
         <DraftModelSwitch />
+        <WhoPlaceSwitch />
         <BuilderVersionSwitch />
         {actions}
       </div>

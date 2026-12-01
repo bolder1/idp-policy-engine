@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, Ref } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { shows } from './rollout'
 import {
   useCallback,
   useEffect,
@@ -1625,8 +1626,12 @@ const TIP_MARGIN = 8
    (mouseover, mouseenter, then mousedown), and a mousedown that closes the tip — so a press on a button does not leave
    its name over what it opened — closed the tip the same tap had just opened. A touch opens and closes the tip with
    its own tap (`onTouchStart`), and nothing the mouse path does can undo that. */
-const TIP_DELAY = 2000
-const TIP_MARK_DELAY = TIP_DELAY
+/* Quicker tips (rollout `quickTips`; owner, 28 Nov 2026: "all the tooltips are not working … whenever I hover, I can't
+   see anything"). They worked; the 2 s wait read as broken. An ⓘ mark opens almost at once — hovering one is asking —
+   and a control's name after 0.8 s, still long enough that passing over a toolbar shows nothing. */
+const QUICK_TIPS: boolean = shows('quickTips')
+const TIP_DELAY = QUICK_TIPS ? 800 : 2000
+const TIP_MARK_DELAY = QUICK_TIPS ? 250 : TIP_DELAY
 const TIP_WARM = 1000
 let tipWarmUntil = 0
 

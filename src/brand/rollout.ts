@@ -186,8 +186,10 @@ export const ROLLOUT = {
   barOverPager: ALL,
   /** Sign-in hours and Sign-in days as one condition, Sign-in time (Event time after sign-in): a summary line that opens
    *  a picker with each day's hours and the time zone; an overnight window belongs to the day it starts; seeded pairs
-   *  read as one where that is exact (24 Nov, owner: "combine this together as one thing", schedule.ts). Design only. */
-  signInTime: ['design'],
+   *  read as one where that is exact (24 Nov, owner: "combine this together as one thing", schedule.ts). Design, and
+   *  Dev handoff and Tester since 30 Nov (owner: "quick add the new item condition and update in the artifact", then
+   *  "no change the tester as well"). Every line. */
+  signInTime: ALL,
   /** The builder bar's preview switches (Draft model and Builder version) hide and come back together, with every pick
    *  kept in force: Hide in the version dropdown, and Ctrl+Shift+P both ways (25 Nov, owner: "add a option to hide we
    *  only have lock … a shortcut for hide and show", "should hide and reveal together"; builder-version.ts). Design only. */
@@ -356,8 +358,8 @@ export const ROLLOUT = {
   /** Sign-in time's picker opens on Per day: a row per day, Monday to Sunday, each with its tick, its own hours and All
    *  day, under the Every day / Weekdays / Weekends picks. The week strip is gone and the picker scrolls inside its
    *  popover when the screen is short (26 Nov, owner: "Monday … Sunday should have their own time-based hours … by
-   *  default activate the per day … the widget cannot be scrolled … simplify"). Design only. */
-  perDayFirst: ['design'],
+   *  default activate the per day … the widget cannot be scrolled … simplify"). Design, and Dev handoff with Sign-in time (30 Nov). */
+  perDayFirst: ALL,
   /** Simple's builder says by its look which version is on the board (26 Nov, owner: "Active … and Show live version
    *  both serve the same purpose … whatever you can see is in draft mode … distinguish it by the top bar"). Draft mode
    *  (a saved draft, edits not saved, or a policy never active): the canvas takes a cool tint (owner, the same day:
@@ -453,8 +455,12 @@ export const ROLLOUT = {
   emptyNoDefault: ALL,
   /** Sign-in time's picker, plainer: no Every day / Weekdays / Weekends, more space between the parts, larger day ticks
    *  and labels (27 Nov, owner relaying the team: "very cluttered … overwhelming … they don't want the every day,
-   *  weekdays, weekends … easy to use, easy to understand … add more space, make things easily readable"). Design only. */
-  schedulePlain: ['design'],
+   *  weekdays, weekends … easy to use, easy to understand … add more space, make things easily readable"). Design, and Dev handoff with Sign-in time (30 Nov). */
+  schedulePlain: ALL,
+  /** Sign-in time without Per day: one range for the chosen days, Mon to Fri 09:00 to 18:00 to start; a schedule whose
+   *  days already differ still shows its rows (30 Nov, owner: "hide the per day and by default select this one only",
+   *  with Tester on Sign-in time too: "no change the tester as well"). Every line on the owner's word. */
+  noPerDay: ALL,
   /** The whole console in dark, the Dashboard night board's way (26 Nov, owner: "go through the whole product and fix
    *  the dark mode, just like we did for the dashboard"). dark-theme.css says every token again in the `--night-*`
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where
@@ -503,10 +509,55 @@ export const ROLLOUT = {
    *  MFA / Give time to fix / Limited access / Allow and alert, 70 and up Deny. Done folds it to a line per band with
    *  Edit. Access checks says the score and the step. Rules already stored with a level still read and run. Design only. */
   riskLadder: ['design'],
+  /** Device risk as an add-on card in Then, the Email card's shape (28 Nov, owner: "the very big button and the setup
+   *  don't look good … doesn't feel like it's an optional part … it doesn't feel like it's a part of the then part").
+   *  A switch adds it; on, the slider and only the scores that change the rule's result (the Allow row is the Then
+   *  above, so it is not said again). No Done, Edit or folded summary: edited in place, removed by the switch. Design only. */
+  riskCard: ['design'],
+  /** Then's two add-ons, Device risk and Email, as flat settings rows rather than outlined boxes, each with a name
+   *  that says what it does ("Device risk check", "Email notification") and an ⓘ saying what it does and why it is
+   *  there (28 Nov, owner: "a better name and tooltip … I don't like the box style"). then-addons.ts. Design only. */
+  thenAddons: ['design'],
+  /** A zone or device profile condition holds one pick, not a list: the menu is a single-select with a check, and a
+   *  new pick replaces the old (28 Nov, owner: "they cannot add multiple device profiles in one condition … zones and
+   *  all, the same"). Rules that already hold several still read and run. Design only. */
+  singleLibraryPick: ['design'],
+  /** External hook and ML risk score are not offered in the If menu for now (28 Nov, owner: "hide these two as of
+   *  now"). Rules that already hold one still read and run. Design only. */
+  hideHookAndMl: ['design'],
+  /** While the rule open in the panel has unsaved changes, the bar's Save draft and Activate policy are off (the
+   *  blocked look) and say on hover to save the rule first (28 Nov, owner: "deactivate this until the user saves the
+   *  rule"). Design only. */
+  ruleFirst: ['design'],
+  /** The Policies list says draft one way: "Has draft" wears the Draft status pill's look, with no icon or blue (28
+   *  Nov, owner: "we don't need two types of draft … pills. Make it once only"). Design only. */
+  oneDraftPill: ['design'],
+  /** Tooltips wait less: an ⓘ mark opens after 250 ms, a control's name after 0.8 s, where both waited 2 s (28 Nov,
+   *  owner: "all the tooltips are not working … I hover, I can't see anything" — they worked, the wait read as broken).
+   *  kit.tsx TIP_DELAY / TIP_MARK_DELAY. Design only. */
+  quickTips: ['design'],
+  /** The email editor: More options is a toggle in the head beside Show preview and opens under the message, and
+   *  without the preview the dialog is as tall as its form (28 Nov, owner: "because the More option is down, we have
+   *  to give it a lot of empty space … make a better option for this layout"). Design only. */
+  emailEditorCompact: ['design'],
+  /** The showcase policies rewritten for today's builder (28 Nov, owner: "rewrite all the policies … based on whatever
+   *  changes have been implemented till now"). "Access the app through corporate devices only" is one rule on a
+   *  corporate device with its Device risk check (0–39 password, 40–69 adds an OTP, 70+ denied) where three rules used
+   *  the hidden score condition, and so is the "Step up as device risk rises" template; HRMS's office rule and the
+   *  corporate-device rule send the default email; AWS's contractor refusal emails the admins. Every condition
+   *  already held one zone or one device profile, and none used External hook or ML risk score. Design only. */
+  seedToday: ['design'],
+  /** Between the intro's last Continue and the Start migration consent, one step: "How your policies move" — each
+   *  application's App Login and Adaptive Access fold into one draft policy, and the zones, device profiles and risk
+   *  signals inside them break out into the library, animated once with Replay (30 Nov, owner: "the old policies, and
+   *  the adaptive are actually now breaking apart … that thing is missing in between these two transitions").
+   *  migrate/move-breakdown.tsx. Design only. */
+  moveBreakdown: ['design'],
   /** A rule's Who is chosen in the rule panel itself: the picker (chosen list, all list, search, Select all, Cancel /
    *  Save) takes the Groups / People rows' place instead of opening a pop-up (28 Nov, owner: "Yes, both" to moving the
    *  Who picker into the panel). Its Save is not orange; the panel's Save rule is. The policy audience keeps its
-   *  pop-up. Design only. */
+   *  pop-up. Since 28 Nov evening (owner: "get back to the popup … a dropdown for testing, by default the popup") it is
+   *  a choice: the bar's Who dropdown (who-place.ts), Pop-up by default, Panel to try this. Design only. */
   whoInPanel: ['design'],
   /** Simple's Show active version opens the side panel the other draft models use (view-edit.tsx `PublishedPanel`,
    *  on the left by `publishedLeft`) instead of a pop-up over the board, so the active rules sit beside the draft being
@@ -519,6 +570,11 @@ export const ROLLOUT = {
    *  (Email templates), edited in a centred popup with a mail preview; a template other rules use asks "Update for all"
    *  or "Save as a new template". policy-email.ts. Design only. */
   emailOnThen: ['design'],
+  /** A rule's email opens in the rule panel itself, taking the whole panel like the Who picker (Back arrow, title,
+   *  Cancel / Save), instead of a centred pop-up (28 Nov, owner: "why not this also in a right side tab only like
+   *  groups"). The preview starts hidden there and stacks under the form. Save is not orange; the panel's Save rule
+   *  is. The Sign-in Messages page keeps its pop-up. Design only. */
+  emailInPanel: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

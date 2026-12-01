@@ -1,7 +1,9 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Mail, PencilLine, ShieldCheck, UserRound, Users } from 'lucide-react'
 
-import { Badge, CheckRow, Toggle } from '../../kit'
+import { Badge, CheckRow, TipDot, Toggle } from '../../kit'
+import { ADDON_CLASS, EMAIL_ADDON, THEN_ADDONS } from './then-addons'
 import { useBrand } from '../../store'
 import type { EmailDelivery, Rule, RuleEmail } from '../../data'
 import { Seg } from './Section'
@@ -25,6 +27,7 @@ import {
 } from '../../policy-email'
 import { EmailEditor, type EditorOpen } from '../email/EmailEditor'
 import '../email/email.css'
+import { useEmailInPanel } from './who-place'
 
 /* -----------------------------------------------------------------------------
    Email, on every Then (rollout `emailOnThen`, round 2, 27 Nov 2026).
@@ -40,6 +43,9 @@ import '../email/email.css'
    "Apply to other rules", "Make this the default" and "Use the default" were here and are gone (owner, same day: "can
    remove all this").
    -------------------------------------------------------------------------- */
+
+/* The email opens in a pop-up, or in the rule panel itself when the bar's "Open in" says Panel (who-place.ts, rollout
+   `emailInPanel`; owner, 28 Nov 2026: "in popup mode move all to popups"). */
 
 type Who = 'user' | 'admins' | 'both'
 const WHO: { value: Who; label: string; icon: typeof UserRound }[] = [
@@ -69,16 +75,38 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
   const bad = badAddresses(splitAddresses(addresses))
   const who: Who = eff?.user && eff?.admins ? 'both' : eff?.admins ? 'admins' : 'user'
 
+  /* In the panel, the editor is portalled over the WHOLE rule panel (.bb__insp) while it is open. */
+  const box = useRef<HTMLElement>(null)
+  const EMAIL_IN_PANEL = useEmailInPanel()
+  const inPanel = EMAIL_IN_PANEL && editor !== null
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setHost(inPanel ? (box.current?.closest<HTMLElement>('.bb__insp') ?? null) : null)
+  }, [inPanel])
+
+  const editorEl = (
+    <EmailEditor
+      open={editor}
+      inline={EMAIL_IN_PANEL}
+      onClose={() => setEditor(null)}
+      onSaved={(e: SignInEmail, forRuleOnly) => {
+        if (!forRuleOnly || !own) return
+        save({ ...own, [e.audience === 'user' ? 'userEmail' : 'adminEmail']: e.id })
+      }}
+    />
+  )
+
   return (
-    <section className="bb__dpanel pem-then" aria-labelledby={`${id}-title`}>
+    <section className={`bb__dpanel pem-then${ADDON_CLASS}`} aria-labelledby={`${id}-title`} ref={box}>
       <header className="bb__dpanel__head">
         <span className="bb__dpanel__ico" aria-hidden="true">
           <Mail size={16} />
         </span>
         <span className="bb__dpanel__title" id={`${id}-title`}>
-          Email
+          {EMAIL_ADDON.name}
+          {THEN_ADDONS && <TipDot text={EMAIL_ADDON.tip} label={`About ${EMAIL_ADDON.name}`} />}
         </span>
-        <Toggle size="sm" checked={!!eff} onChange={(v) => save(v ? {} : undefined)} label="Email" />
+        <Toggle size="sm" checked={!!eff} onChange={(v) => save(v ? {} : undefined)} label={EMAIL_ADDON.name} />
       </header>
 
       {own && eff && (
@@ -86,7 +114,9 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
           <Seg<Who> label="Send to" value={who} options={WHO} onChange={(v) => change({ user: v !== 'admins', admins: v !== 'user' })} block />
 
           {/* What lands, per recipient, each with its pencil. */}
-          <div className="pem-lands">
+          {/* Under `thenAddons`, an inbox: who it goes to, the subject, the message's first line (owner, 28 Nov 2026:
+              "this card looks very generic"). */}
+          <div className={`pem-lands${THEN_ADDONS ? ' is-inbox' : ''}`}>
             {(['user', 'admins'] as const)
               .filter((a) => eff[a])
               .map((a) => {
@@ -109,8 +139,16 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
                         {email.variantOf && <span className="pem-row__own"> · this rule’s own</span>}
                       </span>
                       <span className="pem-row__subject">{digest ? 'Daily summary of sign-in alerts' : fillWords(email.subject, sample)}</span>
+                      {THEN_ADDONS && !digest && <span className="pem-row__snip">{fillWords(email.intro, sample)}</span>}
                     </span>
-                    <PencilLine size={15} aria-hidden className="pem-row__edit" />
+                    {THEN_ADDONS ? (
+                      <span className="pem-row__go" aria-hidden>
+                        <PencilLine size={13} />
+                        Edit
+                      </span>
+                    ) : (
+                      <PencilLine size={15} aria-hidden className="pem-row__edit" />
+                    )}
                   </button>
                 )
               })}
@@ -187,14 +225,7 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
         </div>
       )}
 
-      <EmailEditor
-        open={editor}
-        onClose={() => setEditor(null)}
-        onSaved={(e: SignInEmail, forRuleOnly) => {
-          if (!forRuleOnly || !own) return
-          save({ ...own, [e.audience === 'user' ? 'userEmail' : 'adminEmail']: e.id })
-        }}
-      />
+      {EMAIL_IN_PANEL ? inPanel && host && createPortal(editorEl, host) : editorEl}
     </section>
   )
 }

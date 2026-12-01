@@ -31,6 +31,9 @@ import './schedule-picker.css'
 const PER_DAY_FIRST: boolean = shows('perDayFirst')
 /* Sign-in time, plainer: no quick picks, more room, larger type (rollout.ts `schedulePlain`, 27 Nov 2026). */
 const SCHEDULE_PLAIN: boolean = shows('schedulePlain')
+/* No Per day (rollout `noPerDay`; owner, 30 Nov 2026: "hide the per day and by default select this one only"): one range
+   for the chosen days, Mon to Fri 09:00 to 18:00 to start. A schedule whose days already differ still shows its rows. */
+const NO_PER_DAY: boolean = shows('noPerDay')
 
 /* Sign-in time's picker (schedule.ts; owner, 24 Nov 2026: "check Google Calendar how they add meetings … combine these
    two into one"). It opens from the condition's one-line summary, in the value dropdown of the inspector row and of the
@@ -149,7 +152,7 @@ export function SchedulePicker({
   const differ = days.some((d) => !sameHours(d.hours, common))
   /* Per day is open by itself only when the days already differ; ticked, it stays open until it is unticked. Under
      `perDayFirst` it opens ticked. */
-  const [perDay, setPerDay] = useState(PER_DAY_FIRST || differ)
+  const [perDay, setPerDay] = useState(NO_PER_DAY ? false : PER_DAY_FIRST || differ)
   const showRows = perDay || differ
   const daysId = useId()
 
@@ -227,7 +230,7 @@ export function SchedulePicker({
             <span className="sp__label" id={daysId}>
               Days
             </span>
-            {perDayTick}
+            {!NO_PER_DAY && perDayTick}
           </div>
           {/* No Every day / Weekdays / Weekends (rollout `schedulePlain`; owner, 27 Nov 2026: "cluttered … they don't want the every day, weekdays, weekends"): the day ticks say it. */}
           {!SCHEDULE_PLAIN && presets}
@@ -283,7 +286,7 @@ export function SchedulePicker({
         <div className="sp__field">
           <div className="sp__labelrow">
             <span className="sp__label">Hours</span>
-            {days.length > 1 && perDayTick}
+            {!NO_PER_DAY && days.length > 1 && perDayTick}
           </div>
           {showRows ? (
             days.map((d) => (

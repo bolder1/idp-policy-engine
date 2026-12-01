@@ -11,6 +11,8 @@ import { HAS_DRAFT } from './draft-tag'
 const DRAFT_OFF_PILL: boolean = shows('draftOffPill')
 /** Unsaved changes says what is at stake under its title (rollout `leaveSubhead`). */
 const LEAVE_SUBHEAD: boolean = shows('leaveSubhead')
+/** "Has draft" in the Status pill's look (rollout `oneDraftPill`). */
+const ONE_DRAFT_PILL: boolean = shows('oneDraftPill')
 
 
 /* The draft's tag (owner, 26 Nov 2026: "active but also have draft … the user should be distinguished between 'my thing
@@ -19,6 +21,14 @@ const LEAVE_SUBHEAD: boolean = shows('leaveSubhead')
    Draft is also a status (owner, earlier the same day: "active and draft feels confusing"). */
 export function DraftTag({ mode = false }: { mode?: boolean }) {
   /* `mode`: the builder's bar in draft mode (rollout `draftLook`), where the board on screen IS the draft: "Draft". */
+  /* One draft pill (rollout `oneDraftPill`; owner, 28 Nov 2026: "we don't need two types of draft … make it once
+     only"): beside a status, the tag wears the Draft status pill's own look, and only its words differ. */
+  if (ONE_DRAFT_PILL && !mode)
+    return (
+      <span className="bx-status bx-status--draft bx-draft-tag" title="Saved changes that are not active yet">
+        {HAS_DRAFT}
+      </span>
+    )
   return (
     <Badge tone="info" icon={FilePen} className="bx-change bx-draft-tag">
       {mode ? 'Draft' : HAS_DRAFT}

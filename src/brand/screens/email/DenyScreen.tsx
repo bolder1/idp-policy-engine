@@ -4,7 +4,8 @@ import { PreviewToggle } from './EmailEditor'
 import { PREVIEWLESS_W, previewSlide } from './preview-motion'
 import { Lightbulb, LifeBuoy, Monitor, PencilLine, RotateCcw, ShieldX, Smartphone } from 'lucide-react'
 
-import { Badge, Button, Modal, Toggle } from '../../kit'
+import { Badge, Button, Modal, TipDot, Toggle } from '../../kit'
+import { ADDON_CLASS, DENY_ADDON_TIP, THEN_ADDONS } from '../board/then-addons'
 import { CharCount } from '../../CharCount'
 import { useBrand } from '../../store'
 import { AppLogo } from '../../logos/AppLogo'
@@ -233,20 +234,28 @@ export function DenyScreenCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Par
   const id = useId()
 
   return (
-    <section className="bb__dpanel" aria-labelledby={`${id}-t`}>
+    <section className={`bb__dpanel${ADDON_CLASS}`} aria-labelledby={`${id}-t`}>
       <header className="bb__dpanel__head">
         <span className="bb__dpanel__ico" aria-hidden="true">
           <ShieldX size={16} />
         </span>
         <span className="bb__dpanel__title" id={`${id}-t`}>
           Deny screen
+          {THEN_ADDONS && <TipDot text={DENY_ADDON_TIP} label="About Deny screen" />}
         </span>
         <Badge tone={screen.custom ? 'info' : 'neutral'}>{screen.custom ? 'Custom' : 'Default'}</Badge>
       </header>
       <div className="bb__dpanel__body">
         <button type="button" className="pds-row" onClick={() => setEditing({ rule, onRule: onPatch })} aria-label="Edit the deny screen">
           <DenyThumb screen={screen} />
-          <PencilLine size={15} aria-hidden className="pem-row__edit" />
+          {THEN_ADDONS ? (
+            <span className="pem-row__go" aria-hidden>
+              <PencilLine size={13} />
+              Edit
+            </span>
+          ) : (
+            <PencilLine size={15} aria-hidden className="pem-row__edit" />
+          )}
         </button>
       </div>
       <DenyScreenEditor open={editing} onClose={() => setEditing(null)} />

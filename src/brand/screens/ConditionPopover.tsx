@@ -114,6 +114,13 @@ import {
 } from '../data'
 import { SIGN_IN_TIME, scheduleSummary } from '../schedule'
 import { PROFILE_RISK, RISK_LEVELS, RISK_PICK, riskOf, riskWords, sharedRisk, type RiskLevel } from '../risk-level'
+import { shows } from '../rollout'
+
+/* One zone or one device profile per condition (rollout `singleLibraryPick`). */
+const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick')
+/* External hook and ML risk score are left out of the menu for now (rollout `hideHookAndMl`; owner, 28 Nov 2026:
+   "hide these two as of now"). A rule that already holds one still reads and runs. */
+const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')
 import { SchedulePicker } from './schedule-picker'
 
 import './condition-popover.css'
@@ -1083,7 +1090,9 @@ function AttributeMenu({ picked, menu, onPick }: { picked: string[]; menu?: bool
 
 function attributeOptions(version: AttrMenuVersion = 'v1', post = false): ValueOption[] {
   /* Device risk score is asked through Device profile's risk level now (rollout `profileRisk`), so it is not offered. */
-  const offered = whenConditionsFor(post).filter((x) => !(PROFILE_RISK && x.id === 'device-risk'))
+  const offered = whenConditionsFor(post).filter(
+    (x) => !(PROFILE_RISK && x.id === 'device-risk') && !(HIDE_HOOK_AND_ML && (x.id === 'webhook' || x.id === 'ml-risk')),
+  )
   return [...offered].sort((a, b) => menuRank(a.id) - menuRank(b.id)).flatMap((x): ValueOption[] => {
     const kind = version === 'v2' && KIND_OF[x.id] === null ? SUB_POLICIES : kindOf(x.id, x.group)
     const tone = conditionTone(x.id, x.group)
@@ -2070,7 +2079,9 @@ export function valueSource(
       /* A hook holds one. `diagnostics` reads `values[0]` to check the endpoint
          still exists, and a rule consulting two services would have to say what
          happens when they disagree. */
-      single: kind === 'hook',
+      /* A zone and a device profile are one pick too (rollout `singleLibraryPick`; owner, 28 Nov 2026: "they cannot
+         add multiple device profiles in one condition. It's a pick-one … zones and all, the same"). */
+      single: kind === 'hook' || (SINGLE_LIBRARY_PICK && (kind === 'zone' || kind === 'fingerprint')),
       footer: kind === 'zone' ? 'Manage zones' : kind === 'fingerprint' ? 'Manage device profiles' : 'Manage hooks',
       onFooter: () => store.go({ name: kind === 'zone' ? 'zones' : kind === 'fingerprint' ? 'fingerprint' : 'hooks' } as never),
     }

@@ -10,6 +10,7 @@ import { STATUS_WORD } from './read-as-text'
 import { Seg } from './Section'
 import { REVIEW_DEMO, setActor, useVersionStore, type Actor } from './policy-versions'
 import { useSwitchesShown } from './builder-version'
+import { WHO_PLACE_OPTIONS, setWhoPlace, useWhoPlace, useWhoPlaceShown, type WhoPlace } from './who-place'
 import './draft-fix.css'
 
 /* The Draft model's pieces on screen (draft-model.ts): the switch itself, the Fix model's edit chip and its Live / Draft
@@ -36,6 +37,23 @@ export function DraftModelSwitch() {
       {/* Hidden as of now (policy-versions.ts `REVIEW_DEMO`). */}
       {model === 'v3' && REVIEW_DEMO && <ActingAsPicker />}
     </>
+  )
+}
+
+/** The bar's "Open in" dropdown, Design only (who-place.ts): the Who, a rule's email and Show active version open in
+ *  pop-ups (the default) or in the side panel. */
+export function WhoPlaceSwitch() {
+  const place = useWhoPlace()
+  if (!useWhoPlaceShown()) return null
+  return (
+    <Picker
+      label="Open editors in"
+      size="sm"
+      prefix="Open in"
+      value={place}
+      options={WHO_PLACE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+      onChange={(v) => setWhoPlace(v as WhoPlace)}
+    />
   )
 }
 

@@ -153,3 +153,4 @@
 .brl__num > span { flex: none; color: var(--text-tertiary); }
 .brl__date { width: 100%; padding: 0 var(--space-4); }
 .brl__num:focus-within, .brl__date:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--focus-halo); }
+

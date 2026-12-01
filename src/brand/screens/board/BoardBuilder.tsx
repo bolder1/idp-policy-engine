@@ -119,8 +119,12 @@ const STATUS_IN_MENU: boolean = shows('statusInMenu')
 /* Show published policy opens in the board's left track, so the rule editor keeps the right and both stay in use
    (rollout.ts `publishedLeft`; owner, 25 Nov 2026: "the user can edit while checking the previous policy"). */
 const PUBLISHED_LEFT: boolean = shows('publishedLeft')
-/* Simple's Show active version opens that same panel, not a pop-up (rollout.ts `liveInPanel`, 28 Nov 2026). */
-const LIVE_IN_PANEL: boolean = shows('liveInPanel')
+/* While the open rule has unsaved changes, Save draft and Activate policy are off, with the reason on hover (rollout.ts
+   `ruleFirst`; owner, 28 Nov 2026: "deactivate this until the user saves the rule"). */
+const RULE_FIRST: boolean = shows('ruleFirst')
+const RULE_FIRST_REASON = 'Save the rule first, then save a draft or activate the policy'
+/* Simple's Show active version opens a pop-up, or that same panel when the bar's "Open in" says Panel (who-place.ts,
+   rollout.ts `liveInPanel`; owner, 28 Nov 2026: "in popup mode move all to popups"). */
 const STATUS_ICON: Record<StatusTarget, LucideIcon> = { active: CircleCheck, inactive: CirclePause, monitor: Radar }
 /* Verbs in a menu (the pill's menu listed the statuses themselves): active / inactive, never turn on (5 Nov 2026). */
 const STATUS_VERB: Record<StatusTarget, string> = { active: 'Make active', inactive: 'Make inactive', monitor: 'Monitor' }
@@ -131,6 +135,7 @@ import { CondTagsContext } from './cond-tags'
 import { markRolledBack, useExperience, useMovedState } from '../../migrate/experience'
 import { RolledBackNote } from '../../migrate/moved-status'
 import { useWalkPublished } from '../../migrate/walk-published'
+import { useLiveInPanel } from './who-place'
 import { DRAFT_LOOK, FIX_SAVE_AND_PUBLISH, FIX_VERSION_BAR, FIX_VIEW_ON_CANVAS, LIVE_PANEL, NOTHING_LIVE, NO_APP_ASK, NO_APP_BODY, NO_APP_REASON, NO_CHANGE_YET, PUBLISH_ASK, SAVE_AND_ACTIVATE, SAVE_AND_PUBLISH, SAVE_ASK, SIMPLE_DRAFT_TOAST, draftAppsOf, isPublished, liveConfirmBody, offersLiveView, opensInDraftMode, publishToast, reachesSignIns, simpleSaveToast, useDraftModel } from './draft-model'
 import { DraftModeChip, LiveVersionPopup, PublishedPanel, ViewEditActions } from './view-edit'
 import { DEFAULT_FLIPS, adminFallback, defaultFlip, withFlip, type DefaultFlip } from './default-flip'
@@ -444,6 +449,7 @@ export function BoardBuilder({
   /* "Simple" (rollout.ts `simpleDraft`) is View and edit with two saves: Save draft, and Save policy, which makes the
      policy active (inactive while it has no application). Everything View and edit does, Simple does, but its words. */
   const simple = draftModel === 'simple'
+  const LIVE_IN_PANEL = useLiveInPanel()
   const viewEdit = draftModel === 'view' || simple
   const fix = draftModel === 'fix' || v3 || viewEdit
   /* Fix's Live / Draft on the canvas, not the bar, and no change pill beside the status (rollout.ts `fixViewOnCanvas`).
@@ -2995,7 +3001,7 @@ export function BoardBuilder({
             noDiscard={viewEdit && !post}
             onDiscard={discard}
             saveBlocked={saveBlocked}
-            stop={stop}
+            stop={stop ?? (RULE_FIRST && ruleSaveLeads ? RULE_FIRST_REASON : null)}
             checking={checking}
             post={post}
             onSave={saveNow}

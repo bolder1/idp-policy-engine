@@ -70,6 +70,7 @@ import { METHODS_NEW, TESTER } from './tester'
 import { LOCK_EMPTY_TABS, LOCKED_TIP, railLocked } from './rail-lock'
 import { shows } from './rollout'
 import { GlobalSearch } from './GlobalSearch'
+import { SETTINGS_CATALOGUE } from './console/settings/settings-catalogue'
 import { GLOBAL_SEARCH, type SearchSources } from './global-search'
 import { ACCESS_CHECKS } from './screens/sign-in-tests/names'
 import { Tip } from './kit'
@@ -84,11 +85,25 @@ import { RequestsButton } from './user-dash/RequestsDrawer'
 import { isLocked, onSidebarEditRequest, railStartsCollapsed } from './appearance'
 import { ORGANISATION } from './organisation'
 import { AnnouncementBanners, EnvBadge } from './announcement-banner'
+import { Picker } from './picker'
+/* The Proposed console (console/): a rail of sections and a strip of tabs over a hub's pages. Design only. */
+import { CONSOLE_PICKERS } from './console/phase'
+import { flipChangesDraft } from './console/flip-asks'
+import { useConsoleVersion, useRailFolds } from './console/version'
+import { proposedBadges, proposedRowFor, proposedSearchPages, proposedSections, rowById } from './console/proposed-nav'
+import { ProposedRail } from './console/ProposedRail'
+import { HubTabs } from './console/HubTabs'
 
 /* Search, the theme switch and the sound switch in the top bar: Design only (rollout.ts `topBarTools`). */
 const TOP_BAR_TOOLS: boolean = shows('topBarTools')
 /* The proposed User Dashboard's Requests: what people asked for, for the admin to decide (user-dash/). Design only. */
 const USER_DASH: boolean = shows('userDashboard')
+/* The Proposed console's rail, search and hub strip (console/; rollout.ts `consoleProposed`). Design only. */
+const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
+const CONSOLE_VERSIONS = [
+  { value: 'today', label: 'Today' },
+  { value: 'proposed', label: 'Proposed' },
+]
 
 /* -----------------------------------------------------------------------------
    AdminShell — the live console's chrome, measured off
@@ -391,10 +406,18 @@ function useNarrow() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { screen, go, features, showToast, legacy, movedLegacy, moved, migrationStarted } = useBrand()
+  const { screen, go, requestLeave, features, showToast, legacy, movedLegacy, moved, migrationStarted } = useBrand()
   /* The Policy builder is new until the move is through: something old left, or moved and not yet approved. */
   const migrating = legacy.policies.some((lp) => !movedLegacy[lp.id]) || Object.values(moved).some((m) => !m.approved)
   const nav = useRef<HTMLElement>(null)
+  const [picked, setPicked] = useConsoleVersion()
+  const proposed = CONSOLE_PROPOSED && picked === 'proposed'
+  const [folded, toggleFold] = useRailFolds()
+  const sections = useMemo(() => proposedSections(migrationStarted, (s) => screenOffered(s, features)), [migrationStarted, features])
+  const here = proposed ? proposedRowFor(screen, sections) : null
+  /* The gear: Today's Settings page, or the Proposed console's one Settings page (console/settings/). */
+  const settingsScreen: BrandScreen | undefined = proposed ? { name: 'console-settings' } : SETTINGS_SCREEN
+  const gearOn = proposed ? screen.name === 'console-settings' : screen.name === 'admin' && screen.page === 'settings'
   const [theme, setTheme] = useTheme()
   const [sound, setSound] = useSoundSetting()
   const [collapsed, setCollapsed] = useState(railStartsCollapsed)
@@ -471,6 +494,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const editFromAppearance = useRef<() => void>(() => {})
   useEffect(() => {
     editFromAppearance.current = () => {
+      /* The Proposed rail has no editor: Customize sidebar waits for Today. */
+      if (proposed) {
+        showToast('Customize sidebar is in the Today console.')
+        return
+      }
       if (narrow) setNavOpen(true)
       if (!editing) startEditing()
     }
@@ -490,7 +518,16 @@ export function Shell({ children }: { children: ReactNode }) {
   /* Every page global search can open: each built rail page — taken out of the sidebar or not — and the pages opened
      from inside others. */
   const searchPages = useMemo<SearchSources['pages']>(
-    () => [
+    () => proposed
+      ? [
+          ...proposedSearchPages(sections, migrationStarted, (s) => screenOffered(s, features)),
+          ...[
+            { label: ACCESS_CHECKS, meta: 'Policies', screen: { name: 'sign-in-tests' } as BrandScreen },
+            { label: 'Display tokens', meta: 'Authentication methods', screen: { name: 'display-tokens' } as BrandScreen },
+            { label: 'Add application', meta: 'Applications', screen: { name: 'application-new' } as BrandScreen },
+          ].filter((p) => screenOffered(p.screen, features)),
+        ]
+      : [
       ...NAV.flatMap((g) =>
         g.items.flatMap((item) => [
           ...(item.screen && !item.children ? [{ label: item.label, meta: g.section, screen: item.screen }] : []),
@@ -506,7 +543,7 @@ export function Shell({ children }: { children: ReactNode }) {
       { label: 'Display tokens', meta: 'Authentication methods', screen: { name: 'display-tokens' } },
       { label: 'Add application', meta: 'Apps', screen: { name: 'application-new' } },
     ],
-    [features],
+    [features, proposed, sections, migrationStarted],
   )
   /* Escape ends it, as it closes every other mode in the console; so does a canvas taking the window. */
   useEffect(() => {
@@ -520,6 +557,15 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (full) setEditing(false)
   }, [full])
+  /* The Proposed rail has no editor, so switching to it ends the mode. */
+  useEffect(() => {
+    if (proposed) setEditing(false)
+  }, [proposed])
+  /* In Proposed, the lit row stays in view when the page changes. */
+  useEffect(() => {
+    if (!proposed) return
+    nav.current?.querySelector('.cx-row.is-active')?.scrollIntoView({ block: 'nearest' })
+  }, [proposed, screen])
 
   useEffect(() => {
     const label = refocus.current
@@ -672,9 +718,30 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="bshell__topright">
           {/* While policies move in the background (migrate/move-job-pill.tsx); nothing while none do. */}
           <MoveJobPill />
+          {CONSOLE_PROPOSED && CONSOLE_PICKERS && (
+            <span className="cx-switch">
+              <Picker
+                label="Console"
+                prefix="Console"
+                size="md"
+                value={picked}
+                options={CONSOLE_VERSIONS}
+                onChange={(v) => {
+                  const flip = () => setPicked(v === 'proposed' ? 'proposed' : 'today')
+                  /* Authentication methods draws a different General settings tab, and a Password tab, in each
+                     console, so a flip there drops what they hold: ask first, as leaving does. */
+                  if (screen.name === 'methods') requestLeave(flip)
+                  /* Sign-in pages, Custom providers and the End-user dashboard keep a draft whose reach the flip
+                     changes (flip-asks.ts): a real flip there asks too. Elsewhere the page stays as it is. */
+                  else if (v !== picked && flipChangesDraft(screen)) requestLeave(flip)
+                  else flip()
+                }}
+              />
+            </span>
+          )}
           {/* At the right with the other tools (owner, 4 Nov 2026), first in the group. */}
           {/* Search, theme and sound: Design only (TOP_BAR_TOOLS). Customize sidebar: not in the tester build. */}
-          {GLOBAL_SEARCH && TOP_BAR_TOOLS && <GlobalSearch pages={searchPages} />}
+          {GLOBAL_SEARCH && TOP_BAR_TOOLS && <GlobalSearch pages={searchPages} settings={proposed ? SETTINGS_CATALOGUE : undefined} />}
           {/* The edition switch belongs on the shell, not on a screen: the flag
               it flips spans the list, the create flow and the builder. */}
           {/* Two prototype controls, side by side and both labelled as such.
@@ -739,14 +806,14 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
           </Tip>
           {/* The live console's gear opens its Settings page; on Design it does here too (admin/pages.ts). */}
-          {SETTINGS_SCREEN ? (
+          {settingsScreen ? (
             <Tip text="Settings">
               <button
                 type="button"
-                className={`bshell__icon ${screen.name === 'admin' && screen.page === 'settings' ? 'is-active' : ''}`}
+                className={`bshell__icon ${gearOn ? 'is-active' : ''}`}
                 aria-label="Settings"
-                aria-current={screen.name === 'admin' && screen.page === 'settings' ? 'page' : undefined}
-                onClick={() => go(SETTINGS_SCREEN)}
+                aria-current={gearOn ? 'page' : undefined}
+                onClick={() => go(settingsScreen)}
               >
                 <Settings size={20} strokeWidth={1.7} />
               </button>
@@ -770,12 +837,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <aside className="bshell__rail" inert={full || (narrow && !navOpen) ? true : undefined}>
         <nav
-          className={`bshell__nav${editing ? ' is-editing' : ''}`}
+          className={`bshell__nav${editing && !proposed ? ' is-editing' : ''}${proposed ? ' cx-rail' : ''}`}
           aria-label="Console"
           ref={nav}
           /* Notion's second way in: a right-click anywhere on the rail. */
           onContextMenu={
-            CUSTOMIZE_SIDEBAR && !editing
+            CUSTOMIZE_SIDEBAR && !editing && !proposed
               ? (e) => {
                   e.preventDefault()
                   startEditing()
@@ -783,8 +850,18 @@ export function Shell({ children }: { children: ReactNode }) {
               : undefined
           }
         >
-          {editing ? (
+          {editing && !proposed ? (
             <EditRail prefs={prefs} setPrefs={setPrefs} reduced={reduced} say={setSaid} refocus={regrip} />
+          ) : proposed ? (
+            <ProposedRail
+              sections={sections}
+              screen={screen}
+              collapsed={!narrow && collapsed}
+              folded={folded}
+              onFold={toggleFold}
+              go={go}
+              badges={proposedBadges(migrating, migrationStarted, METHODS_NEW)}
+            />
           ) : layout.map((sec) => {
             /* Migration first (migrate/phase.ts): Old policy until Start migration, then Policies in its place. */
             const items = sec.items
@@ -906,7 +983,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
 
         {!collapsed && <RailReminder />}
-        {CUSTOMIZE_SIDEBAR && !TESTER && (
+        {CUSTOMIZE_SIDEBAR && !TESTER && !proposed && (
           <div className="bshell__foot">
             <p className="u-sr-only" role="status" aria-live="polite">
               {said}
@@ -947,6 +1024,10 @@ export function Shell({ children }: { children: ReactNode }) {
         <AnnouncementBanners side="admins" />
         {/* The slot the migration banner (migrate/finale.tsx) is drawn into, above the page like the launch strip. */}
         <div id="bshell-top" className="bshell__banner" />
+        {here && here.row && here.tab !== null && (() => {
+          const hub = rowById(sections, here.row)
+          return hub ? <HubTabs row={hub} tab={here.tab} go={go} /> : null
+        })()}
         {children}
       </main>
 

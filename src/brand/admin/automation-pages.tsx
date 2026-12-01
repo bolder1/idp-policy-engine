@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CirclePause, CirclePlay, KeyRound, Pencil, Plus, Trash2, Webhook } from 'lucide-react'
 
 import { Badge, Button, IconButton, Toggle } from '../kit'
@@ -209,7 +209,8 @@ function HookForm({ hook, onClose, onSaved }: { hook: InlineHook | Omit<InlineHo
 
 /* --- Add custom scopes ------------------------------------------------------------------------------------------------- */
 
-export function CustomScopesPage() {
+/** `embedded`: drawn inside the Proposed Settings page, which holds the one orange button and the leave guard. */
+export function CustomScopesPage({ head, embedded = false }: { head?: ReactNode; embedded?: boolean } = {}) {
   const store = useBrand()
   const rows = scopes.use()
   const [editing, setEditing] = useState<Scope | Omit<Scope, 'id'> | null>(null)
@@ -217,6 +218,8 @@ export function CustomScopesPage() {
 
   return (
     <AdminList
+      head={head}
+      embedded={embedded}
       table="custom-scopes"
       title="Custom scopes"
       caption="These scopes authorize applications to access protected resources."
@@ -246,6 +249,7 @@ export function CustomScopesPage() {
     >
       <ScopeForm
         scope={editing}
+        embedded={embedded}
         onClose={() => setEditing(null)}
         onSaved={(s, again) => {
           store.showToast(`${s.name} saved.`)
@@ -257,7 +261,17 @@ export function CustomScopesPage() {
   )
 }
 
-function ScopeForm({ scope, onClose, onSaved }: { scope: Scope | Omit<Scope, 'id'> | null; onClose: () => void; onSaved: (s: Scope, again: boolean) => void }) {
+function ScopeForm({
+  scope,
+  embedded,
+  onClose,
+  onSaved,
+}: {
+  scope: Scope | Omit<Scope, 'id'> | null
+  embedded: boolean
+  onClose: () => void
+  onSaved: (s: Scope, again: boolean) => void
+}) {
   const [seed, setSeed] = useState(scope)
   const [name, setName] = useState(scope?.name ?? '')
   const [tried, setTried] = useState(false)
@@ -297,6 +311,7 @@ function ScopeForm({ scope, onClose, onSaved }: { scope: Scope | Omit<Scope, 'id
       onClose={onClose}
       onSave={() => save(false)}
       another={id ? undefined : () => void save(true)}
+      embedded={embedded}
     >
       <TextRow label="Scope name" required value={name} placeholder="read:reports" onChange={setName} error={tried ? error : null} />
     </FormSlider>

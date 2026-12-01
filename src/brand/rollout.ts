@@ -473,6 +473,9 @@ export const ROLLOUT = {
    *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
    *  "change the classic dashboard similar to how we have in our current product, the card style"). Design only. */
   liveCards: ['design'],
+  /** The console revamp, round 1 (owner, 27-28 Nov): a Console Today / Proposed switch, the Proposed left rail and
+   *  its hub tabs (spec 2026-11-28-console-proposed-rail-design.md). Today is the live console, untouched. Design only. */
+  consoleProposed: ['design'],
   /** The Appearance page, from the account menu (26 Nov, owner: "add some theming for the whole admin product in the
    *  settings part … just like Discord", then "only those colors which go well with the orange" and "a good sweep for
    *  the entire customization part"; appearance.ts, AppearancePage.tsx). The account menu's Preferences, eight tabs:

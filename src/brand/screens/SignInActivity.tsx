@@ -1,5 +1,5 @@
 import { Download, History, ListChecks, ListFilter, type LucideIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { CantTell, DecisionBadge } from '../decision-badge'
 import { EmptyState } from '../empty'
@@ -23,10 +23,13 @@ import { NEW_EMPTY_ART } from '../empty-art-phase'
 import './sign-in-tests/sign-in-activity.css'
 import { Pager } from '../pager'
 import { shows } from '../rollout'
+import { useConsoleVersion } from '../console/version'
 import { ReportBanner } from '../user-dash/ReportBanner'
 
 /* The proposed User Dashboard's report line (user-dash/). Design only. */
 const USER_DASH: boolean = shows('userDashboard')
+/* The Proposed console's rail follows the page's own view tab, so there the tab opens the route (console/). Design only. */
+const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
 import { PAGE_SIZES, PAGINATION, usePaged } from '../pager-state'
 
 /* -----------------------------------------------------------------------------
@@ -80,6 +83,12 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
     ? { label: fromApp.name, onClick: () => go({ name: 'application', appId: fromApp.id, tab: 'policies' }) }
     : { label: 'Policies', onClick: () => go({ name: 'policies' }) }
   const [view, setView] = useState<View>(startView ?? 'sign-ins')
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = CONSOLE_PROPOSED && consoleVersion === 'proposed'
+  /* In Proposed the view is the route's: the tab navigates, the rail follows, and the page stays mounted. */
+  useEffect(() => {
+    if (proposed) setView(startView ?? 'sign-ins')
+  }, [proposed, startView])
   const env = useSimEnv()
   const session = useTestingSession()
   const rows = useMemo(() => signInActivity(policies, env, SAMPLE_DAY, apps), [policies, env, apps])
@@ -138,7 +147,7 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
         crumb={crumb}
       />
       {USER_DASH && <ReportBanner />}
-      <Tabs<View> className="bx-tabs--line sia__tabs" name="View" value={view} onChange={setView} options={VIEWS} />
+      <Tabs<View> className="bx-tabs--line sia__tabs" name="View" value={view} onChange={(v) => (proposed ? go({ name: 'sign-in-activity', appId, view: v, q, from }) : setView(v))} options={VIEWS} />
       <PageBar
         left={
           <>

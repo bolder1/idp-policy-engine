@@ -29,6 +29,7 @@ import { DASHBOARD_V2 } from './dashboard/phase'
 import { DashboardEmpty } from './dashboard/DashboardEmpty'
 import { EMPTY_TENANT } from './empty-tenant'
 import { shows } from './rollout'
+import { useConsoleVersion } from './console/version'
 import { ADMIN_PAGES } from './admin/pages'
 import { MigrationGuide } from './migrate/MigrationGuide'
 import { guideRequested } from './migrate/guide-link'
@@ -88,6 +89,7 @@ const SignInTests = lazy(() => import('./screens/SignInTests').then((m) => ({ de
 const AppearancePage = lazy(() => import('./screens/AppearancePage').then((m) => ({ default: m.AppearancePage })))
 const AdminConsolePage = lazy(() => import('./screens/OrganisationPages').then((m) => ({ default: m.AdminConsolePage })))
 const EndUserDashboardPage = lazy(() => import('./screens/OrganisationPages').then((m) => ({ default: m.EndUserDashboardPage })))
+const ConsoleSettingsPage = lazy(() => import('./console/settings/ConsoleSettingsPage').then((m) => ({ default: m.ConsoleSettingsPage })))
 const AnnouncementsPage = lazy(() => import('./screens/OrganisationPages').then((m) => ({ default: m.AnnouncementsPage })))
 
 /* Same specifiers as the lazy() calls above — Vite dedupes them to one chunk
@@ -118,6 +120,8 @@ const warm = () => {
   if (ADMIN_PAGES) void import('./admin/AdminPage')
   void import('./screens/AppearancePage')
   void import('./screens/OrganisationPages')
+  /* Only the line that can open it (the same line as the admin pages). */
+  if (ADMIN_PAGES) void import('./console/settings/ConsoleSettingsPage')
 }
 
 function usePrefetchScreens() {
@@ -144,8 +148,12 @@ function Screen() {
   )
 }
 
+/* The Proposed console's view tab opens the Sign-in activity route, so there the view stays out of its key (console/). Design only. */
+const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
 function ScreenBody() {
   const { screen, features, go } = useBrand()
+  const [consoleVersion] = useConsoleVersion()
+  const proposed = CONSOLE_PROPOSED && consoleVersion === 'proposed'
   /* A page this edition withholds (edition-screens.ts): a stale route, or a
      link from a board, lands on the policies instead. The list draws at once,
      and the route follows it — the same element, so it is not drawn twice. */
@@ -233,12 +241,14 @@ function ScreenBody() {
     /* Keyed on its way in, so an application's View all lands narrowed even from the page itself. */
     case 'sign-in-activity': {
       const { appId, view, q, from } = screen
-      return <SignInActivity key={`${appId ?? ''}|${view ?? ''}|${q ?? ''}`} appId={appId} view={view} q={q} from={from} />
+      return <SignInActivity key={proposed ? `${appId ?? ''}|${q ?? ''}` : `${appId ?? ''}|${view ?? ''}|${q ?? ''}`} appId={appId} view={view} q={q} from={from} />
     }
     case 'settings':
       return <AppearancePage tab={screen.tab} />
     case 'org-console':
       return <AdminConsolePage />
+    case 'console-settings':
+      return <ConsoleSettingsPage section={screen.section} field={screen.field} />
     case 'org-dashboard':
       return <EndUserDashboardPage />
     case 'org-announcements':

@@ -24,6 +24,7 @@ export function FormSlider({
   saveLabel = 'Save',
   another,
   width = 560,
+  embedded = false,
   children,
 }: {
   open: boolean
@@ -38,9 +39,12 @@ export function FormSlider({
   /** "Save and add another": saves, then empties the form for the next one. */
   another?: () => void
   width?: number
+  /** Drawn inside a page that holds the leave guard (the Proposed Settings page): guard only while open, so the page's
+      own guard is the one in place whenever the slider is shut. Today's pages leave it off. */
+  embedded?: boolean
   children: ReactNode
 }) {
-  const confirmLeave = useLeaveGuard({ dirty: open && dirty, save: onSave, saveLabel })
+  const confirmLeave = useLeaveGuard({ dirty: open && dirty, save: onSave, saveLabel, active: !embedded || open })
   return (
     <Drawer
       open={open}
@@ -70,6 +74,7 @@ export function FormRow({
   tip,
   error,
   toggle,
+  dataSetting,
   children,
 }: {
   label: string
@@ -79,6 +84,8 @@ export function FormRow({
   error?: string | null
   /** A switch: label and control on one line. */
   toggle?: boolean
+  /** The key search (Ctrl+K) finds this row by; left off on the lines that do not see the Proposed console. */
+  dataSetting?: string
   children: ReactNode
 }) {
   const errId = useId()
@@ -89,7 +96,7 @@ export function FormRow({
     </>
   )
   return (
-    <div className={`bmc__field${toggle ? ' is-toggle' : ''}`}>
+    <div className={`bmc__field${toggle ? ' is-toggle' : ''}`} data-setting={dataSetting}>
       <div className="bmc__label">
         {htmlFor ? <label htmlFor={htmlFor}>{name}</label> : <span className="bdt__label">{name}</span>}
         {tip && <TipDot label={`About ${label}`} text={tip} />}
@@ -117,6 +124,7 @@ export function TextRow({
   error,
   type = 'text',
   readOnly,
+  dataSetting,
 }: {
   label: string
   value: string
@@ -127,10 +135,11 @@ export function TextRow({
   error?: string | null
   type?: 'text' | 'password' | 'email' | 'number'
   readOnly?: boolean
+  dataSetting?: string
 }) {
   const id = useId()
   return (
-    <FormRow label={label} htmlFor={id} required={required} tip={tip} error={error}>
+    <FormRow label={label} htmlFor={id} required={required} tip={tip} error={error} dataSetting={dataSetting}>
       <input
         id={id}
         type={type}

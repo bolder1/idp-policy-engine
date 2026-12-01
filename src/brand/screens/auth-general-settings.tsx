@@ -5,6 +5,7 @@ import { CHAR_COUNTS, TEXT_MAX } from '../char-limits'
 import { Drawer, SaveBar, Toggle } from '../kit'
 import { useLeaveGuard } from '../leave-guard'
 import { Picker } from '../picker'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
 import {
   DEVICE_PROFILE_EXPIRY,
@@ -18,6 +19,9 @@ import {
   type AuthGeneral,
   type TypedGeneral,
 } from './auth-general'
+
+/* Search (Ctrl+K) finds a row by its data-setting key; only the lines that see the Proposed console carry it. */
+const SEARCH_TARGETS: boolean = shows('consoleProposed')
 
 /* -----------------------------------------------------------------------------
    GENERAL SETTINGS of Authentication methods (owner, 21 Oct 2026: "a general settings for authentication methods, so the
@@ -65,9 +69,11 @@ const LOCK = [
 
 /* A typed value that cannot be saved says why under its question, not in the footer (23 Oct 2026 ruling: reasons
    belong under the field). */
-function Row({ title, hint, error, errorId, children }: { title: string; hint: string; error?: string; errorId?: string; children: React.ReactNode }) {
+/* `setting` is the key search (Ctrl+K) scrolls to: a data attribute, nothing visible, and only on the lines that see the
+   Proposed console. */
+function Row({ title, hint, error, errorId, setting, children }: { title: string; hint: string; error?: string; errorId?: string; setting?: string; children: React.ReactNode }) {
   return (
-    <div className="bm8__grow">
+    <div className="bm8__grow" data-setting={SEARCH_TARGETS ? setting : undefined}>
       <div className="bm8__gtext">
         <b>{title}</b>
         <span>{hint}</span>
@@ -111,12 +117,12 @@ export function GeneralSettings({
             <Toggle checked={value.forUsers} onChange={(v) => set('forUsers', v)} label="Require two-step verification for users" />
           </Row>
         )}
-        <Row title="Additional admins" hint="Every other administrator of this tenant.">
+        <Row title="Additional admins" hint="Every other administrator of this tenant." setting="forAdmins">
           <Toggle checked={value.forAdmins} onChange={(v) => set('forAdmins', v)} label="Require two-step verification for additional admins" />
         </Row>
         {/* Owner, 19 Nov 2026: "add mobile issuer name after additional admin". */}
         {MOBILE_ISSUER && (
-          <Row title="Mobile issuer name" hint="Shown above the code in authenticator apps." error={issues.mobileIssuer} errorId={`${id}-issuer-err`}>
+          <Row title="Mobile issuer name" hint="Shown above the code in authenticator apps." error={issues.mobileIssuer} errorId={`${id}-issuer-err`} setting="mobileIssuer">
             {/* A limit and its count, under the field in the row's control column (owner, 25 Nov 2026: "Add character
                 limit to all of the needed places"). This row shows on every line, so only CHAR_COUNTS sets the limit. */}
             <input
@@ -147,6 +153,7 @@ export function GeneralSettings({
             hint="A trusted device must be verified again after this many days."
             error={issues.deviceExpiryDays}
             errorId={`${id}-expiry-err`}
+            setting="deviceExpiryDays"
           >
             <span className={`bm8__gnum ${issues.deviceExpiryDays ? 'is-invalid' : ''}`}>
               <input

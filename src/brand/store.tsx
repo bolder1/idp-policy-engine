@@ -40,6 +40,7 @@ import type { AdminPageId } from './admin/pages'
 import { logChange, seedChangeLog, type ChangeEntry } from './change-log'
 import { asStored, changedBeyondStamp, keptOrNew, lastSaved, openForEditing, withSavedDraft } from './policy-draft'
 import { isRevisit } from './revisit'
+import { keepsWithoutAsking } from './leave-hold'
 import { EMPTY_RISK_PROFILE, riskScale, type RiskProfile } from './risk-signals'
 import type { SavedSignIn } from './saved-sign-ins'
 import { normaliseHook, type Hook } from './hooks'
@@ -120,6 +121,13 @@ import { reduceUserDash, type UserDashAction, type UserDashState } from './user-
 import { seedUserDash } from './user-dash/seed'
 /* Appearance → Accessibility's Toast timing and Home and navigation's Start page (Design only; appearance.ts). */
 import { appearanceToastMs, startScreen, type AppearanceTab } from './appearance'
+import type { ConsoleSettingsSection } from './console/settings/sections'
+import { staysOnSettingsPage } from './console/settings/arrive'
+import { shows } from './rollout'
+
+/* The Proposed console (rollout.ts `consoleProposed`, Design only): moving between sections of its Settings page never
+   asks (`go`). */
+const CONSOLE_PROPOSED: boolean = shows('consoleProposed')
 
 /* Who is looking. Not a permission check — the prototype has no auth — but the
    same split the real product makes: an admin decides what may exist, a person
@@ -174,7 +182,7 @@ export type BrandScreen =
   | { name: 'sign-in-activity'; appId?: string; view?: 'sign-ins' | 'changes'; q?: string; from?: { appId: string } }
   /* The live console's admin pages, copied on Design (admin/pages.ts). One screen keyed by page, so the rail compares
      the page as well as the name (Shell.tsx `sameScreen`). */
-  | { name: 'admin'; page: AdminPageId }
+  | { name: 'admin'; page: AdminPageId; brand?: string; tab?: string; field?: string }
   /* The policy's own three facts — name, applications, audience — on one page.
 
      They used to be scattered across a top-bar input, a dialog and a card at
@@ -212,6 +220,9 @@ export type BrandScreen =
       /* Set by the Display tokens page's back link, so focus lands on the
          Hardware Token row that page was opened from rather than on <body>. */
       from?: 'display-tokens'
+      /* The Proposed console opens a tab, and a field on it (search results). Today ignores both. */
+      tab?: 'methods' | 'recovery' | 'general' | 'password'
+      field?: string
     }
   /* Display Token's tokens, and who holds each one — the live console's
      "Assign Hardware Token To Users" page. Reached from Authentication methods
@@ -275,7 +286,10 @@ export type BrandScreen =
   /* Organisation settings, set once for everyone in the tenant, in the rail's Customization section
      (screens/OrganisationPages.tsx, organisation.ts). Design only (rollout.ts `organisation`). */
   | { name: 'org-console' }
-  | { name: 'org-dashboard' }
+  /* The Proposed console's one Settings page (console/settings/ConsoleSettingsPage.tsx): the organisation-wide settings,
+     by section; `field` scrolls to one setting. Design only (rollout.ts `consoleProposed`; withheld with the admin pages). */
+  | { name: 'console-settings'; section?: ConsoleSettingsSection; field?: string }
+  | { name: 'org-dashboard'; field?: string }
   | { name: 'org-announcements' }
   /* End-user only: the app launcher the person lands on. The real product's
      end-user site has exactly two places — this and Setup 2FA — which is why
@@ -366,6 +380,10 @@ export interface LeaveGuard {
   blocked?: () => string | null
   /** The canvas holds no rule: the dialog asks No rule added, Discard or Continue (leave-guard.tsx). */
   noRule?: () => boolean
+  /** Targets the screen can absorb without leaving, so `go` does not ask: in Proposed, a search hit on the page open now
+      (the brand editor's own brand, Custom providers' default sender, the End-user dashboard's fields). Absent on every
+      other screen. */
+  keeps?: (to: BrandScreen) => boolean
 }
 
 export interface PendingLeave {
@@ -956,8 +974,8 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
 
   const [visit, setVisit] = useState(0)
   const go = useCallback(
-    (s: BrandScreen) =>
-      requestLeave(() => {
+    (s: BrandScreen) => {
+      const run = () => {
         /* The rail item for the screen already open reopens it at its list;
            a tab, a testing view or the testing slider on the same screen does
            not (revisit.ts). */
@@ -965,7 +983,13 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
         if (s.name === 'board' || s.name === 'builder') touch([s.policyId], 'opened')
         setScreen(s)
         if (leaving.current || again) setVisit((v) => v + 1)
-      }),
+      }
+      /* Proposed: a search result for another section of the Settings page open now moves the page and keeps its draft,
+         so there is nothing to ask about (console/settings/arrive.ts). Every other move asks as before. */
+      if (CONSOLE_PROPOSED && staysOnSettingsPage(screenRef.current, s)) run()
+      else if (keepsWithoutAsking(leaveGuard.current, screenRef.current, s)) run()
+      else requestLeave(run)
+    },
     [requestLeave, setScreen, touch],
   )
 

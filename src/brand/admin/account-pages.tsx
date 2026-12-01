@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AppWindow, ChevronRight, CreditCard, Fingerprint, IdCard, KeyRound, Palette, Rocket, Star, Trash2, UserRound } from 'lucide-react'
 
 import { Badge, Button, CheckRow, Drawer, type MenuItem } from '../kit'
@@ -85,7 +85,8 @@ export function GettingStartedPage() {
 /* The card's brand from its first digit, enough for a prototype. Only the brand and the last four are kept. */
 const brandOf = (digits: string) => ({ '4': 'Visa', '5': 'Mastercard', '3': 'American Express', '6': 'Discover' })[digits[0]] ?? 'Card'
 
-export function ManageCardsPage() {
+/** `embedded`: drawn inside the Proposed Settings page, which holds the one orange button and the leave guard. */
+export function ManageCardsPage({ head, embedded = false }: { head?: ReactNode; embedded?: boolean } = {}) {
   const store = useBrand()
   const rows = savedCards.use()
   const [adding, setAdding] = useState(false)
@@ -98,6 +99,8 @@ export function ManageCardsPage() {
 
   return (
     <AdminList
+      head={head}
+      embedded={embedded}
       table="saved-cards"
       title="Saved cards"
       rows={rows}
@@ -128,6 +131,7 @@ export function ManageCardsPage() {
     >
       <CardForm
         open={adding}
+        embedded={embedded}
         onClose={() => setAdding(false)}
         onSaved={(c) => {
           store.showToast(`${c.brand} ending ${c.last4} saved.`)
@@ -141,7 +145,7 @@ export function ManageCardsPage() {
 
 const blankCard = { holder: '', number: '', expiry: '', cvc: '', isDefault: false }
 
-function CardForm({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (c: SavedCard) => void }) {
+function CardForm({ open, embedded, onClose, onSaved }: { open: boolean; embedded: boolean; onClose: () => void; onSaved: (c: SavedCard) => void }) {
   const [draft, setDraft] = useState(blankCard)
   const [tried, setTried] = useState(false)
   const [was, setWas] = useState(open)
@@ -174,7 +178,15 @@ function CardForm({ open, onClose, onSaved }: { open: boolean; onClose: () => vo
   }
 
   return (
-    <FormSlider open={open} title="Add card" dirty={JSON.stringify(draft) !== JSON.stringify(blankCard)} onClose={onClose} onSave={save} saveLabel="Save card">
+    <FormSlider
+      open={open}
+      title="Add card"
+      dirty={JSON.stringify(draft) !== JSON.stringify(blankCard)}
+      onClose={onClose}
+      onSave={save}
+      saveLabel="Save card"
+      embedded={embedded}
+    >
       <TextRow label="Name on card" required value={draft.holder} onChange={(holder) => set({ holder })} error={show('holder')} />
       <TextRow label="Card number" required value={draft.number} placeholder="1234 5678 9012 3456" onChange={(number) => set({ number })} error={show('number')} />
       <TextRow label="Expiry" required value={draft.expiry} placeholder="MM/YY" onChange={(expiry) => set({ expiry })} error={show('expiry')} />

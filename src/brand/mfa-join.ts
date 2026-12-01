@@ -1,4 +1,4 @@
-import { FAMILIES, type MfaFamily, type MfaMethod, type MfaSetting } from './mfa-settings'
+import { FAMILIES, allSettings, type MfaFamily, type MfaMethod, type MfaSetting } from './mfa-settings'
 
 /* -----------------------------------------------------------------------------
    Joining the catalogue to the sheet.
@@ -82,6 +82,13 @@ export function mfaMethodFor(v5Id: string): MfaMethod | undefined {
 /** Settings that belong to this method alone. Only miniOrange Push has any. */
 export function methodSettingsFor(v5Id: string): MfaSetting[] {
   return mfaMethodFor(v5Id)?.settings ?? []
+}
+
+/** The channel whose settings page holds a setting: the first family in FAMILIES order that has it, shared or a method's own. */
+export function channelForSetting(settingId: string): string | undefined {
+  const hit = allSettings().find((x) => x.setting.id === settingId)
+  if (!hit) return undefined
+  return Object.keys(FAMILY_OF_CHANNEL).find((c) => FAMILY_OF_CHANNEL[c] === hit.familyId)
 }
 
 /** Settings shared by every method in the family. */

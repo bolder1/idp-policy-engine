@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { ACCESS_CHECK } from './screens/sign-in-tests/names'
 
 import decisionWordsSrc from './decision-words.ts?raw'
+import proposedNavSrc from './console/proposed-nav.ts?raw'
 import decisionBadgeSrc from './decision-badge.tsx?raw'
 import savedSignInsSrc from './saved-sign-ins.ts?raw'
 import simEnvSrc from './screens/sim-env.ts?raw'
@@ -137,6 +138,7 @@ const TESTING = import.meta.glob<string>(['./screens/testing/**/*.{ts,tsx}', '!.
 
 const NAMED: Record<string, string> = {
   './decision-words.ts': decisionWordsSrc,
+  './console/proposed-nav.ts': proposedNavSrc,
   './decision-badge.tsx': decisionBadgeSrc,
   './saved-sign-ins.ts': savedSignInsSrc,
   './screens/sim-env.ts': simEnvSrc,
@@ -397,7 +399,8 @@ describe('sign-in, not login', () => {
   it('says sign-in wherever these files put words on screen', () => {
     /* Every testing surface too: they were written after the pass, in its words. */
     for (const [file, src] of Object.entries({ ...PASSED, ...NAMED, ...TESTING })) {
-      const said = uiStrings(src, file).filter((s) => LOGIN.test(s))
+      /* A screen id is a route name, not a word on screen: the old console's page is 'old-login'. */
+      const said = uiStrings(src, file).filter((s) => LOGIN.test(s) && s !== 'old-login')
       expect(`${file}: ${said.join(' | ')}`).toBe(`${file}: `)
     }
   })

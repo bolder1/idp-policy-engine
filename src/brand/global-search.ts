@@ -1,6 +1,7 @@
 import type { App, Group, Policy, User, Zone } from './data'
 import type { Hook } from './hooks'
 import type { RiskProfile } from './risk-signals'
+import type { SettingEntry } from './console/settings/settings-catalogue'
 import type { BrandScreen } from './store'
 
 /* -----------------------------------------------------------------------------
@@ -21,7 +22,7 @@ import type { BrandScreen } from './store'
    Off = no field in the bar and no key. --------------------------------- */
 export const GLOBAL_SEARCH = true
 
-export type HitKind = 'page' | 'policy' | 'app' | 'user' | 'group' | 'library'
+export type HitKind = 'page' | 'policy' | 'app' | 'user' | 'group' | 'library' | 'setting'
 
 export interface Hit {
   id: string
@@ -29,8 +30,14 @@ export interface Hit {
   label: string
   /** A second line: where it lives, or what it is. */
   meta?: string
+  /** Other words that find it. */
+  keywords?: string[]
   screen: BrandScreen
 }
+
+/** Where picking `hit` goes. A setting gets a fresh route object each time, so a repeat of the same pick is a new
+    navigation and the page moves to the field again (the pages react to a new screen object). */
+export const screenFor = (hit: Hit): BrandScreen => (hit.kind === 'setting' ? { ...hit.screen } : hit.screen)
 
 /** The result groups, in the order they are listed, with their headings. */
 export const KINDS: { kind: HitKind; heading: string }[] = [
@@ -40,13 +47,14 @@ export const KINDS: { kind: HitKind; heading: string }[] = [
   { kind: 'user', heading: 'Users' },
   { kind: 'group', heading: 'Groups' },
   { kind: 'library', heading: 'Libraries' },
+  { kind: 'setting', heading: 'Settings' },
 ]
 
 /** At most this many hits per group, so one long group cannot push the others off the list. */
 export const PER_KIND = 5
 
 export interface SearchSources {
-  pages: { label: string; meta?: string; screen: BrandScreen }[]
+  pages: { label: string; meta?: string; keywords?: string[]; screen: BrandScreen }[]
   policies: Policy[]
   apps: App[]
   users: User[]
@@ -55,6 +63,8 @@ export interface SearchSources {
   fingerprints: { id: string; name: string }[]
   riskProfiles: RiskProfile[]
   hooks: Hook[]
+  /* Proposed only: each setting and where it lives. Without it there is no Settings group. */
+  settings?: SettingEntry[]
 }
 
 const STATUS: Record<string, string> = {
@@ -66,7 +76,7 @@ const STATUS: Record<string, string> = {
 
 export function buildIndex(s: SearchSources): Hit[] {
   return [
-    ...s.pages.map((p) => ({ id: `page:${p.screen.name}:${p.label}`, kind: 'page' as const, label: p.label, meta: p.meta, screen: p.screen })),
+    ...s.pages.map((p) => ({ id: `page:${p.screen.name}:${p.label}`, kind: 'page' as const, label: p.label, meta: p.meta, keywords: p.keywords, screen: p.screen })),
     ...s.policies.map((p) => ({
       id: `policy:${p.id}`,
       kind: 'policy' as const,
@@ -93,6 +103,7 @@ export function buildIndex(s: SearchSources): Hit[] {
       screen: { name: 'risk-signals' } as const,
     })),
     ...s.hooks.map((h) => ({ id: `hook:${h.id}`, kind: 'library' as const, label: h.name, meta: 'External hook', screen: { name: 'hooks' } as const })),
+    ...(s.settings ?? []).map((e) => ({ id: `setting:${e.label}`, kind: 'setting' as const, label: e.label, meta: e.home, keywords: e.keywords, screen: e.screen })),
   ]
 }
 
@@ -104,7 +115,7 @@ export function score(hit: Hit, q: string): number {
   const words = fold(q).split(/\s+/).filter(Boolean)
   if (!words.length) return 0
   const name = fold(hit.label)
-  const all = `${name} ${fold(hit.meta ?? '')}`
+  const all = `${name} ${fold(hit.meta ?? '')} ${fold((hit.keywords ?? []).join(' '))}`
   if (!words.every((w) => all.includes(w))) return 0
   const first = words[0]
   if (name.startsWith(first)) return 3
@@ -135,7 +146,19 @@ export function samePlace(a: BrandScreen, b: BrandScreen): boolean {
   if (a.name !== b.name) return false
   const id = (s: BrandScreen) =>
     'policyId' in s ? s.policyId : 'appId' in s && s.name === 'application' ? s.appId : 'groupId' in s ? (s.groupId ?? '') : ''
-  return id(a) === id(b)
+  if (id(a) !== id(b)) return false
+  /* A setting is a section, a tab and a field on a page: two of them on one route are different places. */
+  const at = (s: BrandScreen) =>
+    s.name === 'console-settings'
+      ? `${s.section ?? ''}|${s.field ?? ''}`
+      : s.name === 'methods'
+        ? `${s.tab ?? ''}|${s.field ?? ''}`
+        : s.name === 'admin'
+          ? `${s.page}|${s.brand ?? ''}|${s.tab ?? ''}|${s.field ?? ''}`
+          : s.name === 'org-dashboard'
+            ? (s.field ?? '')
+            : ''
+  return at(a) === at(b)
 }
 
 /** The hit a screen is, for the recent list: a policy's builder or details is the policy, the rest by route. */

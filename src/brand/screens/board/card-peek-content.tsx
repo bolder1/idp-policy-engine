@@ -1,12 +1,19 @@
-import type { ReactNode } from 'react'
-import { ArrowRight, Globe, MonitorSmartphone, UserRound, Users, Webhook } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ArrowRight, ChevronRight, Globe, MonitorSmartphone, UserRound, Users, Webhook } from 'lucide-react'
 
-import { DENY_ALERT_EVENTS, conditionName, conditionType, type Condition, type Rule } from '../../data'
+import { DENY_ALERT_EVENTS, conditionName, conditionType, denyKey, isDenied, type Condition, type Rule, type Zone } from '../../data'
+import { shows } from '../../rollout'
 import { attrOf, modeLabel, reachLabel } from '../../fingerprint'
 import { riskOf, riskWords } from '../../risk-level'
 import { normaliseWho } from '../../rule-who'
 import { daysWords, hoursWords, scheduleGroups, zoneWords } from '../../schedule'
 import { useBrand } from '../../store'
+import { Badge } from '../../kit'
+import { FirstRows } from '../checked-first-mark'
+import { profileKindLabel, profileKindOf } from '../../condition-trim'
+import { equalsKind, opWord } from '../library-equals'
+import { checkedFirst, type FirstCheck } from '../../checked-first'
 import { zoneShape } from '../ConditionPopover'
 import { DECISION_NAME, journeyOf } from './model'
 import { RISK_LADDER, activeLadder, bandRange, stepWords } from '../../risk-ladder'
@@ -108,20 +115,136 @@ export function WhoPeek({ rule }: { rule: Rule }) {
 
 /* --- If: one condition ---------------------------------------------------------------------------------------------- */
 
+/* A zone in the peek (rollout `zoneBlacklist`).
+
+   Owner, 1 Dec 2026: "when I hover on any zones … I can see the allow list and deny list over there as well", then of
+   the first shape, two sections of rows per zone: "it feels very long and lengthy and very hard to read … maybe allow
+   and deny lists for all the sections. If a deny list is not available, please show how we can manage that. Maybe an
+   accordion, one thing at a time."
+
+   So: one line per zone, and ONE open at a time. It opens on the first zone that has a blacklist, since that is the
+   one with something to say; a zone with one is marked on its line, so the others need not be opened to find out.
+   Inside, the two lists are runs of pills rather than a row per entry, which is what made three zones a scroll. An
+   empty deny list says so, and where to set one. A condition naming one zone has no accordion: just its two lists. */
+const ZONE_LISTS: boolean = shows('zoneBlacklist')
+const PILLS = 6
+
+interface ZoneEntry {
+  text: string
+  deny: boolean
+}
+
+function zoneEntries(z: Zone): ZoneEntry[] {
+  const l = z.location
+  return [
+    ...[...z.ip, ...z.asn].map((e) => ({ text: e, deny: isDenied(z, denyKey.net(e)) })),
+    ...l.countries.map((p) => ({ text: p, deny: isDenied(z, denyKey.place('country', p)) })),
+    ...l.states.map((p) => ({ text: p, deny: isDenied(z, denyKey.place('state', p)) })),
+    ...[...l.cities, ...l.ranges.map((r) => r.label)].map((p) => ({ text: p, deny: isDenied(z, denyKey.place('city', p)) })),
+  ]
+}
+
+/** One list: its name, its entries as pills, and how many more when it is long. */
+function ZoneList({ title, entries, deny }: { title: string; entries: ZoneEntry[]; deny: boolean }) {
+  return (
+    <div className="bpz__list">
+      <span className="bpz__label">{title}</span>
+      {entries.length > 0 ? (
+        <span className="bpz__pills">
+          {entries.slice(0, PILLS).map((e) => (
+            <Badge key={e.text} tone={deny ? 'negative' : 'neutral'}>
+              {e.text}
+            </Badge>
+          ))}
+          {entries.length > PILLS && <span className="bpz__rest">{entries.length - PILLS} more</span>}
+        </span>
+      ) : (
+        <span className="bpz__none">{deny ? 'No entries. Set one to Deny (Blacklist) in Zones to refuse it.' : 'No entries.'}</span>
+      )}
+      {deny && entries.length > 0 && <span className="bpz__none">Denied before any rule runs.</span>}
+    </div>
+  )
+}
+
+/** A zone's two lists. */
+function ZoneBody({ z }: { z: Zone }) {
+  const entries = zoneEntries(z)
+  return (
+    <div className="bpz__body">
+      <ZoneList title="Allow (Whitelist)" entries={entries.filter((e) => !e.deny)} deny={false} />
+      <ZoneList title="Deny (Blacklist)" entries={entries.filter((e) => e.deny)} deny />
+    </div>
+  )
+}
+
+/** The zones a condition names: one open at a time. */
+function ZoneAccordion({ zones }: { zones: Zone[] }) {
+  const reduce = useReducedMotion() === true
+  const [open, setOpen] = useState<string | null>(() => (zones.find((z) => z.deny?.length) ?? zones[0])?.id ?? null)
+  if (zones.length === 0) return null
+  if (zones.length === 1) return <ZoneBody z={zones[0]} />
+  return (
+    /* The press is the peek's own: the peek sits inside the card, whose click opens the rule's panel. */
+    <div className="bpz" onClick={(e) => e.stopPropagation()}>
+      {zones.map((z) => {
+        const on = open === z.id
+        return (
+          <section key={z.id} className={`bpz__item${on ? ' is-open' : ''}`}>
+            <button type="button" className="bpz__head" aria-expanded={on} onClick={() => setOpen(on ? null : z.id)}>
+              <ChevronRight className="bpz__chev" size={14} strokeWidth={2} aria-hidden />
+              <span className="bpz__name">{z.name}</span>
+              {!!z.deny?.length && <Badge tone="negative">Blacklist</Badge>}
+            </button>
+            <AnimatePresence initial={false}>
+              {on && (
+                <motion.div
+                  key="body"
+                  className="bpz__fold"
+                  initial={reduce ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                  transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
+                >
+                  <ZoneBody z={z} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+/** What the zone or profile itself checks before the rule (checked-first.ts), as the peek's last section. */
+function FirstSection({ check }: { check: FirstCheck | null }) {
+  if (!check) return null
+  return (
+    <Section title="Checked first">
+      <p className="bpeek__line">{check.lead}</p>
+      {check.rows.length > 0 && <FirstRows check={check} />}
+      {check.none && <p className="bpeek__line">{check.none}</p>}
+    </Section>
+  )
+}
+
 export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) {
   const { zones, fingerprints, groups, users, hooks } = useBrand()
   const t = conditionType(c.typeId)
-  const name = conditionName(c, post)
+  /* Named by its kind, and compared with "=", as the card and the panel say it (condition-trim.ts, library-equals.ts). */
+  const name = profileKindLabel(profileKindOf(c, (id) => fingerprints.find((p) => p.id === id)?.mode)) ?? conditionName(c, post)
   const vals = c.values.filter(Boolean)
-  const op = t.valueKind === 'fingerprint' && c.operator === 'matches' ? 'is' : c.operator
+  const op = equalsKind(c.typeId) ? opWord(c.typeId, c.operator) : t.valueKind === 'fingerprint' && c.operator === 'matches' ? 'is' : c.operator
 
   if (t.valueKind === 'zone')
     return (
       <>
         <Head kicker={`${name} ${op}`} title={vals.length === 1 ? (zones.find((z) => z.id === vals[0])?.name ?? 'Deleted zone') : `${vals.length} zones`} />
+        {ZONE_LISTS && <ZoneAccordion key={vals.join('|')} zones={vals.map((id) => zones.find((x) => x.id === id)).filter((z): z is Zone => !!z)} />}
         {vals.map((id) => {
           const z = zones.find((x) => x.id === id)
           if (!z) return <p key={id} className="bpeek__line">A zone that no longer exists.</p>
+          if (ZONE_LISTS) return null
           const places = [...z.location.countries, ...z.location.states, ...z.location.cities]
           return (
             <Section key={id} title={vals.length > 1 ? z.name : zoneShape(z)}>
@@ -159,6 +282,7 @@ export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) 
             </Section>
           )
         })}
+        <FirstSection check={checkedFirst(c, { zones, fingerprints })} />
       </>
     )
 

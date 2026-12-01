@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useEffect } from 'react'
 import {
   AlertTriangle,
@@ -19,7 +19,8 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { CheckRow, Toggle } from '../../kit'
+import { CheckRow, TipDot, Toggle } from '../../kit'
+import { ADDON_CLASS, DENY_ADDON_TIP } from './then-addons'
 import { CharCount } from '../../CharCount'
 import { SHOWCASE } from '../../showcase'
 import { Picker } from '../../picker'
@@ -42,9 +43,44 @@ import { RISK_LADDER, namesDeviceProfile } from '../../risk-ladder'
 import { RiskLadderBlock } from './RiskLadder'
 import { StepUpCard } from './StepUpCard'
 import { DEVICE_STEP_UP } from '../../device-step-up'
+import { CHECKED_FIRST } from '../../checked-first'
 import { EMAIL_ON_THEN } from '../../policy-email'
 import { EmailOnThen } from './email-on-then'
 import { DenyScreenCard } from '../email/DenyScreen'
+
+/* Deny shows its message box and nothing more (rollout `denyMessageOnly`). */
+const DENY_MESSAGE_ONLY: boolean = shows('denyMessageOnly')
+
+/* THEN'S SETUPS, EACH UNDER ITS OWN HEAD (rollout `thenSetups`; owner, 1 Dec 2026, on the Deny message box: "redesign
+   this part similarly to how we have the email … segregate all three. The factor can be segregated, the deny message
+   can be segregated, and email notification: three actually different setups").
+
+   Sign-in factors, Deny message and Email notification each get the add-on row the email already has: a hairline
+   above, a mark, a name and an ⓘ, with their fields under the name. An Allow has two of the three. */
+const THEN_SETUPS: boolean = shows('thenSetups')
+
+/** The factors, as the first setup. Off the Design line the fields stand as they did, with nothing round them. */
+function FactorsSetup({ denying, children }: { denying: boolean; children: ReactNode }) {
+  const id = useId()
+  if (!THEN_SETUPS) return <>{children}</>
+  return (
+    <section className={`bb__dpanel${ADDON_CLASS} bb__setup`} aria-labelledby={`${id}-t`}>
+      <header className="bb__dpanel__head">
+        <span className="bb__dpanel__ico" aria-hidden="true">
+          <KeyRound size={16} />
+        </span>
+        <span className="bb__dpanel__title" id={`${id}-t`}>
+          Sign-in factors
+          <TipDot
+            text={denying ? 'What a person passes before this rule denies them. It keeps a denial from telling a stranger which accounts exist.' : 'What a person must pass to sign in under this rule.'}
+            label="About Sign-in factors"
+          />
+        </span>
+      </header>
+      <div className="bb__dpanel__body bb__setup__body">{children}</div>
+    </section>
+  )
+}
 
 /* Deny's email alerts (rollout.ts `denyAlerts`), read once. */
 const DENY_ALERTS = shows('denyAlerts')
@@ -420,6 +456,7 @@ export function WhatEditor({
         </>
       ) : (
         <>
+          <FactorsSetup denying={denying}>
           <div className="bb__thenfield">
             <span className="bb__thenlabel">First factor</span>
             {/* One picker, not two (21 Sep 2026). The two plain answers first —
@@ -559,10 +596,13 @@ export function WhatEditor({
           {/* Only with a second factor, because that is all they are about: a
               single-factor rule has nothing to remember. Not on a Deny: nothing is remembered before a denial. */}
           {twoStep && !denying && <RememberBlock rule={rule} onPatch={onPatch} />}
+          </FactorsSetup>
           {/* Decide by device risk, on an Allow whose If names a device profile (rollout `riskLadder`). */}
           {RISK_LADDER && !DEVICE_STEP_UP && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
-          {/* The Trusted device profile's own step-up, read-only, in place of the Device risk field (rollout `deviceStepUp`). */}
-          {DEVICE_STEP_UP && !denying && !terminal && <StepUpCard rule={rule} />}
+          {/* The Trusted device profile's own step-up, read-only, in place of the Device risk field (rollout `deviceStepUp`).
+              It leaves Then where the condition itself says it (rollout `checkedFirst`; owner, 1 Dec 2026: "remove the
+              warning for the device risk score … in the then part, because we already added the information part"). */}
+          {DEVICE_STEP_UP && !CHECKED_FIRST && !denying && !terminal && <StepUpCard rule={rule} />}
           {/* Deny, after its factors: the message and the email alerts (rollout `denyFactors`). */}
           {denying && <DenyMessage rule={rule} onPatch={onPatch} at={at} />}
           {/* An email on the result, on every Then (rollout `emailOnThen`); it takes over Deny's Email alerts card. */}
@@ -769,7 +809,12 @@ function DenyMessage({ rule, onPatch, at }: { rule: Rule; onPatch: (p: Partial<R
   const denyExtras = useShows('denyExtras')
   const id = useId()
   const value = rule.denyMessage ?? ''
-  if (DENY_ALERTS) return <DenyOutcome rule={rule} onPatch={onPatch} at={at} />
+  /* Back to the one box (rollout `denyMessageOnly`; owner, 1 Dec 2026, on the Deny screen card: "give me the old
+     version for this Deny … the Deny and the Deny message box, that much only. This we can propose later"). The
+     previewed Deny screen and its editor stay in the code for that later phase. */
+  if (DENY_ALERTS && !DENY_MESSAGE_ONLY) return <DenyOutcome rule={rule} onPatch={onPatch} at={at} />
+  /* Its own setup, under its own head, as the factors and the email are (rollout `thenSetups`). */
+  if (THEN_SETUPS) return <DenyMessageCard rule={rule} onPatch={onPatch} />
   return (
     <div className="bb__thenfield bb__deny">
       <label className="bb__thenlabel" htmlFor={id}>
@@ -790,7 +835,7 @@ function DenyMessage({ rule, onPatch, at }: { rule: Rule; onPatch: (p: Partial<R
       <span className="bb__denycount" id={`${id}-count`}>
         {value.length}/{DENY_MESSAGE_MAX}
       </span>
-      {DENIAL_REASONS && denyExtras && (
+      {DENIAL_REASONS && denyExtras && !DENY_MESSAGE_ONLY && (
         <>
           <label className="bb__thenlabel" htmlFor={`${id}-action`}>
             Next step
@@ -958,13 +1003,14 @@ function DenyMessageCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<R
   const id = useId()
   const value = rule.denyMessage ?? ''
   return (
-    <section className="bb__dpanel" aria-labelledby={`${id}-title`}>
+    <section className={`bb__dpanel${THEN_SETUPS ? ADDON_CLASS : ''}`} aria-labelledby={`${id}-title`}>
       <header className="bb__dpanel__head">
         <span className="bb__dpanel__ico" aria-hidden="true">
           <MessageSquare size={16} />
         </span>
         <label className="bb__dpanel__title" id={`${id}-title`} htmlFor={id}>
           Deny message
+          {THEN_SETUPS && <TipDot text={DENY_ADDON_TIP} label="About Deny message" />}
         </label>
         <span className="bb__dpanel__meta" id={`${id}-count`}>
           {value.length}/{DENY_MESSAGE_MAX}
@@ -983,7 +1029,7 @@ function DenyMessageCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<R
           aria-describedby={`${id}-help ${id}-count`}
           onChange={(e) => onPatch({ denyMessage: e.target.value.trim() === '' ? undefined : e.target.value })}
         />
-        {DENIAL_REASONS && denyExtras && (
+        {DENIAL_REASONS && denyExtras && !DENY_MESSAGE_ONLY && (
           <>
             <label className="bb__thenlabel" htmlFor={`${id}-action`}>
               Next step

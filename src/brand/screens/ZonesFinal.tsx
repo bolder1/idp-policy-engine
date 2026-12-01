@@ -37,6 +37,11 @@ import {
   type Zone,
   type ZoneLocation,
   type ZoneRange,
+  denyKey,
+  isDenied,
+  pruneDeny,
+  renameDeny,
+  withDeny,
 } from '../data'
 import { PLACES, coveredBy, placeContext, searchPlaces, type Place } from '../places'
 import { useBrand } from '../store'
@@ -92,6 +97,56 @@ const HITS_OVER_BAR = shows('zonesHitsOverBar')
 const BACK_AFTER_SAVE: boolean = shows('backAfterSave')
 /* The list's search names the tab's own word, and the caption says what a zone is for (testers' sheet, 28 Nov). */
 const ZONES_COPY: boolean = shows('zonesCopy')
+/* Each entry of a zone picks Allow (Whitelist) or Deny (Blacklist) on its own row (rollout `zoneBlacklist`). */
+const ZONE_BLACKLIST: boolean = shows('zoneBlacklist')
+const ACCESS_OPTIONS = [
+  { value: 'allow', label: 'Allow (Whitelist)' },
+  { value: 'deny', label: 'Deny (Blacklist)' },
+]
+
+/* The pick the next new entry starts with: the last one made on this zone (owner, 1 Dec 2026: "if the user selects
+   Deny once, the next one should supposedly be Deny"). Back to Allow each time a zone is opened (`ZoneDetail`). */
+let nextDeny = false
+const rememberAccess = (deny: boolean) => {
+  nextDeny = deny
+}
+/** The column's state class: each pick wears its own colour (owner, same day: "change the color of each and every state"). */
+const accessClass = (deny: boolean) => `bz7__accesscol ${deny ? 'is-deny' : 'is-allow'}`
+
+/* The row's Access pick, in the live console's words (owner, 30 Nov 2026). Deny takes the entry out of the zone's
+   match and refuses a sign-in on it before any rule of a policy that names the zone. */
+function AccessPick({ draft, entryKey, name, onChange }: { draft: Zone; entryKey: string; name: string; onChange: (z: Zone) => void }) {
+  return (
+    <span className={accessClass(isDenied(draft, entryKey))}>
+      <Picker
+        size="md"
+        label={`Access for ${name}`}
+        value={isDenied(draft, entryKey) ? 'deny' : 'allow'}
+        options={ACCESS_OPTIONS}
+        onChange={(v) => {
+          rememberAccess(v === 'deny')
+          onChange(withDeny(draft, entryKey, v === 'deny'))
+        }}
+      />
+    </span>
+  )
+}
+/* The Access column while its row holds no valid entry yet: the pick, shown and off (owner, 1 Dec 2026: "until and
+   unless the user adds a valid entry in the input box, the allow and deny list should be disabled, similar to how we
+   have it in location"). It shows what the row will keep. Off for real, as the Range beside a place being searched
+   is: the mousedown is held so a click on it does not blur the field, and the blur that commits or closes the row
+   does not pull it out from under the pointer (`.bz7__accesscol.is-off > *` lets the pointer through to the span). */
+const noAccess = () => {}
+function AccessOff({ deny = false, why }: { deny?: boolean; why: string }) {
+  return (
+    <span className={`${accessClass(deny)} is-off`} title={why} onMouseDown={(e) => e.preventDefault()}>
+      <Picker size="md" label="Access" value={deny ? 'deny' : 'allow'} options={ACCESS_OPTIONS} onChange={noAccess} disabled />
+    </span>
+  )
+}
+/** An entry's deny key from a Locations row: a city's range shares the city's key. */
+const placeDenyKey = (c: { kind: string; v: string }) =>
+  denyKey.place(c.kind === 'countries' ? 'country' : c.kind === 'states' ? 'state' : 'city', c.v)
 
 /* -----------------------------------------------------------------------------
    Zones.
@@ -620,6 +675,10 @@ export function ZoneDetail({
   /* The edit buffer. A zone is what live rules match against, so nothing here
      writes to the store until the save bar commits. */
   const [draft, setDraft] = useState<Zone>(zone)
+  /* Each zone starts its new rows on Allow; Deny carries on only within the zone it was picked in. */
+  useEffect(() => {
+    rememberAccess(false)
+  }, [zone.id])
   const [pending, setPending] = useState<Pending>({ typed: 0, unread: 0 })
   /* Bumped by Save and Discard, so the sections drop their half-typed rows,
      filter and notes along with the draft they were typed against. */
@@ -932,12 +991,12 @@ export function ZoneDetail({
             <div role="tabpanel" id="bz7-panel-net" aria-labelledby="bz7-tab-net" hidden={tab !== 'net'}>
               {/* `saving`: while the footer is up it holds the view's one orange
                   button, so an empty section's Add turns secondary. */}
-              <AddressSection key={`net-${resetKey}`} draft={draft} onChange={setDraft} onPending={setPending} saving={dirty} />
+              <AddressSection key={`net-${resetKey}`} draft={draft} onChange={ZONE_BLACKLIST ? (z) => setDraft(pruneDeny(z)) : setDraft} onPending={setPending} saving={dirty} />
               {/* The Inline tip's fold stood under each section (1 Oct 2026);
                   every note is in the aside again. */}
             </div>
             <div role="tabpanel" id="bz7-panel-place" aria-labelledby="bz7-tab-place" hidden={tab !== 'place'}>
-              <PlaceSection key={`place-${resetKey}`} draft={draft} onChange={setDraft} saving={dirty} />
+              <PlaceSection key={`place-${resetKey}`} draft={draft} onChange={ZONE_BLACKLIST ? (z) => setDraft(pruneDeny(z)) : setDraft} saving={dirty} />
             </div>
           </div>
 
@@ -1207,6 +1266,8 @@ interface NetRow {
   /** The draft entry this row holds, or null while it holds nothing yet. */
   value: string | null
   err: string | null
+  /** The Access pick of a row not yet in the zone (rollout `zoneBlacklist`): set while typing, applied when it commits. */
+  deny?: boolean
 }
 
 let netRowSeq = 0
@@ -1284,7 +1345,8 @@ export function AddressSection({
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)))
 
   const addRow = () => {
-    const row: NetRow = { key: ++netRowSeq, text: '', value: null, err: null }
+    /* It starts on the last pick made, so a run of blacklisted addresses is typed without picking Deny each time. */
+    const row: NetRow = { key: ++netRowSeq, text: '', value: null, err: null, ...(ZONE_BLACKLIST && nextDeny ? { deny: true } : {}) }
     setRows((rs) => [...rs, row])
     /* Scrolled to, not only focused: in a long list the new row is below the fold. */
     window.setTimeout(() => sectionRef.current?.querySelector<HTMLElement>(`[data-row="${row.key}"]`)?.focus(), 0)
@@ -1303,9 +1365,13 @@ export function AddressSection({
 
   /* Commits one row into the draft. Says whether it landed, failed and kept its
      text, or took the row away with it. */
-  const commitRow = (key: number): 'clean' | 'error' | 'dropped' => {
+  const commitRow = (key: number, denyNow?: boolean): 'clean' | 'error' | 'dropped' => {
     const row = rows.find((r) => r.key === key)
     if (!row) return 'dropped'
+    /* A new row's Access pick goes in with its entries (owner, 1 Dec 2026: "let the user see and activate it when they
+       start adding the IP"). */
+    const wantDeny = ZONE_BLACKLIST && row.value === null && (denyNow ?? row.deny ?? false)
+    const denied = (z: Zone, entries: string[]) => (wantDeny ? entries.reduce((acc, e) => withDeny(acc, denyKey.net(e), true), z) : z)
     const raw = row.text.trim()
     const base = without(row.value)
     /* Split the way a paste is split, so "10.0.0.1," is one entry and not a typo. */
@@ -1355,8 +1421,9 @@ export function AddressSection({
       } else {
         ip = [...base.ip, single]
       }
-      onChange({ ...draft, ip, asn })
-      patchRow(key, { text: single, value: single, err: null })
+      const next = { ...draft, ip, asn }
+      onChange(row.value !== null && asAsn === wasAsn ? renameDeny(next, denyKey.net(row.value), denyKey.net(single)) : denied(next, [single]))
+      patchRow(key, { text: single, value: single, err: null, deny: undefined })
       keepShown([key])
       setNote(null)
       return 'clean'
@@ -1372,7 +1439,7 @@ export function AddressSection({
       return 'error'
     }
 
-    onChange({ ...draft, ip: res.ip, asn: res.asn })
+    onChange(denied({ ...draft, ip: res.ip, asn: res.asn }, added))
     setNote(`${added.length} ${added.length === 1 ? 'entry' : 'entries'} added`)
     if (res.bad.length > 0) {
       /* The added ones land above the row still being fixed, which stays where the caret is. */
@@ -1495,7 +1562,7 @@ export function AddressSection({
   }
 
   return (
-    <section className="bz7__sec" ref={sectionRef}>
+    <section className={ZONE_BLACKLIST ? 'bz7__sec bz7__sec--access' : 'bz7__sec'} ref={sectionRef}>
       {filterOn && (
         <div className="bz7__listbar">
           <SearchBox block value={filter} onChange={changeFilter} placeholder="Filter entries…" label="Filter entries" />
@@ -1522,6 +1589,9 @@ export function AddressSection({
                 ? coveringEntry(draft.ip.filter((x) => x !== r.value), r.value)
                 : null
             const describedBy = [r.err ? errId : null, kind ? kindId : null].filter(Boolean).join(' ')
+            /* The Access pick waits for an entry the zone can hold: nothing typed, a typo or a refused entry keeps it off. */
+            const typed = parseEntries(r.text.trim(), [], [])
+            const valid = !r.err && typed.bad.length === 0 && typed.ip.length + typed.asn.length > 0
             return (
               <li key={r.key}>
                 <div className="bz7__fieldline">
@@ -1560,6 +1630,8 @@ export function AddressSection({
                          forward: the row that took its place, else Add IP. */
                       onBlur={(e) => {
                         const to = e.relatedTarget
+                        /* Into the row's own Access pick: the row stays open, so an empty row is not dropped under it. */
+                        if (to instanceof Element && to.closest('.bz7__accesscol') && e.currentTarget.closest('li')?.contains(to)) return
                         const within = to instanceof Node && !!e.currentTarget.closest('li')?.contains(to)
                         const at = shown.findIndex((x) => x.key === r.key)
                         if (commitRow(r.key) === 'dropped' && within) focusForward(at)
@@ -1593,6 +1665,28 @@ export function AddressSection({
                       </span>
                     )}
                   </span>
+                  {ZONE_BLACKLIST &&
+                    (!valid ? (
+                      <AccessOff deny={r.value !== null ? isDenied(draft, denyKey.net(r.value)) : !!r.deny} why="Enter a valid address, network or ASN first" />
+                    ) : r.value !== null ? (
+                      <AccessPick draft={draft} entryKey={denyKey.net(r.value)} name={r.value} onChange={onChange} />
+                    ) : (
+                      <span className={accessClass(!!r.deny)}>
+                        <Picker
+                          size="md"
+                          label={`Access for ${r.text.trim() || 'the new entry'}`}
+                          value={r.deny ? 'deny' : 'allow'}
+                          options={ACCESS_OPTIONS}
+                          onChange={(v) => {
+                            const deny = v === 'deny'
+                            rememberAccess(deny)
+                            patchRow(r.key, { deny })
+                            /* A filled row goes in with its pick at once; an empty one keeps the pick for what is typed. */
+                            if (r.text.trim()) commitRow(r.key, deny)
+                          }}
+                        />
+                      </span>
+                    ))}
                   {/* The mousedown would blur the field first, and a blur commits:
                       an empty row would unmount this button before the click. */}
                   <span className="bz7__rowdel" onMouseDown={(e) => e.preventDefault()}>
@@ -1851,7 +1945,10 @@ export function PlaceSection({
       focusLater(`[data-place="${CSS.escape(next === l ? replacing.id : rangeId(rangeAt(p, replacing.range.km)))}"]`)
       return
     }
-    put(withPlace(l, p, replacing))
+    /* A new place starts on the last pick made, as a new IP row does. A place being changed keeps its own. */
+    const placed = withPlace(l, p, replacing)
+    if (ZONE_BLACKLIST && nextDeny && open.replacing === null) onChange(withDeny({ ...draft, location: placed }, denyKey.place(p.kind, p.name), true))
+    else put(placed)
     if (via === 'enter' && open.replacing === null) {
       /* As Enter on the last IP row: the next row, ready, so four countries are four Returns. */
       setSearch({ key: ++placeSearchSeq, mode: 'place', replacing: null, q: '' })
@@ -2086,6 +2183,8 @@ export function PlaceSection({
           )}
         </div>
         <SearchRange {...searchRangeOf(c)} />
+        {/* The Access pick, off until a place is chosen, as the Range beside it is. A place being changed shows its own pick. */}
+        {ZONE_BLACKLIST && <AccessOff deny={c ? isDenied(draft, placeDenyKey(c)) : nextDeny} why="Choose a place first" />}
         {/* The mousedown would blur the field first, and a blur closes the search. */}
         <span className="bz7__rowdel" onMouseDown={(e) => e.preventDefault()}>
           <IconButton
@@ -2188,6 +2287,7 @@ export function PlaceSection({
             onChange={(v) => setCityKm(c, km, v as DistanceUnit)}
           />
         </fieldset>
+        {ZONE_BLACKLIST && <AccessPick draft={draft} entryKey={placeDenyKey(c)} name={c.v} onChange={onChange} />}
         {/* The same remove as an IP network row. Its mousedown keeps an open
             search from closing, and moving this row, before the click lands. */}
         <span className="bz7__rowdel" onMouseDown={(e) => e.preventDefault()}>
@@ -2198,11 +2298,12 @@ export function PlaceSection({
   }
 
   return (
-    <section className="bz7__sec bz7__sec--places" ref={sectionRef}>
+    <section className={`bz7__sec bz7__sec--places${ZONE_BLACKLIST ? ' bz7__sec--access' : ''}`} ref={sectionRef}>
       {/* The columns' names, as a device profile's list has them. */}
       <div className="bz7__fieldline bz7__colhead" aria-hidden>
         <span className="bz7__colhead__place">Location</span>
         <span className="bz7__rangecol">Range</span>
+        {ZONE_BLACKLIST && <span className="bz7__accesscol">Access</span>}
         <span className="bz7__rowdel bz7__colhead__del" />
       </div>
       <ul className="bz7__fields">

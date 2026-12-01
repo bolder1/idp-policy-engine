@@ -18,7 +18,8 @@ import {
 
 import { type Rule } from '../../data'
 import { FaceStack, type FaceItem } from '../../faces'
-import { Badge, RowMenu, Toggle } from '../../kit'
+import { Badge, Callout, RowMenu, Toggle } from '../../kit'
+import { shows } from '../../rollout'
 import { ruleMenu } from './rule-menu'
 import { cardJoin, cardLetter, leafCount, topJoin } from '../../predicate'
 import { hasWho, normaliseWho, whoSummary } from '../../rule-who'
@@ -34,7 +35,11 @@ import { isPristine, stateLabel } from './parts'
 import { postActionLabel } from '../../post-sign-in'
 import { postTone, usePostBoard } from './post-board'
 import { RULE_ON_OFF } from './bar-tools'
-import { useRuleGaps } from './rule-gaps'
+import { CARD_GAP_NOTE, cardGapNote, gapsOf, useRuleGaps } from './rule-gaps'
+
+/* "Nothing else matched" says what it decides on its head, folded or open (rollout `terminalOutcome`; owner, 1 Dec
+   2026: "if nothing is matched, add the deny in this state anyway"). */
+const TERMINAL_OUTCOME: boolean = shows('terminalOutcome')
 import { useShows } from './builder-version'
 
 /* -----------------------------------------------------------------------------
@@ -340,6 +345,10 @@ export function RuleCard({
   /* And while a refused save has a part of this rule left empty (rule-gaps.ts). */
   const gapsShown = useRuleGaps()
   const refused = postBoard.refusal?.at === rule.id || gapsShown.some((g) => g.at === rule.id)
+  /* Why it cannot be saved, in words at the card's foot (rule-gaps.ts `cardGapNote`): once a save has been refused
+     over it, and from the start on a rule nobody has given an outcome, which is the empty one. Not on a run's card. */
+  const ownGaps = CARD_GAP_NOTE && !run && !postBoard.on ? gapsOf(rule) : []
+  const gapNote = refused || ownGaps.some((g) => g.field === 'outcome') ? cardGapNote(ownGaps, isPristine(rule)) : null
   const titleId = `${idPrefix}bb-rule-${rule.id}-title`
   const bodyId = `${idPrefix}bb-rule-${rule.id}-body`
   const saidId = `${idPrefix}bb-rule-${rule.id}-said`
@@ -634,6 +643,15 @@ export function RuleCard({
         </div>
       </div>
 
+      {/* At the card's foot, folded or open: a red edge alone does not say why. */}
+      {gapNote && (
+        <div className="bb__gapnote">
+          <Callout tone="negative" title={gapNote.title}>
+            {gapNote.need}
+          </Callout>
+        </div>
+      )}
+
       {/* What the sign-in being tried made of this rule: one pill per check. */}
       {route?.checks}
     </motion.div>
@@ -769,6 +787,8 @@ export function TerminalCard({
               ) : (
                 <span className="bb__state">Always on</span>
               )}
+              {/* What it decides, on the head, so the folded card says it too. */}
+              {TERMINAL_OUTCOME && !route && head == null && !postBoard.on && <IfChip tone={tone}>{DECISION_NAME[rule.decision]}</IfChip>}
               {/* A mark, not a pill with a word in it.
 
                   The row read `Always on` · `Locked` · fold: two labelled pills and a

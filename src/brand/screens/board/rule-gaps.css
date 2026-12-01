@@ -13,3 +13,7 @@
 
 /* A Then nobody answered, on the card: said in the card's own blank style, not as an outcome it does not have. */
 .bb__ifkw.is-open { color: var(--fb-notice-fg); }
+
+/* Why a rule cannot be saved, at the foot of its card (RuleCard.tsx, rollout `cardGapNote`). */
+.bb__card > .bb__gapnote { padding: 0 var(--space-4) var(--space-4); }
+.bb__card > .bb__gapnote .bx-callout { padding: var(--space-3) var(--space-5); gap: var(--space-4); }

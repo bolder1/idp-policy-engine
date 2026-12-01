@@ -4319,3 +4319,8 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
 .bb__addon:has(.bb__dpanel__body) .bb__dpanel__head { border-bottom: 0; padding-bottom: var(--space-4); }
 .bb__addon .bb__dpanel__title { display: inline-flex; align-items: center; gap: var(--space-3); }
 .bb__addon .bb__dpanel__body { padding: 0 0 var(--space-5) calc(16px + var(--space-4)); }
+
+/* Then's setups (WhatEditor.tsx `FactorsSetup`, rollout `thenSetups`): the factors' fields under their own head, spaced
+   as they are when they stand alone. */
+.bb__setup .bb__setup__body { display: flex; flex-direction: column; gap: var(--space-5); }
+.bb__setup .bb__setup__body > * { margin-top: 0; margin-bottom: 0; }

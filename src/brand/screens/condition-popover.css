@@ -955,3 +955,6 @@
 .cp__riskpick .cp__zscope__opts > button.is-on.is-low { background: var(--fb-positive-bg); color: var(--fb-positive-fg); }
 .cp__riskpick .cp__zscope__opts > button.is-on.is-medium { background: var(--fb-notice-bg); color: var(--fb-notice-fg); }
 .cp__riskpick .cp__zscope__opts > button.is-on.is-high { background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
+
+/* The words after a fixed "=" (ConditionPopover.tsx, rollout `libraryEquals`). */
+.cp__fld.is-fixed > .cp__opword { margin-left: var(--space-3); color: var(--text-secondary); }

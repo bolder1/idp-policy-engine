@@ -18,6 +18,7 @@ import { hasWho } from '../../rule-who'
 import { scheduleSummary } from '../../schedule'
 import { useBrand, useNameLookup } from '../../store'
 import { ConditionDraft, ConditionPopover, summarise, valueSource } from '../ConditionPopover'
+import { CheckedFirstNote } from '../checked-first-mark'
 import { conditionTone } from './tones'
 import { gapText, useRuleGaps } from './rule-gaps'
 import { withRisk } from '../../risk-level'
@@ -842,7 +843,7 @@ function ConditionRow({
 }) {
   const t = conditionType(c.typeId)
   const values = c.values.filter(Boolean)
-  const { options, names, single, footer, onFooter } = valueSource(t, values, store, resolve)
+  const { options, names, single, profileKind, footer, onFooter } = valueSource(t, values, store, resolve, c.key)
   /* Every value, not `values[0]`. The stale check only ever looked at the
      first, so a zone deleted from the library sitting at index 1 rendered as
      perfectly valid. */
@@ -911,6 +912,7 @@ function ConditionRow({
           options={offered}
           names={names}
           single={single}
+          profileKind={profileKind}
           unset={values.length === 0 || stale}
           autoOpen={fresh}
           onRetype={onRetype}
@@ -925,6 +927,9 @@ function ConditionRow({
           footer={footer}
           onFooter={onFooter}
         />
+        {/* What the zone or profile itself does before the rule, as a note under the condition it is about (rollout
+            `checkedFirst`). Nothing when the zone has no blacklist or the profile nothing of its own. */}
+        <CheckedFirstNote c={c} />
         {gap && (
           <span className="bb__gap" role="alert" tabIndex={-1}>
             {gap}

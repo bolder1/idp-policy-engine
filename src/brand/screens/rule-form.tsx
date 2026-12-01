@@ -670,7 +670,7 @@ function ConditionRow({
      and the panel's list can never be built from two different lists, which is
      exactly how this row and the board's came to disagree about what a zone
      condition could hold. */
-  const { options, names, single, footer, onFooter } = valueSource(t, c.values.filter(Boolean), store, resolve)
+  const { options, names, single, profileKind, footer, onFooter } = valueSource(t, c.values.filter(Boolean), store, resolve, c.key)
   /* `values.length`, not `options.length`.
 
      Guarding on the OPTIONS meant that emptying the library stopped every
@@ -734,6 +734,7 @@ function ConditionRow({
         options={options}
         names={names}
         single={single}
+        profileKind={profileKind}
         unset={unset || stale}
         autoOpen={autoOpen}
         onRetype={(typeId) => {

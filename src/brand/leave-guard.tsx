@@ -23,10 +23,12 @@ export function DraftTag({ mode = false }: { mode?: boolean }) {
   /* `mode`: the builder's bar in draft mode (rollout `draftLook`), where the board on screen IS the draft: "Draft". */
   /* One draft pill (rollout `oneDraftPill`; owner, 28 Nov 2026: "we don't need two types of draft … make it once
      only"): beside a status, the tag wears the Draft status pill's own look, and only its words differ. */
-  if (ONE_DRAFT_PILL && !mode)
+  /* The builder's bar too (owner, 1 Dec 2026, on the blue Draft tag there: "Why 2 different draft badges? … use the
+     table one"): one look wherever a draft is said, the Policies table's. */
+  if (ONE_DRAFT_PILL)
     return (
-      <span className="bx-status bx-status--draft bx-draft-tag" title="Saved changes that are not active yet">
-        {HAS_DRAFT}
+      <span className="bx-status bx-status--draft bx-draft-tag" title={mode ? 'You are editing the draft' : 'Saved changes that are not active yet'}>
+        {mode ? 'Draft' : HAS_DRAFT}
       </span>
     )
   return (

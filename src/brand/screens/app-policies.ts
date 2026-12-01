@@ -1,5 +1,6 @@
 import { coversEveryApp, enforces, type App, type Group, type Policy, type User } from '../data'
 import { isPostSignIn } from '../post-sign-in'
+import { shows } from '../rollout'
 import { asStored, withoutApps } from '../policy-draft'
 import { removeLeavesActiveEmpty, simpleDraftOn } from './board/draft-model'
 import { listNames } from '../rule-who'
@@ -371,7 +372,9 @@ export const HEAD_SPLIT_EDIT: boolean = true
    The row stays in the split's menu so nobody wonders where it went, drawn disabled with an "On hold" pill. Nothing
    is deleted: `onReplace`, the Replace popup (`REPLACE_IN_POPUP`) and the live swap behind it are all still wired, and
    turning this off makes the row open the popup again. Read only where `HEAD_SPLIT_EDIT` draws the head. */
-export const HEAD_REPLACE_ON_HOLD: boolean = true
+/* Back in use on the Design line (rollout `replaceActive`; owner, 1 Dec 2026, on the On hold row: "make this active").
+   Every other line keeps the row on hold until he has checked it. */
+export const HEAD_REPLACE_ON_HOLD: boolean = !shows('replaceActive')
 
 /* REMOVE RUNS THE CHECKS (owner, 23 Oct 2026: "take the Before saving page off Remove as well, so the two
    paths are consistent").

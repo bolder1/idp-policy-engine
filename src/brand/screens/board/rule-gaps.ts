@@ -51,6 +51,39 @@ export const GAP_TEXT: Record<GapField, string> = {
   'alert-email': 'Enter a valid email address.',
 }
 
+/* WHY A RULE CANNOT BE SAVED, ON ITS CARD (rollout `cardGapNote`; owner, 1 Dec 2026: "add a note with a card at the
+   bottom of the card: that this thing is empty, why this cannot be saved or activated, and what the user has to fill
+   as a minimum. In this state, I cannot distinguish why this cannot be saved. The red thing is not enough").
+
+   The reasons under each field are in the panel, which only the open rule has. A card whose edge has turned red says
+   nothing about why, so it now says it in words: that it cannot be saved or activated, and the least it needs. */
+export const CARD_GAP_NOTE: boolean = shows('cardGapNote')
+
+/* What each gap asks for, as a card says it: a clause, and where on the rule it is. */
+const CARD_NEED: Record<GapField, string> = {
+  outcome: 'choose Allow or Deny in Then',
+  'first-factor': 'choose a first factor in Then',
+  methods: 'choose at least one method in Then',
+  chain: 'add at least one step in Then',
+  condition: 'give every condition in If a value',
+  group: 'fill or remove the empty group in If',
+  name: 'name the rule',
+  who: 'pick who it applies to in Who',
+  alerts: 'choose when its email is sent',
+  'alert-email': 'enter a valid email address',
+}
+
+/** The note for a rule's card: why it cannot be saved, and the least it needs. Null when nothing is left empty. */
+export function cardGapNote(gaps: readonly RuleGap[], empty: boolean): { title: string; need: string } | null {
+  if (gaps.length === 0) return null
+  const needs = [...new Set(gaps.map((g) => CARD_NEED[g.field]))]
+  const list = needs.length === 1 ? needs[0] : `${needs.slice(0, -1).join(', ')} and ${needs[needs.length - 1]}`
+  return {
+    title: empty ? 'This rule is empty, so it cannot be saved or activated.' : 'This rule cannot be saved or activated yet.',
+    need: `At a minimum, ${list}.`,
+  }
+}
+
 /** An address the alert can be sent to: the same test the field's own help line uses (WhatEditor). */
 export const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

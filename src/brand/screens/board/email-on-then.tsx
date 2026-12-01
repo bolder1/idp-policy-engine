@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Mail, PencilLine, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { Check, ChevronDown, Eye, Mail, PencilLine, ShieldCheck, UserRound, Users } from 'lucide-react'
 
-import { Badge, CheckRow, TipDot, Toggle } from '../../kit'
+import { Badge, Button, CheckRow, Modal, TipDot, Toggle } from '../../kit'
+import { shows } from '../../rollout'
 import { ADDON_CLASS, EMAIL_ADDON, THEN_ADDONS } from './then-addons'
 import { useBrand } from '../../store'
 import type { EmailDelivery, Rule, RuleEmail } from '../../data'
@@ -26,6 +27,7 @@ import {
   type SignInEmail,
 } from '../../policy-email'
 import { EmailEditor, type EditorOpen } from '../email/EmailEditor'
+import { MailPreview } from '../email/MailPreview'
 import '../email/email.css'
 import { useEmailInPanel } from './who-place'
 
@@ -47,6 +49,26 @@ import { useEmailInPanel } from './who-place'
 /* The email opens in a pop-up, or in the rule panel itself when the bar's "Open in" says Panel (who-place.ts, rollout
    `emailInPanel`; owner, 28 Nov 2026: "in popup mode move all to popups"). */
 
+/* The email on a rule is the default one, to look at and not to change (rollout `emailViewOnly`; owner, 1 Dec 2026:
+   "this is a view-only default. The user can't edit, only see"). The row opens the mail as it will land, with Close;
+   the words are changed on the Sign-in Messages page, for every rule that sends it. */
+const EMAIL_VIEW_ONLY: boolean = shows('emailViewOnly')
+
+/* THE SIMPLE VERSION (rollout `emailSimple`; owner, 1 Dec 2026: "add a better version here by saying 'just send email
+   notification', and a checkbox … on click on the checkbox, you can just add a basic 'View email' … this can be
+   simplified with the users and all").
+
+   One checkbox, "Send an email notification". Ticked, it asks who gets it and offers the mail to look at; nothing
+   else. When it is sent, the admins' addresses and the daily summary follow the tenant's default setup, and that
+   setup's own fold is not drawn here (it is kept for the fuller version). */
+const EMAIL_SIMPLE: boolean = shows('emailSimple')
+
+/* The two who can get the email, as the simple version's cards say them. */
+const SEND_TO: { value: 'user' | 'admins'; label: string; hint: string; icon: typeof UserRound }[] = [
+  { value: 'user', label: AUDIENCE_LABEL.user, hint: 'The person signing in', icon: UserRound },
+  { value: 'admins', label: AUDIENCE_LABEL.admins, hint: 'Your administrators', icon: ShieldCheck },
+]
+
 type Who = 'user' | 'admins' | 'both'
 const WHO: { value: Who; label: string; icon: typeof UserRound }[] = [
   { value: 'user', label: AUDIENCE_LABEL.user, icon: UserRound },
@@ -64,6 +86,7 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
   const eff = effectiveEmail(rule, setup, all)
   const [open, setOpen] = useState(false)
   const [editor, setEditor] = useState<EditorOpen | null>(null)
+  const [viewing, setViewing] = useState<SignInEmail | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
   const home = useMemo(() => store.policies.find((p) => p.rules.some((r) => r.id === rule.id) || p.pendingDraft?.rules.some((r) => r.id === rule.id)), [store.policies, rule.id])
 
@@ -99,19 +122,69 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
   return (
     <section className={`bb__dpanel pem-then${ADDON_CLASS}`} aria-labelledby={`${id}-title`} ref={box}>
       <header className="bb__dpanel__head">
-        <span className="bb__dpanel__ico" aria-hidden="true">
-          <Mail size={16} />
-        </span>
-        <span className="bb__dpanel__title" id={`${id}-title`}>
-          {EMAIL_ADDON.name}
-          {THEN_ADDONS && <TipDot text={EMAIL_ADDON.tip} label={`About ${EMAIL_ADDON.name}`} />}
-        </span>
-        <Toggle size="sm" checked={!!eff} onChange={(v) => save(v ? {} : undefined)} label={EMAIL_ADDON.name} />
+        {EMAIL_SIMPLE ? (
+          /* The tick IS the setup's head: its box stands where the other setups' marks do, its words are the name,
+             and the ⓘ follows them (owner, 1 Dec 2026, of a tick on a line of its own under "Email notification":
+             "this alignment looks off and feels like it's very unnecessary"). */
+          <>
+            <span id={`${id}-title`} className="u-sr-only">
+              {EMAIL_ADDON.name}
+            </span>
+            <CheckRow label="Send an email notification" more={EMAIL_ADDON.tip} checked={!!eff} onChange={(v) => save(v ? {} : undefined)} />
+          </>
+        ) : (
+          <>
+            <span className="bb__dpanel__ico" aria-hidden="true">
+              <Mail size={16} />
+            </span>
+            <span className="bb__dpanel__title" id={`${id}-title`}>
+              {EMAIL_ADDON.name}
+              {THEN_ADDONS && <TipDot text={EMAIL_ADDON.tip} label={`About ${EMAIL_ADDON.name}`} />}
+            </span>
+            <Toggle size="sm" checked={!!eff} onChange={(v) => save(v ? {} : undefined)} label={EMAIL_ADDON.name} />
+          </>
+        )}
       </header>
 
+      {/* Under the tick, who gets it and the email itself, each with View (owner, 1 Dec 2026, of two bare View
+          buttons: "add the email part, at least"). The setup's own fold is left out of the simple version. */}
       {own && eff && (
         <div className="bb__dpanel__body">
-          <Seg<Who> label="Send to" value={who} options={WHO} onChange={(v) => change({ user: v !== 'admins', admins: v !== 'user' })} block />
+          {EMAIL_SIMPLE ? (
+            /* Who gets it: two cards in the Allow / Deny tiles' shape, each ticked on or off (owner, 1 Dec 2026: "either
+               like the allow and deny … card style, or a dropdown with multi-selection"; the dropdown was built first
+               and refused: "I don't like this, use other approach"). One of the two always stays on: an email to nobody
+               is the tick above, off. */
+            <div className="pem-sendto" role="group" aria-label="Send to">
+              {SEND_TO.map((o) => {
+                const on = eff[o.value]
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    className={`pem-sendto__card${on ? ' is-on' : ''}`}
+                    onClick={() => {
+                      const next = { user: o.value === 'user' ? !eff.user : eff.user, admins: o.value === 'admins' ? !eff.admins : eff.admins }
+                      if (next.user || next.admins) change(next)
+                    }}
+                  >
+                    <span className="pem-sendto__ico" aria-hidden>
+                      <o.icon size={16} />
+                    </span>
+                    <span className="pem-sendto__text">
+                      <b>{o.label}</b>
+                      <em>{o.hint}</em>
+                    </span>
+                    {on && <Check className="pem-sendto__check" size={15} strokeWidth={2.4} aria-hidden />}
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <Seg<Who> label="Send to" value={who} options={WHO} onChange={(v) => change({ user: v !== 'admins', admins: v !== 'user' })} block />
+          )}
 
           {/* What lands, per recipient, each with its pencil. */}
           {/* Under `thenAddons`, an inbox: who it goes to, the subject, the message's first line (owner, 28 Nov 2026:
@@ -127,8 +200,12 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
                     key={a}
                     type="button"
                     className="pem-row"
-                    onClick={() => setEditor({ email, context: { ruleId: rule.id, ruleName: rule.name, policyName: home?.name, event: eff.events[0], delivery: eff.delivery } })}
-                    aria-label={`Edit the email to ${AUDIENCE_LABEL[a].toLowerCase()}: ${email.name}`}
+                    onClick={() =>
+                      EMAIL_VIEW_ONLY
+                        ? setViewing(email)
+                        : setEditor({ email, context: { ruleId: rule.id, ruleName: rule.name, policyName: home?.name, event: eff.events[0], delivery: eff.delivery } })
+                    }
+                    aria-label={`${EMAIL_VIEW_ONLY ? 'View' : 'Edit'} the email to ${AUDIENCE_LABEL[a].toLowerCase()}: ${email.name}`}
                   >
                     <span className={`pem-row__avatar is-${a}`} aria-hidden>
                       {a === 'user' ? <UserRound size={14} /> : <ShieldCheck size={14} />}
@@ -143,8 +220,8 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
                     </span>
                     {THEN_ADDONS ? (
                       <span className="pem-row__go" aria-hidden>
-                        <PencilLine size={13} />
-                        Edit
+                        {EMAIL_VIEW_ONLY ? <Eye size={13} /> : <PencilLine size={13} />}
+                        {EMAIL_VIEW_ONLY ? 'View' : 'Edit'}
                       </span>
                     ) : (
                       <PencilLine size={15} aria-hidden className="pem-row__edit" />
@@ -155,6 +232,7 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
           </div>
 
           {/* The setup, in one line until opened. */}
+          {!EMAIL_SIMPLE && (
           <div className={`pem-setup ${open ? 'is-open' : ''}`}>
             <button type="button" className="pem-setup__line" aria-expanded={open} onClick={() => setOpen(!open)}>
               <Badge tone={eff.custom ? 'info' : 'neutral'}>{eff.custom ? 'Custom' : 'Default setup'}</Badge>
@@ -222,10 +300,34 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
       {EMAIL_IN_PANEL ? inPanel && host && createPortal(editorEl, host) : editorEl}
+      {/* View only: the mail as it lands, and nothing to change. */}
+      {(EMAIL_VIEW_ONLY || EMAIL_SIMPLE) && (
+        <Modal
+          open={viewing !== null}
+          onClose={() => setViewing(null)}
+          title={viewing ? `Email to ${AUDIENCE_LABEL[viewing.audience].toLowerCase()}` : 'Email'}
+          width={760}
+          padded={false}
+          footer={
+            <Button variant="secondary" onClick={() => setViewing(null)}>
+              Close
+            </Button>
+          }
+        >
+          {/* On the editor's own preview ground, with its room round the mail (owner, 1 Dec 2026, of the first pass,
+              flush to the popup's edges: "fix this whole view experience, looks very bad"). */}
+          {viewing && eff && (
+            <div className="pem-view">
+              <MailPreview bare email={viewing} sample={sample} look={setup.look} delivery={viewing.audience === 'admins' ? eff.delivery : 'instant'} />
+            </div>
+          )}
+        </Modal>
+      )}
     </section>
   )
 }

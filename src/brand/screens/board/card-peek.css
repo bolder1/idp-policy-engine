@@ -54,3 +54,41 @@
 .bpeek__step em { margin-left: var(--space-2); font-style: normal; color: var(--text-tertiary); }
 .bpeek__step.is-stop { color: var(--fb-negative-fg); font-weight: var(--fw-medium); }
 .bpeek__arrow { flex: none; color: var(--text-tertiary); }
+
+/* A zone condition's zones: one line each, one open at a time (card-peek-content.tsx `ZoneAccordion`). */
+.bpz { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+.bpz .bpz__item + .bpz__item { border-top: 1px solid var(--border-subtle); }
+/* Two classes on the button itself: kit's `.brand-root :where(button)` reset ties with one. */
+.bpz .bpz__head.bpz__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.bpz .bpz__head.bpz__head:hover { background: var(--surface-sunken); }
+.bpz .bpz__head.bpz__head:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.bpz .bpz__item.is-open > .bpz__head.bpz__head { background: var(--surface-sunken); }
+.bpz .bpz__chev { flex: none; color: var(--text-tertiary); transition: transform 0.2s ease; }
+.bpz .bpz__item.is-open .bpz__chev { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .bpz .bpz__chev { transition: none; } }
+.bpz .bpz__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bpz .bpz__fold { overflow: hidden; }
+.bpz .bpz__body { padding: var(--space-3) var(--space-4) var(--space-4); }
+
+/* The two lists, in the accordion or alone when the condition names one zone. */
+.bpz__body { display: flex; flex-direction: column; gap: var(--space-4); }
+.bpz__list { display: flex; flex-direction: column; gap: var(--space-2); }
+.bpz__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); }
+.bpz__pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.bpz__rest,
+.bpz__none { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-tertiary); }

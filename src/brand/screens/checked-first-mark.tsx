@@ -1,0 +1,63 @@
+import { ArrowRight, Ban, Info, KeyRound, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { Badge } from '../kit'
+import { useBrand } from '../store'
+import { checkedFirst, type FirstCheck } from '../checked-first'
+import './checked-first.css'
+
+/* What a zone or device profile does before the rule, as a note under the condition that names it (rollout
+   `checkedFirst`).
+
+   Six shapes in a day, each the owner's correction (1 Dec 2026):
+   · an ⓘ at the end of the row, read on hover: "I don't like the placement … it should be something that the user
+     should read";
+   · the common Note with two sentences: "Looks too big. Simplify this";
+   · a slim blue-tinted line: "This looks very AI-generated … not add colors like this. The old one is way better";
+   · the common Note with a short line naming the entry or the profile, and a list behind Show all: "This can be a
+     single oneliner, a common general messages, not anything in detailed";
+   · that Note with its heading and one general sentence on one line: "Remove this [the heading] and the box as well";
+   · so: a hint under the row, as a field's helper line is. The ⓘ and ONE general sentence: no heading, no box, no
+     ground, no names, no list, no fold. What exactly is blacklisted, and what each risk level gets, is in the
+     card's peek.
+
+   Shown only when the zone or profile has something of its own set (`quiet` otherwise): a note under every condition
+   would train people to skip it. */
+
+const MARK: Record<FirstCheck['rows'][number]['tone'], LucideIcon | null> = {
+  deny: Ban,
+  mfa: ShieldCheck,
+  register: KeyRound,
+  pass: ArrowRight,
+  plain: null,
+}
+
+/** The entries or levels, each with what it gets: the peek's list (card-peek-content.tsx). */
+export function FirstRows({ check }: { check: FirstCheck }) {
+  return (
+    <div className="cfn__rows" role="list">
+      {check.rows.map((r) => {
+        const Icon = MARK[r.tone]
+        return (
+          <div key={`${r.name}|${r.then}`} className="cfn__row" role="listitem">
+            <span className="cfn__when">{r.level ? <Badge tone={r.level}>{r.name}</Badge> : <span className="cfn__name">{r.name}</span>}</span>
+            <span className={`cfn__then is-${r.tone}`}>
+              {Icon && <Icon size={13} strokeWidth={2} aria-hidden />}
+              {r.then}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function CheckedFirstNote({ c }: { c: { typeId: string; key?: string; values: readonly string[] } }) {
+  const { zones, fingerprints } = useBrand()
+  const check = checkedFirst(c, { zones, fingerprints })
+  if (!check || check.quiet) return null
+  return (
+    <div className="cfn" role="note">
+      <Info className="cfn__mark" size={14} strokeWidth={2} aria-hidden />
+      <span>{check.brief}</span>
+    </div>
+  )
+}

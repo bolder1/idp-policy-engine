@@ -1,0 +1,30 @@
+/* The note under a zone or device condition (checked-first-mark.tsx, rollout `checkedFirst`). Scoped to `.cfn`. */
+
+/* A hint under the condition's frame, as a field's helper line is: the mark and one sentence, no box and no ground.
+   It starts at the frame's left edge and stops at its right one; the row's remove sits outside the frame (28px and
+   the line's gap). */
+.bb__cond__body > .cfn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) calc(28px + var(--space-3)) 0 var(--space-1);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.bb__cond__body > .cfn .cfn__mark { flex: none; margin-top: 2px; color: var(--fb-info-fg); }
+
+/* The peek's list (card-peek-content.tsx): what it applies to, as its own pill where it is a risk level, then what it
+   gets, in its own colour with its mark. The colour is in the pills and the words; the ground stays white. */
+.cfn__rows { display: flex; flex-direction: column; gap: var(--space-2); }
+.cfn__rows .cfn__row { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+.cfn__rows .cfn__when { display: flex; min-width: 0; }
+.cfn__rows .cfn__name { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-primary); }
+.cfn__rows .cfn__then { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.cfn__rows .cfn__then svg { flex: none; }
+.cfn__rows .cfn__then.is-mfa { color: var(--fb-positive-strong-fg); }
+.cfn__rows .cfn__then.is-register { color: var(--fb-info-fg); }
+.cfn__rows .cfn__then.is-deny { color: var(--fb-negative-fg); }
+.cfn__rows .cfn__then.is-pass { font-weight: var(--fw-regular); color: var(--text-secondary); }
+.cfn__rows .cfn__then.is-pass svg { color: var(--text-tertiary); }
+.cfn__rows .cfn__then.is-plain { font-weight: var(--fw-regular); color: var(--text-secondary); }

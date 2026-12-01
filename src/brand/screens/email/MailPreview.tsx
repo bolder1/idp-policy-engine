@@ -114,7 +114,20 @@ const DIGEST = [
   { user: 'j.lee', app: 'AWS Console', appId: 'aws', time: '17:51' },
 ]
 
-export function MailPreview({ email, sample, delivery = 'instant', look = 'quiet' }: { email: SignInEmail; sample: EmailSample; delivery?: EmailDelivery; look?: EmailLook }) {
+export function MailPreview({
+  email,
+  sample,
+  delivery = 'instant',
+  look = 'quiet',
+  bare = false,
+}: {
+  email: SignInEmail
+  sample: EmailSample
+  delivery?: EmailDelivery
+  look?: EmailLook
+  /** Only the opened mail, with no inbox and no switches: for the email opened to look at from a rule. */
+  bare?: boolean
+}) {
   const reduce = useReducedMotion()
   const [width, setWidth] = useState<Width>('desktop')
   const [place, setPlace] = useState<Place>('open')
@@ -128,6 +141,40 @@ export function MailPreview({ email, sample, delivery = 'instant', look = 'quiet
     reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : { initial: { opacity: 0, x: 18 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -18 * dir } }
 
   const body = digest ? <Digest email={email} /> : look === 'plain' ? <PlainBody email={email} sample={sample} /> : look === 'secure' ? <SecureBody email={email} sample={sample} to={to} /> : <QuietBody email={email} sample={sample} />
+
+  /* Only the opened mail, as a mail client shows it: the subject, who it is from and to, the time, then the email.
+     No device round it and no switches (owner, 1 Dec 2026, of a desktop screen on a stand: "remove the whole desktop and
+     laptop view and give me a basic one … how a user consumes a mail, it should show in that way"). */
+  if (bare)
+    return (
+      <div className="pem-pv">
+        <div className="pem-app pem-read">
+          <div className="pem-app__main">
+            <div className="pem-app__pane">
+              <article className="pem-app__open">
+                <h3 className="pem-app__subject">
+                  {subject}
+                  <span className="pem-app__label">Inbox</span>
+                </h3>
+                <div className="pem-app__sender">
+                  <SenderMark size={38} />
+                  <span className="pem-app__who">
+                    <span>
+                      <b>{FROM}</b> <span className="pem-app__addr">&lt;{FROM_ADDRESS}&gt;</span>
+                    </span>
+                    <span className="pem-app__addr">
+                      to {email.audience === 'user' ? 'me' : to} <ChevronDown size={12} aria-hidden />
+                    </span>
+                  </span>
+                  <span className="pem-app__time">{digest ? '18:00' : '10:42'}</span>
+                </div>
+                <div className={`pem-canvas is-${look}`}>{body}</div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
 
   return (
     <div className="pem-pv">

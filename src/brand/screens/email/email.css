@@ -454,3 +454,45 @@ button.pem-inrow:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(
 .pem-ed.is-compact.is-solo { min-height: 0; }
 .pem-ed.is-compact .pem-more.is-headless { border-top: 0; padding-top: 0; }
 .pem-ed.is-compact .pem-more.is-headless .pem-more__inner { border-top: 1px solid var(--border-subtle); padding-top: var(--space-5); }
+
+/* The email opened to look at from a rule (board/email-on-then.tsx, rollout `emailViewOnly`): the editor's preview
+   pane on its own, so the mail sits on the same sunken ground with the same room round it. */
+.pem-view { padding: var(--space-7); background: var(--surface-sunken); }
+.pem-view .pem-pv { height: auto; }
+.pem-view .pem-app { min-height: 420px; }
+
+/* Email notification, the simple version (board/email-on-then.tsx, rollout `emailSimple`): the checkbox, then who gets
+   it and the mail to look at. */
+/* The tick as the setup's head: it takes the row, and its box stands where the other setups' marks do. */
+.pem-then .bb__dpanel__head > .bx-checkrow { flex: 1; min-width: 0; }
+
+/* The opened mail on its own (MailPreview `bare`): the mail app's reading pane, as tall as the mail. */
+.pem-view .pem-read { min-height: 0; }
+
+/* Who gets the email, as two cards (board/email-on-then.tsx, rollout `emailSimple`): the Allow / Deny tiles' shape,
+   ticked on or off. On is the slate edge and a check, never orange. Two classes on the button itself: kit's
+   `.brand-root :where(button)` reset ties with one. */
+.pem-sendto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.pem-sendto .pem-sendto__card.pem-sendto__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pem-sendto .pem-sendto__card.pem-sendto__card:hover { border-color: var(--ctl-border-hover); }
+.pem-sendto .pem-sendto__card.pem-sendto__card:focus-visible { outline: none; border-color: var(--ctl-border-focus); box-shadow: 0 0 0 4px var(--focus-halo); }
+.pem-sendto .pem-sendto__card.pem-sendto__card.is-on { border-color: var(--accent); background: var(--surface-sunken); }
+.pem-sendto .pem-sendto__ico { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); }
+.pem-sendto .pem-sendto__card.is-on .pem-sendto__ico { background: var(--surface-raised); color: var(--text-primary); }
+.pem-sendto .pem-sendto__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pem-sendto .pem-sendto__text b { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.pem-sendto .pem-sendto__text em { font-style: normal; font-size: var(--fs-sm); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pem-sendto .pem-sendto__check { flex: none; color: var(--accent); }

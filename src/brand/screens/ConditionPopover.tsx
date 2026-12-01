@@ -122,6 +122,8 @@ const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick')
    "hide these two as of now"). A rule that already holds one still reads and runs. */
 const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')
 import { SchedulePicker } from './schedule-picker'
+import { LIBRARY_EQUALS, equalsKind, fixedEquals, opWord, pickMixed } from './library-equals'
+import { CONDITION_TRIM, PROFILE_KIND, PROFILE_KINDS, profileKindLabel, profileKindOf, trimKeys, trimOffers, type ProfileKind } from '../condition-trim'
 
 import './condition-popover.css'
 
@@ -186,6 +188,8 @@ export interface ValueOption {
   kind?: { label: string; icon: LucideIcon; tone: string }
   /** Said on hover and matched by the search, not drawn. */
   tip?: string
+  /** Picked alone in a list whose other rows are ticked: a Trusted device among Device health profiles (library-equals.ts). */
+  single?: boolean
   /* Shown, and not choosable.
 
      Only one thing uses it today — the ML risk row, which is listed so the
@@ -355,6 +359,7 @@ export function ConditionPopover({
   options,
   names,
   single,
+  profileKind,
   unset,
   onRetype,
   onOperator,
@@ -380,6 +385,8 @@ export function ConditionPopover({
   names: string[]
   /** Hooks hold exactly one — `diagnostics` reads `values[0]` for them. */
   single?: boolean
+  /** Which kind of Device profile condition this is (condition-trim.ts): it names the row and the menu row it came from. */
+  profileKind?: ProfileKind
   unset: boolean
   onRetype: (typeId: string) => void
   onOperator: (op: string) => void
@@ -420,8 +427,10 @@ export function ConditionPopover({
   /* An attribute condition is named by its attribute — "Email", not "User
      attribute" — and the menu row it came from is `typeId:key`. */
   const keyed = !!t.keys?.length && !!c.key
-  const pickedWhat = keyed ? `${c.typeId}:${c.key}` : c.typeId
-  const whatLabel = keyed ? attrLabel(c.key!) : tLabel
+  /* A Device profile condition is named by its kind, "Device health" or "Trusted device", and its menu row is
+     `fingerprint:<kind>` (condition-trim.ts). */
+  const pickedWhat = keyed ? `${c.typeId}:${c.key}` : profileKind ? `${c.typeId}:${profileKind}` : c.typeId
+  const whatLabel = keyed ? attrLabel(c.key!) : (profileKindLabel(profileKind) ?? tLabel)
   /* `'op'`, not `'what'`.
 
      A row is only ever added by choosing an attribute in the catalogue dialog —
@@ -433,7 +442,11 @@ export function ConditionPopover({
      The first UNANSWERED decision is the operator, so that is where it lands,
      and picking one carries on to the values. Nothing else opens by itself:
      this is the one moment the next step is certain. */
-  const [open, setOpen] = useState<Part | null>(autoOpen ? 'op' : null)
+  /* An operator with nothing to choose ("=" for a zone or a profile, library-equals.ts; or a profile's "is",
+     rollout `profileRisk`) is drawn as text, so a fresh row starts at its values instead. */
+  const fixedOp = (typeId: string, op: string) =>
+    fixedEquals(typeId, op) || (!LIBRARY_EQUALS && PROFILE_RISK && conditionType(typeId).valueKind === 'fingerprint' && op === 'matches')
+  const [open, setOpen] = useState<Part | null>(autoOpen ? (fixedOp(c.typeId, c.operator) ? 'val' : 'op') : null)
   const values = c.values.filter(Boolean)
   const rowRef = useRef<HTMLDivElement | null>(null)
 
@@ -442,8 +455,18 @@ export function ConditionPopover({
   const valRef = useRef<HTMLButtonElement | null>(null)
   const anchorFor: Record<Part, RefObject<HTMLButtonElement | null>> = { what: whatRef, op: opRef, val: valRef }
 
+  /* A row picked alone among ticked rows (a Trusted device among Device health profiles, library-equals.ts). */
+  const alone = (v: string) => !!options.find((o) => o.value === v)?.single
   const toggle = (v: string) =>
-    onValues(single ? [v] : values.includes(v) ? values.filter((x) => x !== v) : [...values, v])
+    onValues(
+      single
+        ? [v]
+        : options.some((o) => o.single)
+          ? pickMixed(values, v, alone)
+          : values.includes(v)
+            ? values.filter((x) => x !== v)
+            : [...values, v],
+    )
 
   /* A pick that finishes the value (a one-value kind) closes the dropdown and
      puts focus back on the value field, as Escape does — a bare close left it
@@ -654,8 +677,15 @@ export function ConditionPopover({
 
         {/* Device profile reads "is", with nothing to pick (rollout `profileRisk`). A rule stored with "does not match"
             keeps its dropdown, so it can be put right. */}
-        {PROFILE_RISK && t.valueKind === 'fingerprint' && c.operator === 'matches' ? (
-          <span className="cp__fld is-op is-idle is-fixed">is</span>
+        {/* A zone or a profile reads "=" with nothing to pick (library-equals.ts); a stored negation reads "≠" and keeps
+            its dropdown. */}
+        {fixedOp(c.typeId, c.operator) ? (
+          <span className="cp__fld is-op is-idle is-fixed">
+            {LIBRARY_EQUALS ? '=' : 'is'}
+            {/* The cell is wide and held one character (owner, 1 Dec 2026: "add text here as well, utilize the space"):
+                the words say whether the values are any of several, or the one. */}
+            {LIBRARY_EQUALS && <span className="cp__opword">{single ? 'is' : 'is any of'}</span>}
+          </span>
         ) : (
           <Field
             ref={opRef}
@@ -664,7 +694,7 @@ export function ConditionPopover({
             label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
             onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
           >
-            {c.operator}
+            {opWord(c.typeId, c.operator)}
           </Field>
         )}
 
@@ -707,15 +737,21 @@ export function ConditionPopover({
         {whatLabel}
       </Seg>
 
-      <Seg
-        ref={opRef}
-        kind="op"
-        open={open === 'op'}
-        label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
-        onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
-      >
-        {c.operator}
-      </Seg>
+      {fixedEquals(c.typeId, c.operator) ? (
+        <span className="cp__seg is-op">
+          <span className="cp__seg__text">=</span>
+        </span>
+      ) : (
+        <Seg
+          ref={opRef}
+          kind="op"
+          open={open === 'op'}
+          label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
+          onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
+        >
+          {opWord(c.typeId, c.operator)}
+        </Seg>
+      )}
 
       <Seg
         ref={valRef}
@@ -789,7 +825,9 @@ export function ConditionPopover({
                   return
                 }
                 onRetype(id)
-                setOpen('op')
+                /* A retype takes the type's first operator, the affirmative one. */
+                const nextType = id.split(':')[0]
+                setOpen(fixedOp(nextType, conditionType(nextType).operators[0]) ? 'val' : 'op')
               }}
             />
           )}
@@ -801,7 +839,7 @@ export function ConditionPopover({
                  the affirmative or the negation, so that is what the glyph
                  says. `between` is the one worth drawing separately: it is
                  neither, it is a range. */
-              items={t.operators.map((o) => ({ value: o, label: o, icon: operatorIcon(o), tone: stacked ? operatorTone(o) : undefined }))}
+              items={t.operators.map((o) => ({ value: o, label: opWord(c.typeId, o), icon: operatorIcon(o), tone: stacked ? operatorTone(o) : undefined }))}
               picked={[c.operator]}
               single
               menu={stacked}
@@ -816,6 +854,7 @@ export function ConditionPopover({
           {open === 'val' && (
             <ValueBody
               c={c}
+              name={profileKindLabel(profileKind)}
               options={options}
               single={single}
               values={values}
@@ -1012,6 +1051,9 @@ const ATTR_MENU_KEY = 'idp.attrMenu'
 const ATTR_MENU_EVENT = 'idp:attr-menu'
 type AttrMenuVersion = 'v1' | 'v2'
 const SUB_POLICIES: NonNullable<ValueOption['kind']> = { label: 'Sub policies', icon: Layers, tone: 'neutral' }
+/* The family the two Device profile rows share (condition-trim.ts; owner, 1 Dec 2026: "both can be a group of device
+   profiles"). */
+const DEVICE_PROFILE: NonNullable<ValueOption['kind']> = { label: 'Device profile', icon: MonitorSmartphone, tone: 'neutral' }
 
 const readAttrMenu = (): AttrMenuVersion => {
   try {
@@ -1091,15 +1133,18 @@ function AttributeMenu({ picked, menu, onPick }: { picked: string[]; menu?: bool
 function attributeOptions(version: AttrMenuVersion = 'v1', post = false): ValueOption[] {
   /* Device risk score is asked through Device profile's risk level now (rollout `profileRisk`), so it is not offered. */
   const offered = whenConditionsFor(post).filter(
-    (x) => !(PROFILE_RISK && x.id === 'device-risk') && !(HIDE_HOOK_AND_ML && (x.id === 'webhook' || x.id === 'ml-risk')),
+    (x) => !(PROFILE_RISK && x.id === 'device-risk') && !(HIDE_HOOK_AND_ML && (x.id === 'webhook' || x.id === 'ml-risk')) && trimOffers(x.id),
   )
   return [...offered].sort((a, b) => menuRank(a.id) - menuRank(b.id)).flatMap((x): ValueOption[] => {
     const kind = version === 'v2' && KIND_OF[x.id] === null ? SUB_POLICIES : kindOf(x.id, x.group)
     const tone = conditionTone(x.id, x.group)
     const icon = conditionIcon(x.id, x.group)
     const tip = (post && x.postHint) || x.hint
+    /* Device profile is two rows, one per kind, under one family (condition-trim.ts). */
+    if (CONDITION_TRIM && x.id === 'fingerprint')
+      return PROFILE_KINDS.map((k) => ({ value: `${x.id}:${k}`, label: PROFILE_KIND[k].label, icon, kind: DEVICE_PROFILE, tone, tip: PROFILE_KIND[k].hint }))
     return x.keys?.length
-      ? x.keys.map((k) => ({ value: `${x.id}:${k}`, label: attrLabel(k), icon, kind, tone, tip }))
+      ? trimKeys(x.id, x.keys).map((k) => ({ value: `${x.id}:${k}`, label: attrLabel(k), icon, kind, tone, tip }))
       : [{
           value: x.id,
           label: typeLabel(x, post),
@@ -1615,6 +1660,8 @@ function List({
       ) : menu ? (
         items.map((o) => {
           const on = picked.includes(o.value)
+          /* This row is picked alone: the whole list, or just it (a Trusted device, library-equals.ts). */
+          const one = single || !!o.single
           const Ico = o.icon
           const extra = rowExtra?.(o, on)
           return (
@@ -1634,7 +1681,7 @@ function List({
                 if (!o.disabled) e.currentTarget.focus({ preventScroll: true })
               }}
             >
-              {!single && (
+              {!one && (
                 <span className="bx-tick" aria-hidden>
                   <Check size={11} strokeWidth={3} />
                 </span>
@@ -1651,7 +1698,7 @@ function List({
                 )}
               </span>
               {o.note && <i className="cp__msoon">{o.note}</i>}
-              {single && on && <Check className="cp__mcheck" size={14} strokeWidth={2.4} aria-hidden />}
+              {one && on && <Check className="cp__mcheck" size={14} strokeWidth={2.4} aria-hidden />}
             </button>
             {extra}
             </Fragment>
@@ -1660,13 +1707,15 @@ function List({
       ) : (
         items.map((o) => {
           const on = picked.includes(o.value)
+          /* This row is picked alone: the whole list, or just it (a Trusted device, library-equals.ts). */
+          const one = single || !!o.single
           const Ico = o.icon
           const extra = rowExtra?.(o, on)
           return (
             <Fragment key={o.value}>
             <button
               type="button"
-              className={`cp__opt ${on ? 'is-on' : ''} ${single ? 'is-single' : ''} ${o.disabled ? 'is-soon' : ''} ${o.tone ? `is-tone-${o.tone}` : ''}`}
+              className={`cp__opt ${on ? 'is-on' : ''} ${one ? 'is-single' : ''} ${o.disabled ? 'is-soon' : ''} ${o.tone ? `is-tone-${o.tone}` : ''}`}
               role={single ? 'option' : 'checkbox'}
               aria-selected={single ? on : undefined}
               aria-checked={single ? undefined : on}
@@ -1689,12 +1738,12 @@ function List({
                   The tick column survives for lists with no icons — operators
                   are four words with no marks, and those genuinely need
                   somewhere to put the answer. */}
-              {single && !Ico && (
+              {one && !Ico && (
                 <span className="cp__pickmark" aria-hidden>
                   {on && <Check size={12} strokeWidth={3} />}
                 </span>
               )}
-              {!single && (
+              {!one && (
                 <span className="bx-tick" aria-hidden>
                   {on && <Check size={11} strokeWidth={3} />}
                 </span>
@@ -1809,6 +1858,7 @@ function ZoneScopePick({
    unit, a line of text — are that control. */
 function ValueBody({
   c,
+  name,
   options,
   single,
   values,
@@ -1823,6 +1873,8 @@ function ValueBody({
   menu,
 }: {
   c: Condition
+  /** What the list is called when it is not the type's own name: "Device health", "Trusted device" (condition-trim.ts). */
+  name?: string
   options: ValueOption[]
   single?: boolean
   values: string[]
@@ -1938,7 +1990,7 @@ function ValueBody({
           halves used to be asked ABOVE the list, before anything was chosen,
           where a setting of the condition read as a filter on which zones to
           show. It is asked below now, once there is a zone to ask it about. */}
-      <SearchField value={q} onChange={setQ} label={`Search ${t.label}`} inputRef={search} />
+      <SearchField value={q} onChange={setQ} label={`Search ${name ?? t.label}`} inputRef={search} />
       <List
         items={shown}
         picked={values}
@@ -1955,7 +2007,7 @@ function ValueBody({
           /* A single-value kind is finished the moment it is chosen; a
              multi-value one is not, and closing under somebody about to tick a
              second group is the whole reason a multi-select stays open. */
-          if (single) close()
+          if (single || options.find((o) => o.value === v)?.single) close()
         }}
         rowExtra={
           t.valueKind === 'zone'
@@ -2039,7 +2091,9 @@ export function valueSource(
   values: string[],
   store: BrandStore,
   resolve: NameLookup,
-): { options: ValueOption[]; names: string[]; single?: boolean; footer?: string; onFooter?: () => void } {
+  /** The condition's own key: which kind of Device profile row it is (condition-trim.ts). */
+  key?: string,
+): { options: ValueOption[]; names: string[]; single?: boolean; profileKind?: ProfileKind; footer?: string; onFooter?: () => void } {
   /* Sign-in time is set in its own picker and named by its summary, never by its stored day strings. */
   if (t.valueKind === 'schedule') return { options: [], names: [] }
   /* The two library kinds, and they are the only way to say what they say.
@@ -2052,6 +2106,10 @@ export function valueSource(
      what the list says when it has nothing to offer. */
   if (t.valueKind === 'zone' || t.valueKind === 'fingerprint' || t.valueKind === 'hook') {
     const kind = t.valueKind
+    /* A Device profile condition offers only its own kind's profiles: Device health is ticked, several at once, and a
+       Trusted device is picked alone (condition-trim.ts). A profile of the other kind an older rule still holds stays
+       listed, so it can be taken off. */
+    const pk = kind === 'fingerprint' ? profileKindOf({ typeId: t.id, key, values }, (id) => store.fingerprints.find((p) => p.id === id)?.mode) : undefined
     const options: ValueOption[] =
       kind === 'zone'
         ? /* One line under the name, as a device profile has — what the zone
@@ -2065,7 +2123,17 @@ export function valueSource(
             icon: Globe,
           }))
         : kind === 'fingerprint'
-          ? store.fingerprints.map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
+          ? pk
+            ? store.fingerprints
+                .filter((p) => p.mode === PROFILE_KIND[pk].mode || values.includes(p.id))
+                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
+            : equalsKind('fingerprint')
+            ? /* Device health is ticked, several at once; a Trusted device is picked alone (library-equals.ts). The
+                 ticked rows first, so the two kinds of row are not interleaved. */
+              [...store.fingerprints]
+                .sort((a, b) => Number(a.mode === 'device') - Number(b.mode === 'device'))
+                .map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone, single: p.mode === 'device' }))
+            : store.fingerprints.map((p) => ({ value: p.id, label: p.name, meta: modeLabel(p), icon: MonitorSmartphone }))
           : /* Sync hooks only. An attribute-sync hook writes values onto the
                user out of band; it has no answer to give a rule that is waiting
                on it, and offering one here would be offering a condition that
@@ -2081,7 +2149,10 @@ export function valueSource(
          happens when they disagree. */
       /* A zone and a device profile are one pick too (rollout `singleLibraryPick`; owner, 28 Nov 2026: "they cannot
          add multiple device profiles in one condition. It's a pick-one … zones and all, the same"). */
-      single: kind === 'hook' || (SINGLE_LIBRARY_PICK && (kind === 'zone' || kind === 'fingerprint')),
+      /* Reversed for zones and Device health (rollout `libraryEquals`, 30 Nov): they are ticked again, and only a
+         Trusted device is picked alone, by its row or, once the kinds are two conditions, by the whole list. */
+      single: kind === 'hook' || pk === 'trusted' || (SINGLE_LIBRARY_PICK && !LIBRARY_EQUALS && !pk && (kind === 'zone' || kind === 'fingerprint')),
+      profileKind: pk,
       footer: kind === 'zone' ? 'Manage zones' : kind === 'fingerprint' ? 'Manage device profiles' : 'Manage hooks',
       onFooter: () => store.go({ name: kind === 'zone' ? 'zones' : kind === 'fingerprint' ? 'fingerprint' : 'hooks' } as never),
     }
@@ -2163,7 +2234,7 @@ export function ConditionList({
         </button>
       </p>
 
-      {WHEN_CONDITIONS.map((t) => {
+      {WHEN_CONDITIONS.filter((t) => trimOffers(t.id)).map((t) => {
         const Ico = conditionIcon(t.id, t.group)
         return (
           <button

@@ -1204,6 +1204,55 @@ export interface Zone {
   /** Made by Move policies from an old Adaptive Access policy: waiting until a policy using it is approved, then added
       (the Zones list tags it "From old policy"). */
   fromOld?: 'waiting' | 'added'
+  /* The entries set to "Deny (Blacklist)" in the zone's per-row Access pick (rollout `zoneBlacklist`; owner, 30 Nov 2026:
+     "whitelist and blacklist inside each and every zone", picked on each row, "deny before any rule"). Each is a key
+     from `denyKey` naming one entry the zone already holds in `ip`, `asn` or `location`, so a row keeps its place
+     when its pick changes. A blacklisted entry is no part of the zone's match, and a sign-in on it is refused by
+     every policy that names the zone before any of its rules runs (`zone-match.ts` `blacklistHit`). Absent or empty:
+     every entry is Allow (Whitelist), as before. */
+  deny?: string[]
+}
+
+/** The key one zone entry has in `Zone.deny`: an address, network or ASN, or a place (a city's range shares its city's key). */
+export const denyKey = {
+  net: (entry: string) => `net:${entry}`,
+  place: (kind: 'country' | 'state' | 'city', name: string) => `${kind}:${name}`,
+}
+
+/** Whether this entry is on the zone's blacklist. */
+export const isDenied = (z: Pick<Zone, 'deny'>, key: string) => !!z.deny?.includes(key)
+
+/** The zone with one entry's pick set: on the blacklist (deny) or back on the whitelist. */
+export function withDeny<T extends Pick<Zone, 'deny'>>(z: T, key: string, deny: boolean): T {
+  const rest = (z.deny ?? []).filter((k) => k !== key)
+  const next = deny ? [...rest, key] : rest
+  if (next.length === 0) {
+    const { deny: _gone, ...plain } = z
+    return plain as T
+  }
+  return { ...z, deny: next }
+}
+
+/** The zone without deny keys for entries it no longer holds, so a place removed and added back comes back as Allow. */
+export function pruneDeny<T extends Pick<Zone, 'deny' | 'ip' | 'asn' | 'location'>>(z: T): T {
+  if (!z.deny?.length) return z
+  const l = z.location
+  const held = new Set([
+    ...[...z.ip, ...z.asn].map(denyKey.net),
+    ...l.countries.map((c) => denyKey.place('country', c)),
+    ...l.states.map((s) => denyKey.place('state', s)),
+    ...[...l.cities, ...l.ranges.map((r) => r.label)].map((c) => denyKey.place('city', c)),
+  ])
+  const kept = z.deny.filter((k) => held.has(k))
+  if (kept.length === z.deny.length) return z
+  return kept.length ? { ...z, deny: kept } : withDeny({ ...z, deny: [] }, '', false)
+}
+
+/** The zone's deny keys renamed when an entry changes in place (a typo fixed keeps its pick), and dropped for entries gone. */
+export function renameDeny<T extends Pick<Zone, 'deny'>>(z: T, from: string, to: string | null): T {
+  if (!isDenied(z, from)) return z
+  const without = withDeny(z, from, false)
+  return to === null ? without : withDeny(without, to, true)
 }
 
 export const emptyLocation = (): ZoneLocation => ({ countries: [], states: [], cities: [], ranges: [] })

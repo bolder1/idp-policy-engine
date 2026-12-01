@@ -34,7 +34,7 @@ import {
   type Roster,
 } from '../fingerprint'
 import { LOCKED_SIGNALS, REGISTRATION_MFA, SIGNALS_STEP } from './device-profile-phase'
-import { DEVICE_STEP_UP, stepUpOf, stepUpWords, type StepUp } from '../device-step-up'
+import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUp } from '../device-step-up'
 import { checkLine } from './profile-aside'
 
 /* -----------------------------------------------------------------------------
@@ -463,8 +463,8 @@ export function reviewSections(s: WizardState, step3: Step3Shape, v1 = false, wi
                 : 'None',
             }
           : { label: 'Allowed device registrations', value: String(d.maxDevices ?? DEFAULT_MAX_DEVICES), pill: true },
-        ...(REGISTRATION_MFA && d.mode === 'device' ? [{ label: 'Registration MFA method', value: registrationMfaText(d), pill: true as const }] : []),
-        ...(DEVICE_STEP_UP && d.mode === 'device'
+        ...(REGISTRATION_MFA && d.mode === 'device' ? [{ label: STEP_UP_ONE_FIELD ? STEP_UP_FIELD.label : 'Registration MFA method', value: registrationMfaText(d), pill: true as const }] : []),
+        ...(DEVICE_STEP_UP && !STEP_UP_ONE_FIELD && d.mode === 'device'
           ? [
               { label: 'Medium risk device', value: stepUpWords(stepUpOf(d), 'medium'), pill: true as const },
               { label: 'High risk device', value: stepUpWords(stepUpOf(d), 'high'), pill: true as const },

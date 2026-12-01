@@ -36,8 +36,24 @@ export const DEFAULT_STEP_UP: StepUp = { medium: 'mfa', high: 'deny' }
 
 export const STEP_UP_LABEL: Record<StepUpAction, string> = { mfa: 'Ask for MFA', deny: 'Deny' }
 
+/* ONE FIELD (rollout `stepUpOneField`; owner, 1 Dec 2026, on High risk device: "Hide this, they don't need this", then
+   on Registration MFA method and Medium risk device: "Combine both into one and give it a good heading").
+
+   The profile asks one question, "Step-up MFA method": the MFA a person completes to register a new device, and again
+   when the device's risk is medium. A high risk device is denied, with nothing to pick. So the step-up is read from
+   the registration answer, and a `stepUp` stored before this is left where it is and not read. */
+export const STEP_UP_ONE_FIELD: boolean = shows('stepUpOneField')
+
+export const STEP_UP_FIELD = {
+  label: 'Step-up MFA method',
+  tip: 'The MFA a user completes to register a new device, and when a device’s risk is medium. A high risk device is denied.',
+}
+
 /** A profile's step-up; one saved before this feature reads as the defaults. */
-export const stepUpOf = (p: Pick<FingerprintProfile, 'stepUp'>): StepUp => p.stepUp ?? DEFAULT_STEP_UP
+export const stepUpOf = (p: Pick<FingerprintProfile, 'stepUp'> & Partial<Pick<FingerprintProfile, 'registrationMfa' | 'registrationMfaMethod'>>): StepUp =>
+  STEP_UP_ONE_FIELD
+    ? { medium: 'mfa', high: 'deny', ...(p.registrationMfa === 'pick' && p.registrationMfaMethod ? { mediumMethod: p.registrationMfaMethod } : {}) }
+    : (p.stepUp ?? DEFAULT_STEP_UP)
 
 const methodName = (id: string | undefined): string | undefined =>
   id ? AUTH_METHODS.find((m) => m.id === id && m.active)?.name : undefined

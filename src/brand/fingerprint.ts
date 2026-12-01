@@ -36,7 +36,7 @@
    -------------------------------------------------------------------------- */
 
 import { nameTaken } from './data'
-import { DEVICE_STEP_UP, stepUpOf, stepUpWords, type StepUp } from './device-step-up'
+import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUp } from './device-step-up'
 import { AUTH_METHODS } from './methods'
 import { allOf, type CondState } from './predicate'
 import type { ReviewLine } from './review-rows'
@@ -1560,8 +1560,8 @@ export function profileReview(before: FingerprintProfile, after: FingerprintProf
   push('Allowed device registrations', before.maxDevices === null ? '' : String(before.maxDevices), after.maxDevices === null ? '' : String(after.maxDevices), setup)
   const rosterText = (r: Roster | null) => (r ? `${r.fileName}, ${r.rows} devices` : '')
   push('Approved device roster', rosterText(before.roster), rosterText(after.roster), setup)
-  push('Registration MFA method', registrationMfaText(before), registrationMfaText(after), setup)
-  if (DEVICE_STEP_UP && after.mode === 'device') {
+  push(STEP_UP_ONE_FIELD ? STEP_UP_FIELD.label : 'Registration MFA method', registrationMfaText(before), registrationMfaText(after), setup)
+  if (DEVICE_STEP_UP && !STEP_UP_ONE_FIELD && after.mode === 'device') {
     push('Medium risk device', stepUpWords(stepUpOf(before), 'medium'), stepUpWords(stepUpOf(after), 'medium'), setup)
     push('High risk device', stepUpWords(stepUpOf(before), 'high'), stepUpWords(stepUpOf(after), 'high'), setup)
   }

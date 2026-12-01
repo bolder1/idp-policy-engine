@@ -628,6 +628,71 @@ export const ROLLOUT = {
    *  if the admin allows it"): a General settings switch, and the switch on the user's Two-step verification page.
    *  Design only. */
   userTwoStepSwitch: ['design'],
+  /** Whitelist and blacklist inside each zone (30 Nov, owner: "based on the IP or location, they can add it to the
+   *  whitelist and blacklist inside each and every zone"; then: deny before any rule, the console's words, a pick on each
+   *  row). Every IP and Locations row of a zone gets an Access pick, Allow (Whitelist) or Deny (Blacklist), stored in
+   *  `Zone.deny`. A blacklisted entry is no part of the zone's match, and Access checks refuses a sign-in on it in any
+   *  policy that names the zone before a rule runs (simulate.ts `blacklistOf`). Design only. */
+  zoneBlacklist: ['design'],
+  /** Network zone and Device profile conditions read "=" (30 Nov, owner: "the operator can be just like zones = this.
+   *  Same goes for device"). The operator is a fixed "=" with no menu; a rule stored with "not in zone" / "does not
+   *  match" reads "≠" and keeps its menu so it can be put right. Zones are a multi-select; device profiles are too for
+   *  Device health, but a Trusted device is picked alone ("for trusted device it has to be a single selector").
+   *  Reverses the 28 Nov one-zone/profile-per-condition pick for zones and device health. library-equals.ts. Design only. */
+  libraryEquals: ['design'],
+  /** The If menu trimmed to seven rows (1 Dec, owner: "we only get … network zone, and … two types of device profile …
+   *  an option of time, email as a user attribute, username as a user attribute, one custom attribute. That's it.
+   *  Remove all the rest"): Network zone, Device health, Trusted device, Sign-in time, Email, Username, one custom
+   *  attribute. Device profile is two rows over the one stored type, each offering only its own profiles: Device
+   *  health is ticked, several at once; a Trusted device is picked alone. A rule that already holds a withheld
+   *  condition still reads and runs. condition-trim.ts. Design only. */
+  conditionTrim: ['design'],
+  /** A note under a Network zone, Trusted device or Device health condition saying what is checked before the rule,
+   *  from how the zone or profile is set up now (1 Dec, owner: "an IP address that can be blocklisted in any network
+   *  zones … the user should know that if this IP address ever hits, no matter what, it will go into deny"): a zone's
+   *  blacklisted entries by name, a Trusted device profile's step-up by level, a health profile's fix period. With it
+   *  the Device step-up card leaves Then (owner: "remove the warning for the device risk score … in the then part,
+   *  because we already added the information part"). It was an ⓘ at the end of the row at first; he asked for "a good
+   *  note that the user should read", so it is the common Note, shown only where there is something to read, with the
+   *  list behind Read more. checked-first.ts. Design only. */
+  checkedFirst: ['design'],
+  /** The email on a rule's Then is the default, to look at and not to change (1 Dec, owner: "this is a view-only
+   *  default. The user can't edit, only see"): its row says View and opens the mail as it will land, with Close. The
+   *  words are changed on the Sign-in Messages page. board/email-on-then.tsx. Design only. */
+  emailViewOnly: ['design'],
+  /** Replace policy works again in the application page's split button, where it was drawn disabled with an "On hold"
+   *  pill since 27 Oct (1 Dec, owner, on that row: "make this active"). It opens the Replace popup, as before the hold.
+   *  app-policies.ts `HEAD_REPLACE_ON_HOLD`. Design only. */
+  replaceActive: ['design'],
+  /** The Trusted device profile asks one thing about MFA, "Step-up MFA method": the method a person completes to
+   *  register a new device, and again when the device's risk is medium; a high risk device is denied (1 Dec, owner, on
+   *  High risk device: "Hide this, they don't need this", then on Registration MFA method and Medium risk device:
+   *  "Combine both into one and give it a good heading"). The Medium and High fields are not drawn, and the step-up is
+   *  read from the one answer. device-step-up.ts. Design only. */
+  stepUpOneField: ['design'],
+  /** A rule that cannot be saved says why at the foot of its card, folded or open: that it cannot be saved or
+   *  activated, and the least it needs ("At a minimum, choose Allow or Deny in Then"). Shown once a save has been
+   *  refused over it, and from the start on a rule with no outcome yet (1 Dec, owner: "add a note with a card at the
+   *  bottom of the card … the red thing is not enough"). rule-gaps.ts `cardGapNote`. Design only. */
+  cardGapNote: ['design'],
+  /** "Nothing else matched" carries what it decides on its head, in the card's own colour, so the folded card says it
+   *  too (1 Dec, owner: "if nothing is matched, add the deny in this state anyway"). RuleCard.tsx. Design only. */
+  terminalOutcome: ['design'],
+  /** A Deny's Then is the Deny tile and its Deny message box, as it was before the previewed Deny screen card (1 Dec,
+   *  owner: "give me the old version for this Deny … the Deny and the Deny message box, that much only. This we can
+   *  propose later in the discussion when we try to improve the whole app, or maybe in later phases"). The Deny screen
+   *  card and its editor are kept for that phase. board/WhatEditor.tsx. Design only. */
+  denyMessageOnly: ['design'],
+  /** Then's setups each under its own head, in the add-on row the email already has: Sign-in factors, Deny message
+   *  and Email notification (1 Dec, owner, on the Deny message box: "redesign this part similarly to how we have the
+   *  email … segregate all three … three actually different setups"). An Allow has the first and the last.
+   *  board/WhatEditor.tsx `FactorsSetup`. Design only. */
+  thenSetups: ['design'],
+  /** Email notification as one checkbox, "Send an email notification"; ticked, who gets it and a View email button,
+   *  and nothing else (1 Dec, owner: "a checkbox … on click on the checkbox, you can just add a basic 'View email' …
+   *  this can be simplified"). The events, admin addresses and daily summary follow the default setup; their fold is
+   *  kept for the fuller version. board/email-on-then.tsx. Design only. */
+  emailSimple: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

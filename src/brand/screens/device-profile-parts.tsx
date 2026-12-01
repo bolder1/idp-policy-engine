@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA, ROSTER_SAMPLE, ROSTER_SAMPLE_CSV } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
-import { DEVICE_STEP_UP, STEP_UP_LABEL, stepUpOf, type StepUp } from '../device-step-up'
+import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, stepUpOf, type StepUp } from '../device-step-up'
 import {
   Activity,
   AlertTriangle,
@@ -1441,6 +1441,9 @@ const REGISTRATION_HELP: Record<Registration, string> = {
 const ACTIVE_MFA = '__active'
 const DENY = '__deny'
 
+/* The field's name: "Step-up MFA method" once it also answers a medium risk device (device-step-up.ts). */
+const MFA_FIELD = STEP_UP_ONE_FIELD ? STEP_UP_FIELD : { label: 'Registration MFA method', tip: 'The MFA a user completes to register a new device.' }
+
 /* One step-up row: Deny, Ask for MFA (the user's active method), or Ask for MFA with a named method — one dropdown,
    the shape Registration MFA method already has. */
 function StepUpField({
@@ -1685,9 +1688,9 @@ export function EnrolmentFields({
           same day: "club this like we did inside the policy builder"): the user's own method first, then the MFA list
           with each method's mark. */}
       {REGISTRATION_MFA && mode === 'device' && (
-        <EnrolField label="Registration MFA method" tip="The MFA a user completes to register a new device.">
+        <EnrolField label={MFA_FIELD.label} tip={MFA_FIELD.tip}>
           <Picker
-            label="Registration MFA method"
+            label={MFA_FIELD.label}
             width="fill"
             value={registrationMfa === 'pick' && registrationMfaMethod ? registrationMfaMethod : ACTIVE_MFA}
             options={[
@@ -1703,7 +1706,9 @@ export function EnrolmentFields({
 
       {/* The profile's step-up (rollout `deviceStepUp`, owner 30 Nov 2026): what a Medium / High risk device must do. The
           level comes from the backend; low continues to the rule's Then, so it has no field. */}
-      {DEVICE_STEP_UP && mode === 'device' && (
+      {/* One field asks it now: the method above also answers a medium risk device, and high is denied (rollout
+          `stepUpOneField`). */}
+      {DEVICE_STEP_UP && !STEP_UP_ONE_FIELD && mode === 'device' && (
         <>
           <StepUpField level="medium" label="Medium risk device" stepUp={stepUpOf({ stepUp })} methods={mfaList} onChange={(next) => onChange({ stepUp: next })} />
           <StepUpField level="high" label="High risk device" stepUp={stepUpOf({ stepUp })} methods={mfaList} onChange={(next) => onChange({ stepUp: next })} />

@@ -1,5 +1,6 @@
 import type { AccessDecision, Rule } from '../../data'
 import { normaliseWho } from '../../rule-who'
+import { rememberLabel } from '../../remember'
 
 /* -----------------------------------------------------------------------------
    The board's own vocabulary — the few types every part of it shares.
@@ -177,7 +178,7 @@ export function journeyOf(rule: Rule): JourneyStep[] {
     if (rule.rememberMfa) {
       out.push({
         id: 'remember',
-        label: rule.forceMfaEachLogin ? 'Asked every time' : `Remembered ${rule.rememberDays ?? 30} days`,
+        label: rule.forceMfaEachLogin ? 'Asked every time' : `Remembered ${rememberLabel(rule)}`,
         sub: rule.forceMfaEachLogin ? 'even on a trusted device' : 'on this device',
         kind: 'remember',
       })

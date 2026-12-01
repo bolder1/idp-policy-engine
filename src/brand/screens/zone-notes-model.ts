@@ -137,8 +137,18 @@ export const PLACE_FACTS = [
   "Matched on the sign-in's IP, so a VPN shows where it exits.",
 ]
 
+/* How the two halves combine, said on both notes (testers' sheet, 28 Nov: "descriptions under zones should be easier
+   to understand"), and the IP note's own covered rule, which mirrors the places one. */
+const ZONES_COPY: boolean = shows('zonesCopy')
+export const BOTH_HALVES_FACT = 'A sign-in matches when it is in a listed network and a listed location. A tab left empty matches any.'
+export const NET_FACTS = [
+  'A network inside one already listed is refused. A wider one added later keeps the narrower, marked covered.',
+  BOTH_HALVES_FACT,
+]
+
 export const examplesOf = (half: ZoneHalf) => (half === 'net' ? (ZONE_IP_EXAMPLES ? NET_EXAMPLES_SPLIT : NET_EXAMPLES) : PLACE_EXAMPLES)
-export const factsOf = (half: ZoneHalf) => (half === 'net' ? [] : PLACE_FACTS)
+export const factsOf = (half: ZoneHalf) =>
+  half === 'net' ? (ZONES_COPY ? NET_FACTS : []) : ZONES_COPY ? [...PLACE_FACTS, BOTH_HALVES_FACT] : PLACE_FACTS
 
 /* `TIP_SEEN_KEY`, `readTipSeen` and `markTipSeen` stood here: whether the
    withdrawn Inline tip opened folded. The tip went on 1 Oct 2026 (owner: "I

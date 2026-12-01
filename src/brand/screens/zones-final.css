@@ -207,6 +207,8 @@
 /* Under the field, not beside it: a reason squeezed onto the row pushed the
    value it was about out of view. */
 .bz7__rowerr { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--fb-negative-fg); }
+/* An entry a wider one in the list already holds: a note, not a warning (rollout `ipCoveredByRange`). */
+.bz7__rownote { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-tertiary); }
 
 /* --- Locations: the same fields ----------------------------------------------
    A place row is drawn as the IP field is — `.bz7__rowin` — so the two tabs are

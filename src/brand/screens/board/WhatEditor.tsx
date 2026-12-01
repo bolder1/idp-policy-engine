@@ -25,7 +25,9 @@ import { SHOWCASE } from '../../showcase'
 import { Picker } from '../../picker'
 import { DENIAL_REASONS } from '../sign-in-tests/phase'
 import { DENY_ACTION_SUGGESTION, denyReasonOfRule } from '../testing/deny-reason'
-import { DEFAULT_DENY_MESSAGE, DENY_ALERT_EVENTS, DENY_EXTRA_MAX, DENY_MESSAGE_MAX, type AccessDecision, type DenyAlertEvent, type Rule } from '../../data'
+import { DEFAULT_DENY_MESSAGE, DENY_ALERT_EVENTS, DENY_EXTRA_MAX, DENY_MESSAGE_MAX, type AccessDecision, type DenyAlertEvent, type RememberUnit, type Rule } from '../../data'
+import { REMEMBER_MAX, REMEMBER_UNITS, REMEMBER_UNITS_ON, rememberPatch, rememberRangeText, rememberWindow, validRemember } from '../../remember'
+import './remember-units.css'
 import { shows } from '../../rollout'
 import { methodById } from '../../methods'
 import { METHOD_ICON as SHARED_METHOD_ICON } from '../../method-icons'
@@ -190,6 +192,7 @@ export function WhatEditor({
     preferredFallback: undefined,
     rememberMfa: false,
     rememberDays: undefined,
+    rememberFor: undefined,
     forceMfaEachLogin: undefined,
     allowDisable2fa: false,
     ...dropPush,
@@ -256,6 +259,7 @@ export function WhatEditor({
           preferredFallback: rule.preferredFallback,
           rememberMfa: rule.rememberMfa,
           rememberDays: rule.rememberDays,
+          rememberFor: rule.rememberFor,
           forceMfaEachLogin: rule.forceMfaEachLogin,
           allowDisable2fa: rule.allowDisable2fa,
           pushBiometric: rule.pushBiometric,
@@ -585,6 +589,67 @@ export function WhatEditor({
 const MAX_REMEMBER_DAYS = 365
 const validDays = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_REMEMBER_DAYS
 
+/* How long, as one answer: the number and its unit in one box, the zone
+   Range's control (owner, 28 Nov 2026: "Number + unit"; testers' sheet: the old
+   console took days, hours and minutes). The number is typed as text so the
+   field can be empty for a keystroke; only a usable number reaches the rule.
+   A unit whose ceiling the number passes brings the number down to it, so a
+   switch from 600 minutes to hours never leaves the field red. */
+function RememberFor({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  const stored = rememberWindow(rule)
+  const [text, setText] = useState(String(stored.amount))
+  /* Undo and redo change the rule under this field without remounting it. */
+  useEffect(() => {
+    setText(String(stored.amount))
+  }, [stored.amount, stored.unit])
+  const typed = Number(text)
+  const invalid = text.trim() === '' || !validRemember(typed, stored.unit)
+  const errId = useId()
+  return (
+    <>
+      <Prop label="For" indent>
+        <fieldset className="bb-remember" aria-describedby={invalid ? errId : undefined}>
+          <input
+            className="bb-remember__num"
+            inputMode="numeric"
+            aria-label="How long to remember"
+            aria-invalid={invalid}
+            value={text}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 4)
+              setText(digits)
+              const n = Number(digits)
+              if (digits !== '' && validRemember(n, stored.unit)) onPatch(rememberPatch({ amount: n, unit: stored.unit }))
+            }}
+            /* Left invalid, the field shows what the rule still holds. */
+            onBlur={() => {
+              if (invalid) setText(String(stored.amount))
+            }}
+          />
+          <Picker
+            size="md"
+            label="Unit"
+            value={stored.unit}
+            options={REMEMBER_UNITS}
+            onChange={(v) => {
+              const unit = v as RememberUnit
+              const amount = Math.min(Math.max(1, invalid ? stored.amount : typed), REMEMBER_MAX[unit])
+              setText(String(amount))
+              onPatch(rememberPatch({ amount, unit }))
+            }}
+          />
+        </fieldset>
+      </Prop>
+      {invalid && (
+        <p className="bb__diag is-error" role="alert" id={errId}>
+          <XCircle size={13} strokeWidth={2} aria-hidden />
+          <span>{rememberRangeText(stored.unit)}</span>
+        </p>
+      )}
+    </>
+  )
+}
+
 function RememberBlock({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   /* What is typed, as text, so the field can be empty for a keystroke. The rule
      only ever holds a whole number of days from 1 to 365. */
@@ -609,12 +674,21 @@ function RememberBlock({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rul
           are new: these three never had one. The label stays the console's, word for word. */}
       <CheckRow
         label="Remember MFA"
-        hint="Don't ask for the second factor again on the same device for a number of days."
-        more="After someone passes the second factor, that browser on that device is trusted for the number of days you set. Until then they sign in with the first factor only. A new device, another browser or cleared cookies asks again. Force MFA on each login overrides this."
+        hint={
+          REMEMBER_UNITS_ON
+            ? "Don't ask for the second factor again on the same device for a while."
+            : "Don't ask for the second factor again on the same device for a number of days."
+        }
+        more={
+          REMEMBER_UNITS_ON
+            ? 'After someone passes the second factor, that browser on that device is trusted for the time you set, in minutes, hours or days. Until then they sign in with the first factor only. A new device, another browser or cleared cookies asks again. Force MFA on each login overrides this.'
+            : 'After someone passes the second factor, that browser on that device is trusted for the number of days you set. Until then they sign in with the first factor only. A new device, another browser or cleared cookies asks again. Force MFA on each login overrides this.'
+        }
         checked={rule.rememberMfa}
         onChange={(rememberMfa) => onPatch({ rememberMfa })}
       />
-      {rule.rememberMfa && (
+      {rule.rememberMfa && REMEMBER_UNITS_ON && <RememberFor rule={rule} onPatch={onPatch} />}
+      {rule.rememberMfa && !REMEMBER_UNITS_ON && (
         <>
           <Prop label="For" indent>
             <span>

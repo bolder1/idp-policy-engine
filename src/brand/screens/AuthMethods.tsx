@@ -27,35 +27,60 @@ import {
 } from 'lucide-react'
 
 import { Badge, Button, Callout, Confirm, Drawer, IconButton, MenuButton, Note, SearchBox, TipDot, Toggle } from '../kit'
-import { AUTH_GENERAL_SEED, GENERAL_SAVE, VERIFICATION_RULES_DRAWER, type AuthGeneral } from './auth-general'
+import {
+  AUTH_GENERAL_SEED,
+  GENERAL_SAVE,
+  USER_TWO_STEP_SWITCH,
+  VERIFICATION_RULES_DRAWER,
+  userSwitchShown,
+  userTwoStepOn,
+  type AuthGeneral,
+} from './auth-general'
 import { GeneralSettings, GeneralSettingsDrawer, GeneralSettingsTab } from './auth-general-settings'
 import { MethodsTour } from '../tour/MethodsTour'
 import { NEW_LAYOUT, SETTING_WAS } from '../tour/methods-tour'
-import { methodBlocker, type AuthMethod } from '../methods'
+import { PASSKEYS_APART, SHEET_FIXES, methodBlocker, type AuthMethod } from '../methods'
+import { shows } from '../rollout'
 import { useBrand, type Role } from '../store'
 import { EmptyState, NoMatches } from '../empty'
 import { MethodIcon, RecoveryTab } from './recovery'
 import { EnrolForm, ProfileFacts, UserMethodCard } from './user-config'
-import { PROFILE, PROFILE_LABEL, activateIn, configuredMethodIds, enrolIssue, enrolShapeFor, profileFieldsFor, readyFor, type UserEnrolment } from '../user-methods'
+import {
+  GRID_SHAPE,
+  PROFILE,
+  PROFILE_LABEL,
+  activateIn,
+  configuredMethodIds,
+  enrolIssue,
+  enrolShapeFor,
+  gridShapeFrom,
+  profileFieldsFor,
+  readyFor,
+  type GridShape,
+  type UserEnrolment,
+} from '../user-methods'
 import { ActiveMethod } from './active-method'
 import { SettingField } from '../setting-field'
 import { ConfigFields } from './method-forms'
 import { configFor, invalidFields, missingFields, setField, storeSecrets, type ConfigField } from '../method-config'
-import { familySettingsFor, methodSettingsFor, settingKey, type MfaValue, type MfaValues } from '../mfa-join'
+import { familySettingKey, familySettingsFor, methodSettingsFor, readFamilySetting, settingKey, type MfaValue, type MfaValues } from '../mfa-join'
 import { fieldValue, type MfaSetting } from '../mfa-settings'
 import {
   LINK_SCREENS,
   backLabel,
   canServeAsDefault,
+  cantSendNote,
   clampVerify,
   familyRow,
   firstDefaultable,
   hasConfigPage,
   noBalanceWarning,
   pageKey,
+  poolChip,
   resolveDefault,
   rowTarget,
   setupTargetFor,
+  standingBalanceWarning,
   tokenButtonLabel,
   turnOffPlan,
   type FamilyRow,
@@ -150,16 +175,18 @@ const FAMILIES: Family[] = [
   {
     channel: 'SMS',
     blurb: 'One-time codes and links sent to the phone number on the account.',
-    detail:
-      'A 4 to 8 digit code, a link to accept or deny the sign-in, or one code sent by text and email at once. Each message draws on the SMS transactions, and a text is the easiest factor to intercept.',
+    detail: SHEET_FIXES
+      ? 'A 4- to 8-digit code, a link to accept or deny the sign-in, or one code sent by text message and email at once. Each message draws on the SMS transactions, and a text message is the easiest factor to intercept.'
+      : 'A 4 to 8 digit code, a link to accept or deny the sign-in, or one code sent by text and email at once. Each message draws on the SMS transactions, and a text is the easiest factor to intercept.',
     icon: MessageSquare,
     tint: 'green',
   },
   {
     channel: 'Email',
-    blurb: 'One-time codes and links sent to a mailbox the user already reads.',
-    detail:
-      'A 4 to 8 digit code, a link to accept or deny the sign-in, or a code to the backup address, which also works for recovery. Only ever as strong as the mailbox behind it.',
+    blurb: SHEET_FIXES ? "One-time codes and links sent to the user's email address." : 'One-time codes and links sent to a mailbox the user already reads.',
+    detail: SHEET_FIXES
+      ? 'A 4- to 8-digit code, a link to accept or deny the sign-in, or a code to the backup address, which also works for recovery. Only ever as strong as the mailbox behind it.'
+      : 'A 4 to 8 digit code, a link to accept or deny the sign-in, or a code to the backup address, which also works for recovery. Only ever as strong as the mailbox behind it.',
     icon: Mail,
     tint: 'blue',
   },
@@ -174,8 +201,9 @@ const FAMILIES: Family[] = [
   {
     channel: 'miniOrange Authenticator',
     blurb: 'Our own app: push approval, a code, or a barcode scan.',
-    detail:
-      'A push to accept or deny in one tap, a 6 to 8 digit code, or a barcode scanned off the sign-in screen. The one app where both ends are ours, so its push can require a fingerprint or number matching.',
+    detail: SHEET_FIXES
+      ? 'A push to accept or deny in one tap, a 6- to 8-digit code, or a barcode scanned off the sign-in screen. The one app where both ends are ours, so its push can require a fingerprint or number matching.'
+      : 'A push to accept or deny in one tap, a 6 to 8 digit code, or a barcode scanned off the sign-in screen. The one app where both ends are ours, so its push can require a fingerprint or number matching.',
     icon: BellRing,
     tint: 'indigo',
   },
@@ -219,25 +247,29 @@ const FAMILIES: Family[] = [
        the row was named for the method and carried its switch. With two it
        opens like SMS or Email — nothing here decides that, `familyRow` does. */
     channel: 'Biometrics',
-    blurb: 'Passkeys, security keys and fingerprint readers.',
-    detail:
-      'FIDO2 / Passkey uses a passkey on the device or a FIDO2 security key, unlocked with a fingerprint, face or PIN, and bound to the site it was made for. DigitalPersona reads a fingerprint on an HID DigitalPersona reader.',
+    /* A second step, said so, beside the Passkeys row that signs in without a password (`passkeysApart`). */
+    blurb: PASSKEYS_APART ? 'A second step: device biometrics, security keys or a fingerprint reader.' : 'Passkeys, security keys and fingerprint readers.',
+    detail: PASSKEYS_APART
+      ? "FIDO2 / Passkey is a second step after the password: the device's PIN, Face ID, fingerprint or Touch ID, or a FIDO2 security key, bound to the site it was made for. DigitalPersona reads a fingerprint on an HID DigitalPersona reader."
+      : 'FIDO2 / Passkey uses a passkey on the device or a FIDO2 security key, unlocked with a fingerprint, face or PIN, and bound to the site it was made for. DigitalPersona reads a fingerprint on an HID DigitalPersona reader.',
     icon: Fingerprint,
     tint: 'indigo',
   },
   {
     channel: 'Grid Pattern',
     blurb: 'A personal grid card; the user reads a remembered path off it.',
-    detail:
-      'At setup the user picks a sequence of squares on a grid, then repeats it to sign in. Changing the grid size or the pattern length makes everyone set their pattern again.',
+    detail: SHEET_FIXES
+      ? 'At setup the user picks a sequence of squares on a grid, then repeats it to sign in. Changing the grid size or the pattern length makes the user set their pattern up again.'
+      : 'At setup the user picks a sequence of squares on a grid, then repeats it to sign in. Changing the grid size or the pattern length makes everyone set their pattern again.',
     icon: Grid3x3,
     tint: 'teal',
   },
   {
     channel: 'Smart Cards',
     blurb: 'A certificate on a physical card, presented by the browser.',
-    detail:
-      'The user taps a CAC or PIV card and picks the certificate the browser presents. Trust comes from the issuing CA, so a revocation check is what stops a lost card from working.',
+    detail: SHEET_FIXES
+      ? 'The user inserts a CAC or PIV card and picks the certificate the browser presents. Trust comes from the issuing CA, so a revocation check is what stops a lost card from working.'
+      : 'The user taps a CAC or PIV card and picks the certificate the browser presents. Trust comes from the issuing CA, so a revocation check is what stops a lost card from working.',
     icon: CreditCard,
     tint: 'blue',
   },
@@ -250,6 +282,22 @@ const FAMILIES: Family[] = [
 /** Security Questions' "Questions to configure", as the person's form reads it. */
 const KBA_LIMIT_KEY = settingKey('family', 'Security Questions', 'kba-limit')
 const KBA_VERIFY_KEY = settingKey('family', 'Security Questions', 'kba-verify')
+
+/* Search matches names only (the testers' sheet, 28 Nov 2026; the rollout table's `searchByName`): a primary row is
+   found by its name, not by a word in its description. A family is found by its channel or a method's name in it, which
+   were names already. */
+const SEARCH_BY_NAME: boolean = shows('searchByName')
+
+/* Grid Pattern's Grid size and Pattern length, as the person's grid reads them (`methodsSheetFixes`, user-methods.ts
+   `gridShapeFrom`): the admin's values, else the settings' own defaults. */
+const GRID_SIZE_KEY = settingKey('family', 'Grid Pattern', 'grid-size')
+const GRID_LENGTH_KEY = settingKey('family', 'Grid Pattern', 'grid-length')
+const gridDefault = (id: string): MfaValue | undefined => {
+  const s = familySettingsFor('Grid Pattern').find((x) => x.id === id)
+  return s ? fieldValue(s.field) : undefined
+}
+const gridFor = (behaviour: MfaValues): GridShape =>
+  SHEET_FIXES ? gridShapeFrom(behaviour[GRID_SIZE_KEY] ?? gridDefault('grid-size'), behaviour[GRID_LENGTH_KEY] ?? gridDefault('grid-length')) : GRID_SHAPE
 
 export function AuthMethods({ role = 'admin' }: { role?: Role }) {
   const store = useBrand()
@@ -504,7 +552,8 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
   const [openCard, setOpenCard] = useState<string | null>(null)
   const [cardDraft, setCardDraft] = useState<Record<string, string>>({})
   const questions = Number(behaviour[KBA_LIMIT_KEY] ?? 3)
-  const cardIssue = openCard ? enrolIssue(enrolShapeFor(openCard).kind, cardDraft, questions, enrolShapeFor(openCard).setup) : null
+  const grid = gridFor(behaviour)
+  const cardIssue = openCard ? enrolIssue(enrolShapeFor(openCard).kind, cardDraft, questions, enrolShapeFor(openCard).setup, grid) : null
   const cardDirty = !!openCard && !sameValues(cardDraft, enrolment.values[openCard] ?? {})
 
   /* Opening another card, or closing this one from its Edit button, asks first
@@ -543,6 +592,7 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
     configured: configuredIds,
     held,
     questions,
+    grid,
     openCard,
     onOpenCard: openEnrol,
     onCancelCard: cancelEnrol,
@@ -563,6 +613,18 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
   /* The tenant's general rules for two-step verification, kept for the session (owner, 21 Oct 2026). */
   const [general, setGeneral] = useState<AuthGeneral>(AUTH_GENERAL_SEED)
   const [generalOpen, setGeneralOpen] = useState(false)
+
+  /* The person's own Two-step verification switch (owner, 28 Nov 2026: users may turn it off "if the admin allows it";
+     `userTwoStepSwitch`). Drawn only while General settings' "Let users turn off two-step verification" is on; nothing
+     new otherwise. Off asks first, on does not. The sign-in engine does not read it (auth-general.ts). */
+  const twoStepSwitch = isUser && userSwitchShown(USER_TWO_STEP_SWITCH, store.usersMayTurnOffTwoStep)
+  const twoStepOnNow = userTwoStepOn(USER_TWO_STEP_SWITCH, store.usersMayTurnOffTwoStep, store.twoStepOff)
+  const [twoStepAsk, setTwoStepAsk] = useState(false)
+  const flipTwoStep = (on: boolean) => {
+    if (!on) return setTwoStepAsk(true)
+    store.setTwoStepOff(false)
+    store.showToast('Two-step verification turned on')
+  }
 
   const closePanel = () => {
     setFromRow(false)
@@ -691,28 +753,52 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
             <Callout tone="notice">No default method. Turn on a method that can be the default.</Callout>
           )}
 
-          <CategoryList
-            methods={reachable}
-            onOpen={(channel) => setPanel([{ kind: 'family', channel }])}
-            onSettings={(channel) => setPanel([{ kind: 'settings', channel }])}
-            defaultMethod={defaultMethod}
-            use={use}
-            onUse={setUse}
-            isUser={isUser}
-            onToggle={setEnabled}
-            onSetup={openSetup}
-            onMakeDefault={setDefaultMethodId}
-            onCaChains={isUser ? undefined : () => setCaOpen(true)}
-            enrolment={enrolment}
-            configuredIds={configuredIds}
-            readyIds={readyIds}
-            onActivate={askActivate}
-            onConfigure={(m) => {
-              setPanel([{ kind: 'family', channel: m.channel }])
-              setFromRow(true)
-              openEnrol(m.id)
-            }}
-          />
+          {/* At the top of the person's page, above their methods, and only where the admin allows it. */}
+          {twoStepSwitch && (
+            <div className="bm8__twostep">
+              <div className="bm8__gtext">
+                <b>Two-step verification</b>
+                <span>{twoStepOnNow ? 'A second step after your password.' : 'You sign in with your password only.'}</span>
+              </div>
+              <Toggle checked={twoStepOnNow} onChange={flipTwoStep} label="Two-step verification" />
+            </div>
+          )}
+
+          {(() => {
+            const list = (
+              <CategoryList
+                methods={reachable}
+                onOpen={(channel) => setPanel([{ kind: 'family', channel }])}
+                onSettings={(channel) => setPanel([{ kind: 'settings', channel }])}
+                defaultMethod={defaultMethod}
+                use={use}
+                onUse={setUse}
+                isUser={isUser}
+                onToggle={setEnabled}
+                onSetup={openSetup}
+                onMakeDefault={setDefaultMethodId}
+                onCaChains={isUser ? undefined : () => setCaOpen(true)}
+                enrolment={enrolment}
+                configuredIds={configuredIds}
+                readyIds={readyIds}
+                onActivate={askActivate}
+                onConfigure={(m) => {
+                  setPanel([{ kind: 'family', channel: m.channel }])
+                  setFromRow(true)
+                  openEnrol(m.id)
+                }}
+              />
+            )
+            /* While the person has it off, their methods stay in view, dimmed, and are not offered for use: the line
+               above says why. Without the switch the list is drawn exactly as before. */
+            return twoStepSwitch ? (
+              <div className={`bm8__mine${twoStepOnNow ? '' : ' is-paused'}`} inert={!twoStepOnNow}>
+                {list}
+              </div>
+            ) : (
+              list
+            )
+          })()}
 
           <CategoryDrawer
             pages={panel}
@@ -774,6 +860,25 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
         {(off?.lines ?? []).join(' ')}
       </Confirm>
 
+      {/* The person turning their own two-step verification off (`userTwoStepSwitch`). Back on needs no question. */}
+      {twoStepSwitch && (
+        <Confirm
+          open={twoStepAsk}
+          onClose={() => setTwoStepAsk(false)}
+          tone="warning"
+          shape="hero"
+          title="Turn off two-step verification?"
+          confirmLabel="Turn off"
+          onConfirm={() => {
+            store.setTwoStepOff(true)
+            setTwoStepAsk(false)
+            store.showToast('Two-step verification turned off')
+          }}
+        >
+          You will sign in with your password only.
+        </Confirm>
+      )}
+
       {!isUser && (
         <MethodsTour
           open={touring}
@@ -804,6 +909,8 @@ interface EnrolBinding {
   configured: string[]
   held: number
   questions: number
+  /** Grid Pattern: the grid the admin set, for the person's pattern. */
+  grid: GridShape
   active: string | null
   openCard: string | null
   onOpenCard: (id: string | null) => void
@@ -1057,6 +1164,8 @@ function CategoryList({
         total: inside.length,
         live: live.length,
         txns: pools.size ? [...pools.values()].reduce((a, b) => a + b, 0) : null,
+        /* Each pool by its name, for a chip that says which one ran out (`poolChip`). */
+        pools: [...pools.entries()].map(([label, remaining]) => ({ label, remaining })),
       }
     })
       /* A family the filter has emptied is a family this filter does not reach. */
@@ -1083,7 +1192,7 @@ function CategoryList({
     ? []
     : methods
         .filter((m) => m.use === 'primary' && matchesUse(m, use))
-        .filter((m) => !needle || m.name.toLowerCase().includes(needle) || m.description.toLowerCase().includes(needle))
+        .filter((m) => !needle || m.name.toLowerCase().includes(needle) || (!SEARCH_BY_NAME && m.description.toLowerCase().includes(needle)))
         .sort((a, b) => PRIMARY_ORDER.indexOf(a.id) - PRIMARY_ORDER.indexOf(b.id))
 
   type Item = { kind: 'primary'; m: AuthMethod } | { kind: 'family'; row: (typeof rows)[number] }
@@ -1175,7 +1284,14 @@ function CategoryList({
                   userEnabled={isUser ? item.row.inside.filter((m) => readyIds.includes(m.id)).length : undefined}
                   me={
                     isUser && item.row.inside.length === 1
-                      ? { m: item.row.inside[0], ready: readyIds.includes(item.row.inside[0].id), active: enrolment.active === item.row.inside[0].id, onActivate, onConfigure }
+                      ? {
+                          m: item.row.inside[0],
+                          ready: readyIds.includes(item.row.inside[0].id),
+                          active: enrolment.active === item.row.inside[0].id,
+                          configured: configuredIds.includes(item.row.inside[0].id),
+                          onActivate,
+                          onConfigure,
+                        }
                       : undefined
                   }
                   onOpen={onOpen}
@@ -1305,7 +1421,7 @@ function FamilyListRow({
   onMakeDefault,
   onCaChains,
 }: {
-  row: { f: Family; shape: FamilyRow; inside: AuthMethod[]; live: number; txns: number | null }
+  row: { f: Family; shape: FamilyRow; inside: AuthMethod[]; live: number; txns: number | null; pools: { label: string; remaining: number }[] }
   isUser: boolean
   defaultMethod: string | null
   /** The person has set up a method in this family. */
@@ -1314,7 +1430,7 @@ function FamilyListRow({
   /** The person's side: how many methods in a family they can use now (set up, or needing nothing). */
   userEnabled?: number
   /** The person's side, a family of one: its method and what the row needs to set it up and switch it on, as the card inside would. */
-  me?: { m: AuthMethod; ready: boolean; active: boolean; onActivate: (id: string, on: boolean) => void; onConfigure: (m: AuthMethod) => void }
+  me?: { m: AuthMethod; ready: boolean; active: boolean; configured: boolean; onActivate: (id: string, on: boolean) => void; onConfigure: (m: AuthMethod) => void }
   onOpen: (channel: string) => void
   onSettings: (channel: string) => void
   onToggle: (id: string, on: boolean) => void
@@ -1322,7 +1438,9 @@ function FamilyListRow({
   onMakeDefault: (id: string) => void
   onCaChains?: () => void
 }) {
-  const { f, shape, inside, live, txns } = row
+  const { f, shape, inside, live, txns, pools } = row
+  /* A person's family of one whose pool is empty: said quietly under the line, in their words (`cantSendNote`). */
+  const cantSend = SHEET_FIXES && me ? cantSendNote(me.m) : null
   /* A family of one is named for its method — "CAC Card", not "Smart Cards" —
      because that is the thing the switch on the row turns on. */
   const single = shape.opens ? null : shape.method
@@ -1464,6 +1582,8 @@ function FamilyListRow({
             </Badge>
           )}
           {caChains && <CaChainCount />}
+          {/* A person's family of one they have set up, as its card in a panel says it (the testers' sheet). */}
+          {SHEET_FIXES && me?.configured && <Badge tone="info">Configured</Badge>}
           {/* Beside the name, as the chips are (owner, 7 Oct 2026). */}
           {/* The person's side has no switches to count: one method runs, so the one chip marks the row that holds it. */}
           {isUser && activeId !== null && inside.some((m) => m.id === activeId) && (
@@ -1475,12 +1595,14 @@ function FamilyListRow({
             ? profileFields.map((k) => PROFILE[k] || `No ${PROFILE_LABEL[k].toLowerCase()}`).join(' · ')
             : (single ?? solo) ? ((single ?? solo)!.summary ?? (single ?? solo)!.description) : f.blurb}
         </span>
+        {cantSend && <span className="bmu__cantsend">{cantSend}</span>}
       </span>
 
       <span className="bm8__right">
         {!isUser && txns !== null && (
           <span className={`bm8__txn ${txns === 0 ? 'is-empty' : txns <= 50 ? 'is-low' : ''}`}>
-            {txns === 0 ? 'No transactions left' : `${txns.toLocaleString()} left`}
+            {/* Named for its pool with the testers' sheet: "No SMS transactions left", not "No transactions left". */}
+            {SHEET_FIXES ? poolChip(pools) : txns === 0 ? 'No transactions left' : `${txns.toLocaleString()} left`}
           </span>
         )}
         {/* No enrolment figure (owner, 18 Sep 2026: "remove enrolment
@@ -1658,7 +1780,7 @@ function CategoryDrawer({
   /* A person's family of one, its form open: the slider is that method's own page — its fields, and Cancel and Save in
      the footer — not a card of it in a list (owner, 7 Oct 2026: "the whole slider is our security question part"). */
   const soloOpen = isUser && inside.length === 1 && enrol.openCard === inside[0].id
-  const soloIssue = soloOpen ? enrolIssue(enrolShapeFor(inside[0].id).kind, enrol.draft, enrol.questions, enrolShapeFor(inside[0].id).setup) : null
+  const soloIssue = soloOpen ? enrolIssue(enrolShapeFor(inside[0].id).kind, enrol.draft, enrol.questions, enrolShapeFor(inside[0].id).setup, enrol.grid) : null
   /* Every second factor in the family, whatever the filter shows: a family
      setting reaches all of them, so the note has to name all of them. */
   const wholeFamily = family ? methods.filter((m) => m.channel === family.channel && m.use === 'second') : []
@@ -1943,6 +2065,7 @@ function CategoryDrawer({
                             draft={enrol.draft}
                             onDraft={enrol.onDraft}
                             questions={enrol.questions}
+                            grid={enrol.grid}
                             onCancel={enrol.onCancelCard}
                             onSave={enrol.onSave}
                           />
@@ -1962,6 +2085,7 @@ function CategoryDrawer({
                           onDraft={enrol.onDraft}
                           onSave={enrol.onSave}
                           questions={enrol.questions}
+                          grid={enrol.grid}
                         />
                       ) : (
                         <MethodCard
@@ -2133,8 +2257,11 @@ function SettingsPane({
   /* Security Questions: "Questions to verify" can't be more than "Questions to
      configure". Lowering the limit brings verify down with it, and verify only
      offers what the limit allows. */
+  /* OTP length and validity are one value for SMS and Email with the testers' sheet (`familySettingKey`): written to the
+     shared key from either drawer, and read back from it. Every other family setting is keyed as it always was. */
+  const readFamily = (id: string, fallback: MfaValue): MfaValue => readFamilySetting(behaviour, family.channel, id, fallback)
   const writeFamily = (id: string, v: MfaValue) => {
-    const key = settingKey('family', family.channel, id)
+    const key = familySettingKey(family.channel, id)
     if (key !== KBA_LIMIT_KEY) return onBehaviour({ [key]: v })
     const verifySetting = famSettings.find((x) => x.id === 'kba-verify')
     if (!verifySetting || verifySetting.field.kind !== 'number') return onBehaviour({ [key]: v })
@@ -2164,13 +2291,12 @@ function SettingsPane({
           <h3 className="bm8__setlabel">{methods.length > 1 && !onlyLinks ? 'Shared settings' : 'Settings'}</h3>
           <div className="bm8__setlist">
             {famSettings.map((s) => {
-              const key = settingKey('family', family.channel, s.id)
               return (
                 <SettingField
                   key={s.id}
                   setting={shown(s)}
                   extra={wasIn(s)}
-                  value={read(key, fieldValue(s.field))}
+                  value={readFamily(s.id, fieldValue(s.field))}
                   onChange={(v) => (s.field.kind === 'link' ? onLink?.(s.id) : writeFamily(s.id, v))}
                   /* Revealed settings store against the same scope as the row
                      that revealed them, so a custom SMS gateway is remembered
@@ -2237,6 +2363,9 @@ function MethodCard({
   reserveMark?: boolean
 }) {
   const blocked = methodBlocker(m)
+  /* A method that is on with nothing left in its pool says so on its card for as long as that is true, not only in the
+     toast at the moment it was switched on (the testers' sheet, 28 Nov 2026). */
+  const standing = SHEET_FIXES ? standingBalanceWarning(m) : null
   const controls = (
     <MethodControls
       m={m}
@@ -2282,6 +2411,7 @@ function MethodCard({
           )}
         </span>
         <span className="bm8__blurb">{m.summary ?? m.description}</span>
+        {standing && <span className="bm8__nobal">{standing}</span>}
       </div>
 
       <div className="bm8__right">

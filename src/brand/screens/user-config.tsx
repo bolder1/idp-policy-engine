@@ -1,14 +1,16 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight, Check, Copy, Monitor, QrCode, Settings, ShieldCheck, Smartphone, X } from 'lucide-react'
 
-import { Button, IconButton, TipDot, Toggle } from '../kit'
+import { Badge, Button, IconButton, TipDot, Toggle } from '../kit'
 import { Picker } from '../picker'
 import { useBrand } from '../store'
-import type { AuthMethod } from '../methods'
+import { SHEET_FIXES, type AuthMethod } from '../methods'
+import { cantSendNote } from './auth-panel'
 import {
-  GRID_NUMBERS,
-  GRID_PICKS,
+  GRID_SHAPE,
   SECURITY_QUESTIONS,
+  gridNumbers,
+  type GridShape,
   enrolIssue,
   PROFILE,
   PROFILE_LABEL,
@@ -179,6 +181,7 @@ function CodeBoxes({ value, label, onChange }: { value: string; label: string; o
 
 export function UserMethodCard({
   m,
+  enrolled,
   ready,
   isActive,
   open,
@@ -189,6 +192,7 @@ export function UserMethodCard({
   onDraft,
   onSave,
   questions,
+  grid = GRID_SHAPE,
 }: {
   m: AuthMethod
   enrolled: boolean
@@ -207,8 +211,12 @@ export function UserMethodCard({
   onSave: () => void
   /** Security Questions: how many questions the admin asks each person to set. */
   questions: number
+  /** Grid Pattern: the grid the admin set. */
+  grid?: GridShape
 }) {
   const shape = enrolShapeFor(m.id)
+  /* The pool this method sends from is empty: said quietly, in the person's words (`cantSendNote`). */
+  const cantSend = SHEET_FIXES ? cantSendNote(m) : null
   const nothingToSetUp = shape.kind === 'none'
   /* A token an admin hands out. There is no setup for the person to do, and no
      switch until they hold one — so, before that, the card says who does it. */
@@ -234,9 +242,13 @@ export function UserMethodCard({
                 Phishing-resistant
               </i>
             )}
+            {/* The `Configured` this file's head promised and never drew (the testers' sheet, 28 Nov 2026): this
+                person has set the method up. The person's word only; an admin's row has no such pill. */}
+            {SHEET_FIXES && enrolled && <Badge tone="info">Configured</Badge>}
           </span>
           {/* The line, as on the admin's rows. */}
           <span className="bm8__blurb">{m.summary ?? m.description}</span>
+          {cantSend && <span className="bmu__cantsend">{cantSend}</span>}
         </div>
 
         {/* One control per state. Before enrolment there is nothing to turn on,
@@ -278,6 +290,7 @@ export function UserMethodCard({
             draft={draft}
             onDraft={onDraft}
             questions={questions}
+            grid={grid}
             onCancel={onCancel}
             onSave={onSave}
           />
@@ -304,6 +317,7 @@ export function EnrolForm({
   onSave,
   bare = false,
   methodId = '',
+  grid = GRID_SHAPE,
 }: {
   shape: EnrolShape
   draft: Record<string, string>
@@ -315,10 +329,12 @@ export function EnrolForm({
   bare?: boolean
   /** The method it is for: the apps and tokens each have their own steps. */
   methodId?: string
+  /** Grid Pattern: the grid the admin set (`gridShapeFrom`). The live console's 4 × 4 and four where it is not passed. */
+  grid?: GridShape
 }) {
   const uid = useId()
   const { showToast: toast } = useBrand()
-  const issue = enrolIssue(shape.kind, draft, questions, shape.setup)
+  const issue = enrolIssue(shape.kind, draft, questions, shape.setup, grid)
   const value = (k: string) => (draft[k] ?? '').trim()
   /* Said only once something is typed: a blank field is not wrong, it is not done yet. */
   const emailError = value('email') && !isEmail(value('email')) ? EMAIL_ERROR : null
@@ -462,9 +478,13 @@ export function EnrolForm({
 
     case 'grid': {
       const tiles = (draft.tiles ?? '').split(',').filter(Boolean)
+      const { side, picks } = grid
+      const numbers = gridNumbers(side)
+      /* A grid other than the live console's 4 × 4 lays itself out by its side (`.bmu__grid.is-sized`). */
+      const sized = side !== GRID_SHAPE.side
       const press = (i: number) => {
         const at = String(i)
-        const next = tiles.includes(at) ? tiles.filter((t) => t !== at) : tiles.length < GRID_PICKS ? [...tiles, at] : tiles
+        const next = tiles.includes(at) ? tiles.filter((t) => t !== at) : tiles.length < picks ? [...tiles, at] : tiles
         onDraft('tiles', next.join(','))
         /* A new pattern is a new sequence to type. */
         onDraft('sequence', '')
@@ -472,10 +492,15 @@ export function EnrolForm({
       return (
         <>
           <Steps>
-            <Step n={1} title={`Select the ${GRID_PICKS} tiles forming a unique pattern`}>
-              <div className="bmu__grid" role="group" aria-label="Pattern grid">
-                {GRID_NUMBERS.map((num, i) => (
-                  <button key={i} type="button" className={`bmu__tile${tiles.includes(String(i)) ? ' is-on' : ''}`} aria-pressed={tiles.includes(String(i))} aria-label={`Row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}, ${num}`} onClick={() => press(i)}>
+            <Step n={1} title={`Select the ${picks} tiles forming a unique pattern`}>
+              <div
+                className={`bmu__grid${sized ? ' is-sized' : ''}`}
+                style={sized ? ({ '--bmu-grid-side': side } as CSSProperties) : undefined}
+                role="group"
+                aria-label="Pattern grid"
+              >
+                {numbers.map((num, i) => (
+                  <button key={i} type="button" className={`bmu__tile${tiles.includes(String(i)) ? ' is-on' : ''}`} aria-pressed={tiles.includes(String(i))} aria-label={`Row ${Math.floor(i / side) + 1}, column ${(i % side) + 1}, ${num}`} onClick={() => press(i)}>
                     {num}
                   </button>
                 ))}

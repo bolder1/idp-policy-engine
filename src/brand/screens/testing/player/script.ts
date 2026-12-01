@@ -124,6 +124,8 @@ const setting = (m: AuthMethod | null, id: string) => m?.settings?.find((s) => s
 export interface Remember {
   days: number
   ticked: boolean
+  /** "2 hours", when the rule says its window in another unit (remember.ts). */
+  text?: string
 }
 
 /** What a waiting page shows beside its words. */
@@ -614,7 +616,7 @@ function playStep(f: Film, step: PlayedStep, ctx: ScriptContext, seed: string): 
       prompt: step.prompt,
       ask: promptText(step),
       masked: step.masked,
-      remember: step.rememberDays !== null ? { days: step.rememberDays, ticked: false } : null,
+      remember: step.rememberDays !== null ? { days: step.rememberDays, ticked: false, ...(step.rememberText ? { text: step.rememberText } : null) } : null,
     },
     ctx,
     `${seed}|${step.method?.id ?? step.name}`,

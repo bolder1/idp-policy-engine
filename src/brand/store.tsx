@@ -467,6 +467,12 @@ export interface BrandStore {
   /** The end user's own enrolment (`viewerId`). */
   enrolment: UserEnrolment
   setEnrolment: Dispatch<SetStateAction<UserEnrolment>>
+  /** The tenant lets users turn two-step verification off for themselves (General settings; `userTwoStepSwitch`). Off by default. */
+  usersMayTurnOffTwoStep: boolean
+  setUsersMayTurnOffTwoStep: Dispatch<SetStateAction<boolean>>
+  /** The end user (`viewerId`) turned their own two-step verification off. Counts only while the tenant allows it. */
+  twoStepOff: boolean
+  setTwoStepOff: Dispatch<SetStateAction<boolean>>
 
   templates: Template[]
   policies: Policy[]
@@ -1052,6 +1058,8 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
   const [methodConfig, setMethodConfig] = useState<Record<string, ConfigField[]>>({})
   const [setupChoice, setSetupChoice] = useState<Record<string, string>>({})
   const [enrolment, setEnrolment] = useState<UserEnrolment>(SEED_ENROLMENT)
+  const [usersMayTurnOffTwoStep, setUsersMayTurnOffTwoStep] = useState(false)
+  const [twoStepOff, setTwoStepOff] = useState(false)
   const [apps, setApps, appsRef] = useCollection<App>(() => seed.apps)
   /* With the old console at scale, the applications only its rows name (migrate/scale-seed.ts). They are not in the
      tenant's lists until a policy moves onto them: every other screen keeps the showcase's own thirteen. */
@@ -1148,6 +1156,8 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
           setMethodConfig({})
           setSetupChoice({})
           setEnrolment(SEED_ENROLMENT)
+          setUsersMayTurnOffTwoStep(false)
+          setTwoStepOff(false)
           setScreen(TAB_SCREEN[landing])
           setVisit((v) => v + 1)
         },
@@ -1281,6 +1291,10 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
       setSetupChoice,
       enrolment,
       setEnrolment,
+      usersMayTurnOffTwoStep,
+      setUsersMayTurnOffTwoStep,
+      twoStepOff,
+      setTwoStepOff,
 
       templates: seedTemplates,
       scenarios,
@@ -1778,7 +1792,7 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
       policies, scenarios, zones, fingerprints, riskProfiles, activeRiskProfileId, scale, hooks, apps, groups, directory, edition,
       persona, setPersona, role, setRole, methodSets, methods, hardwareTokens, commitTokens, screen, visit, go,
       registerLeaveGuard, releaseLeaveGuard, requestLeave, pendingLeave, leaveSave, leaveDiscard, leaveStay, showToast, dismissToast, holdToast,
-      gauntletOverrides, breakInAccepted, changeLog, legacy, movedLegacy, activity, touch, builderStart, setBuilderStart, deadlineView, intro, moveDialog, reviewOpen, setupDone, moveTour, moveApps, moveJob, moved, imported, migrationStarted, held, landing, activating, migrationDone, moveMinimized, staged, recovery, mfaBehaviour, defaultMethodId, methodConfig, setupChoice, enrolment, savedSignIns,
+      gauntletOverrides, breakInAccepted, changeLog, legacy, movedLegacy, activity, touch, builderStart, setBuilderStart, deadlineView, intro, moveDialog, reviewOpen, setupDone, moveTour, moveApps, moveJob, moved, imported, migrationStarted, held, landing, activating, migrationDone, moveMinimized, staged, recovery, mfaBehaviour, defaultMethodId, methodConfig, setupChoice, enrolment, usersMayTurnOffTwoStep, twoStepOff, savedSignIns,
       visibleFingerprints, userDash,
       setPolicies, setZones, setScenarios, setFingerprints, setRiskProfiles, setHooks, setSavedSignIns, setDirectory, setApps,
       policiesRef, zonesRef, scenariosRef, fingerprintsRef, riskProfilesRef, hooksRef, savedSignInsRef, appsRef,

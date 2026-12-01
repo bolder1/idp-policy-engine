@@ -275,6 +275,10 @@ export const VERSION_OPS: VersionOp[] = [
 export const versionOp = (id: string): VersionOp =>
   VERSION_OPS.find((o) => o.id === id) ?? VERSION_OPS[0]
 
+/* The Device Agent runs on Windows, macOS and Linux (owner, 28 Nov 2026). Off, it is Windows only, as before. */
+export const AGENT_ALL_PLATFORMS: boolean = shows('agentAllPlatforms')
+export const AGENT_PLATFORMS: readonly DevicePlatform[] = AGENT_ALL_PLATFORMS ? ['windows', 'macos', 'linux'] : ['windows']
+
 export const OS_ATTRIBUTES: Attribute[] = [
   {
     id: 'device-type', category: 'Platform', name: 'Device type',
@@ -384,6 +388,31 @@ export const OS_ATTRIBUTES: Attribute[] = [
       hint: 'The floor, not the exact release — a Mac at or above this passes.',
     },
   },
+  /* Linux, now the Device Agent runs on it (owner, 28 Nov 2026: "Windows, macOS, Linux"; testers' sheet: "Linux agent
+     not visible"). The kernel's version, the number every distribution reports the same way. Design only. */
+  ...(AGENT_ALL_PLATFORMS
+    ? [
+        {
+          id: 'os-linux', category: 'Platform', name: 'Linux version',
+          purpose: 'The Linux kernel version the request came from. Compare it to draw a floor under what may sign in.',
+          priority: 'High', weight: 20, phase: 1,
+          config: {
+            kind: 'version',
+            platform: 'Linux',
+            label: 'Linux kernel version',
+            value: { op: 'gte', value: '6.1' },
+            versions: [
+              { value: '6.12', label: 'Linux 6.12' },
+              { value: '6.6', label: 'Linux 6.6' },
+              { value: '6.1', label: 'Linux 6.1' },
+              { value: '5.15', label: 'Linux 5.15' },
+              { value: '5.10', label: 'Linux 5.10' },
+            ],
+            hint: 'The floor, not the exact release — a device at or above this passes.',
+          },
+        } satisfies Attribute,
+      ]
+    : []),
 
   /* --- Browser: the allowlist that was cut, in the shape that works ----------
 
@@ -2274,7 +2303,7 @@ const PLATFORM_WORD: Record<DevicePlatform, string> = {
 const BROWSER_WORD: Record<BrowserFamilyId, string> = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari', other: 'another browser' }
 const LOCK_WORD: Record<ScreenLockId, string> = { none: 'no screen lock', pattern: 'a pattern', pin: 'a PIN or passcode', biometric: 'biometric unlock' }
 
-const OS_PLATFORM: Record<string, DevicePlatform> = { 'os-windows': 'windows', 'os-macos': 'macos', 'os-ios': 'ios', 'os-android': 'android' }
+const OS_PLATFORM: Record<string, DevicePlatform> = { 'os-windows': 'windows', 'os-macos': 'macos', 'os-ios': 'ios', 'os-android': 'android', 'os-linux': 'linux' }
 const BROWSER_FAMILY: Record<string, BrowserFamilyId> = {
   'browser-chrome': 'chrome',
   'browser-edge': 'edge',
@@ -2463,8 +2492,8 @@ export function trustedMatches(p: FingerprintProfile, d: SignInDevice | undefine
     graded.push({ check: { id, label, status, actual, required }, missing: status === 'unknown' ? missing : [] })
 
   if (p.reach === 'agent') {
-    const required = 'Installed, on Windows'
-    if (platform !== undefined && platform !== 'windows') add('agent', 'Device Agent', 'fail', PLATFORM_WORD[platform], required)
+    const required = AGENT_ALL_PLATFORMS ? 'Installed, on Windows, macOS or Linux' : 'Installed, on Windows'
+    if (platform !== undefined && !AGENT_PLATFORMS.includes(platform)) add('agent', 'Device Agent', 'fail', PLATFORM_WORD[platform], required)
     else if (dev.agentInstalled === true) add('agent', 'Device Agent', 'pass', 'installed', required)
     else if (dev.agentInstalled === false) add('agent', 'Device Agent', 'fail', 'not installed', required)
     else add('agent', 'Device Agent', 'unknown', NOT_STATED, required, ['device.agent'])

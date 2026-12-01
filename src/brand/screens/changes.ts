@@ -35,6 +35,7 @@ const factorKey = (r: Rule) =>
     r.preferredFallback ?? '',
     r.rememberMfa,
     r.rememberDays ?? '',
+    r.rememberFor ? `${r.rememberFor.amount} ${r.rememberFor.unit}` : '',
     r.forceMfaEachLogin ?? false,
     r.allowDisable2fa,
   ].join('|')

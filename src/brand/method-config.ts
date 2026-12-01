@@ -1,4 +1,4 @@
-import { methodById } from './methods'
+import { SHEET_FIXES, methodById } from './methods'
 import { PUSH_OPTIONS_IN_POLICY } from './mfa-settings'
 
 /* -----------------------------------------------------------------------------
@@ -205,7 +205,7 @@ const BUILDERS: Record<string, (live: boolean) => MethodConfig> = {
   rsa: (live: boolean) => ({
     blurb: 'SecurID codes are validated by an RSA Authentication Manager. This console only forwards them.',
     prereqs: [
-      'Ensure the end user is registered and active in RSA Authentication Manager.',
+      SHEET_FIXES ? 'Ensure your users are registered and active in RSA Authentication Manager.' : 'Ensure the end user is registered and active in RSA Authentication Manager.',
       'Assign an RSA SecurID token or authentication method to the user in the RSA Security Console.',
       'Create or identify an Authentication Agent in RSA Authentication Manager and note its Client ID and Access Key.',
       'Verify the RSA Authentication Manager REST API is reachable from this server and note the Base URL (e.g. https://rsa-server:5555).',
@@ -216,7 +216,8 @@ const BUILDERS: Record<string, (live: boolean) => MethodConfig> = {
       { kind: 'text', group: 'connect', id: 'client', label: 'RSA Client ID', required: true, value: live ? 'acme-idp' : '', help: 'Client ID provided by RSA Authentication Manager for API authentication.' },
       { kind: 'secret', group: 'connect', id: 'secret', label: 'Access Key', required: true, stored: live, value: '', help: 'Secret key for authenticating with the RSA API.' },
       { kind: 'text', group: 'connect', id: 'access-id', label: 'Access ID', value: '', help: 'Access ID credential for RSA SecurID authentication.' },
-      { kind: 'text', group: 'connect', id: 'server', label: 'Default Base URL', value: live ? 'https://rsa.acme.com:5555' : '', placeholder: 'https://rsa-server:5555', help: 'Base URL of the RSA Authentication Manager REST API (e.g. https://rsa-server:5555).' },
+      /* Required with the testers' sheet (`methodsSheetFixes`): nothing reaches RSA Authentication Manager without it. */
+      { kind: 'text', group: 'connect', id: 'server', label: 'Default Base URL', ...(SHEET_FIXES ? { required: true } : {}), value: live ? 'https://rsa.acme.com:5555' : '', placeholder: 'https://rsa-server:5555', help: 'Base URL of the RSA Authentication Manager REST API (e.g. https://rsa-server:5555).' },
 
       // --- Policy ------------------------------------------------------------
       { kind: 'select', group: 'policy', id: 'assurance', label: 'Assurance Level', options: ['LOW', 'MEDIUM', 'HIGH'], placeholder: 'Select', value: '', help: 'Required authentication assurance level for RSA verification.' },

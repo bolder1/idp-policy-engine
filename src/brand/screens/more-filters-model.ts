@@ -1,4 +1,5 @@
 import { memberGroupIds, type AccessDecision, type Policy, type User } from '../data'
+import { shows } from '../rollout'
 
 /* -----------------------------------------------------------------------------
    MORE FILTERS (owner, 19 Nov 2026: "a Jira style more filter … later a general filter for all the pages, plan it
@@ -8,7 +9,7 @@ import { memberGroupIds, type AccessDecision, type Policy, type User } from '../
    The model is page-agnostic: a page lists its attributes and owns the matcher. All Policies is the first page.
    -------------------------------------------------------------------------- */
 
-export type PolicyFilterKey = 'app' | 'person' | 'group' | 'outcome' | 'changed'
+export type PolicyFilterKey = 'app' | 'person' | 'group' | 'outcome' | 'condition' | 'changed'
 
 export interface PolicyFilters {
   app: string[]
@@ -16,6 +17,8 @@ export interface PolicyFilters {
   person: string[]
   group: string[]
   outcome: AccessDecision[]
+  /** Condition families a rule in force checks (`CONDITION_FAMILIES`): the old console's adaptive authentication. */
+  condition: ConditionFamily[]
   /** Days; '' is any time. */
   changed: '' | '7' | '30' | '90'
   /** The attributes read "is not" (≠) rather than "is" (=), compact More filters only (23 Nov 2026,
@@ -37,23 +40,71 @@ export function withOp(f: PolicyFilters, k: PolicyFilterKey, op: FilterOp): Poli
   return { ...f, not: not.length ? not : undefined }
 }
 
-export const NO_FILTERS: PolicyFilters = { app: [], person: [], group: [], outcome: [], changed: '' }
+export const NO_FILTERS: PolicyFilters = { app: [], person: [], group: [], outcome: [], condition: [], changed: '' }
 
 export const FILTER_LABEL: Record<PolicyFilterKey, string> = {
   app: 'Application',
   person: 'User or email',
   group: 'Group',
   outcome: 'Rule outcome',
+  condition: 'Conditions',
   changed: 'Last changed',
 }
 
-export const FILTER_ORDER: PolicyFilterKey[] = ['app', 'person', 'group', 'outcome', 'changed']
+/* Testers' sheet, 28 Nov 2026: the old policy list said which policies had 2FA or adaptive authentication on. Rule
+   outcome = Two-step already finds the first; Conditions finds the second, by what the rules check. Design only. */
+export const CONDITION_FILTER: boolean = shows('mfaConditionFilters')
+
+export const FILTER_ORDER: PolicyFilterKey[] = CONDITION_FILTER
+  ? ['app', 'person', 'group', 'outcome', 'condition', 'changed']
+  : ['app', 'person', 'group', 'outcome', 'changed']
 
 export const OUTCOMES: { value: AccessDecision; label: string }[] = [
   { value: '1fa', label: 'Allow' },
   { value: '2fa', label: 'Two-step' },
   { value: 'deny', label: 'Deny' },
 ]
+
+/** What a rule's If can check, by family: the old console's adaptive authentication checks, in the builder's words. */
+export type ConditionFamily = 'zone' | 'device' | 'risk' | 'time' | 'hook' | 'attribute'
+
+export const CONDITION_FAMILIES: { value: ConditionFamily; label: string }[] = [
+  { value: 'zone', label: 'Network zone' },
+  { value: 'device', label: 'Device profile' },
+  { value: 'risk', label: 'Device risk score' },
+  { value: 'time', label: 'Sign-in time' },
+  { value: 'hook', label: 'External hook' },
+  { value: 'attribute', label: 'User attribute' },
+]
+
+const FAMILY_OF: Record<string, ConditionFamily> = {
+  zone: 'zone',
+  fingerprint: 'device',
+  'device-risk': 'risk',
+  'ml-risk': 'risk',
+  time: 'time',
+  day: 'time',
+  schedule: 'time',
+  webhook: 'hook',
+  'user-attr': 'attribute',
+  'custom-attr': 'attribute',
+}
+
+/** The family a condition type belongs to, or null for one the filter does not offer (Who, post sign-in events). */
+export const familyOf = (typeId: string): ConditionFamily | null => FAMILY_OF[typeId] ?? null
+
+/** The families a policy's rules in force check. */
+export function policyConditionFamilies(p: Pick<Policy, 'rules'>): Set<ConditionFamily> {
+  const out = new Set<ConditionFamily>()
+  for (const r of p.rules) {
+    if (!r.enabled) continue
+    for (const k of r.when.cards) for (const c of k.conditions) {
+      const f = familyOf(c.typeId)
+      if (f) out.add(f)
+    }
+  }
+  return out
+}
 
 export const CHANGED: { value: PolicyFilters['changed']; label: string }[] = [
   { value: '', label: 'Any time' },
@@ -62,7 +113,7 @@ export const CHANGED: { value: PolicyFilters['changed']; label: string }[] = [
   { value: '90', label: 'Last 90 days' },
 ]
 
-export const isSet = (f: PolicyFilters, k: PolicyFilterKey): boolean => (k === 'changed' ? f.changed !== '' : f[k].length > 0)
+export const isSet = (f: PolicyFilters, k: PolicyFilterKey): boolean => (k === 'changed' ? f.changed !== '' : (f[k] ?? []).length > 0)
 export const anySet = (f: PolicyFilters): boolean => FILTER_ORDER.some((k) => isSet(f, k))
 
 export interface SummaryPart {
@@ -76,7 +127,7 @@ export interface SummaryPart {
     more. */
 export function filterSummary(f: PolicyFilters, nameOf: (k: PolicyFilterKey, v: string) => string): SummaryPart[] {
   return FILTER_ORDER.filter((k) => isSet(f, k)).map((k) => {
-    const all = (k === 'changed' ? [f.changed] : (f[k] as string[])).map((v) => nameOf(k, v))
+    const all = (k === 'changed' ? [f.changed] : ((f[k] ?? []) as string[])).map((v) => nameOf(k, v))
     const names = all.length > 2 ? `${all.slice(0, 2).join(', ')} +${all.length - 2} more` : all.join(', ')
     return { key: k, label: FILTER_LABEL[k], mark: OP_MARK[opOf(f, k)], names }
   })
@@ -120,6 +171,10 @@ export function policyMatches(
     }
   }
   if (f.outcome.length && !keeps('outcome', p.rules.some((r) => r.enabled && f.outcome.includes(r.decision)))) return false
+  if (f.condition?.length) {
+    const has = policyConditionFamilies(p)
+    if (!keeps('condition', f.condition.some((c) => has.has(c)))) return false
+  }
   if (f.changed) {
     const at = ctx.lastChanged(p)
     if (!keeps('changed', at !== undefined && ctx.now - at <= Number(f.changed) * 86_400_000)) return false

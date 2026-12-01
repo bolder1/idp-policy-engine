@@ -9,9 +9,11 @@ import { useBrand } from '../store'
 import {
   DEVICE_PROFILE_EXPIRY,
   EXPIRY_DAYS,
+  EXPIRY_HINT,
   MOBILE_ISSUER,
   MORE_GENERAL_SETTINGS,
   TYPED_GENERAL,
+  USER_TWO_STEP_SWITCH,
   USERS_2FA_ROW,
   typedGeneral,
   typedIssues,
@@ -96,6 +98,7 @@ export function GeneralSettings({
   /* The section headings name their own lists. Generated, because the page's tab and the slide-over can be mounted at
      the same time while the owner compares them, and a hand-written id would then be in the document twice. */
   const id = useId()
+  const { usersMayTurnOffTwoStep, setUsersMayTurnOffTwoStep, setTwoStepOff } = useBrand()
   const set = <K extends keyof AuthGeneral>(k: K, v: AuthGeneral[K]) => onChange({ ...value, [k]: v })
   return (
     <div className="bm8__gen">
@@ -114,6 +117,23 @@ export function GeneralSettings({
         <Row title="Additional admins" hint="Every other administrator of this tenant.">
           <Toggle checked={value.forAdmins} onChange={(v) => set('forAdmins', v)} label="Require two-step verification for additional admins" />
         </Row>
+        {/* Owner, 28 Nov 2026: users may turn two-step verification off, "if the admin allows it". With the other
+            two-step verification switches, off by default, and saved as it is flicked like them. On the store rather
+            than in `value`: the user's own page reads it, and that page is another mount. */}
+        {USER_TWO_STEP_SWITCH && (
+          <Row title="Let users turn off two-step verification" hint="Each user decides for their own account.">
+            {/* Taking the permission back turns it on again for everyone, for good: allowing it later does not bring a
+                person's old "off" back. */}
+            <Toggle
+              checked={usersMayTurnOffTwoStep}
+              onChange={(on) => {
+                setUsersMayTurnOffTwoStep(on)
+                if (!on) setTwoStepOff(false)
+              }}
+              label="Let users turn off two-step verification"
+            />
+          </Row>
+        )}
         {/* Owner, 19 Nov 2026: "add mobile issuer name after additional admin". */}
         {MOBILE_ISSUER && (
           <Row title="Mobile issuer name" hint="Shown above the code in authenticator apps." error={issues.mobileIssuer} errorId={`${id}-issuer-err`}>
@@ -144,7 +164,7 @@ export function GeneralSettings({
               provide dropdown for this, treat it like custom"). The same width as Mobile issuer name, so the ends line up. */}
           <Row
             title="Device profile expiry"
-            hint="A trusted device must be verified again after this many days."
+            hint={EXPIRY_HINT}
             error={issues.deviceExpiryDays}
             errorId={`${id}-expiry-err`}
           >

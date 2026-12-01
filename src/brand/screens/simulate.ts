@@ -18,6 +18,7 @@ import {
   ruleExpired,
 } from '../data'
 import {
+  AGENT_ALL_PLATFORMS,
   DEFAULT_MATCH,
   decidingCheck,
   profileMatches,
@@ -1379,7 +1380,9 @@ function profileWords(p: FingerprintProfile, m: ProfileMatch, device: SignInDevi
     case 'agent':
       return c.actual === 'not installed'
         ? `${p.name}: the Device Agent is not installed${tag}`
-        : `${p.name}: the Device Agent runs on Windows only, and this is ${c.actual}${tag}`
+        : AGENT_ALL_PLATFORMS
+          ? `${p.name}: the Device Agent runs on Windows, macOS and Linux, and this is ${c.actual}${tag}`
+          : `${p.name}: the Device Agent runs on Windows only, and this is ${c.actual}${tag}`
     case 'registration':
       return p.registration === 'pre-approved'
         ? `${p.name}: this device is not on the pre-approved list${tag}`

@@ -74,6 +74,47 @@ function conditionGapText(c: Condition): string | null {
 
 const gap = (at: string, field: GapField, part?: string, text: string = GAP_TEXT[field]): RuleGap => ({ at, field, ...(part ? { part } : null), text })
 
+/* A number compared twice where both must hold (testers' sheet, 28 Nov 2026: "Device risk score above 70 AND above 69"
+   was marked Complete). The same comparison twice is one too many; above and below make a band, and a band no number
+   fits ("above 70 and below 30") never matches. The later condition carries the reason. Design only. */
+export const NUMBER_TWICE: boolean = shows('numberTwiceGap')
+
+const isNumberKind = (c: Condition) => {
+  const kind = conditionType(c.typeId).valueKind
+  return kind === 'range' || kind === 'number'
+}
+
+/** The AND-runs of a rule's If: each card joined by AND, or every card at once when the cards themselves are joined by AND. */
+function andRuns(when: Rule['when']): Condition[][] {
+  const anded = when.cards.filter((k) => (k.join ?? 'and') === 'and')
+  if ((when.join ?? 'or') === 'and' && anded.length === when.cards.length) return [anded.flatMap((k) => k.conditions)]
+  return anded.map((k) => k.conditions)
+}
+
+/** The reason under each number condition that repeats or empties an earlier one in the same AND-run, by condition id. */
+export function numberClashes(when: Rule['when']): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const run of andRuns(when)) {
+    const seen: Condition[] = []
+    for (const c of run) {
+      const n = Number(c.values[0]?.trim())
+      if (!isNumberKind(c) || (c.operator !== 'above' && c.operator !== 'below') || !c.values[0]?.trim() || !Number.isFinite(n)) continue
+      const label = conditionType(c.typeId).label
+      const same = seen.find((s) => s.typeId === c.typeId && s.operator === c.operator)
+      const other = seen.find((s) => s.typeId === c.typeId && s.operator !== c.operator)
+      if (same) {
+        out.set(c.id, `${label} is already ${same.operator} ${same.values[0].trim()}. Keep one.`)
+      } else if (other) {
+        const lo = c.operator === 'above' ? n : Number(other.values[0])
+        const hi = c.operator === 'below' ? n : Number(other.values[0])
+        if (lo >= hi) out.set(c.id, `No ${label.toLowerCase()} is above ${lo} and below ${hi}.`)
+      }
+      seen.push(c)
+    }
+  }
+  return out
+}
+
 /** What one rule leaves empty, in the order the panel asks: name, conditions, then the outcome and its factors. */
 /* `post`: a post sign-in rule (post-board.ts). Its Then is its action, which has a refusal of its own, so only the name,
    the who and the conditions are asked here. */
@@ -83,10 +124,11 @@ export function gapsOf(rule: Rule, at: string = rule.id, terminal = false, post 
   /* Every included group or person is also an exception: the rule decides nobody's sign-in. */
   if (!terminal && whoCoversNobody(rule.who)) out.push(gap(at, 'who'))
   if (!terminal) {
+    const clashes = NUMBER_TWICE ? numberClashes(rule.when) : null
     for (const card of rule.when.cards) {
       if (card.conditions.length === 0) out.push(gap(at, 'group', card.id))
       for (const c of card.conditions) {
-        const text = conditionGapText(c)
+        const text = conditionGapText(c) ?? clashes?.get(c.id) ?? null
         if (text) out.push(gap(at, 'condition', c.id, text))
       }
     }

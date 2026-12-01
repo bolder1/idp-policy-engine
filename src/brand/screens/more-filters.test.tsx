@@ -45,6 +45,7 @@ const one: Record<PolicyFilterKey, PolicyFilters> = {
   person: { ...NO_FILTERS, person: [users[0].id] },
   group: { ...NO_FILTERS, group: [groups[0].id] },
   outcome: { ...NO_FILTERS, outcome: ['deny'] },
+  condition: { ...NO_FILTERS, condition: ['zone'] },
   changed: { ...NO_FILTERS, changed: '30' },
 }
 

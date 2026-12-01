@@ -72,7 +72,7 @@ export function seeTold(screens: SignInScreens): SeeTold {
     else if (s.kind === 'first-method') rows.push(['First factor', s.method])
     else if (s.kind === 'second') {
       rows.push(['Second factor', s.method ? s.name : `${s.name} (not available)`])
-      if (s.rememberDays !== null) rows.push(['Remembered for', s.rememberDays === 1 ? '1 day' : `${s.rememberDays} days`])
+      if (s.rememberDays !== null) rows.push(['Remembered for', s.rememberText ?? (s.rememberDays === 1 ? '1 day' : `${s.rememberDays} days`)])
     }
   }
   return { kind: 'allow', rows }

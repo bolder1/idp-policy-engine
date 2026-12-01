@@ -13,6 +13,7 @@ import {
 
 import { Badge, Button, Confirm, DeleteButton, Drawer, RowMenu, SearchBox, type MenuItem } from '../kit'
 import { Picker } from '../picker'
+import { SHEET_FIXES } from '../methods'
 import { EmptyState, NoMatches } from '../empty'
 import { useLeaveGuard } from '../leave-guard'
 import { useBrand, type DisplayTokenTab } from '../store'
@@ -505,7 +506,20 @@ export function DisplayTokensPage({ tab }: { tab: DisplayTokenTab }) {
       {/* Up one level, which is a different place from each view: the tokens
           page is inside Display tokens, and Display tokens is inside
           Authentication methods. */}
-      {inTokens ? (
+      {inTokens && SHEET_FIXES ? (
+        /* Both ways up from Manage tokens (the testers' sheet, 28 Nov 2026): it showed only Display tokens, so
+           Authentication methods was two presses away. The trail reads from the top, as the Reports pages' does. */
+        <nav key="up-both" className="bdt__crumbs" aria-label="Breadcrumb">
+          <button type="button" className="bz7__back" onClick={() => store.go({ name: 'methods', from: 'display-tokens' })}>
+            <ArrowLeft size={14} strokeWidth={2} aria-hidden />
+            Authentication methods
+          </button>
+          <span aria-hidden>/</span>
+          <button type="button" className="bz7__back" onClick={() => goTab('assignments')}>
+            Display tokens
+          </button>
+        </nav>
+      ) : inTokens ? (
         <button key="up-display" type="button" className="bz7__back" onClick={() => goTab('assignments')}>
           <ArrowLeft size={14} strokeWidth={2} aria-hidden />
           Display tokens

@@ -20,6 +20,11 @@
    tabs are gone (21 Sep 2026), so the head keeps console-theme's own margin
    and this page's toolbar sits where every other library page's does. */
 
+/* Manage tokens' way up, both levels of it (the testers' sheet, 28 Nov 2026): Authentication methods / Display tokens,
+   each the page's own back link, on one line with the slash between. */
+.bdt__crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); color: var(--text-tertiary); justify-self: start; align-self: flex-start; }
+.bdt__crumbs > .bz7__back { align-self: center; }
+
 .bdt__panel { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
 .bdt__panel > .btoolbar { margin-bottom: 0; }
 /* Buttons in the toolbar's right half keep their own gap, not the filters'. */

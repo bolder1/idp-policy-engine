@@ -292,7 +292,7 @@ function RememberBox({ remember }: { remember: Remember | null }) {
       >
         {remember.ticked && <Check size={10} strokeWidth={3} />}
       </motion.span>
-      Don’t ask again on this device for {remember.days} days
+      Don’t ask again on this device for {remember.text ?? `${remember.days} days`}
     </span>
   )
 }

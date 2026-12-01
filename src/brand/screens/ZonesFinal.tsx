@@ -42,7 +42,7 @@ import { PLACES, coveredBy, placeContext, searchPlaces, type Place } from '../pl
 import { useBrand } from '../store'
 import { ChangeState, useLeaveGuard } from '../leave-guard'
 import { EmptyState, NoMatches } from '../empty'
-import { explainBadEntry, validateZone } from './zone-validation'
+import { coveringEntry, explainBadEntry, validateZone } from './zone-validation'
 import {
   CURRENT_IP,
   LIST_OF,
@@ -90,6 +90,8 @@ import { ManageColumns } from '../manage-columns'
 const HITS_OVER_BAR = shows('zonesHitsOverBar')
 /* Create and Save end on the Zones list, with their toast (rollout `backAfterSave`). */
 const BACK_AFTER_SAVE: boolean = shows('backAfterSave')
+/* The list's search names the tab's own word, and the caption says what a zone is for (testers' sheet, 28 Nov). */
+const ZONES_COPY: boolean = shows('zonesCopy')
 
 /* -----------------------------------------------------------------------------
    Zones.
@@ -356,7 +358,11 @@ export function ZonesFinal() {
         <>
           <PageHead
             title="Zones"
-            caption="IP networks and locations that policy rules reference."
+            caption={
+              ZONES_COPY
+                ? 'Named sets of IP networks and locations. A rule uses a zone to check where a sign-in comes from.'
+                : 'IP networks and locations that policy rules reference.'
+            }
             preview={SHOWCASE ? undefined : <WidthSwitch />}
           />
 
@@ -384,7 +390,7 @@ export function ZonesFinal() {
                       value={q}
                       onChange={setQ}
                       inputRef={searchRef}
-                      placeholder="Search zones, networks or places…"
+                      placeholder={ZONES_COPY ? 'Search zones, networks or locations…' : 'Search zones, networks or places…'}
                       label="Search zones"
                     />
                     <span className={`btoolbar__filter bbar__filter ${shape !== 'all' ? 'is-set' : ''}`}>
@@ -1207,6 +1213,12 @@ let netRowSeq = 0
 const netRow = (value: string): NetRow => ({ key: ++netRowSeq, text: value, value, err: null })
 
 const ALREADY_IN = 'Already in this zone.'
+/* An address or network inside one the zone already holds is refused, as a
+   place inside a listed country is; a wider one added later keeps the narrower
+   rows, each with a quiet "In …" pill (testers' sheet, 28 Nov; the 23 Sep
+   locations ruling). */
+const IP_COVERED: boolean = shows('ipCoveredByRange')
+const coveredByText = (entry: string) => `Already covered by ${entry}.`
 
 const unreadMessage = (bad: string[]) =>
   bad.length === 1 ? explainBadEntry(bad[0]) : `${bad.length} entries could not be read.`
@@ -1324,6 +1336,11 @@ export function AddressSection({
       }
       if (hasEntry([...base.ip, ...base.asn], single)) {
         patchRow(key, { err: ALREADY_IN })
+        return 'error'
+      }
+      const cover = IP_COVERED ? coveringEntry(base.ip, single) : null
+      if (cover) {
+        patchRow(key, { err: coveredByText(cover) })
         return 'error'
       }
       const asAsn = parsed.asn.length === 1
@@ -1499,6 +1516,11 @@ export function AddressSection({
                Nothing while the row reads as no single entry. */
             const kind = entryKind(r.text)
             const kindId = `bz7-net-kind-${r.key}`
+            /* Not a warning, as a covered place is not: the zone still matches what it says. */
+            const inside =
+              IP_COVERED && r.value !== null && !r.err && r.text === r.value
+                ? coveringEntry(draft.ip.filter((x) => x !== r.value), r.value)
+                : null
             const describedBy = [r.err ? errId : null, kind ? kindId : null].filter(Boolean).join(' ')
             return (
               <li key={r.key}>
@@ -1588,6 +1610,8 @@ export function AddressSection({
                     {r.err}
                   </p>
                 )}
+                {/* Under the field, where a reason goes: beside it, a range's name pushed the address out of view. */}
+                {inside && <p className="bz7__rownote">In {inside}</p>}
               </li>
             )
           })}

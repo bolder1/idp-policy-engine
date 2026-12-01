@@ -171,6 +171,63 @@ export function ipInEntry(address: string, entry: string): boolean | null {
   return a.v6 >> s === base >> s
 }
 
+/* --- One entry inside another ------------------------------------------------
+
+   The addresses an entry covers, as its family and two ends, so two entries
+   can be compared: 10.0.0.5 is inside 10.0.0.0/24, and so is
+   10.0.0.1-10.0.0.9. An ASN has no span, and neither has an entry that cannot
+   be read. (Testers' sheet, 28 Nov: an address added after a range that holds
+   it went in a second time.) */
+type Span = { family: 4 | 6; lo: bigint; hi: bigint }
+
+export function entrySpan(entry: string): Span | null {
+  const e = entry.trim().replace(/\s*[–—]\s*/g, '-')
+  switch (classifyIp(e)) {
+    case 'ipv4': {
+      const n = BigInt(ipv4Number(e))
+      return { family: 4, lo: n, hi: n }
+    }
+    case 'ipv4-range': {
+      const [lo, hi] = e.split('-').map((x) => BigInt(ipv4Number(x.trim())))
+      return { family: 4, lo, hi }
+    }
+    case 'ipv4-cidr': {
+      const [net, prefix] = e.split('/')
+      const s = BigInt(32 - Number(prefix))
+      const lo = (BigInt(ipv4Number(net)) >> s) << s
+      return { family: 4, lo, hi: lo + (1n << s) - 1n }
+    }
+    case 'ipv6': {
+      const n = parseIpv6(e)
+      return n === null ? null : { family: 6, lo: n, hi: n }
+    }
+    case 'ipv6-cidr': {
+      const [net, prefix] = e.split('/')
+      const base = parseIpv6(net)
+      if (base === null) return null
+      const s = BigInt(128 - Number(prefix))
+      const lo = (base >> s) << s
+      return { family: 6, lo, hi: lo + (1n << s) - 1n }
+    }
+    default:
+      return null
+  }
+}
+
+/** Is every address of `inner` also in `outer`? Entries of two families, an ASN, or an entry that cannot be read are
+ *  never inside one another. The same span counts: 10.0.0.0/30 and 10.0.0.0-10.0.0.3 hold the same four addresses. */
+export function entryWithin(inner: string, outer: string): boolean {
+  const a = entrySpan(inner)
+  const b = entrySpan(outer)
+  return a !== null && b !== null && a.family === b.family && b.lo <= a.lo && a.hi <= b.hi
+}
+
+/** The first entry of `list`, other than `entry` itself, that already holds every address of `entry`; null if none. */
+export function coveringEntry(list: readonly string[], entry: string): string | null {
+  const own = entry.trim().toLowerCase()
+  return list.find((x) => x.trim().toLowerCase() !== own && entryWithin(entry, x)) ?? null
+}
+
 /** Why an entry was refused, in the words shown under the field. */
 export function explainBadEntry(raw: string): string {
   const v = raw.trim().replace(/\s*[–—]\s*/g, '-')

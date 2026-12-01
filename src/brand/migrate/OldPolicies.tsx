@@ -10,6 +10,13 @@ import { DEADLINE_VIEWS, type DeadlineView, type LegacyAdaptive, type LegacyPoli
 import { Picker } from '../picker'
 import { MoveBanner } from './move-banner'
 import { MIGRATION_FIRST } from './phase'
+import { shows } from '../rollout'
+
+/* An Adaptive Access policy no App Login policy uses means nothing on its own, so it is not moved (plan.ts reaches one
+   only through a row that names it). The row says so instead of "Nothing left to move" (testers' sheet, 28 Nov 2026:
+   "what happens during migration if … not assigned to any App Login Policy?"). Design only. */
+const SAY_UNATTACHED: boolean = shows('migrationUnattached')
+const UNATTACHED_WHY = 'Not moved: no App Login policy uses it'
 import { PolicyStatus } from './moved-status'
 import { Pager } from '../pager'
 import { usePaged } from '../pager-state'
@@ -238,7 +245,10 @@ export function OldAdaptivePolicies() {
                 const using = rows.filter((lp) => lp.adaptive?.policyId === ad.id)
                 const left = using.filter((lp) => stateOf(lp).kind === 'old')
                 const first = using.map(stateOf).find((s) => s.kind === 'moved')
-                const state: RowState = left.length > 0 ? { kind: 'old' } : (first ?? { kind: 'covered', why: 'Nothing left to move' })
+                const state: RowState =
+                  left.length > 0
+                    ? { kind: 'old' }
+                    : (first ?? { kind: 'covered', why: SAY_UNATTACHED && using.length === 0 ? UNATTACHED_WHY : 'Nothing left to move' })
                 return (
                   <tr key={ad.id} className={left.length === 0 ? 'is-done' : ''}>
                     <td>

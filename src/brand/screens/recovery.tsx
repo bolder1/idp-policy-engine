@@ -34,10 +34,11 @@ import {
   ShieldCheck,
   Smartphone,
   Ticket,
+  UserRoundKey,
 } from 'lucide-react'
 
 import { TipDot, Toggle } from '../kit'
-import { methodBlocker, type AuthMethod } from '../methods'
+import { PASSKEYS_APART, methodBlocker, type AuthMethod } from '../methods'
 import { useBrand } from '../store'
 import { recoveryBlocker } from './auth-panel'
 
@@ -87,6 +88,12 @@ const VENDOR_LOGO: { match: RegExp; src: string; name: string }[] = [
 ]
 
 const CHANNEL_ICON: { match: RegExp; icon: LucideIcon }[] = [
+  /* Passkeys, the way in without a password, has its own mark (owner, 28 Nov 2026: "keep both, make it clear"):
+     the person and key of a passkey, where FIDO2 / Passkey, the second step, keeps the fingerprint. Not KeyRound,
+     which Hardware Token's rows already wear on the same list. */
+  ...(PASSKEYS_APART ? [{ match: /^passkeys$/i, icon: UserRoundKey }] : []),
+  /* RSA keeps the mark it had under its old name: "RSA Authenticator (SecurID)" would otherwise read as an app. */
+  { match: /securid/i, icon: ShieldCheck },
   { match: /passkey|fido|webauthn|biometric|persona/i, icon: Fingerprint },
   { match: /smart ?card|cac|piv/i, icon: CreditCard },
   { match: /sms|text/i, icon: MessageSquare },

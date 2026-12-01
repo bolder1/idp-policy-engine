@@ -1,3 +1,5 @@
+import { shows } from './rollout'
+
 /* -----------------------------------------------------------------------------
    Templates the tenant manages, on hold (owner, 2 Nov 2026: "remove the template from the left-side tab, hide it as of
    now. Save as template also should be hidden from the options … In this phase we are not going to push save as
@@ -40,3 +42,19 @@ export const TEMPLATE_CATEGORIES: boolean = false
    pill on each card and a filter, so there is nothing to go and get. Hidden, not deleted: on, the button and the popup
    come back. */
 export const TEMPLATE_STORE: boolean = false
+
+/* Template search matches names only (testers' sheet, 28 Nov 2026: "search filter in templates also searches the note
+   under the template name"): the Templates page, the store and the builder's gallery. Design only (rollout
+   `searchByName`); elsewhere a name or the line under it matches, as before. */
+export const TEMPLATE_SEARCH_BY_NAME: boolean = shows('searchByName')
+
+export function templateHit(s: { name: string; description: string }, q: string): boolean {
+  const t = q.trim().toLowerCase()
+  if (!t) return true
+  return s.name.toLowerCase().includes(t) || (!TEMPLATE_SEARCH_BY_NAME && s.description.toLowerCase().includes(t))
+}
+
+/* My templates in the builder's gallery: each of the tenant's own cards has Remove from templates in its menu, with Undo
+   on the toast (testers' sheet, 28 Nov 2026: "remove from template option is not present in my templates"). Design
+   only (rollout `galleryRemoveTemplate`). */
+export const GALLERY_REMOVE_TEMPLATE: boolean = shows('galleryRemoveTemplate')

@@ -70,8 +70,10 @@
    children of the page grid now (see `CategoryList` for why), where the gap is
    the grid's 16px — so the two joints the column used to space are held to
    what it gave them, and the list does not move. */
-.bm8 > .bm8__bar + .bm8__list { margin-top: -2px; }
-.bm8 > .bmact { margin-bottom: 12px; }
+.bm8 > .bm8__bar + .bm8__list,
+.bm8__mine > .bm8__bar + .bm8__list { margin-top: -2px; }
+.bm8 > .bmact,
+.bm8__mine > .bmact { margin-bottom: 12px; }
 
 /* The row carries no control at all, so its whole state has to be in words. */
 /* The shared pill geometry - see the --pill-* block in console-theme.css. */
@@ -1137,6 +1139,23 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 .bmu__tile.is-on { border-color: var(--blue); background: var(--blue); color: var(--text-on-brand); font-weight: var(--fw-semibold); }
 .bmu__tile.is-on:hover { background: var(--blue-hover, var(--blue)); }
 .bmu__tile:focus-visible { outline: none; box-shadow: 0 0 0 var(--bw-thick) var(--focus-ring); }
+/* The grid at the admin's Grid size (testers' sheet, 28 Nov 2026): one column per tile a side, each as wide as the
+   4 x 4's, so a bigger grid grows rather than shrinking its tiles. */
+.bmu__grid.is-sized { grid-template-columns: repeat(var(--bmu-grid-side), minmax(0, 1fr)); max-width: calc(var(--bmu-grid-side) * 7ch); }
+
+/* The testers' sheet, 28 Nov 2026. A method that is on with its pool empty says so on its card in the slider, under its
+   line, in the colour the row's "No SMS transactions left" chip wears. */
+.bm8__nobal { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-negative-fg); }
+/* The person's side of the same fact: quiet, and in their words. One line on the page's fixed-height rows. */
+.bmu__cantsend { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bm8__list--oneline .bmu__cantsend { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The person's Two-step verification switch, above their methods, where the admin allows it (owner, 28 Nov 2026). The
+   label and its line are General settings' (`.bm8__gtext`). While it is off, the methods under it are dimmed and inert,
+   wrapped so they keep the page's gap. */
+.bm8__twostep { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding-bottom: var(--space-5); border-bottom: var(--bw-thin) solid var(--border-subtle); }
+.bm8__mine { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+.bm8__mine.is-paused { opacity: var(--disabled-opacity); }
 
 /* General settings (21 Oct 2026): the button at the tab bar's end, and the panel's rows. */
 .bm8__gen { display: flex; flex-direction: column; gap: var(--space-8); }

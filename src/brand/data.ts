@@ -15,6 +15,7 @@ import type { PostAction, PostSetup } from './post-sign-in'
 import type { RiskLadder } from './risk-ladder'
 import { TESTER, TESTER_WITHHELD_CONDITIONS } from './tester'
 import { SCHEDULE, SIGN_IN_TIME } from './schedule'
+import { shows } from './rollout'
 
 export type PolicyType = 'App Access' | 'Session' | 'Account Management'
 
@@ -823,6 +824,10 @@ export interface Rule {
   rememberMfa: boolean
   /** How long a remembered device stays trusted. */
   rememberDays?: number
+  /** The same, as a number and a unit (testers' sheet, 28 Nov 2026: the old console took days, hours and minutes).
+   *  Read it through `rememberWindow` (remember.ts), which falls back to `rememberDays`. Written only by the Design
+   *  line's editor (rollout.ts `rememberUnits`); a rule in days also keeps `rememberDays`. */
+  rememberFor?: { amount: number; unit: RememberUnit }
   /** Prompt for MFA every login even on a remembered device. */
   forceMfaEachLogin?: boolean
   allowDisable2fa: boolean
@@ -1146,6 +1151,9 @@ export interface ZoneRange {
    the admin typed it, in the unit beside it, rather than converted on the way
    in: a zone written as "10 miles" should still read as 10 miles tomorrow. */
 export type DistanceUnit = 'km' | 'mi'
+/** Remember MFA's unit (remember.ts). */
+export type RememberUnit = 'minutes' | 'hours' | 'days'
+
 export const DISTANCE_UNITS: { value: DistanceUnit; label: string }[] = [
   { value: 'km', label: 'km' },
   { value: 'mi', label: 'miles' },
@@ -3576,9 +3584,9 @@ export const policies: Policy[] = [
         decision: '2fa',
         firstFactor: 'Password',
         secondFactor: 'specific',
-        // Catalogue spelling is 'RSA MFA (SecurID)', not the doc's
-        // 'RSA Authenticator (SecurID)'. 'Display Token' matches exactly.
-        secondFactorMethods: ['RSA MFA (SecurID)', 'Display Token'],
+        // The catalogue's spelling (methods.ts RSA_NAME): 'RSA Authenticator (SecurID)' under the testers' sheet fixes
+        // (rollout `methodsSheetFixes`), else 'RSA MFA (SecurID)'. 'Display Token' matches exactly.
+        secondFactorMethods: [shows('methodsSheetFixes') ? 'RSA Authenticator (SecurID)' : 'RSA MFA (SecurID)', 'Display Token'],
         matchEstimate: 48,
       }),
     ],

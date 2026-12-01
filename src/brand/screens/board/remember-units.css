@@ -1,0 +1,37 @@
+/* Remember MFA's "For": a number and its unit as ONE control, the zone Range's
+   box (zones-final.css `fieldset.bz7__rangecol`, owner 23 Sep 2026: "they
+   become a single entity"). The fieldset draws the border, the radius and the
+   ring once; the number and the unit sit inside it bare, divided by one
+   hairline. Testers' sheet, 28 Nov 2026 (rollout.ts `rememberUnits`). */
+fieldset.bb-remember {
+  display: inline-flex; align-items: stretch;
+  width: 200px; min-inline-size: 0;
+  height: var(--ctl-height-md);
+  margin: 0; padding: 0;
+  background: var(--ctl-bg);
+  border: var(--bw-thin) solid var(--ctl-border); border-radius: var(--ctl-radius);
+  overflow: hidden;
+}
+fieldset.bb-remember:hover { border-color: var(--ctl-border-hover); }
+fieldset.bb-remember:focus-within,
+fieldset.bb-remember:has(.bx-picker__trigger.is-open) {
+  border-color: var(--ctl-border-focus); box-shadow: 0 0 0 4px var(--focus-halo);
+}
+fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color: var(--fb-negative-border); }
+.bb-remember__num {
+  flex: none; width: 72px; min-width: 0;
+  height: 100%; padding: 0 10px;
+  background: none; border: 0; border-right: var(--bw-thin) solid var(--ctl-border); border-radius: 0;
+  font-size: var(--fs-md); color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+/* The box has the ring; a second one inside it would draw a rectangle around half the control. */
+.bb-remember__num:focus-visible { outline: none; }
+.bb-remember > .bx-picker { flex: 1 1 auto; min-width: 0; }
+.bb-remember > .bx-picker .bx-picker__trigger,
+.bb-remember > .bx-picker .bx-picker__trigger:hover,
+.bb-remember > .bx-picker .bx-picker__trigger:focus-visible,
+.bb-remember > .bx-picker .bx-picker__trigger.is-open {
+  width: 100%; height: 100%;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+}

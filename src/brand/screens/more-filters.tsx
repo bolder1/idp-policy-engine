@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { AppWindow, Check, ChevronDown, Clock, Signpost, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from 'lucide-react'
+import { AppWindow, Check, ChevronDown, Clock, ListChecks, Signpost, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from 'lucide-react'
 
 import { Chip, SearchBox } from '../kit'
 import type { App, Group, User } from '../data'
@@ -10,6 +10,7 @@ import { AppLogo } from '../logos/AppLogo'
 import { shows } from '../rollout'
 import {
   CHANGED,
+  CONDITION_FAMILIES,
   FILTER_LABEL,
   FILTER_ORDER,
   NO_FILTERS,
@@ -54,8 +55,11 @@ const FIELD_ICON: Record<PolicyFilterKey, LucideIcon> = {
   person: UserRound,
   group: UsersRound,
   outcome: Signpost,
+  condition: ListChecks,
   changed: Clock,
 }
+
+const CONDITION_OPTIONS: Option[] = CONDITION_FAMILIES.map((o) => ({ value: o.value, label: o.label }))
 
 const OUTCOME_OPTIONS: Option[] = OUTCOMES.map((o) => {
   const Icon = DECISION_ICON[o.value]
@@ -144,6 +148,8 @@ export function MoreFilters({
   const nameOf = (k: PolicyFilterKey, v: string) =>
     k === 'outcome'
       ? (OUTCOMES.find((o) => o.value === v)?.label ?? v)
+      : k === 'condition'
+        ? (CONDITION_FAMILIES.find((o) => o.value === v)?.label ?? v)
       : k === 'changed'
         ? (CHANGED.find((o) => o.value === v)?.label ?? v)
         : (options[k].find((o) => o.value === v)?.label ?? '(deleted)')
@@ -151,7 +157,7 @@ export function MoreFilters({
   /* Every applied value, attribute by attribute, in one line: the first three, then how many more. */
   const chipText = () => {
     const names = FILTER_ORDER.filter((k) => isSet(value, k)).flatMap((k) =>
-      (k === 'changed' ? [value.changed] : (value[k] as string[])).map((v) => nameOf(k, v)),
+      (k === 'changed' ? [value.changed] : ((value[k] ?? []) as string[])).map((v) => nameOf(k, v)),
     )
     const shown = names.slice(0, 3).join(', ')
     return names.length > 3 ? `${shown} +${names.length - 3} more` : shown
@@ -259,7 +265,7 @@ export function MoreFilters({
                 field={tab}
                 value={value}
                 onChange={onChange}
-                options={tab === 'outcome' ? OUTCOME_OPTIONS : tab === 'changed' ? [] : options[tab]}
+                options={tab === 'outcome' ? OUTCOME_OPTIONS : tab === 'condition' ? CONDITION_OPTIONS : tab === 'changed' ? [] : options[tab]}
                 autoFocus={focusSearch}
                 panelId={`${uid}-panel`}
                 tabId={`${uid}-tab-${tab}`}
@@ -271,6 +277,12 @@ export function MoreFilters({
                     options={OUTCOMES}
                     picked={value.outcome}
                     onChange={(v) => onChange({ ...value, outcome: v as PolicyFilters['outcome'] })}
+                  />
+                ) : tab === 'condition' ? (
+                  <Checks
+                    options={CONDITION_FAMILIES}
+                    picked={value.condition ?? []}
+                    onChange={(v) => onChange({ ...value, condition: v as PolicyFilters['condition'] })}
                   />
                 ) : tab === 'changed' ? (
                   <div className="bmf__list" role="radiogroup" aria-label={FILTER_LABEL.changed}>
@@ -404,7 +416,7 @@ export function FilterPane({
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const rows = useRef<HTMLDivElement>(null)
-  const picked = field === 'changed' ? [] : (value[field] as readonly string[])
+  const picked = field === 'changed' ? [] : ((value[field] ?? []) as readonly string[])
   /* What was applied when the field opened comes first, so it never scrolls out of sight; a tick made now stays where
      it was clicked rather than jumping to the top under the pointer. */
   const [first] = useState(() => new Set(picked))

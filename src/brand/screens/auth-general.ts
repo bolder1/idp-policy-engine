@@ -59,8 +59,30 @@ export type TypedGeneral = Pick<AuthGeneral, (typeof TYPED_GENERAL)[number]>
 
 export const typedGeneral = (g: AuthGeneral): TypedGeneral => ({ mobileIssuer: g.mobileIssuer, deviceExpiryDays: g.deviceExpiryDays })
 
+/* Device profile expiry runs 1 to 365 days with the testers' sheet (28 Nov 2026, `methodsSheetFixes`), and the hint says
+   the range. It ran to 3650, ten years of a device nobody checked again. */
+const SHEET_FIXES: boolean = shows('methodsSheetFixes')
+
 /** Device profile expiry's bounds, the number field's own min and max. */
-export const EXPIRY_DAYS = { min: 1, max: 3650 } as const
+export const EXPIRY_DAYS: { readonly min: number; readonly max: number } = { min: 1, max: SHEET_FIXES ? 365 : 3650 }
+
+/** Device profile expiry's hint, ending with the range where the sheet's fixes are on. */
+export const EXPIRY_HINT: string = SHEET_FIXES
+  ? `A trusted device must be verified again after this many days (${EXPIRY_DAYS.min} to ${EXPIRY_DAYS.max}).`
+  : 'A trusted device must be verified again after this many days.'
+
+/* Users may turn two-step verification off for themselves, if the admin allows it (owner, 28 Nov 2026: "Yes, if the
+   admin allows it"; the rollout table's `userTwoStepSwitch`). The admin's switch is on General settings, the user's on
+   their own Two-step verification page. Both are held on the store, in memory. The sign-in engine does not read them:
+   this is the setting and the person's choice, not the enforcement. */
+export const USER_TWO_STEP_SWITCH: boolean = shows('userTwoStepSwitch')
+
+/** Whether the person's page draws its Two-step verification switch: only where the admin lets users turn it off. */
+export const userSwitchShown = (gate: boolean, allowed: boolean): boolean => gate && allowed
+
+/** Whether the person's methods are in use. Off only while they turned it off AND the admin still allows that: an admin
+ *  who takes the permission back turns it on again for everyone. */
+export const userTwoStepOn = (gate: boolean, allowed: boolean, off: boolean): boolean => !(gate && allowed && off)
 
 /** What is wrong with each typed value, said under its question; nothing for a value that can be saved. */
 export function typedIssues(t: TypedGeneral): Partial<Record<keyof TypedGeneral, string>> {

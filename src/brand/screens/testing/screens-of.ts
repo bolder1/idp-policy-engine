@@ -2,6 +2,7 @@ import { DEFAULT_DENY_MESSAGE, FALLBACK_NAME, type AccessDecision, type Policy, 
 import { DEFAULT_METHOD_ID, methodBlocker, withRuleOptions, type AuthMethod } from '../../methods'
 import { enrolShapeFor, type EnrolKind } from '../../user-methods'
 import type { TenantResolution } from '../tenant-resolver'
+import { REMEMBER_UNITS_ON, rememberText } from '../../remember'
 
 /* -----------------------------------------------------------------------------
    What the person signing in would see, screen by screen.
@@ -27,7 +28,7 @@ export type ScreenStep =
   /** A specific first factor in place of the password: a passkey, a magic link. */
   | { kind: 'first-method'; method: string; prompt: 'passkey' | 'link' | 'other' }
   /** The second factor. `method` is null when the rule names one nobody can be offered. */
-  | { kind: 'second'; method: AuthMethod | null; name: string; prompt: EnrolKind; masked: string; rememberDays: number | null }
+  | { kind: 'second'; method: AuthMethod | null; name: string; prompt: EnrolKind; masked: string; rememberDays: number | null; rememberText?: string }
   | { kind: 'deny'; message: string; action?: string; contact?: string }
 
 export interface SignInScreens {
@@ -133,6 +134,7 @@ function stepsOf(rule: Partial<Rule> & Pick<Rule, 'decision'>, ctx: ScreensConte
       prompt: method ? enrolShapeFor(method.id).kind : 'none',
       masked: maskEmail(ctx.person?.email ?? ''),
       rememberDays: rule.rememberMfa && !rule.forceMfaEachLogin ? (rule.rememberDays ?? 30) : null,
+      ...(REMEMBER_UNITS_ON && rule.rememberMfa && !rule.forceMfaEachLogin ? { rememberText: rememberText(rule) } : null),
     },
   ]
 }

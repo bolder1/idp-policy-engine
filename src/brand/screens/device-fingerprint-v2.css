@@ -1686,3 +1686,6 @@
 
 /* A registration method with one answer, shown as read-only text (owner, 10 Nov 2026). */
 .bfp2__enrolfixed { display: block; padding: var(--space-2) var(--space-3); border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); font-size: var(--fs-md); }
+
+/* Upload CSV with the sample beside it (testers' sheet, 28 Nov 2026; rollout `rosterSampleCsv`). */
+.bfp2__upload { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }

@@ -1,6 +1,6 @@
 import type { Policy } from '../data'
 import { DISPLAY_TOKEN_METHOD_ID } from '../hardware-tokens'
-import { methodBlocker, type AuthMethod } from '../methods'
+import { FORMER_NAMES, methodBlocker, type AuthMethod } from '../methods'
 import { familySettingsFor, methodSettingsFor, mfaMethodFor } from '../mfa-join'
 import type { BrandScreen } from '../store'
 import { shows } from '../rollout'
@@ -195,7 +195,8 @@ export interface TurnOffPlan {
 /** What turning a method off does to the rules and the default. */
 export function turnOffPlan(all: AuthMethod[], id: string, currentDefault: string | null, policies: Pick<Policy, 'rules'>[]): TurnOffPlan {
   const m = all.find((x) => x.id === id)
-  const rules = m ? rulesUsingMethod(m.name, policies) : 0
+  /* A rule saved under a name the method went by before (RSA's, `FORMER_NAMES`) still uses it. */
+  const rules = m ? [m.name, ...(FORMER_NAMES[m.id] ?? [])].reduce((n, name) => n + rulesUsingMethod(name, policies), 0) : 0
   const wasDefault = currentDefault === id
   const replacement = wasDefault ? firstDefaultable(all, id) : null
   return { rules, wasDefault, replacement, confirm: rules > 0 || (wasDefault && replacement === null) }
@@ -207,6 +208,34 @@ const midSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toL
 /** The warning when a method with nothing left to send is switched on, or null. */
 export function noBalanceWarning(m: Pick<AuthMethod, 'balance'>): string | null {
   return m.balance && m.balance.remaining === 0 ? `No ${midSentence(m.balance.label)} left. Codes won't send.` : null
+}
+
+/* The testers' sheet, 28 Nov 2026 (`methodsSheetFixes`): "No transactions left" on a family row did not say which
+   pool, and the warning that codes won't send was a toast at the moment of switching on, gone a few seconds later. */
+
+/** A family row's transactions chip, naming its pool: "No SMS transactions left", "10 email transactions left". Several
+ *  pools on one row are counted together, as before, because one chip cannot name two. */
+export function poolChip(pools: readonly { label: string; remaining: number }[]): string {
+  if (pools.length === 1) {
+    const { label, remaining } = pools[0]
+    const words = midSentence(remaining === 1 ? label.replace(/s$/, '') : label)
+    return remaining === 0 ? `No ${words} left` : `${remaining.toLocaleString()} ${words} left`
+  }
+  const total = pools.reduce((n, p) => n + p.remaining, 0)
+  return total === 0 ? 'No transactions left' : `${total.toLocaleString()} left`
+}
+
+/** The warning a method that is ON keeps on its card while its pool is empty; null when it can send or is off. */
+export function standingBalanceWarning(m: Pick<AuthMethod, 'balance' | 'active'>): string | null {
+  return m.active ? noBalanceWarning(m) : null
+}
+
+/** What a person is told on a method whose pool is empty. Their words, not the admin's: no transactions, no balance. */
+export function cantSendNote(m: Pick<AuthMethod, 'balance' | 'channel'>): string | null {
+  if (!m.balance || m.balance.remaining > 0) return null
+  if (m.channel === 'Call Verification') return "Calls can't be made right now."
+  if (m.channel === 'Email') return "Emails can't be sent right now."
+  return "Text messages can't be sent right now."
 }
 
 /* --- Recovery ------------------------------------------------------------------ */

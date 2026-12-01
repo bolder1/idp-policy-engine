@@ -29,6 +29,8 @@
    once a method has been made available to them.
    -------------------------------------------------------------------------- */
 
+import { SHEET_FIXES } from './methods'
+
 /** What the inline form on a method's card asks for. */
 export type EnrolKind =
   /** A phone number, and nothing else. SMS and voice. */
@@ -127,7 +129,7 @@ const SHAPES: Record<string, EnrolShape> = {
 
   /* Nothing to fill in. The live page gives this row a toggle and no Edit at
      all — the certificate comes off the card, so there is no question to ask. */
-  cac: { kind: 'none', note: 'Nothing to set up. Tap your card when you are asked for it.' },
+  cac: { kind: 'none', note: SHEET_FIXES ? 'Nothing to set up. Insert your card when you are asked for it.' : 'Nothing to set up. Tap your card when you are asked for it.' },
 
   /* Grid Pattern is configured by the person (owner, 21 Oct 2026, from the live console's screen): select four tiles on a
      grid, then enter their numbers in the order picked. */
@@ -139,12 +141,36 @@ export const GRID_NUMBERS: readonly string[] = ['5', '8', '9', '0', '1', '4', '5
 /** Tiles to pick for a pattern. */
 export const GRID_PICKS = 4
 /** The numbers on the picked tiles, in the order they were picked. */
-export const gridSequence = (tiles: string): string =>
+export const gridSequence = (tiles: string, numbers: readonly string[] = GRID_NUMBERS): string =>
   tiles
     .split(',')
     .filter(Boolean)
-    .map((i) => GRID_NUMBERS[Number(i)] ?? '')
+    .map((i) => numbers[Number(i)] ?? '')
     .join('')
+
+/* The grid a person picks from follows the admin's Grid Pattern settings (the testers' sheet, 28 Nov 2026,
+   `methodsSheetFixes`): Grid size 4 × 4 to 8 × 8 and Pattern length 4 to 8 on the family's Settings tab. It was a fixed
+   4 × 4 and four picks whatever the admin chose. Off, the person's grid stays the live console's 4 × 4 and four. */
+
+/** A person's grid: tiles a side, and how many tiles a pattern takes. */
+export interface GridShape {
+  side: number
+  picks: number
+}
+export const GRID_SHAPE: GridShape = { side: 4, picks: GRID_PICKS }
+
+/** The admin's Grid size ('6x6') and Pattern length as a person's grid, held to the 4 to 8 the settings offer. */
+export function gridShapeFrom(size: unknown, length: unknown): GridShape {
+  const fit = (n: number, fallback: number) => (Number.isInteger(n) ? Math.min(8, Math.max(4, n)) : fallback)
+  const side = fit(Number(String(size ?? '').split(/x|×/i)[0]), GRID_SHAPE.side)
+  return { side, picks: Math.min(fit(Number(length), GRID_SHAPE.picks), side * side) }
+}
+
+/** The numbers on a grid of this side: the live console's own for 4 × 4, a fixed spread of digits for the others. */
+export function gridNumbers(side: number): readonly string[] {
+  if (side === 4) return GRID_NUMBERS
+  return Array.from({ length: side * side }, (_, i) => String((i * 7 + Math.floor(i / side) * 3 + 5) % 10))
+}
 
 export const enrolShapeFor = (methodId: string): EnrolShape => SHAPES[methodId] ?? { kind: 'none' }
 
@@ -260,7 +286,7 @@ export function questionPlan(total: number): { presets: number; custom: number }
 export type EnrolIssue = { field: string; message: string }
 
 /** The first thing wrong with a form, or null when it can be saved. Blank fields are "missing" rather than wrong: `message` is empty for those, and Save is simply off. */
-export function enrolIssue(kind: EnrolKind, draft: Record<string, string>, questions = 3, setup?: EnrolShape['setup']): EnrolIssue | null {
+export function enrolIssue(kind: EnrolKind, draft: Record<string, string>, questions = 3, setup?: EnrolShape['setup'], grid: GridShape = GRID_SHAPE): EnrolIssue | null {
   /* Registered by scanning, or not configured by the admin: nothing is typed on this side. */
   if (setup) return null
   const v = (k: string) => (draft[k] ?? '').trim()
@@ -285,9 +311,9 @@ export function enrolIssue(kind: EnrolKind, draft: Record<string, string>, quest
     case 'passkey':
       return v('device') ? null : blank('device')
     case 'grid': {
-      if (v('tiles').split(',').filter(Boolean).length < GRID_PICKS) return blank('tiles')
+      if (v('tiles').split(',').filter(Boolean).length < grid.picks) return blank('tiles')
       if (!v('sequence')) return blank('sequence')
-      return v('sequence').replace(/\s/g, '') === gridSequence(v('tiles')) ? null : { field: 'sequence', message: 'Enter the numbers in the order you selected the tiles.' }
+      return v('sequence').replace(/\s/g, '') === gridSequence(v('tiles'), gridNumbers(grid.side)) ? null : { field: 'sequence', message: 'Enter the numbers in the order you selected the tiles.' }
     }
     case 'questions': {
       const { presets, custom } = questionPlan(questions)

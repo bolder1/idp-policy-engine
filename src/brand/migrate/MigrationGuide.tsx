@@ -7,6 +7,10 @@ import { FindDiagram, Shot } from './guide-diagrams'
 import { ConvertWalk, NewWalk, OldWalk, ProcessWalk } from './guide-walkthroughs'
 import './migration-guide.css'
 import { NO_PUBLISH_ALL } from '../tester'
+import { shows } from '../rollout'
+
+/* Testers' sheet, 28 Nov 2026: an Adaptive Access policy attached to no App Login policy. Design only. */
+const SAY_UNATTACHED: boolean = shows('migrationUnattached')
 
 /* -----------------------------------------------------------------------------
    How migration works, a page of its own (owner, 10 Nov 2026): opened in a new tab by "See how it works" on the old
@@ -148,6 +152,11 @@ export function MigrationGuide() {
           <p>
             Back in the App Login policy, Enable Adaptive Authentication lets you choose the Adaptive Access policy and which restrictions apply: IP, Device, Location and Time. Apply Restrictions Using decides whether all of them must pass (AND) or at least one (OR).
           </p>
+          {SAY_UNATTACHED && (
+            <p>
+              An Adaptive Access policy that no App Login policy uses decides nothing, so migration does not move it. To keep its checks, attach it to an App Login policy before you migrate, or add them to the new policy as conditions.
+            </p>
+          )}
           <Shot src="/guide/old-app-login-adaptive.jpg" alt="The Adaptive Authentication section of an App Login policy" caption="Joining the two: which restrictions apply, and whether all or any must pass." />
           <ul>
             <li>The default group covers everyone not listed.</li>

@@ -18,6 +18,7 @@ import { seedHooks } from '../hooks'
 import { cardLetter, leafCount } from '../predicate'
 import { hasWho, listNames, whoSummary } from '../rule-who'
 import { scheduleSummary } from '../schedule'
+import { REMEMBER_UNITS_ON, rememberText } from '../remember'
 
 /* -----------------------------------------------------------------------------
    The rule, read back as English. One implementation.
@@ -353,7 +354,8 @@ export function outcomePhrase(r: Rule): string {
   /* Remember MFA carries its two settings: how long, or — forced on each
      sign-in — never. Only on a 2FA rule, which is the only one it changes. */
   const days = r.rememberDays ?? 30
-  const kept = r.rememberMfa ? (r.forceMfaEachLogin ? ', 2FA every sign-in' : `, device remembered for ${days} day${days === 1 ? '' : 's'}`) : ''
+  const span = REMEMBER_UNITS_ON ? rememberText(r) : `${days} day${days === 1 ? '' : 's'}`
+  const kept = r.rememberMfa ? (r.forceMfaEachLogin ? ', 2FA every sign-in' : `, device remembered for ${span}`) : ''
   return `${decision}, ${firstFactorWords(r)} then ${second}${kept}`
 }
 

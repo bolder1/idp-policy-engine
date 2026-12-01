@@ -67,7 +67,8 @@ export interface MoveContext {
 
 /* The old console's method names where the new catalogue says it differently (methods.ts). */
 const METHOD_ALIAS: Record<string, string> = {
-  'RSA MFA': 'RSA MFA (SecurID)',
+  /* The catalogue's RSA name (methods.ts RSA_NAME), read here so this module does not import the catalogue. */
+  'RSA MFA': shows('methodsSheetFixes') ? 'RSA Authenticator (SecurID)' : 'RSA MFA (SecurID)',
   'FIDO2 (Biometric)': 'FIDO2 / Passkey',
 }
 

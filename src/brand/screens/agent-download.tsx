@@ -93,9 +93,15 @@ function useAgentStyle(): [AgentStyle, (v: AgentStyle) => void] {
 
 const TITLE = 'Prerequisites for enabling agent-based device restriction'
 const P1 = 'All end users must install the Device Agent on their devices before accessing the application.'
-const P2 =
-  'Users without the Device Agent will be unable to log in and will see the following message: “Please install the miniOrange Device Agent on your device and try again.”'
-const P3 = 'The Device Agent is currently supported on Windows devices only. Use the link below to download the agent.'
+/* Windows, macOS and Linux (owner, 28 Nov 2026: "Windows, macOS, Linux"; testers' sheet: the note said Windows only
+   while the pop-up offered a .pkg and a Linux installer). Design only; elsewhere the live console's words stand. */
+const AGENT_ALL: boolean = shows('agentAllPlatforms')
+const P2 = AGENT_ALL
+  ? 'Users without the Device Agent cannot sign in, and see this message: “Please install the miniOrange Device Agent on your device and try again.”'
+  : 'Users without the Device Agent will be unable to log in and will see the following message: “Please install the miniOrange Device Agent on your device and try again.”'
+const P3 = AGENT_ALL
+  ? 'The Device Agent runs on Windows, macOS and Linux. Use the link below to download it.'
+  : 'The Device Agent is currently supported on Windows devices only. Use the link below to download the agent.'
 const POINTS = [
   { icon: Download, text: P1 },
   { icon: Ban, text: P2 },

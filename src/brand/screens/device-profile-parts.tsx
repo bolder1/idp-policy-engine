@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
-import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA } from './device-profile-phase'
+import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA, ROSTER_SAMPLE, ROSTER_SAMPLE_CSV } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
 import { DEVICE_STEP_UP, STEP_UP_LABEL, stepUpOf, type StepUp } from '../device-step-up'
 import {
@@ -9,6 +9,7 @@ import {
   Check,
   CirclePlus,
   Cpu,
+  Download,
   FileSpreadsheet,
   KeyRound,
   Lock,
@@ -1545,6 +1546,16 @@ export function EnrolmentFields({
     onChange({ roster: next })
   }
 
+  /* The columns the upload expects, as a file to fill in. Made in the browser; nothing is fetched. */
+  const sample = () => {
+    const url = URL.createObjectURL(new Blob([ROSTER_SAMPLE_CSV], { type: 'text/csv' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'approved-devices-sample.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   /* The console's own branch: a roster REPLACES the allowance rather than
      sitting beside it. */
   const pickMethod = (next: Registration) =>
@@ -1630,10 +1641,17 @@ export function EnrolmentFields({
               </Button>
             </span>
           ) : (
-            <Button variant="secondary" size="sm" onClick={() => file.current?.click()}>
-              <Upload size={14} strokeWidth={1.9} aria-hidden />
-              Upload CSV
-            </Button>
+            <span className="bfp2__upload">
+              <Button variant="secondary" size="sm" onClick={() => file.current?.click()}>
+                <Upload size={14} strokeWidth={1.9} aria-hidden />
+                Upload CSV
+              </Button>
+              {ROSTER_SAMPLE && (
+                <Button variant="link" size="sm" icon={Download} onClick={sample}>
+                  Download sample CSV
+                </Button>
+              )}
+            </span>
           )}
         </EnrolField>
       )}

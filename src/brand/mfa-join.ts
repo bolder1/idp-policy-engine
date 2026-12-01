@@ -1,3 +1,4 @@
+import { SHEET_FIXES } from './methods'
 import { FAMILIES, type MfaFamily, type MfaMethod, type MfaSetting } from './mfa-settings'
 
 /* -----------------------------------------------------------------------------
@@ -30,6 +31,27 @@ export type MfaValues = Record<string, MfaValue>
    Scope plus owner plus id is the smallest key that survives both. */
 export function settingKey(scope: 'family' | 'method', owner: string, id: string): string {
   return `${scope}:${owner}:${id}`
+}
+
+/* …except where the two copies are meant to be ONE value (the testers' sheet, 28 Nov 2026, `methodsSheetFixes`). The
+   old console applied one OTP length and one OTP validity to OTP over SMS, OTP over Email, OTP over SMS and Email and
+   OTP over Alternate Email, so the SMS and Email drawers read and write one key for those two ids, and changing it in
+   one shows in the other. Every other family setting keeps its own key, as above. */
+export const SHARED_OTP_IDS: readonly string[] = ['otp-length', 'otp-validity']
+/** The owner part of the shared key: every one-time code, not one family's. */
+const SHARED_OTP_OWNER = 'OTP'
+
+/** Where a family setting is stored: the shared OTP key for OTP length and validity under the gate, else the family's own. */
+export function familySettingKey(channel: string, id: string, shared: boolean = SHEET_FIXES): string {
+  return shared && SHARED_OTP_IDS.includes(id) ? settingKey('family', SHARED_OTP_OWNER, id) : settingKey('family', channel, id)
+}
+
+/** A family setting's value. The shared OTP pair starts from what the SMS family held, then the field's default. */
+export function readFamilySetting(values: MfaValues, channel: string, id: string, fallback: MfaValue, shared: boolean = SHEET_FIXES): MfaValue {
+  const own = values[familySettingKey(channel, id, shared)]
+  if (own !== undefined) return own
+  if (shared && SHARED_OTP_IDS.includes(id)) return values[settingKey('family', 'SMS', id)] ?? fallback
+  return fallback
 }
 
 /* `channel` on the catalogue is a display name; the sheet's families have ids.

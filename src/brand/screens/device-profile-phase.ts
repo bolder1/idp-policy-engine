@@ -21,3 +21,8 @@ export const LOCKED_SIGNALS: boolean = shows('lockedSignals')
 /* REVIEW_ALWAYS_ON: the wizard's Review step lists the always-on signals too, with the rest; only that step, never the
    live preview beside the others (owner, 25 Nov 2026). By line: rollout.ts `reviewAlwaysOn`. */
 export const REVIEW_ALWAYS_ON: boolean = shows('reviewAlwaysOn')
+/* ROSTER_SAMPLE: "Download sample CSV" beside the approved device roster's Upload CSV (testers' sheet, 28 Nov 2026:
+   "sample csv"), the Trusted Devices page's own file. By line: rollout.ts `rosterSampleCsv`. */
+export const ROSTER_SAMPLE: boolean = shows('rosterSampleCsv')
+/** The roster's columns, one device per line, with one example row. The same file as Trusted Devices' sample. */
+export const ROSTER_SAMPLE_CSV = 'device name,user email,mac address\nKAVYA-LT-0412,kavya.m@mo.com,3C:22:FB:41:9A:07\n'

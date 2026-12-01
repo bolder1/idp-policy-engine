@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMemo } from 'react'
 import { Store } from 'lucide-react'
-import { TEMPLATE_CATEGORIES, TEMPLATE_STORE } from '../template-phase'
+import { TEMPLATE_CATEGORIES, TEMPLATE_STORE, templateHit } from '../template-phase'
 
 import { PageHead } from '../Shell'
 import { TemplateCard, TemplatePreview, scenarioCard } from '../create/TemplateCard'
@@ -44,8 +44,7 @@ const sourceOf = (s: Scenario): Exclude<Source, 'All'> => (s.provided ? 'xecurif
 
 function matches(s: Scenario, q: string) {
   if (!q) return true
-  const t = q.toLowerCase()
-  return s.name.toLowerCase().includes(t) || s.description.toLowerCase().includes(t)
+  return templateHit(s, q)
 }
 
 export function Templates() {

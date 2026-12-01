@@ -581,6 +581,53 @@ export const ROLLOUT = {
    *  read-only in Then ("Step-up from <profile>", Edit in profile) in place of the Device risk field, and the engine
    *  applies it before the rule's Then. device-step-up.ts. Design only. */
   deviceStepUp: ['design'],
+
+  /* The testers' sheet, 28 Nov 2026 ("Missing Test Cases, Attributes, settings (Policy Engine)"). Each entry is one fix
+     from it. All Design only until the owner has checked them. */
+
+  /** Zones → IP networks: an address already inside a range or network in the list is refused ("Already covered by
+   *  …"), as a place inside a listed country is; a wider range added later keeps the narrower rows, each with a quiet
+   *  "In …" pill (the 23 Sep locations ruling). Sheet: Zones #23. Design only. */
+  ipCoveredByRange: ['design'],
+  /** Zones copy: the list's search says "networks or locations" (the tab's word), and the page and the IP note say how
+   *  a zone matches (a network AND a location; an empty half matches any). Sheet: Zones #18, #25. Design only. */
+  zonesCopy: ['design'],
+  /** Search matches names only: Authentication methods (not a method's description) and templates (not the line under
+   *  the name), on the Templates page, the store and the builder's gallery. Sheet: MFA search, template search. */
+  searchByName: ['design'],
+  /** A number condition (device risk score, user risk score …) set twice in one rule is a gap: the rule is not
+   *  Complete and says "Device risk score is set twice. Keep one." Sheet: "above 70 AND above 69". Design only. */
+  numberTwiceGap: ['design'],
+  /** Remember MFA takes a number and a unit (Minutes / Hours / Days) in one box, like the zone Range (owner, 28 Nov:
+   *  "Number + unit"). Old rules stored in days read as days. Sheet: Remember MFA in days only. Design only. */
+  rememberUnits: ['design'],
+  /** The Device Agent runs on Windows, macOS and Linux (owner, 28 Nov): the agent-based note says so, and a Linux OS
+   *  version signal joins the device attributes. Sheet: agent download, "Linux agent not visible". Design only. */
+  agentAllPlatforms: ['design'],
+  /** Device profile roster: "Download sample CSV" beside Upload CSV. Sheet: "sample csv". Design only. */
+  rosterSampleCsv: ['design'],
+  /** All Policies → More filters gains "Two-step" (a rule asks for a second factor) and "Conditions" (a rule has a
+   *  zone, device, risk or time condition: the old adaptive authentication). Sheet: 2FA / Adaptive filters. Design only. */
+  mfaConditionFilters: ['design'],
+  /** The builder's template gallery: a card on My templates has Remove from templates. Sheet: "remove from template
+   *  option is not present in my templates". Design only. */
+  galleryRemoveTemplate: ['design'],
+  /** Migration: an Adaptive Access policy no App Login policy uses is said to stay behind. Sheet: time restriction
+   *  policy assigned to no App Login policy. Design only. */
+  migrationUnattached: ['design'],
+  /** Authentication methods, from the sheet's Authentication Methods Issues: one OTP length and validity for every
+   *  OTP method (SMS and Email families share it, as the old console did); the transactions chip names its pool and a
+   *  method with none left says so on its card; "Configured" on the user's set-up methods; RSA named "RSA Authenticator
+   *  (SecurID)" everywhere, its Base URL required; Device profile expiry 1 to 365 days with the range in the hint;
+   *  wording fixes; Manage tokens leads back to Authentication methods. Design only. */
+  methodsSheetFixes: ['design'],
+  /** Passkeys and FIDO2 / Passkey told apart (owner, 28 Nov: "keep both, make it clear"): Passkeys signs in without a
+   *  password and has its own icon; FIDO2 / Passkey is a second step after the password. Design only. */
+  passkeysApart: ['design'],
+  /** End users may turn two-step verification on or off for themselves, if the admin allows it (owner, 28 Nov: "Yes,
+   *  if the admin allows it"): a General settings switch, and the switch on the user's Two-step verification page.
+   *  Design only. */
+  userTwoStepSwitch: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

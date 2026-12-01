@@ -15,14 +15,14 @@ import { leaves } from '../predicate'
 import { useBrand, useNameLookup } from '../store'
 import { copySources } from '../screens/board/copy-rules'
 import { scenarioFromPolicy } from '../template-from-policy'
-import { TEMPLATES_MANAGED } from '../template-phase'
+import { GALLERY_REMOVE_TEMPLATE, TEMPLATES_MANAGED, templateHit } from '../template-phase'
 import { canSaveAsTemplate, policyTemplateHold } from '../screens/status-options'
 import { buildTemplate, type TemplateLibrary } from '../screens/board/apply-template'
 import type { WhoDirectory } from '../rule-who'
 import { TEMPLATE_CATEGORIES } from '../template-phase'
 import { SaveToggle, TemplateCard, TemplatePreview, UsedBy, scenarioCard, type CardModel } from './TemplateCard'
 import { DetailHead, TemplateDetail } from './TemplateDetail'
-import { MY_TEMPLATES, YOURS_LABEL, YOURS_LINE } from '../tester'
+import { MY_TEMPLATES, UNMARK_LABEL, YOURS_LABEL, YOURS_LINE } from '../tester'
 import { FavoritesArt } from '../empty-art'
 import { FAVORITES } from '../tester'
 
@@ -75,9 +75,7 @@ const CATS = ['Quick Protection', 'Device-based', 'Risk-based', 'Compliance', 'U
 type Cat = (typeof CATS)[number]
 
 function hit(s: Scenario, q: string) {
-  const t = q.trim().toLowerCase()
-  if (!t) return true
-  return s.name.toLowerCase().includes(t) || s.description.toLowerCase().includes(t)
+  return templateHit(s, q)
 }
 
 /* `toneOf` stood here, mapping the shelf and the filter onto one of six words
@@ -153,6 +151,14 @@ export function TemplateSheet({
     }
     return { on: !!own, toggle }
   }
+  /* My templates: Remove from templates on each of the tenant's own cards, with Undo (testers' sheet, 28 Nov 2026). */
+  const removeOf = (s: Scenario) =>
+    GALLERY_REMOVE_TEMPLATE && !s.provided
+      ? () => {
+          store.removeScenario(s.id)
+          store.showToast(`${s.name} removed from templates`, { label: 'Undo', run: () => store.addScenario(s) })
+        }
+      : undefined
 
   /* From the store, so a template saved from a policy is on the tenant's shelf
      the next time this opens. The directory and library are the ones applying
@@ -273,7 +279,7 @@ export function TemplateSheet({
       {shelf !== 'policies' && list.length > 0 && (
         <div className="bgal__grid">
           {list.map((s) => (
-            <Card key={s.id} s={s} directory={users} library={library} fallback={fallback} onUse={() => take(s)} onPreview={() => setPreview(s)} />
+            <Card key={s.id} s={s} directory={users} library={library} fallback={fallback} onUse={() => take(s)} onPreview={() => setPreview(s)} onRemove={removeOf(s)} />
           ))}
         </div>
       )}
@@ -549,6 +555,7 @@ export function TemplateSheet({
                         fallback={fallback}
                         onUse={() => take(s)}
                         onPreview={() => setPreview(s)}
+                        onRemove={removeOf(s)}
                       />
                     ))}
                   </div>
@@ -625,6 +632,7 @@ function Card({
   fallback,
   onUse,
   onPreview,
+  onRemove,
 }: {
   s: Scenario
   directory: WhoDirectory
@@ -632,11 +640,25 @@ function Card({
   fallback: AccessDecision
   onUse: () => void
   onPreview: () => void
+  /** One of the tenant's own: Remove from templates in its menu (`GALLERY_REMOVE_TEMPLATE`). */
+  onRemove?: () => void
 }) {
   const m = useMemo(() => scenarioCard(s, directory, library), [s, directory, library])
   /* Your own templates have no drawn picture to show, so they take the plain card Inherit uses: icon, name, button
      (owner, 10 Nov 2026). Xecurify's keep their pictures. */
-  if (!s.provided) return <TemplateCard m={{ ...m, category: undefined }} compact fallback={fallback} onUse={onUse} onPreview={onPreview} useLabel="Use" />
+  if (!s.provided)
+    return (
+      <TemplateCard
+        m={{ ...m, category: undefined }}
+        compact
+        fallback={fallback}
+        onUse={onUse}
+        onPreview={onPreview}
+        onDelete={onRemove}
+        deleteLabel={UNMARK_LABEL}
+        useLabel="Use"
+      />
+    )
   return <TemplateCard m={m} fallback={fallback} onUse={onUse} onPreview={onPreview} useLabel="Use" />
 }
 

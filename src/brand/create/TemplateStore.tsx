@@ -7,6 +7,7 @@ import { SearchBox } from '../kit'
 import { useDialogChrome } from '../dialog-chrome'
 import { EmptyState, NoMatches } from '../empty'
 import type { Scenario } from '../data'
+import { templateHit } from '../template-phase'
 import { useBrand } from '../store'
 import { addedFromStore, scenarioFromStore } from '../template-from-policy'
 import type { TemplateLibrary } from '../screens/board/apply-template'
@@ -33,9 +34,7 @@ const CATS = ['Quick Protection', 'Device-based', 'Risk-based', 'Compliance', 'U
 type Cat = (typeof CATS)[number]
 
 function hit(s: Scenario, q: string) {
-  const t = q.trim().toLowerCase()
-  if (!t) return true
-  return s.name.toLowerCase().includes(t) || s.description.toLowerCase().includes(t)
+  return templateHit(s, q)
 }
 
 export function TemplateStore({ open, onClose }: { open: boolean; onClose: () => void }) {

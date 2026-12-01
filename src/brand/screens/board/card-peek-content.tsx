@@ -10,6 +10,7 @@ import { useBrand } from '../../store'
 import { zoneShape } from '../ConditionPopover'
 import { DECISION_NAME, journeyOf } from './model'
 import { RISK_LADDER, activeLadder, bandRange, stepWords } from '../../risk-ladder'
+import { rememberLabel } from '../../remember'
 
 /* -----------------------------------------------------------------------------
    What a card peek says (card-peek.tsx, rollout `cardPeeks`): the thing behind a chip, at a glance and no more. A
@@ -241,7 +242,7 @@ export function ThenPeek({ rule }: { rule: Rule }) {
           </li>
         ))}
       </ol>
-      {!deny && rule.rememberMfa && <p className="bpeek__line">Remembers the second factor for {rule.rememberDays ?? 30} days.</p>}
+      {!deny && rule.rememberMfa && <p className="bpeek__line">Remembers the second factor for {rememberLabel(rule)}.</p>}
       {/* By device risk (rollout `riskLadder`): each band and its step. */}
       {RISK_LADDER && activeLadder(rule) && (
         <Section title="By device risk">

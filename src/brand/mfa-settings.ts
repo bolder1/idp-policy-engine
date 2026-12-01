@@ -30,6 +30,8 @@
    answer to a different question — but it no longer drives the layout.
    -------------------------------------------------------------------------- */
 
+import { RSA_NAME, SHEET_FIXES } from './methods'
+
 /** Where an option lives today, so the migration is legible on the screen. */
 export type SettingSource = 'prod' | 'advanced' | '2fa' | 'new'
 
@@ -150,12 +152,16 @@ export interface MfaFamily {
 
 /* OTP length and validity appear twice in the sheet — once for SMS, once for
    Email — with the same bounds. Written once and shared, which is the whole
-   argument for family-level settings in miniature. */
+   argument for family-level settings in miniature.
+
+   And, with the testers' sheet (28 Nov 2026, `methodsSheetFixes`), one VALUE as well as one shape: the old console
+   applied one OTP length and one validity to every one-time code, text and email alike, so both families' drawers now
+   read and write the same key (`familySettingKey` in mfa-join.ts) and the help says how far a change reaches. */
 const otpSettings = (): MfaSetting[] => [
   {
     id: 'otp-length',
     label: 'OTP length',
-    help: 'Digits in the code sent to the user.',
+    help: SHEET_FIXES ? 'Digits in every one-time code sent by text or email.' : 'Digits in the code sent to the user.',
     source: 'prod',
     field: {
       kind: 'number',
@@ -173,7 +179,7 @@ const otpSettings = (): MfaSetting[] => [
   {
     id: 'otp-validity',
     label: 'OTP validity',
-    help: 'How long a code stays usable.',
+    help: SHEET_FIXES ? 'How long every one-time code sent by text or email stays usable.' : 'How long a code stays usable.',
     source: 'prod',
     /* Five minutes is the floor (owner, 18 Sep 2026: "minimum is 5, so remove 1
        and 3"). A one-minute code fails more often than it protects: it expires
@@ -221,7 +227,7 @@ export const FAMILIES: MfaFamily[] = [
       ...otpSettings(),
     ],
     methods: [
-      { id: 'sms-otp', name: 'OTP over SMS', blurb: 'A 4 to 8 digit code by text message.', tier: 'Delivery-based', canBeDefault: true, enrolled: 512, balance: { label: 'SMS transactions', remaining: 0 } },
+      { id: 'sms-otp', name: 'OTP over SMS', blurb: SHEET_FIXES ? 'A 4- to 8-digit code sent by text message.' : 'A 4 to 8 digit code by text message.', tier: 'Delivery-based', canBeDefault: true, enrolled: 512, balance: { label: 'SMS transactions', remaining: 0 } },
       { id: 'sms-link', name: 'SMS Link', blurb: 'A text with a link to accept or deny the sign-in.', tier: 'Delivery-based', canBeDefault: true, balance: { label: 'SMS transactions', remaining: 0 } },
       { id: 'sms-email-otp', name: 'OTP over SMS and Email', blurb: 'The same code by both, so either one gets the user in.', tier: 'Delivery-based', canBeDefault: true },
     ],
@@ -234,7 +240,7 @@ export const FAMILIES: MfaFamily[] = [
       ...otpSettings(),
     ],
     methods: [
-      { id: 'email-otp', name: 'OTP over Email', blurb: 'A 4 to 8 digit code by email.', tier: 'Delivery-based', canBeDefault: true, enrolled: 612 },
+      { id: 'email-otp', name: 'OTP over Email', blurb: SHEET_FIXES ? 'A 4- to 8-digit code sent by email.' : 'A 4 to 8 digit code by email.', tier: 'Delivery-based', canBeDefault: true, enrolled: 612 },
       { id: 'email-link', name: 'Email Link', blurb: 'An email with a link to accept or deny the sign-in.', tier: 'Delivery-based', canBeDefault: true },
       { id: 'email-alt', name: 'OTP over Alternate Email', blurb: 'A code to the backup address. Also offered as a recovery method.', tier: 'Delivery-based', canBeDefault: true },
     ],
@@ -260,7 +266,7 @@ export const FAMILIES: MfaFamily[] = [
     name: 'miniOrange Authenticator',
     blurb: 'Our own app. The only family where we control both ends, so it carries the extra checks.',
     methods: [
-      { id: 'mo-otp', name: 'miniOrange OTP', blurb: 'A 6 to 8 digit code from the miniOrange Authenticator app.', tier: 'App-based', enrolled: 1203 },
+      { id: 'mo-otp', name: 'miniOrange OTP', blurb: SHEET_FIXES ? 'A 6- to 8-digit code from the miniOrange Authenticator app.' : 'A 6 to 8 digit code from the miniOrange Authenticator app.', tier: 'App-based', enrolled: 1203 },
       {
         id: 'mo-push',
         name: 'miniOrange Push',
@@ -349,14 +355,15 @@ export const FAMILIES: MfaFamily[] = [
       {
         id: 'grid-size',
         label: 'Grid size',
-        help: 'Changing it makes everyone set their pattern up again.',
+        /* "the user", as every other Grid Pattern line says it (the testers' sheet). */
+        help: SHEET_FIXES ? 'Changing it makes the user set their pattern up again.' : 'Changing it makes everyone set their pattern up again.',
         source: 'advanced',
         field: { kind: 'choice', value: '5x5', options: ['4x4', '5x5', '6x6', '7x7', '8x8'] },
       },
       {
         id: 'grid-length',
         label: 'Pattern length',
-        help: 'How many tiles a pattern has; changing it resets existing ones.',
+        help: SHEET_FIXES ? 'How many tiles the user picks; changing it resets their pattern.' : 'How many tiles a pattern has; changing it resets existing ones.',
         source: 'advanced',
         field: { kind: 'number', value: 4, min: 4, max: 8, unit: 'tiles', options: [4, 5, 6, 7, 8] },
       },
@@ -367,14 +374,14 @@ export const FAMILIES: MfaFamily[] = [
     id: 'smartcard',
     name: 'Smart cards',
     blurb: 'A certificate on a physical card, presented by the browser.',
-    methods: [{ id: 'cac', name: 'CAC / PIV card', blurb: 'Tap a CAC/PIV card and pick the client certificate.', tier: 'Phishing-resistant' }],
+    methods: [{ id: 'cac', name: 'CAC / PIV card', blurb: SHEET_FIXES ? 'Insert a CAC/PIV card and pick the client certificate.' : 'Tap a CAC/PIV card and pick the client certificate.', tier: 'Phishing-resistant' }],
   },
   {
     id: 'rsa',
     name: 'RSA',
     blurb: 'RSA SecurID tokencodes, softtokens and push.',
     note: 'RSA has its own settings modal in the sheet, and it is large. It is a link out rather than an inline form — a form this size inside a family panel would swamp every other family.',
-    methods: [{ id: 'rsa', name: 'RSA MFA (SecurID)', blurb: 'A SecurID tokencode, an RSA display token, or a push.', tier: 'Knowledge & tokens' }],
+    methods: [{ id: 'rsa', name: RSA_NAME, blurb: 'A SecurID tokencode, an RSA display token, or a push.', tier: 'Knowledge & tokens' }],
   },
   {
     id: 'biometric',

@@ -21,6 +21,24 @@
    admins already know the product by it.
    --------------------------------------------------------------------------- */
 
+import { shows } from './rollout'
+
+/* The testers' sheet, 28 Nov 2026, Authentication Methods Issues (the rollout table's `methodsSheetFixes`): the wording
+   fixes below, RSA's one name, and the rest of the entry where its screens read it. Off, every word is as it was. */
+export const SHEET_FIXES: boolean = shows('methodsSheetFixes')
+
+/* Passkeys and FIDO2 / Passkey told apart (owner, 28 Nov 2026: "keep both, make it clear"; the rollout table's
+   `passkeysApart`). Passkeys signs in without a password; FIDO2 / Passkey is a second step after it. */
+export const PASSKEYS_APART: boolean = shows('passkeysApart')
+
+/* RSA by one name (the sheet): the live end-user page, the family and the configure form all say "RSA Authenticator
+   (SecurID)", and the catalogue said "RSA MFA (SecurID)". Rules name methods by name, so a rule saved under the old one
+   still counts as using RSA (`FORMER_NAMES`). */
+export const RSA_NAME: string = SHEET_FIXES ? 'RSA Authenticator (SecurID)' : 'RSA MFA (SecurID)'
+
+/** Names a method went by before, per id: a rule that still says one of them names that method. */
+export const FORMER_NAMES: Readonly<Record<string, readonly string[]>> = SHEET_FIXES ? { rsa: ['RSA MFA (SecurID)'] } : {}
+
 export type MethodTier = 'Phishing-resistant' | 'App-based' | 'Delivery-based' | 'Knowledge & tokens'
 
 export type MethodSetting =
@@ -127,9 +145,12 @@ export const AUTH_METHODS: AuthMethod[] = [
        IS a second factor — the two are the same technology doing two jobs, and
        the family says which job. */
     channel: 'Password',
-    description:
-      'Sign in with the device — Face ID, a fingerprint, or a security key. No password typed, and nothing a lookalike site can reuse.',
-    summary: 'Sign in with the device — Face ID, a fingerprint, or a security key.',
+    description: PASSKEYS_APART
+      ? 'Sign in without a password: Face ID, a fingerprint or a security key. Nothing a lookalike site can reuse.'
+      : 'Sign in with the device — Face ID, a fingerprint, or a security key. No password typed, and nothing a lookalike site can reuse.',
+    summary: PASSKEYS_APART
+      ? 'Sign in without a password: Face ID, a fingerprint or a security key.'
+      : 'Sign in with the device — Face ID, a fingerprint, or a security key.',
     configured: true,
     active: true,
     allowed: true,
@@ -159,9 +180,10 @@ export const AUTH_METHODS: AuthMethod[] = [
     name: 'FIDO2 / Passkey',
     tier: 'Phishing-resistant',
     channel: 'Biometrics',
-    description:
-      'Device password, PIN, Face ID, fingerprint, or Touch ID. Bound to the origin, so a lookalike site cannot use it.',
-    summary: 'Device password, PIN, Face ID, fingerprint or Touch ID.',
+    description: PASSKEYS_APART
+      ? "A second step after the password: the device's PIN, Face ID, fingerprint or Touch ID. Bound to the site, so a lookalike site cannot use it."
+      : 'Device password, PIN, Face ID, fingerprint, or Touch ID. Bound to the origin, so a lookalike site cannot use it.',
+    summary: PASSKEYS_APART ? "After the password: the device's PIN, Face ID, fingerprint or Touch ID." : 'Device password, PIN, Face ID, fingerprint or Touch ID.',
     configured: true,
     active: true,
     allowed: true,
@@ -188,8 +210,11 @@ export const AUTH_METHODS: AuthMethod[] = [
     name: 'CAC Card',
     tier: 'Phishing-resistant',
     channel: 'Smart Cards',
-    description: 'Tap a CAC/PIV card and pick the trusted client certificate the browser presents.',
-    summary: 'Tap a CAC/PIV card and pick a trusted client certificate.',
+    /* A CAC/PIV card goes in a reader; nothing is tapped (the sheet). */
+    description: SHEET_FIXES
+      ? 'Insert a CAC/PIV card and pick the trusted client certificate the browser presents.'
+      : 'Tap a CAC/PIV card and pick the trusted client certificate the browser presents.',
+    summary: SHEET_FIXES ? 'Insert a CAC/PIV card and pick a trusted client certificate.' : 'Tap a CAC/PIV card and pick a trusted client certificate.',
     configured: true,
     active: false,
     allowed: false,
@@ -239,7 +264,7 @@ export const AUTH_METHODS: AuthMethod[] = [
     name: 'miniOrange OTP',
     tier: 'App-based',
     channel: 'miniOrange Authenticator',
-    description: 'A 6 to 8 digit code from the miniOrange Authenticator app.',
+    description: SHEET_FIXES ? 'A 6- to 8-digit code from the miniOrange Authenticator app.' : 'A 6 to 8 digit code from the miniOrange Authenticator app.',
     configured: true,
     active: true,
     allowed: true,
@@ -307,7 +332,7 @@ export const AUTH_METHODS: AuthMethod[] = [
   {
     id: 'rsa',
     use: 'second',
-    name: 'RSA MFA (SecurID)',
+    name: RSA_NAME,
     tier: 'App-based',
     channel: 'RSA Authenticator',
     description: 'A SecurID tokencode, an RSA display token, or a push — whichever the user holds.',
@@ -324,7 +349,7 @@ export const AUTH_METHODS: AuthMethod[] = [
     name: 'OTP over SMS',
     tier: 'Delivery-based',
     channel: 'SMS',
-    description: 'A 4 to 8 digit code by text message.',
+    description: SHEET_FIXES ? 'A 4- to 8-digit code sent by text message.' : 'A 4 to 8 digit code by text message.',
     configured: true,
     active: false,
     allowed: true,
@@ -351,7 +376,9 @@ export const AUTH_METHODS: AuthMethod[] = [
     name: 'OTP over SMS and Email',
     tier: 'Delivery-based',
     channel: 'SMS',
-    description: 'The same code sent by both text and email, so either one can be used.',
+    description: SHEET_FIXES
+      ? 'The same code by text message and email, so either one can be used.'
+      : 'The same code sent by both text and email, so either one can be used.',
     configured: true,
     active: false,
     allowed: false,
@@ -363,7 +390,7 @@ export const AUTH_METHODS: AuthMethod[] = [
     name: 'OTP over Email',
     tier: 'Delivery-based',
     channel: 'Email',
-    description: 'A 4 to 8 digit code by email.',
+    description: SHEET_FIXES ? 'A 4- to 8-digit code sent by email.' : 'A 4 to 8 digit code by email.',
     configured: true,
     active: true,
     allowed: true,

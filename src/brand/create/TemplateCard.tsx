@@ -283,6 +283,7 @@ export function TemplateCard({
   onUse,
   onPreview,
   onDelete,
+  deleteLabel = 'Delete template',
   saved,
   useLabel = 'Use',
   done,
@@ -295,6 +296,8 @@ export function TemplateCard({
   onPreview: () => void
   /** Only on this tenant's own templates, which it may take away; a template Xecurify ships has no menu. */
   onDelete?: () => void
+  /** The menu row's words: "Delete template" on the Templates page, "Remove from templates" in the builder's gallery. */
+  deleteLabel?: string
   /** A policy of the tenant's, in Inherit from an existing policy: one press saves it as a template, another removes it
       (owner, 10 Nov 2026: "basic add and remove", an icon button, no form). */
   saved?: { on: boolean; toggle: () => void }
@@ -448,7 +451,7 @@ export function TemplateCard({
           {onDelete && (
             <RowMenu
               label={`More for ${m.name}`}
-              items={[{ id: 'delete', label: 'Delete template', icon: Trash2, danger: true }]}
+              items={[{ id: 'delete', label: deleteLabel, icon: Trash2, danger: true }]}
               onSelect={() => onDelete()}
             />
           )}

@@ -25,7 +25,7 @@ describe('Choose groups does not assume everyone', () => {
 })
 
 describe('the new Dashboard and its Classic / New switch', () => {
-  it('reach Dev handoff as well as Design, and not Tester', () => {
-    expect(ROLLOUT.dashboardV2).toEqual(['design', 'handoff'])
+  it('reach every line: Design, Dev handoff and Tester', () => {
+    expect(ROLLOUT.dashboardV2).toEqual(['design', 'handoff', 'tester'])
   })
 })

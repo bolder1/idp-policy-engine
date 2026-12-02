@@ -24,8 +24,8 @@ export const ROLLOUT = {
    *  on 26 Nov (owner: "hide the new dashboard from dev handoff and tester"). Those lines get Classic (HomeHub).
    *  Design and Dev handoff on 2 Dec, with its Classic / New switch (owner: "move the toggle in dev mode as well …
    *  inside the dashboard we have a classic and a new, add that toggle and move the dashboard part to dev"). Tester
-   *  keeps Classic. */
-  dashboardV2: ['design', 'handoff'],
+   *  too, later on 2 Dec (owner, asked "Release the new Dashboard to Dev handoff and Tester?": "Yes, release it"). */
+  dashboardV2: ALL,
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   moreFilters: ALL,

@@ -355,7 +355,13 @@ export function outcomePhrase(r: Rule): string {
      sign-in — never. Only on a 2FA rule, which is the only one it changes. */
   const days = r.rememberDays ?? 30
   const span = REMEMBER_UNITS_ON ? rememberText(r) : `${days} day${days === 1 ? '' : 's'}`
-  const kept = r.rememberMfa ? (r.forceMfaEachLogin ? ', 2FA every sign-in' : `, device remembered for ${span}`) : ''
+  const kept = r.rememberMfa
+    ? r.forceMfaEachLogin
+      ? ', 2FA every sign-in'
+      : `, device remembered for ${span}`
+    : r.forceMfaEachLogin && r.forceMfaScope === 'session'
+      ? ', 2FA once per session'
+      : ''
   return `${decision}, ${firstFactorWords(r)} then ${second}${kept}`
 }
 

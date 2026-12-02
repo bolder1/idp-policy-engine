@@ -58,3 +58,49 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
 .bb-span.is-compact { display: inline-flex; width: auto; gap: var(--space-3); }
 .bb-span.is-compact .bb-span__field { flex-direction: row; align-items: center; gap: var(--space-2); }
 .bb-span.is-compact .bb-span__num { width: 56px; height: 32px; padding: 0 var(--space-3); }
+
+/* The second factor's settings in the console's words (rollout `mfaConsoleWords`, WhatEditor.tsx `MfaConsole`): four
+   ticks with their sentences, and a row's own field set in under it. */
+.bb-mfa { display: flex; flex-direction: column; gap: var(--space-2); }
+.bb-mfa .bb-mfa__sub { padding: 0 0 var(--space-2) calc(16px + var(--space-3)); }
+.bb-mfa .bb-mfa__sub .bx-picker { width: 100%; }
+.bb-mfa .bb-mfa__note { margin: 0 0 var(--space-2) calc(16px + var(--space-3)); }
+
+/* The block laid out by how its parts connect (`mfaConsoleWords`): a pair of choice cards (one or the other, blue when
+   picked), the picked one's own setting in a soft panel under the pair, then two switch rows. */
+.bb-mfa.is-laid { gap: var(--space-4); }
+.bb-mfa .bb-mfa__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.bb-mfa .bb-mfa__card.bb-mfa__card { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); font: inherit; text-align: left; cursor: pointer; }
+.bb-mfa .bb-mfa__card.bb-mfa__card:hover { border-color: var(--border-strong); }
+.bb-mfa .bb-mfa__card.bb-mfa__card:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); }
+.bb-mfa .bb-mfa__card b { min-width: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bb-mfa .bb-mfa__ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary); }
+.bb-mfa .bb-mfa__card.bb-mfa__card.is-on { border-color: var(--accent-strong); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--accent-strong) inset; }
+.bb-mfa .bb-mfa__card.is-on .bb-mfa__ico { background: var(--accent-strong); color: var(--surface-raised); }
+.bb-mfa .bb-mfa__panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.bb-mfa .bb-mfa__panelhead { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); }
+.bb-mfa .bb-mfa__panel .bx-picker { width: 100%; }
+.bb-mfa .bb-mfa__rows { display: flex; flex-direction: column; border-top: 1px solid var(--border-subtle); }
+.bb-mfa .bb-mfa__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); }
+.bb-mfa .bb-mfa__rowlabel { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bb-mfa.is-laid .bb-mfa__note { margin: var(--space-2) 0; }
+@media (max-width: 520px) {
+  .bb-mfa .bb-mfa__pair { grid-template-columns: minmax(0, 1fr); }
+}
+.bb-mfa .bb-mfa__panel .bx-picker, .bb-mfa .bb-mfa__panel .bx-picker__trigger { width: 100%; }
+
+/* Four switch rows (`mfaConsoleWords`, 2 Dec): a row's own setting sits under it, set in on a guide line like the rule
+   panel's sections, so it reads as that row's and nothing else's. */
+.bb-mfa.is-laid .bb-mfa__sub { margin: 0 0 var(--space-3) var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-5); border-left: 2px solid var(--accent-strong); }
+.bb-mfa.is-laid .bb-mfa__rows { border-top: 0; }
+.bb-mfa.is-laid .bb-mfa__row:first-child { border-top: 1px solid var(--border-subtle); }
+
+/* Owned by the second factor (2 Dec): the block is a grey panel with its own heading, set close under the Second factor
+   field instead of after a divider, so it reads as that field's settings. The two yes/no settings are ticks. */
+.bb-mfa.bb__after.is-laid { gap: 0; margin-top: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-1); border-top: 0; border-radius: var(--radius-md); background: var(--surface-sunken); }
+.bb-mfa.is-laid .bb-mfa__head { padding-bottom: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.bb-mfa.is-laid .bb-mfa__row:last-child { border-bottom: 0; }
+.bb-mfa.is-laid .bb-mfa__row.is-tick { justify-content: flex-start; padding: var(--space-1) 0; }
+.bb-mfa.is-laid .bx-checkrow { row-gap: 0; }
+.bb-mfa.is-laid .bx-checkrow__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.bb-mfa.is-laid .bb-mfa__sub .bx-picker, .bb-mfa.is-laid .bb-mfa__sub .bx-picker__trigger { width: 100%; }

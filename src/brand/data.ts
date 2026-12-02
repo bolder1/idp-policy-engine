@@ -835,6 +835,13 @@ export interface Rule {
   rememberFor?: { amount: number; unit: RememberUnit }
   /** Prompt for MFA every login even on a remembered device. */
   forceMfaEachLogin?: boolean
+  /** How often Force MFA asks, the live console's two options: at every sign-in ('every', the default when absent), or
+   *  once per active session for the application ('session'). Read only while `forceMfaEachLogin` is on (rollout.ts
+   *  `forceMfaSession`). */
+  forceMfaScope?: 'every' | 'session'
+  /** The live console's "Allow MDM-managed devices": only devices an MDM manages may sign in under this rule (rollout.ts
+   *  `mfaConsoleWords`). Held on the rule; the prototype's engine does not read it yet. */
+  mdmOnly?: boolean
   allowDisable2fa: boolean
   /* miniOrange Push, on THIS rule (owner, 26 Oct 2026: "remove this options form here, it will be managed in the
      policy, in the Then section, when the user selects miniOrange Push"). They were the two toggles on Authentication

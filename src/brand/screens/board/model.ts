@@ -175,6 +175,10 @@ export function journeyOf(rule: Rule): JourneyStep[] {
             ? { id: 'second', label: 'Their preferred method', sub: rule.preferredFallback ? `else ${rule.preferredFallback}` : undefined, kind: 'second' }
             : { id: 'second', label: 'Any enabled method', kind: 'second' }
     out.push(second)
+    /* Force MFA once per session (rollout.ts `forceMfaSession`): said on the card as its own step. */
+    if (!rule.rememberMfa && rule.forceMfaEachLogin && rule.forceMfaScope === 'session') {
+      out.push({ id: 'remember', label: 'Asked once per session', sub: 'for this application', kind: 'remember' })
+    }
     if (rule.rememberMfa) {
       out.push({
         id: 'remember',

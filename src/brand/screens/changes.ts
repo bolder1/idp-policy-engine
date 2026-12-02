@@ -37,6 +37,8 @@ const factorKey = (r: Rule) =>
     r.rememberDays ?? '',
     r.rememberFor ? `${r.rememberFor.amount} ${r.rememberFor.unit}` : '',
     r.forceMfaEachLogin ?? false,
+    r.forceMfaScope ?? '',
+    r.mdmOnly ?? false,
     r.allowDisable2fa,
   ].join('|')
 

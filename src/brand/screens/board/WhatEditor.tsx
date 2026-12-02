@@ -62,6 +62,14 @@ const THEN_SETUPS: boolean = shows('thenSetups')
 const MFA_EXCLUSIVE: boolean = shows('mfaExclusive')
 /* The three MFA options as one short block (rollout.ts `mfaAskSimple`; owner, 2 Dec 2026). */
 const MFA_ASK_SIMPLE: boolean = shows('mfaAskSimple')
+/* Force MFA's second option, Once per session, as a third choice (rollout.ts `forceMfaSession`; owner, 2 Dec 2026). */
+const FORCE_MFA_SESSION: boolean = shows('forceMfaSession')
+/* The second factor's settings in the live console's names and order (rollout.ts `mfaConsoleWords`; owner, 2 Dec 2026). */
+const MFA_CONSOLE_WORDS: boolean = shows('mfaConsoleWords')
+const FORCE_SCOPE_OPTIONS = [
+  { value: 'every', label: 'On every sign-in attempt', meta: 'Ask for MFA every time the user signs in to this application.' },
+  { value: 'session', label: 'Once per session', meta: 'Users only need to complete MFA once per active session for this application.' },
+]
 
 /** The factors, as the first setup. Off the Design line the fields stand as they did, with nothing round them. */
 function FactorsSetup({ denying, children }: { denying: boolean; children: ReactNode }) {
@@ -599,7 +607,7 @@ export function WhatEditor({
 
           {/* Only with a second factor, because that is all they are about: a
               single-factor rule has nothing to remember. Not on a Deny: nothing is remembered before a denial. */}
-          {twoStep && !denying && (MFA_ASK_SIMPLE ? <MfaAsk rule={rule} onPatch={onPatch} /> : <RememberBlock rule={rule} onPatch={onPatch} />)}
+          {twoStep && !denying && (MFA_CONSOLE_WORDS ? <MfaConsole rule={rule} onPatch={onPatch} /> : MFA_ASK_SIMPLE ? <MfaAsk rule={rule} onPatch={onPatch} /> : <RememberBlock rule={rule} onPatch={onPatch} />)}
           </FactorsSetup>
           {/* Decide by device risk, on an Allow whose If names a device profile (rollout `riskLadder`). */}
           {RISK_LADDER && !DEVICE_STEP_UP && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
@@ -716,7 +724,11 @@ function RememberSpanFields({ rule, onPatch, compact = false }: { rule: Rule; on
    under any row; each explanation is behind its ⓘ. */
 function MfaAsk({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   const remember = rule.rememberMfa
-  const pick = (rememberMfa: boolean) => onPatch({ rememberMfa, forceMfaEachLogin: !rememberMfa })
+  /* Force MFA's two options, the live console's (owner, 2 Dec 2026): every sign-in, or once per session. */
+  const session = FORCE_MFA_SESSION && !remember && rule.forceMfaScope === 'session'
+  const pick = (rememberMfa: boolean) =>
+    onPatch(FORCE_MFA_SESSION ? { rememberMfa, forceMfaEachLogin: !rememberMfa, forceMfaScope: rememberMfa ? undefined : 'every' } : { rememberMfa, forceMfaEachLogin: !rememberMfa })
+  const pickSession = () => onPatch({ rememberMfa: false, forceMfaEachLogin: true, forceMfaScope: 'session' })
   const radio = (on: boolean, label: string, tip: string, set: () => void) => (
     <button type="button" role="radio" aria-checked={on} className={`bb-ask__opt${on ? ' is-on' : ''}`} onClick={set}>
       <span className="bb-ask__dot" aria-hidden />
@@ -730,7 +742,8 @@ function MfaAsk({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => 
         Ask for the second factor
       </span>
       <div className="bb-ask__opts" role="radiogroup" aria-labelledby={`bb-ask-${rule.id}`}>
-        {radio(!remember, 'Every sign-in', 'Every sign-in this rule matches asks for the second factor, on every device. Use it for sensitive applications. This is Force MFA on each login.', () => pick(false))}
+        {radio(!remember && !session, 'Every sign-in', 'Ask for the second factor every time someone signs in to the application, on every device. Use it for sensitive applications. This is Force MFA, on every sign-in attempt.', () => pick(false))}
+        {FORCE_MFA_SESSION && radio(session, 'Once per session', 'People complete the second factor once per active session for the application. A new session asks again. This is Force MFA, once per session.', pickSession)}
         <div className="bb-ask__row">
           {radio(remember, 'Once, then remember this device for', 'After someone passes the second factor, that browser on that device is not asked again for the time you set. A new device, another browser or cleared cookies asks again. This is Remember MFA.', () => pick(true))}
           {remember && <RememberSpanFields rule={rule} onPatch={onPatch} compact />}
@@ -742,6 +755,86 @@ function MfaAsk({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => 
         checked={rule.allowDisable2fa}
         onChange={(allowDisable2fa) => onPatch({ allowDisable2fa })}
       />
+    </div>
+  )
+}
+
+/* THE SECOND FACTOR'S SETTINGS, IN THE LIVE CONSOLE'S WORDS (rollout.ts `mfaConsoleWords`; owner, 2 Dec 2026: "pick the
+   name and subheading from our product, no need to change anything, just fit this inside the 2FA part").
+
+   Read from Policies › App Login Policy › Edit Login Policy: the four rows under Enable 2-Factor Authentication, in its
+   order, with its helper sentence under each. Remember MFA Verification and Force MFA stay one or the other
+   (`mfaExclusive`). "login" is said "sign-in" (copy rule). */
+function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  /* Four switch rows, the console's headings word for word, each sentence behind its mark (owner, 2 Dec 2026: "don't
+     change the headings … too overwhelming"). Not cards: the Allow / Deny cards above are a different kind of choice,
+     and two more cards read as two more outcomes (owner, same day: "we use the same type of card above for allow and
+     deny … can we do something about it"). Remember MFA Verification and Force MFA are one or the other
+     (`mfaExclusive`): switching one on switches the other off. Each one's own setting opens under its row, set in on a
+     guide line. The 2FA warning shows only while that switch is on.
+     Remember and Force keep switches, because each opens a setting of its own; the two plain yes/no settings are ticks
+     (owner, same day: "for these two we can add a check, no need for a toggle"). The block sits in a grey panel headed
+     Second factor settings, tight under the Second factor field (owner: "can't tell this is part of the second factor"). */
+  const force = !!rule.forceMfaEachLogin && !rule.rememberMfa
+  const remember = rule.rememberMfa
+  const row = (title: string, tip: string, on: boolean, set: (v: boolean) => void) => (
+    <div className="bb-mfa__row">
+      <span className="bb-mfa__rowlabel">
+        {title}
+        <TipMark text={tip} />
+        <span className="u-sr-only">{tip}</span>
+      </span>
+      <Toggle size="sm" label={title} checked={on} onChange={set} />
+    </div>
+  )
+  return (
+    <div className="bb__after bb-mfa is-laid" role="group" aria-labelledby="bb-mfa-head">
+      <span id="bb-mfa-head" className="bb-mfa__head">
+        Second factor settings
+      </span>
+      <div className="bb-mfa__rows">
+        {row(
+          'Remember MFA Verification',
+          'After a successful MFA verification, users will only be prompted for MFA again once the configured duration has expired. Specify the duration in days, hours, and minutes below.',
+          remember,
+          (on) => onPatch(on ? { rememberMfa: true, forceMfaEachLogin: false } : { rememberMfa: false }),
+        )}
+        {remember && (
+          <div className="bb-mfa__sub">
+            <RememberSpanFields rule={rule} onPatch={onPatch} compact />
+          </div>
+        )}
+        {row('Force MFA', 'Control how often users are asked to complete MFA when accessing this application.', force, (on) =>
+          onPatch(on ? { forceMfaEachLogin: true, rememberMfa: false, forceMfaScope: rule.forceMfaScope ?? 'every' } : { forceMfaEachLogin: false }),
+        )}
+        {force && (
+          <div className="bb-mfa__sub">
+            <Picker size="md" label="How often to ask for MFA" value={rule.forceMfaScope ?? 'every'} options={FORCE_SCOPE_OPTIONS} onChange={(v) => onPatch({ forceMfaScope: v as 'every' | 'session' })} />
+          </div>
+        )}
+        <div className="bb-mfa__row is-tick">
+          <CheckRow
+            label="Allow end users to enable/disable 2-Factor Authentication (MFA)"
+            more="Grants users the ability to manage their 2FA settings."
+            checked={rule.allowDisable2fa}
+            onChange={(allowDisable2fa) => onPatch({ allowDisable2fa })}
+          />
+        </div>
+        {rule.allowDisable2fa && (
+          <p className="bb__diag is-warning bb-mfa__note">
+            <AlertTriangle size={13} strokeWidth={2} aria-hidden />
+            <span>MFA is off for everyone on this policy until each person turns it on for their own account.</span>
+          </p>
+        )}
+        <div className="bb-mfa__row is-tick">
+          <CheckRow
+            label="Allow MDM-managed devices"
+            more="Only allow sign-ins from MDM-managed devices."
+            checked={rule.mdmOnly ?? false}
+            onChange={(mdmOnly) => onPatch({ mdmOnly: mdmOnly || undefined })}
+          />
+        </div>
+      </div>
     </div>
   )
 }

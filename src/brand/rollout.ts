@@ -654,8 +654,8 @@ export const ROLLOUT = {
    *  Remove all the rest"): Network zone, Device health, Trusted device, Sign-in time, Email, Username, one custom
    *  attribute. Device profile is two rows over the one stored type, each offering only its own profiles: Device
    *  health is ticked, several at once; a Trusted device is picked alone. A rule that already holds a withheld
-   *  condition still reads and runs. condition-trim.ts. Design only. */
-  conditionTrim: ['design'],
+   *  condition still reads and runs. condition-trim.ts. Every line on the owner's word (2 Dec, his picks of what to move). */
+  conditionTrim: ALL,
   /** A note under a Network zone, Trusted device or Device health condition saying what is checked before the rule,
    *  from how the zone or profile is set up now (1 Dec, owner: "an IP address that can be blocklisted in any network
    *  zones … the user should know that if this IP address ever hits, no matter what, it will go into deny"): a zone's
@@ -663,45 +663,45 @@ export const ROLLOUT = {
    *  the Device step-up card leaves Then (owner: "remove the warning for the device risk score … in the then part,
    *  because we already added the information part"). It was an ⓘ at the end of the row at first; he asked for "a good
    *  note that the user should read", so it is the common Note, shown only where there is something to read, with the
-   *  list behind Read more. checked-first.ts. Design only. */
-  checkedFirst: ['design'],
+   *  list behind Read more. checked-first.ts. Every line on the owner's word (2 Dec, his picks of what to move). */
+  checkedFirst: ALL,
   /** The email on a rule's Then is the default, to look at and not to change (1 Dec, owner: "this is a view-only
    *  default. The user can't edit, only see"): its row says View and opens the mail as it will land, with Close. The
-   *  words are changed on the Sign-in Messages page. board/email-on-then.tsx. Design only. */
-  emailViewOnly: ['design'],
+   *  words are changed on the Sign-in Messages page. board/email-on-then.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  emailViewOnly: ALL,
   /** Replace policy works again in the application page's split button, where it was drawn disabled with an "On hold"
    *  pill since 27 Oct (1 Dec, owner, on that row: "make this active"). It opens the Replace popup, as before the hold.
-   *  app-policies.ts `HEAD_REPLACE_ON_HOLD`. Design only. */
-  replaceActive: ['design'],
+   *  app-policies.ts `HEAD_REPLACE_ON_HOLD`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  replaceActive: ALL,
   /** The Trusted device profile asks one thing about MFA, "Step-up MFA method": the method a person completes to
    *  register a new device, and again when the device's risk is medium; a high risk device is denied (1 Dec, owner, on
    *  High risk device: "Hide this, they don't need this", then on Registration MFA method and Medium risk device:
    *  "Combine both into one and give it a good heading"). The Medium and High fields are not drawn, and the step-up is
-   *  read from the one answer. device-step-up.ts. Design only. */
-  stepUpOneField: ['design'],
+   *  read from the one answer. device-step-up.ts. Every line on the owner's word (2 Dec, his picks of what to move). */
+  stepUpOneField: ALL,
   /** A rule a save or an activate was refused over says why on its card: that it cannot be saved or activated, and the
    *  least it needs (1 Dec, owner: "add a note with a card at the bottom of the card … the red thing is not enough").
    *  Never on a rule nobody has tried to save (same day: "every time, I can see this thing … add it while only
    *  activate policy. It will showcase for a few times and then can hide"): the full note stands at the open card's
    *  foot for a few seconds after each refusal, then folds away, and one small pill in the head ("Needs Who and Then")
-   *  stays until the rule is fixed. rule-gaps.ts `cardGapNote`, `noteRefusedSave`. Design only. */
-  cardGapNote: ['design'],
+   *  stays until the rule is fixed. rule-gaps.ts `cardGapNote`, `noteRefusedSave`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  cardGapNote: ALL,
   /** "Nothing else matched" carries what it decides on its head, in the card's own colour, so the folded card says it
-   *  too (1 Dec, owner: "if nothing is matched, add the deny in this state anyway"). RuleCard.tsx. Design only. */
-  terminalOutcome: ['design'],
+   *  too (1 Dec, owner: "if nothing is matched, add the deny in this state anyway"). RuleCard.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  terminalOutcome: ALL,
   /** A new rule's Who starts empty and has to be answered: the panel asks "Choose who this rule is for", the card says
    *  "Not chosen yet", and a save is refused until the admin picks groups, people or Default (1 Dec, owner: "by default,
    *  make this empty … not like by default we are assuming", then "only the if part can be empty. The rest … the user
-   *  will fill it by himself"). If stays optional. `Rule.whoOpen`, board/rule-gaps.ts. Design only. */
-  whoStartsEmpty: ['design'],
+   *  will fill it by himself"). If stays optional. `Rule.whoOpen`, board/rule-gaps.ts. Every line on the owner's word (2 Dec, his picks of what to move). */
+  whoStartsEmpty: ALL,
   /** "Nothing else matched is now Deny" sits in the canvas's bottom left corner as a plain card, over no rule, and
    *  without its tinted band and rings (1 Dec, owner: "move it somewhere else, maybe on the left or at the bottom.
-   *  Don't disturb the card", and of the rings: "this feels broken"). board/default-flip-note.tsx. Design only. */
-  flipNoteDocked: ['design'],
+   *  Don't disturb the card", and of the rings: "this feels broken"). board/default-flip-note.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  flipNoteDocked: ALL,
   /** The rule panel's empty states say their two sentences on two lines: the fact, then what to do (1 Dec, owner, of
    *  Who's: "make it two liner. Move the default part down", then of If's: "same for this"). board/WhenEditor.tsx;
-   *  Who's is already Design only by `whoStartsEmpty`. Design only. */
-  blankTwoLines: ['design'],
+   *  Who's is already Design only by `whoStartsEmpty`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  blankTwoLines: ALL,
   /** While the open rule has unsaved changes and the bar is held back, Activate policy stays the primary button,
    *  dimmed, as it is when there is nothing to save, where it turned into a grey outline beside Save draft (1 Dec,
    *  owner: "don't make all those deactivate. Just make it like a disabled mode, as we used to have in the normal
@@ -719,57 +719,57 @@ export const ROLLOUT = {
    *  "With support" with the request number until a fix returns them to To review (1 Dec, owner: "a showcase of …
    *  rejected policies … add an option to send it to our contact support"; round one had ticks, a Reply to address
    *  and a detail panel, and he cut it back the same day: "Simplify it, make it read-only … just any message will
-   *  be enough … maybe as an accordion"). migrate/contact-support.tsx. Design only. */
-  contactSupport: ['design'],
+   *  be enough … maybe as an accordion"). migrate/contact-support.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  contactSupport: ALL,
   /** Device health and Trusted device each draw their own mark in the builder: the monitor with a tick and the
    *  fingerprint, the same two the Device profiles page gives its two kinds (`MODE_ICON`). Both rows drew the one
    *  Device profile mark, because they are two rows over one stored type (1 Dec, owner: "Is the icon based on device
    *  and the trusted device?", then "Yes, separate icons"). On the If menu's rows, the condition's own field, the
    *  rule card and the profiles offered as values; the family pill keeps the shared mark. board/tones.ts
-   *  `profileKindIcon`. Design only. */
-  profileKindIcons: ['design'],
+   *  `profileKindIcon`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  profileKindIcons: ALL,
   /** Add existing policy, with an inactive policy picked: the footer offers Add as inactive and Add and activate,
    *  where it had Add this policy alone. Adding an inactive policy left the application with a policy that decides
    *  nothing, and making it active was a second trip (1 Dec, owner: "this policy is inactive, right … you need an
    *  option … like 'Add and activate'"). Add and activate puts the policy on the application and makes it active in
    *  one write with one Undo, after the same checks an active policy's add runs. Not offered on a replace, nor for
    *  a policy already on other applications, where activating would start it deciding there too.
-   *  screens/AddExistingPolicy.tsx, app-policies.ts `ADD_AND_ACTIVATE`. Design only. */
-  addAndActivate: ['design'],
+   *  screens/AddExistingPolicy.tsx, app-policies.ts `ADD_AND_ACTIVATE`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  addAndActivate: ALL,
   /** Replace policy opens as the side slider again, drawn like Add existing policy: the same cards (applications as
    *  logos, name and status, where it is, rules, audience) under the same search, the pick's details and rules, and
    *  Replace in the footer, which asks its one confirm over the slider. It was one centred popup since 26 Oct
    *  (`REPLACE_IN_POPUP`); that is kept for the other lines (1 Dec, owner, on the popup: "This should open as a slider
    *  as well", then, on the Add slider, "Like this"). app-policies.ts `REPLACE_IN_POPUP`,
-   *  screens/AddExistingPolicy.tsx. Design only. */
-  replaceAsSlider: ['design'],
+   *  screens/AddExistingPolicy.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  replaceAsSlider: ALL,
   /** One pop-up at a time, everywhere: while a newer pop-up or slider is open over another, the one underneath is
    *  not drawn, and it comes back as it was when the newer one closes. A confirm over a slider showed both at once,
    *  with two orange buttons in view (1 Dec, owner, on "Save the applications?" over Add existing policy: "the
    *  background should be closed … this is a global change. Can't showcase two types of pop-up together. Close the
    *  last one and only show the latest one"). Hidden, not unmounted, so the slider keeps its pick for Keep editing.
-   *  dialog-chrome.ts `ONE_OVERLAY`, kit.css `[data-overlay-covered]`. Design only. */
-  oneOverlay: ['design'],
+   *  dialog-chrome.ts `ONE_OVERLAY`, kit.css `[data-overlay-covered]`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  oneOverlay: ALL,
   /** An application's Policies tab shows the builder's Shared policy note on its read-only canvas when the policy
    *  is on more than one application: the same card, with the applications as logos, saying a change reaches all of
    *  them. The tab only said "and 1 more" in the start node (1 Dec, owner: "here we can showcase the shared policy
    *  easily because of view-only mode … the sticky note that can be added here"). board/PolicyNotice.tsx
-   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Design only. */
-  sharedNoteOnApp: ['design'],
+   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  sharedNoteOnApp: ALL,
   /** Discard is back in the builder's bar while a policy is being edited, beside Save draft. It was kept out of
    *  "View and edit" since 24 Nov; a saved draft then had no way to be thrown away from the bar (1 Dec, owner: "add a
    *  discard button, we had one before, add that"). Unsaved edits are rolled back with Undo; a saved draft asks its
-   *  confirm first, as before. screens/board/BoardBuilder.tsx `DISCARD_IN_EDIT`. Design only. */
-  discardInEdit: ['design'],
+   *  confirm first, as before. screens/board/BoardBuilder.tsx `DISCARD_IN_EDIT`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  discardInEdit: ALL,
   /** The application head's two status pills, Active and Has draft, stand a small gap apart; they touched (1 Dec,
-   *  owner: "fix this, two pills stick together"). screens/app-policy-view.tsx. Design only. */
-  statusPillGap: ['design'],
+   *  owner: "fix this, two pills stick together"). screens/app-policy-view.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  statusPillGap: ALL,
   /** The application head's "Draft changes not published" note is general: one sentence that the policy has saved
    *  changes that are not active yet, and Review in builder as the note's own button at its end. It listed each
    *  added and removed rule, with the link on a line of its own under them (1 Dec, owner: "this should have general
    *  info, not detailed, no need to add what's inside, just a general message with Review, and move the button,
-   *  utilize the space well"). The detail is in the builder. screens/app-policy-view.tsx. Design only. */
-  draftNoteGeneral: ['design'],
+   *  utilize the space well"). The detail is in the builder. screens/app-policy-view.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  draftNoteGeneral: ALL,
   /** The Design line's side nav is locked the way Dev handoff's is: a row whose page only Design has (the admin
    *  pages, Risk signal profile, External Hooks) is greyed with a lock, as a row with no page is for the other
    *  lines. What is being worked on stays open: Dashboard, Apps, All Policies, Zones, Device profiles, Sign-in
@@ -782,35 +782,34 @@ export const ROLLOUT = {
    *  was stretched across the whole popup, and past 600px turned into a wide two-column card (the 2 Nov rule, "fewer
    *  share the row rather than leave a gap"). Now the empty places stay empty and a lone card is the size of any
    *  other (1 Dec, owner: "I don't like this idea, remove it globally. I don't want one card to be stretched like
-   *  this. Add a max width"). create/create.css `.bmarket.is-even`, template-phase.ts `CARDS_EVEN_WIDTH`. Design
-   *  only. */
-  cardsEvenWidth: ['design'],
+   *  this. Add a max width"). create/create.css `.bmarket.is-even`, template-phase.ts `CARDS_EVEN_WIDTH`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  cardsEvenWidth: ALL,
   /** Step-up MFA method, on a Trusted device profile, shows its info mark and a fuller tip: what step-up is, when it
    *  is asked, what happens at the other two risk levels and what the pick means. The device profile pages hide every
    *  info mark (device-fingerprint-v2.css), so the tip this field already had could not be reached; this one field
    *  is let through (1 Dec, owner: "add tooltip with explanation, with context, what it does and all").
-   *  device-step-up.ts `STEP_UP_TIP_SHOWN`, screens/device-profile-parts.tsx. Design only. */
-  stepUpTip: ['design'],
+   *  device-step-up.ts `STEP_UP_TIP_SHOWN`, screens/device-profile-parts.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  stepUpTip: ALL,
   /** "Some checks did not pass" says it in one general sentence, with no person, device or outcome named. It named
    *  the first failed check in full and counted the rest (1 Dec, owner: "give a generic one, same like what we did
    *  for zone and trusted device, they don't want all this details"). The checks themselves are read in Access
-   *  checks. screens/guard-page.tsx `GUARD_GENERIC`. Design only. */
-  guardGeneric: ['design'],
+   *  checks. screens/guard-page.tsx `GUARD_GENERIC`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  guardGeneric: ALL,
   /** A Deny's Then is the Deny tile and its Deny message box, as it was before the previewed Deny screen card (1 Dec,
    *  owner: "give me the old version for this Deny … the Deny and the Deny message box, that much only. This we can
    *  propose later in the discussion when we try to improve the whole app, or maybe in later phases"). The Deny screen
-   *  card and its editor are kept for that phase. board/WhatEditor.tsx. Design only. */
-  denyMessageOnly: ['design'],
+   *  card and its editor are kept for that phase. board/WhatEditor.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  denyMessageOnly: ALL,
   /** Then's setups each under its own head, in the add-on row the email already has: Sign-in factors, Deny message
    *  and Email notification (1 Dec, owner, on the Deny message box: "redesign this part similarly to how we have the
    *  email … segregate all three … three actually different setups"). An Allow has the first and the last.
-   *  board/WhatEditor.tsx `FactorsSetup`. Design only. */
-  thenSetups: ['design'],
+   *  board/WhatEditor.tsx `FactorsSetup`. Every line on the owner's word (2 Dec, his picks of what to move). */
+  thenSetups: ALL,
   /** Email notification as one checkbox, "Send an email notification"; ticked, who gets it and a View email button,
    *  and nothing else (1 Dec, owner: "a checkbox … on click on the checkbox, you can just add a basic 'View email' …
    *  this can be simplified"). The events, admin addresses and daily summary follow the default setup; their fold is
-   *  kept for the fuller version. board/email-on-then.tsx. Design only. */
-  emailSimple: ['design'],
+   *  kept for the fuller version. board/email-on-then.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
+  emailSimple: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

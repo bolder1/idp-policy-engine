@@ -46,8 +46,8 @@ describe('one pop-up at a time', () => {
     expect(covered(top)).toBe(false)
   })
 
-  it('marks nothing off the Design line', () => {
-    /* No line is open under test, so the flag is off, as it is for Dev handoff and Tester. */
+  it('marks nothing while its entry is off', () => {
+    /* No line is open under test, so the flag is off. */
     expect(ONE_OVERLAY).toBe(false)
     const slider = node()
     coverAllButTop([slider, node()])

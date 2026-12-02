@@ -17,15 +17,17 @@ import flipCss from './board/default-flip.css?raw'
 import { GAP_NOTE_MS } from './board/rule-gaps'
 import profileCss from './device-fingerprint-v2.css?raw'
 
-/* The small rulings of 1 Dec 2026, each behind its own Design-only entry. Every one of them is drawn only on the
-   Design line and needs a press or a stored draft to reach, so the wiring is pinned on the source; each was read in
+/* The small rulings of 1 Dec 2026, each behind its own entry. No line is open under test and each needs a press
+   or a stored draft to reach, so the wiring is pinned on the source; each was read in
    the browser as it was built. */
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 
-describe('the rulings of 1 Dec, wired behind Design-only entries', () => {
-  it('ships every one to Design alone', () => {
-    for (const change of ['discardInEdit', 'designRailLock', 'cardsEvenWidth', 'stepUpTip', 'guardGeneric', 'statusPillGap', 'draftNoteGeneral', 'sharedNoteOnApp', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const)
-      expect(ROLLOUT[change]).toEqual(['design'])
+describe('the rulings of 1 Dec, each wired behind its own entry', () => {
+  it('reaches every line where the owner moved it on 2 Dec, and stays on Design where he did not', () => {
+    const moved = ['discardInEdit', 'cardsEvenWidth', 'stepUpTip', 'guardGeneric', 'statusPillGap', 'draftNoteGeneral', 'sharedNoteOnApp', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const
+    for (const change of moved) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
+    /* The Design rail's own lock, the review mix he did not pick, and the bar's held look he was not asked about. */
+    for (const change of ['designRailLock', 'reviewMixSeed', 'stoppedKeepsLook'] as const) expect(ROLLOUT[change]).toEqual(['design'])
   })
 
   it('keeps Discard in the bar while editing, on every builder version and under View and edit', () => {
@@ -58,7 +60,7 @@ describe('the rulings of 1 Dec, wired behind Design-only entries', () => {
     expect(css).toContain('.bmarket.is-even .bgal__grid { grid-template-columns: repeat(auto-fill, minmax(max(296px, calc((100% - 36px) / 3)), 1fr)); }')
     expect(strip(sheetSrc)).toContain('className={MARKET_CLASS}')
     expect(strip(storeSrc)).toContain('className={MARKET_CLASS}')
-    /* Off the Design line the popups keep their class, and the rule of 2 Nov. */
+    /* With no line open the popups keep their class, and the rule of 2 Nov. */
     expect(MARKET_CLASS).toBe('bmarket')
   })
   it('shows Step-up MFA method its info mark, with a tip that says what step-up is and when it is asked', () => {

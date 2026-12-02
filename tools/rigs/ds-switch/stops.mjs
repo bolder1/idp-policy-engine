@@ -46,7 +46,9 @@ export const HARNESS_PROPS = [
   'border-collapse',
 ]
 
-/** Every property the rig reads on every element: the harness's 38, then Plan 2B's additions (height is already in). */
+/** Every property the rig reads on every element: the harness's 38, then Plan 2B's additions (height is already in),
+    then fix round 1's layout and type (2 Dec: a gap, a justify-content, a popover's offset or a reordered flex child of
+    the same size changed nothing the first set read). */
 export const PROPS = [
   ...HARNESS_PROPS,
   'display',
@@ -61,7 +63,27 @@ export const PROPS = [
   'text-decoration-line',
   'fill',
   'stroke',
+  'transform',
+  'left',
+  'top',
+  'z-index',
+  'overflow-x',
+  'overflow-y',
+  'gap',
+  'flex-direction',
+  'flex-wrap',
+  'justify-content',
+  'align-items',
+  'text-align',
+  'letter-spacing',
+  'white-space',
+  'cursor',
 ]
+
+/** Read beside the properties: where the element's box sits in the viewport (getBoundingClientRect x and y), rounded to
+    whole pixels, so a reordered child, a moved popover or a changed gap shows even where every size is the same, while
+    a Motion spring that comes to rest a fraction of a pixel apart does not. Pseudo-elements have no box: ''. */
+export const GEOMETRY = ['@x', '@y']
 
 /** The parts the hover pass hovers, when visible and actually under the pointer. */
 export const HOVER_SELECTOR = '.bx-btn, .bx-picker__trigger, .bx-menu__item, .bx-tabs__tab'
@@ -138,16 +160,19 @@ const PROFILE = 'css:.bshell__avatar, [aria-label*="ccount"], .bprofile__trigger
      dashboard now opens "Choose a starting point" first: dashboard-new reads it, and dashNew closes it (Escape).
    - checkRun: Kavya Menon is no longer in the seed and the form runs from a recently blocked sign-in; its Why is
      "Why, and how to get in".
-   - bringBack, empty: Bring back old policies and Show empty states reload the page; `ready` waits for it. policies-before-move is skipped: before
-     the move the rail's Policy group holds the old pages, with no All Policies.
-   - builderGoogle: builder-edit is skipped: the builder opens editable, with no Edit policy button.
+   - bringBack, empty: Bring back old policies and Show empty states reload the page; `ready` waits for it. Before the
+     move the rail's Policy group holds the old pages, with no All Policies: policies-before-move opens it from the
+     Dashboard's Open Policies, which every line that has Bring back draws.
+   - builderGoogle: the builder now opens editable under the default draft model (Simple), with no Edit policy button,
+     so builder-google reads Simple's editor and the Edit policy step moved to builderEdit (added, below), which runs
+     the View and edit model where Edit policy and edit mode still are.
    - newPolicy: Enter on the empty name now shows the name's error, which is what new-policy-start reads (templates
      reads the start chooser).
    rowMenu is the open RowMenu Plan 2B asks for (All Policies' row kebab, .bx-rowmenu). */
 const SCENES = {
   drawer: ['rail:Policy>All Policies', 'click:HRMS access from corporate offices', 'wait:700', 'shot:policy-drawer'],
   builder: ['rail:Policy>All Policies', 'click:HRMS access from corporate offices', 'wait:600', 'click:Open in builder', 'wait:1800', 'shot:builder', 'click:In a corporate office', 'wait:900', 'shot:builder-rule'],
-  builderGoogle: ['rail:Policy>All Policies', 'click:Access the app through corporate devices only', 'wait:600', 'click:Open in builder', 'wait:1800', 'shot:builder-google', 'click:Edit policy', 'wait:1000', 'shot:builder-edit'],
+  builderGoogle: ['rail:Policy>All Policies', 'click:Access the app through corporate devices only', 'wait:600', 'click:Open in builder', 'wait:1800', 'shot:builder-google'],
   newPolicy: ['rail:Policy>All Policies', 'click:New policy', 'wait:700', 'shot:new-policy-name', 'key:Enter', 'wait:1500', 'shot:new-policy-start'],
   checkAccess: ['rail:Policy>All Policies', 'role:button:Check access', 'wait:1500', 'shot:check-access'],
   activity: ['rail:Policy>All Policies', 'role:button:Sign-in activity', 'wait:1200', 'shot:sign-in-activity'],
@@ -175,7 +200,7 @@ const SCENES = {
   seeSteps: ['rail:Dashboard', 'click:See all steps', 'wait:1000', 'shot:see-all-steps'],
   checkClassic: ['rail:Policy>All Policies', 'click:Check access', 'wait:1500', 'click:Classic', 'wait:1200', 'shot:check-classic'],
   checkRun: ['rail:Policy>All Policies', 'click:Check access', 'wait:1500', 'css:.hiw__blockedrow', 'wait:7000', 'shot:check-run', 'css:.rl-c2__why', 'wait:1200', 'shot:check-why'],
-  bringBack: ['rail:Dashboard', 'css:.bshell__avatar, [aria-label*="ccount"], .bprofile__trigger', 'wait:500', 'click:Bring back old policies', 'wait:1500', 'ready', 'shot:bring-back', 'rail:Policy>All Policies', 'wait:1500', 'shot:policies-before-move'],
+  bringBack: ['rail:Dashboard', 'css:.bshell__avatar, [aria-label*="ccount"], .bprofile__trigger', 'wait:500', 'click:Bring back old policies', 'wait:1500', 'ready', 'shot:bring-back', 'rail:Dashboard', 'wait:900', 'role:button:Open Policies', 'wait:1500', 'shot:policies-before-move'],
   tour: ['rail:Authentication methods', 'click:Take the tour', 'wait:1500', 'shot:tour'],
   empty: ['rail:Dashboard', 'css:.bshell__avatar, [aria-label*="ccount"], .bprofile__trigger', 'wait:500', 'click:Show empty states', 'wait:3500', 'ready', 'shot:empty-landing', 'rail:Policy>Zones', 'wait:900', 'shot:empty-zones', 'rail:Policy>Device profiles', 'wait:900', 'shot:empty-devices', 'rail:Apps', 'wait:900', 'shot:empty-apps', 'rail:Dashboard', 'wait:900', 'shot:empty-dashboard'],
 }
@@ -183,6 +208,26 @@ const SCENES = {
 /* Plan 2B's proposed additions, each a short step list. Three cannot be reached at eb7f307 and are skipped on every
    configuration (SKIPS): the Templates page, the Policies Handbook and Super admin. */
 const ADDED = {
+  /* The builder's edit mode (fix round 1). The default draft model, Simple, always edits and has no Edit policy; the
+     View and edit model (draft-model.ts, rollout viewEdit) opens a published policy view-only and Edit policy enters
+     edit mode, which is what the dark sweep's builder-edit read on 26 Nov. That model is chosen in the builder's Draft
+     model dropdown, drawn on the Design line once the builder is unlocked (builder-version.ts `idp.builder.unlocked`).
+     `idp.builder.switchesHidden` puts the bar's switches away with every pick kept (rollout hideSwitches), so the bar
+     reads as it does for a walkthrough. */
+  builderEdit: {
+    storage: { 'idp.builder.unlocked': '1', 'idp.builder.switchesHidden': '1', 'idp.builder.draft-model.2': 'view' },
+    steps: [
+      'rail:Policy>All Policies',
+      'click:Access the app through corporate devices only',
+      'wait:600',
+      'click:Open in builder',
+      'wait:1800',
+      'shot:builder-view',
+      'click:Edit policy',
+      'wait:1000',
+      'shot:builder-edit',
+    ],
+  },
   /* The migration intro (after Bring back old policies), its last slide's "How your policies move", and the consent. */
   migration: [
     PROFILE,
@@ -327,8 +372,10 @@ const DASHBOARD_PICKER = NOT_DEV_TESTER('the Dashboard has no Classic / New pick
  * difference.
  */
 export const SKIPS = {
-  'builder-edit': { '*': 'no Edit policy button at eb7f307: the builder opens editable (Discard, Save draft, Activate policy), which builder-google reads' },
-  'policies-before-move': { '*': 'no All Policies before the move at eb7f307: the rail\'s Policy group then holds App Login, Password, Adaptive Access and Migration; bring-back reads App Login' },
+  builderEdit: {
+    handoff: 'the View and edit draft model is Design only (rollout draftModels; the builder is locked to Simple, which always edits): builder-google reads the editor',
+    tester: T_EMPTY,
+  },
   templatesPage: { '*': 'no Templates page at eb7f307: template management is on hold (template-phase.ts TEMPLATES_MANAGED), so the rail has no Templates row and no route opens it; templateStore reads the store pop-up' },
   handbook: { '*': 'not in this tree at eb7f307: no src/brand/handbook/ and no ?guide=handbook route (the Handbook is not on main)' },
   superAdmin: { '*': 'not built at eb7f307: no super admin screen in src/brand' },

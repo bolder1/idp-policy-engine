@@ -27,10 +27,18 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync } from '
 import { createHash } from 'node:crypto'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CONFIGS, STOPS, PROPS, HOVER_SELECTOR, shotsOf, shotSkip, excludesFor, step } from './stops.mjs'
+import { CONFIGS, STOPS, PROPS, GEOMETRY, HOVER_SELECTOR, shotsOf, shotSkip, excludesFor, step } from './stops.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '../../..')
+
+/** Which rig wrote a shot: a hash of rig.mjs and stops.mjs (line endings made LF, so a checkout's CRLF changes nothing).
+    Every shot and run log carries it; compare.mjs refuses a label whose shots carry more than one, and --resume re-reads
+    a shot another rig wrote. */
+const RIG_HASH = createHash('sha256')
+  .update(['rig.mjs', 'stops.mjs'].map((f) => readFileSync(join(HERE, f), 'utf8').replace(/\r\n/g, '\n')).join('\0'))
+  .digest('hex')
+  .slice(0, 12)
 
 /** The clock every run reads (Date only): 2 Dec 2026, 10:00 in the tenant's zone. */
 const FIXED_TIME = '2026-12-02T10:00:00+05:30'
@@ -172,9 +180,11 @@ async function settle({ timeout, quietMs }) {
   return false
 }
 
-/* Read every element under <body>: [parent index, path segment, interned values | null when excluded]. Pseudo-elements
-   with content are read as children ('::before', '::after'). Remembers the hover targets and the value table for
-   the hover pass (window.__ds). */
+/* Read <html>, <body> and every element under <body>: [parent index, path segment, interned values | null when
+   excluded]. <head> is not read (its <style> tags are where the sheets load, not what is drawn). Each element's values
+   are `props` from getComputedStyle, then its box's x and y rounded to whole pixels (GEOMETRY). Pseudo-elements with
+   content are read as children ('::before', '::after'), with no box. Remembers the hover targets and the value table
+   for the hover pass (window.__ds). */
 function readPage({ props, exclude, hoverSelector }) {
   const ds = (window.__ds = { table: [], index: new Map(), targets: [] })
   const intern = (v) => {
@@ -186,7 +196,13 @@ function readPage({ props, exclude, hoverSelector }) {
     }
     return i
   }
-  ds.read = (style) => props.map((p) => intern(style.getPropertyValue(p)))
+  const box = (el) => {
+    if (!el) return ['', '']
+    const r = el.getBoundingClientRect()
+    return [String(Math.round(r.x)), String(Math.round(r.y))]
+  }
+  /* `el` gives the box; a pseudo-element passes none. */
+  ds.read = (style, el) => [...props.map((p) => style.getPropertyValue(p)), ...box(el)].map(intern)
   ds.excluded = (el) => exclude.some((sel) => el.matches(sel))
   ds.segment = (el, n) => `${el.localName}:nth-of-type(${n})${[...el.classList].sort().map((c) => `.${CSS.escape(c)}`).join('')}`
   ds.pseudos = (el, push) => {
@@ -205,19 +221,24 @@ function readPage({ props, exclude, hoverSelector }) {
     }
   }
   const elements = []
+  const visit = (el, parent, seg) => {
+    const idx = elements.length
+    if (ds.excluded(el)) {
+      elements.push([parent, seg, null])
+      return idx
+    }
+    elements.push([parent, seg, ds.read(getComputedStyle(el), el)])
+    ds.pseudos(el, (p, vals) => elements.push([idx, p, vals]))
+    if (el.matches(hoverSelector)) ds.targets.push({ el, idx })
+    return idx
+  }
   const walk = (el, parent) =>
     ds.children(el, (child, seg) => {
-      const idx = elements.length
-      if (ds.excluded(child)) {
-        elements.push([parent, seg, null])
-        return
-      }
-      elements.push([parent, seg, ds.read(getComputedStyle(child))])
-      ds.pseudos(child, (p, vals) => elements.push([idx, p, vals]))
-      if (child.matches(hoverSelector)) ds.targets.push({ el: child, idx })
-      walk(child, idx)
+      const idx = visit(child, parent, seg)
+      if (elements[idx][2] !== null) walk(child, idx)
     })
-  walk(document.body, -1)
+  const html = visit(document.documentElement, -1, 'html')
+  walk(document.body, visit(document.body, html, 'body'))
   return { elements, targets: ds.targets.map((t) => t.idx) }
 }
 
@@ -243,7 +264,7 @@ function readHovered(t) {
       out.push([rel, null])
       return
     }
-    out.push([rel, ds.read(getComputedStyle(el))])
+    out.push([rel, ds.read(getComputedStyle(el), el)])
     ds.pseudos(el, (p, vals) => out.push([`${rel} > ${p}`, vals]))
     ds.children(el, (child, seg) => visit(child, `${rel} > ${seg}`))
   }
@@ -351,19 +372,21 @@ async function capture(page, { stop, shot, config, label, dir, networkQuiet }) {
     await page.mouse.move(AWAY.x, AWAY.y)
   }
   const values = await page.evaluate(() => window.__ds.table)
-  const data = { rig: 1, label, config, stop, shot, status: 'ok', settled, props: PROPS, values, elements, hover }
+  const data = { rig: 2, hash: RIG_HASH, label, config, stop, shot, status: 'ok', settled, props: [...PROPS, ...GEOMETRY], values, elements, hover }
   writeFileSync(join(dir, `${shot}.json`), JSON.stringify(data))
   await page.evaluate(settle, { timeout: 2000, quietMs: 100 })
   return { elements: elements.length, targets: targets.length, hovered: hover.filter((h) => h[1]).length, settled }
 }
 
 const shotDir = (label, config) => join(HERE, 'out', label, config)
-const writeStatus = (dir, meta, status, reason) => writeFileSync(join(dir, `${meta.shot}.json`), JSON.stringify({ rig: 1, ...meta, status, reason }))
+const writeStatus = (dir, meta, status, reason) => writeFileSync(join(dir, `${meta.shot}.json`), JSON.stringify({ rig: 2, hash: RIG_HASH, ...meta, status, reason }))
 
-/** The status written for a shot: 'ok', 'skipped', 'failed', or null when there is none. */
+/** The status written for a shot by this rig: 'ok', 'skipped', 'failed', or null when there is none (or another rig,
+    by hash, wrote it). */
 function shotStatus(label, config, shot) {
   try {
-    return JSON.parse(readFileSync(join(shotDir(label, config), `${shot}.json`), 'utf8')).status ?? null
+    const d = JSON.parse(readFileSync(join(shotDir(label, config), `${shot}.json`), 'utf8'))
+    return d.hash === RIG_HASH ? (d.status ?? null) : null
   } catch {
     return null
   }
@@ -376,7 +399,7 @@ async function runStop(ctx, { stop, config, label, base, wanted }) {
   mkdirSync(dir, { recursive: true })
   const { steps, url = '', storage = {} } = STOPS[stop]
   const shots = shotsOf(stop).filter((s) => wanted(stop, s))
-  const log = { stop, shots: {}, errors: [], restored: [] }
+  const log = { stop, hash: RIG_HASH, shots: {}, errors: [], restored: [] }
   const pending = new Set()
   for (const shot of shots) {
     const skip = shotSkip(stop, shot, config)
@@ -404,8 +427,28 @@ async function runStop(ctx, { stop, config, label, base, wanted }) {
   let loads = 0
   let expected = 1
   page.on('load', () => loads++)
+  /* A load or chunk error also fails the shot: a script, stylesheet or document from the dev server that failed or
+     came back 4xx/5xx (Vite answers 504 for an outdated optimized dependency), or a dynamic import that threw. The
+     screen may then be missing a part, or showing an error boundary, without looking wrong. An aborted request (the
+     page moving on) is not one; images are not counted. */
+  const origin = new URL(base).origin
+  const loadErrors = []
+  const code = (r) => ['script', 'stylesheet', 'document'].includes(r.resourceType()) && r.url().startsWith(origin)
+  page.on('requestfailed', (r) => {
+    const why = r.failure()?.errorText ?? 'failed'
+    if (code(r) && !why.includes('ERR_ABORTED')) loadErrors.push(`${why} ${r.url()}`)
+  })
+  page.on('response', (res) => {
+    if (res.status() >= 400 && code(res.request())) loadErrors.push(`${res.status()} ${res.url()}`)
+  })
+  page.on('pageerror', (e) => {
+    if (/dynamically imported module|Importing a module script failed|Failed to fetch|ChunkLoadError|Unable to preload/i.test(String(e))) {
+      loadErrors.push(String(e).split('\n')[0])
+    }
+  })
   const sameLoad = () => {
     if (loads !== expected) throw new Error(`the page reloaded on its own (${loads} loads, ${expected} expected)`)
+    if (loadErrors.length) throw new Error(`the page logged a load error: ${loadErrors[0]}`)
   }
   let failure = null
   const walk = async () => {

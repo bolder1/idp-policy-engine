@@ -14,7 +14,7 @@ Plan 2B moves the prototype onto the `@idp/ui` package, and rendering must not c
 node tools/rigs/ds-switch/rig.mjs --label after --config design --resume   # repeat until it exits 0
 node tools/rigs/ds-switch/rig.mjs --label after --only builder,check-why   # some stops or shots, on every configuration
 node tools/rigs/ds-switch/rig.mjs --list                                   # every stop and its shots
-node tools/rigs/ds-switch/compare.mjs before after                         # exit 1 on any computed-style difference
+node tools/rigs/ds-switch/compare.mjs before after                         # exit 1 on any difference, 2 on a mixed label
 node --test tools/rigs/ds-switch/compare.test.mjs                          # compare.mjs's own test
 ```
 
@@ -40,16 +40,25 @@ node --test tools/rigs/ds-switch/compare.test.mjs                          # com
 - **Fonts and the dev server's socket:**
   - The Google Fonts (DM Sans, JetBrains Mono) are fetched once into `out/.font-cache/` and served from there.
   - The dev server's hot-reload socket is answered by the rig and never reaches the server. On a busy machine the Vite client loses that socket ("server connection lost. Polling for restart...") and reloads the page when the server answers again. That reload left stops on the wrong screen, and hot reload draws nothing.
-- **Reloads are counted:**
+- **Reloads and load errors fail the shot:**
   - A page load the steps don't expect fails the shot rather than letting it read the wrong screen. Only a `ready` step expects one, after Bring back old policies or Show empty states.
+  - A load or chunk error fails it too: a script, stylesheet or document from the dev server that failed or came back 4xx/5xx (Vite's 504 for an outdated optimized dependency), or a dynamic import that threw.
   - Before a shot reads, the network has been quiet for 500 ms, so no lazy screen is still loading.
+- **Which rig wrote it:** every shot and run log carries a hash of `rig.mjs` and `stops.mjs`.
+  - `compare.mjs` refuses a label whose shots carry more than one hash, and notes when the two labels differ.
+  - `--resume` re-reads a shot that another rig wrote.
+  - So any change to either file means recording a label again whole.
 - **Settled first:** a shot waits until the page is settled before it reads.
   - Fonts are loaded. Finite animations are finished, and infinite ones are cancelled (what Playwright's `animations: 'disabled'` does).
   - Every element's box is unchanged for 300 ms.
   - The pointer is off the page.
-- **Every element under `<body>`:** each is keyed by a path of `tag:nth-of-type(n).classes` (classes sorted). `::before` and `::after` are read too, where they have content.
-  - Properties: the Bootstrap harness's 38 (`idp-design-system` `tools/bootstrap/harness.test.mjs`).
-  - Plus `display`, `position`, `width`, `opacity`, `box-shadow`, `outline-color`, `outline-style`, `outline-width`, `outline-offset`, `text-decoration-line`, `fill` and `stroke`. `height` is already in the 38.
+- **What is read:** `<html>`, `<body>` and every element under `<body>`. `<head>` isn't read: its `<style>` tags are where the sheets load, not what is drawn.
+  - Each element is keyed by a path of `tag:nth-of-type(n).classes` (classes sorted). `::before` and `::after` are read too, where they have content.
+- **65 properties:**
+  - the Bootstrap harness's 38 (`idp-design-system` `tools/bootstrap/harness.test.mjs`);
+  - `display`, `position`, `width`, `opacity`, `box-shadow`, `outline-color`, `outline-style`, `outline-width`, `outline-offset`, `text-decoration-line`, `fill` and `stroke` (`height` is already in the 38);
+  - since fix round 1: `transform`, `left`, `top`, `z-index`, `overflow-x`, `overflow-y`, `gap`, `flex-direction`, `flex-wrap`, `justify-content`, `align-items`, `text-align`, `letter-spacing`, `white-space` and `cursor`.
+- **Where each box sits:** `@x` and `@y`, the element's `getBoundingClientRect()` x and y, rounded to whole pixels. A reordered child, a moved popover or a changed gap shows even where every size matches. A spring that rests a fraction of a pixel apart doesn't. Pseudo-elements have no box.
 - **Hover pass:** after the screenshot, the rig hovers every `.bx-btn`, `.bx-picker__trigger`, `.bx-menu__item` and `.bx-tabs__tab` that is on screen and under the pointer at its centre.
   - It reads that part and everything inside it, then moves the pointer away.
   - A part that something covers is recorded as not hoverable. That too must match.
@@ -84,46 +93,48 @@ node --test tools/rigs/ds-switch/compare.test.mjs                          # com
   - the Proposed Home and the proposed User Dashboard;
   - Today's User Dashboard;
   - the sign-in page;
-  - an open MenuButton and an open SplitButton. The dark sweep's `rowMenu` is the open RowMenu.
+  - an open MenuButton and an open SplitButton. The dark sweep's `rowMenu` is the open RowMenu;
+  - the builder's view and edit mode, `builderEdit` (Design). It uses the View and edit draft model, where Edit policy still is.
 - **Can't be reached at BASE:** these are skipped on every configuration, with the reason in `SKIPS`:
   - the Templates page;
   - the Policies Handbook;
   - Super admin.
 - **Lines without a screen:** each line skips the stops it doesn't show, with the reason checked in the code. The skips are written in the output and must match before and after:
-  - **Dev handoff** lacks Risk signal profile and External Hooks, Access checks and Sign-in activity, the Dashboard's Classic / New picker, Show empty states, Search, rejected policies for Contact support, and the Proposed console.
+  - **Dev handoff** lacks Risk signal profile and External Hooks, Access checks and Sign-in activity, the Dashboard's Classic / New picker, Show empty states, Search, rejected policies for Contact support, the Proposed console, and the View and edit draft model.
   - **Tester** also starts with an empty tenant, has Apps locked, and has no migration.
-- **Size:** 60 stops (11 rail pages, 33 scenes, 16 additions) make 84 shots per configuration.
+- **Size:** 61 stops (11 rail pages, 33 scenes, 17 additions) make 85 shots per configuration.
 
-### The baseline: `out/before/` (2 Dec 2026, BASE `eb7f307`)
+### The baseline: `out/before/` (2 Dec 2026, BASE `eb7f307`, rig hash `a27ed2e0c4ac`)
 
 | Config | Shots read | Skipped | Elements read | Hover targets | Hovered |
 |---|---|---|---|---|---|
-| design | 79 | 5 | 46,025 | 591 | 434 |
-| handoff | 56 | 28 | 27,468 | 386 | 290 |
-| tester | 26 | 58 | 9,793 | 70 | 50 |
-| current | 79 | 5 | 46,025 | 591 | 434 |
-| dark | 79 | 5 | 46,025 | 591 | 434 |
-| tone | 79 | 5 | 46,025 | 591 | 434 |
-| **All** | **398** | **106** | **221,361** | **2,820** | **2,076** |
+| design | 82 | 3 | 47,914 | 608 | 451 |
+| handoff | 57 | 28 | 28,151 | 392 | 296 |
+| tester | 26 | 59 | 9,845 | 70 | 50 |
+| current | 82 | 3 | 47,914 | 608 | 451 |
+| dark | 82 | 3 | 47,914 | 608 | 451 |
+| tone | 82 | 3 | 47,914 | 608 | 451 |
+| **All** | **411** | **99** | **229,652** | **2,894** | **2,150** |
 
+- **What each element read holds:** 67 values, the 65 properties plus `@x` and `@y`. The count includes `<html>` and `<body>`.
 - **Every shot settled:** none was read at the settle timeout.
-- **Size:** 86 MB on disk, JSON and PNG.
+- **Size:** 103 MB on disk, JSON and PNG.
 - **Hover targets:** a target is "not hovered" when something covers it, usually a dialog over the page.
 
 ## Steadiness
 
 Two runs of the same tree must compare with 0 differences. Any element that differs between two identical runs is excluded by name in `stops.mjs` `EXCLUDE`, with a comment saying why. A property is never dropped.
 
-**Result at BASE:** `out/before` and `out/steady` are two full runs of the same tree.
+**Result at BASE:** `out/before` and `out/steady` are two full runs of the same tree, both written by rig hash `a27ed2e0c4ac`. They use fix round 1's read set: `<html>` and `<body>`, 65 properties, and x/y.
 
-- **Computed styles:** `compare.mjs before steady` gives **0 differences** over 504 shots, with 106 skips alike. It exits 0.
+- **Computed styles:** `compare.mjs before steady` gives **0 differences** over 510 shots, with 99 skips alike. It exits 0.
+- **`transform`:** it is read as computed. It didn't wander between runs, so no rounding was needed. The values are Motion's `matrix(...)` with fractions, and they were identical.
 - **Exclusions:** `EXCLUDE` is empty. Nothing that differed between runs was an element to leave out. What differed came from the run, and the rig now holds it still:
   - the clock;
   - the fonts;
   - pages the dev server reloaded when its socket dropped;
   - a lazy screen still loading;
   - the post sign-in board's first fit.
-- **Screenshots:** 5 differ, by 1 pixel each, at (586, 197). That point is in the application page's tab strip, by the active tab, on `app-tab-attributes` (design, current, tone) and `app-tab-sign-in-options` (design, current).
-  - The computed styles there are identical.
-  - The likely cause: the active tab's background (`bx-tabs__bg`, a Motion `layoutId` spring) comes to rest a fraction of a pixel apart, below the quarter pixel the settle check reads, and `transform` isn't among the properties read.
-  - Expect the same 1-pixel difference in an after run.
+- **Screenshots:** 7 differ, by 1 pixel each. The computed styles are identical in every case. Expect the same in an after run:
+  - **At (586, 197),** in the application page's tab strip by the active tab: `app-tab-attributes` (design, current, tone) and `app-tab-sign-in-options` (handoff, dark). The likely cause: the active tab's background (`bx-tabs__bg`, a Motion `layoutId` spring) comes to rest a fraction of a pixel apart, below what the whole-pixel x/y and the settle check resolve.
+  - **At (295, 126),** on `empty-apps` (dark, tone): one colour channel off by one (52 vs 51, 69 vs 68), a rasterising rounding.

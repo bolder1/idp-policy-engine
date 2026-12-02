@@ -5,9 +5,11 @@
 // Reads <root>/<a>/<config>/<shot>.json and <root>/<b>/... (root: this folder's out/). Prints every computed-style
 // difference as `<config>/<shot>  <element path>  <property>: <a> → <b>`, hovered values with `:hover` after the hovered
 // part's path. Exits 1 on any computed-style difference: a value, an element or a hovered part on one side only, a
-// shot on one side only, a skip on one side only or for another reason, and any failed shot (a shot that was not read
-// was not compared). Screenshot differences are listed with their pixel count and do not change the exit code
-// (Plan 2B R-2B4: sub-pixel text can differ at identical computed values; each one is explained or fixed).
+// shot on one side only, a skip on one side only or for another reason, any failed shot (a shot that was not read
+// was not compared), and any shot read at the settle timeout on either side. Screenshot differences are listed with
+// their pixel count and do not change the exit code (Plan 2B R-2B4: sub-pixel text can differ at identical computed
+// values; each one is explained or fixed). Exits 2, comparing nothing, when either label mixes shots written by two
+// rigs (the hash of rig.mjs and stops.mjs each shot carries); two labels from two rigs are compared, with a note.
 // --max <n> prints at most n differences per shot (every one is still counted); --config compares only those configs.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -173,7 +175,11 @@ export function compareRuns(dirA, dirB, configs = null) {
         styleCount++
         continue
       }
-      if (sa.settled === false || sb.settled === false) entry.unsettled = true
+      if (sa.settled === false || sb.settled === false) {
+        /* Read at the settle timeout, the page still moving: its values are not a reading to trust either way. */
+        entry.status = `not settled (a ${sa.settled === false ? 'timed out' : 'settled'}, b ${sb.settled === false ? 'timed out' : 'settled'}): read again`
+        styleCount++
+      }
       const a = flatten(sa)
       const b = flatten(sb)
       entry.styles = [...diffRows(a.rows, b.rows), ...diffRows(a.hovered, b.hovered)]
@@ -186,6 +192,16 @@ export function compareRuns(dirA, dirB, configs = null) {
   }
   const pixelShots = shots.filter((s) => s.pixels && s.pixels !== 0).length
   return { shots, styleCount, shotCount: shots.length, pixelShots }
+}
+
+/** Every rig hash (rig.mjs + stops.mjs, written by rig.mjs) the shots of a run carry; a shot from before hashes counts
+    as '(none)'. */
+export function runHashes(dir) {
+  const hashes = new Set()
+  for (const config of listDirs(dir)) {
+    for (const name of listShots(join(dir, config))) hashes.add(JSON.parse(readFileSync(join(dir, config, `${name}.json`), 'utf8')).hash ?? '(none)')
+  }
+  return hashes
 }
 
 /* ---- The command ----------------------------------------------------------------------------------------------- */
@@ -214,6 +230,20 @@ export function main(argv) {
       return 2
     }
   }
+  /* One label, one rig: shots written by two versions of rig.mjs / stops.mjs read different things, so such a label is
+     refused until it is recorded again whole. Two labels from two rigs are compared, and said to be. */
+  const ha = runHashes(dirA)
+  const hb = runHashes(dirB)
+  for (const [label, hashes] of [
+    [la, ha],
+    [lb, hb],
+  ]) {
+    if (hashes.size > 1) {
+      console.error(`${label} mixes shots written by more than one rig (${[...hashes].join(', ')}): record it again whole`)
+      return 2
+    }
+  }
+  if (ha.size && hb.size && [...ha][0] !== [...hb][0]) console.log(`note: a different rig wrote each label (${la} ${[...ha][0]}, ${lb} ${[...hb][0]})`)
   const { shots, styleCount, shotCount, pixelShots } = compareRuns(dirA, dirB, configs)
   const skipped = shots.filter((s) => s.skipped)
   console.log(`comparing ${la} → ${lb}: ${shotCount} shots`)
@@ -226,7 +256,6 @@ export function main(argv) {
     const what = s.pixels === 'size' ? 'image size differs' : s.pixels === 'missing' ? 'screenshot on one side only' : `${s.pixels} pixels differ`
     console.log(`screenshot ${s.key}.png  ${what}`)
   }
-  for (const s of shots.filter((x) => x.unsettled)) console.log(`not settled on one side or both (read at the settle timeout): ${s.key}`)
   console.log(`skipped on both sides alike: ${skipped.length}`)
   console.log(`computed-style differences: ${styleCount}; screenshots differing: ${pixelShots}`)
   return styleCount > 0 ? 1 : 0

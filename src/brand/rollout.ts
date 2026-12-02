@@ -765,16 +765,16 @@ export const ROLLOUT = {
    *  for the second factor": Every sign-in, Once per session, or Once, then remember this device for. Stored on the rule
    *  as `forceMfaScope` beside `forceMfaEachLogin` (2 Dec, owner: "force MFA sub-options are missing", with the
    *  console's dropdown: "Control how often users are asked to complete MFA when accessing this application").
-   *  screens/board/WhatEditor.tsx `MfaAsk`. Design only. */
-  forceMfaSession: ['design'],
+   *  screens/board/WhatEditor.tsx `MfaAsk`. Every line (2 Dec, owner: "Move to all lines"). */
+  forceMfaSession: ALL,
   /** The second factor's settings in the live console's own names, helper sentences and order (Policies › App Login
    *  Policy › Edit Login Policy, read 2 Dec): Allow end users to enable/disable 2-Factor Authentication (MFA) with its
    *  warning, Remember MFA Verification in days, hours and minutes, Force MFA with On every sign-in attempt / Once per
    *  session, and Allow MDM-managed devices, which the builder did not have. Remember and Force stay one or the other
    *  (`mfaExclusive`). "login" in the console's words is said "sign-in" (copy rule). The console shows no settings of
    *  its own inside any of its 21 MFA methods. (2 Dec, owner: "pick the name and subheading from our product, no need to
-   *  change anything, just fit this inside the 2FA part".) screens/board/WhatEditor.tsx `MfaConsole`. Design only. */
-  mfaConsoleWords: ['design'],
+   *  change anything, just fit this inside the 2FA part".) screens/board/WhatEditor.tsx `MfaConsole`. Every line (2 Dec, owner: "Move to all lines"). */
+  mfaConsoleWords: ALL,
   /** Remember MFA is set in three fields, days, hours and minutes, as the live console's "Remember MFA Verification"
    *  is. It was one number and a unit (2 Dec, owner: "remember MFA only provides support for days input, there should
    *  be three input fields: days, hours and minutes"). Stored as one window (remember.ts `spanPatch`), so every reader

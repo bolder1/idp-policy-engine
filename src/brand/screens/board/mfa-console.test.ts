@@ -8,9 +8,9 @@ import whatSrc from './WhatEditor.tsx?raw'
 const code = whatSrc.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('the second factor settings, in the console’s words', () => {
-  it('are on the Design line only', () => {
-    expect(ROLLOUT.mfaConsoleWords).toEqual(['design'])
-    expect(ROLLOUT.forceMfaSession).toEqual(['design'])
+  it('are on every line (owner, 2 Dec)', () => {
+    expect(ROLLOUT.mfaConsoleWords).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.forceMfaSession).toEqual(['design', 'handoff', 'tester'])
   })
   it('keep the console’s four headings and its sentences', () => {
     for (const s of [

@@ -73,6 +73,8 @@ export const GAPS_BY_PANEL: boolean = shows('gapsByPanel')
 /* An empty part asks for attention where it is (rollout.ts `gapsLoud`): the panel's section turns red (rule-gaps.css
    `.is-gaps-loud`), and a card says it in one red line at its foot in place of the head's second pill. */
 export const GAPS_LOUD: boolean = shows('gapsLoud')
+/** The card's one line once its note has folded: the reason, said for any rule. */
+export const GAP_LINE_TEXT = 'Required fields are empty, so this rule cannot be saved or activated.'
 
 const NONE: readonly RuleGap[] = []
 

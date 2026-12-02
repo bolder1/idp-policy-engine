@@ -44,7 +44,7 @@ describe('the Design rail, locked as Dev handoff’s is', () => {
 
   it('is applied to the rail’s rows and their sub-rows before they are drawn', () => {
     const code = shellSrc.replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(code).toContain('DESIGN_RAIL_LOCK ? { ...it, screen: railScreen(it.screen), children: it.children?.map((c) => ({ ...c, screen: railScreen(c.screen) })) } : it')
+    expect(code).toContain('RAIL_SCREEN_ON ? { ...it, screen: railScreen(it.screen), children: it.children?.map((c) => ({ ...c, screen: railScreen(c.screen) })) } : it')
     expect(code).toContain('const subLocked = LOCK_ROWS && !c.screen')
   })
 })

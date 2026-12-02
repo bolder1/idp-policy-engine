@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { CheckRow, TipDot, Toggle } from '../../kit'
+import { CheckRow, TipDot, TipMark, Toggle } from '../../kit'
 import { ADDON_CLASS, DENY_ADDON_TIP } from './then-addons'
 import { CharCount } from '../../CharCount'
 import { SHOWCASE } from '../../showcase'
@@ -27,7 +27,7 @@ import { Picker } from '../../picker'
 import { DENIAL_REASONS } from '../sign-in-tests/phase'
 import { DENY_ACTION_SUGGESTION, denyReasonOfRule } from '../testing/deny-reason'
 import { DEFAULT_DENY_MESSAGE, DENY_ALERT_EVENTS, DENY_EXTRA_MAX, DENY_MESSAGE_MAX, type AccessDecision, type DenyAlertEvent, type RememberUnit, type Rule } from '../../data'
-import { REMEMBER_MAX, REMEMBER_UNITS, REMEMBER_UNITS_ON, rememberPatch, rememberRangeText, rememberWindow, validRemember } from '../../remember'
+import { REMEMBER_DHM, REMEMBER_MAX, REMEMBER_UNITS, REMEMBER_UNITS_ON, SPAN_MAX, rememberPatch, rememberRangeText, rememberSpan, rememberWindow, spanPatch, validRemember, validSpan, type RememberSpan } from '../../remember'
 import './remember-units.css'
 import { shows } from '../../rollout'
 import { methodById } from '../../methods'
@@ -58,6 +58,10 @@ const DENY_MESSAGE_ONLY: boolean = shows('denyMessageOnly')
    Sign-in factors, Deny message and Email notification each get the add-on row the email already has: a hairline
    above, a mark, a name and an ⓘ, with their fields under the name. An Allow has two of the three. */
 const THEN_SETUPS: boolean = shows('thenSetups')
+/* Remember MFA and Force MFA on each login are one or the other (rollout.ts `mfaExclusive`; owner, 2 Dec 2026). */
+const MFA_EXCLUSIVE: boolean = shows('mfaExclusive')
+/* The three MFA options as one short block (rollout.ts `mfaAskSimple`; owner, 2 Dec 2026). */
+const MFA_ASK_SIMPLE: boolean = shows('mfaAskSimple')
 
 /** The factors, as the first setup. Off the Design line the fields stand as they did, with nothing round them. */
 function FactorsSetup({ denying, children }: { denying: boolean; children: ReactNode }) {
@@ -595,7 +599,7 @@ export function WhatEditor({
 
           {/* Only with a second factor, because that is all they are about: a
               single-factor rule has nothing to remember. Not on a Deny: nothing is remembered before a denial. */}
-          {twoStep && !denying && <RememberBlock rule={rule} onPatch={onPatch} />}
+          {twoStep && !denying && (MFA_ASK_SIMPLE ? <MfaAsk rule={rule} onPatch={onPatch} /> : <RememberBlock rule={rule} onPatch={onPatch} />)}
           </FactorsSetup>
           {/* Decide by device risk, on an Allow whose If names a device profile (rollout `riskLadder`). */}
           {RISK_LADDER && !DEVICE_STEP_UP && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
@@ -635,6 +639,113 @@ const validDays = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_REMEM
    field can be empty for a keystroke; only a usable number reaches the rule.
    A unit whose ceiling the number passes brings the number down to it, so a
    switch from 600 minutes to hours never leaves the field red. */
+/* Remember MFA in three fields, days, hours and minutes, as the live console's "Remember MFA Verification" is (rollout.ts
+   `rememberDhm`; owner, 2 Dec 2026). Each field keeps what is typed while it is being typed; the rule takes the window
+   only once all three make one (at least a minute, at most 365 days 23 hours 59 minutes). */
+const SPAN_FIELDS: { key: keyof RememberSpan; label: string }[] = [
+  { key: 'days', label: 'Days' },
+  { key: 'hours', label: 'Hours' },
+  { key: 'minutes', label: 'Minutes' },
+]
+
+function RememberSpanFields({ rule, onPatch, compact = false }: { rule: Rule; onPatch: (p: Partial<Rule>) => void; compact?: boolean }) {
+  const stored = rememberSpan(rule)
+  const seed = `${stored.days}/${stored.hours}/${stored.minutes}`
+  const [text, setText] = useState({ days: String(stored.days), hours: String(stored.hours), minutes: String(stored.minutes) })
+  /* Undo and redo change the rule under these fields without remounting them. */
+  useEffect(() => {
+    setText({ days: String(stored.days), hours: String(stored.hours), minutes: String(stored.minutes) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed])
+  const typed: RememberSpan = { days: Number(text.days || 0), hours: Number(text.hours || 0), minutes: Number(text.minutes || 0) }
+  const invalid = !validSpan(typed)
+  const errId = useId()
+  const fields = (
+    <div className={compact ? 'bb-span is-compact' : 'bb-span'} role="group" aria-label="How long to remember" aria-describedby={invalid ? errId : undefined}>
+          {SPAN_FIELDS.map(({ key, label }) => (
+            <label key={key} className="bb-span__field">
+              <input
+                className="bb__input bb-span__num"
+                inputMode="numeric"
+                aria-label={label}
+                aria-invalid={invalid}
+                value={text[key]}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 3)
+                  const next = { ...text, [key]: digits }
+                  setText(next)
+                  const span = { days: Number(next.days || 0), hours: Number(next.hours || 0), minutes: Number(next.minutes || 0) }
+                  if (validSpan(span)) onPatch(spanPatch(span))
+                }}
+                /* An empty field reads as 0; left invalid, the fields show what the rule still holds. */
+                onBlur={() => {
+                  if (invalid) setText({ days: String(stored.days), hours: String(stored.hours), minutes: String(stored.minutes) })
+                  else if (text[key] === '') setText((t) => ({ ...t, [key]: '0' }))
+                }}
+              />
+              <span className="bb-span__unit">{compact ? label.toLowerCase() : label}</span>
+            </label>
+          ))}
+    </div>
+  )
+  return (
+    <>
+      {compact ? (
+        fields
+      ) : (
+        <Prop label="For" indent>
+          {fields}
+        </Prop>
+      )}
+      {invalid && (
+        <p className="bb__diag is-error" role="alert" id={errId}>
+          <XCircle size={13} strokeWidth={2} aria-hidden />
+          <span>{`Enter at least 1 minute: up to ${SPAN_MAX.days} days, ${SPAN_MAX.hours} hours and ${SPAN_MAX.minutes} minutes.`}</span>
+        </p>
+      )}
+    </>
+  )
+}
+
+/* THE THREE MFA OPTIONS, AS ONE SHORT BLOCK (rollout.ts `mfaAskSimple`; owner, 2 Dec 2026: "feels very confusing and
+   complicated and too much content").
+
+   Remember MFA and Force MFA on each login are one or the other (`mfaExclusive`), so they are one question with two
+   answers: ask at every sign-in, or ask once and remember the device for a while. Picking one writes both fields, so
+   every reader of the rule reads what it always did. Allow end users to disable 2FA stays its own tick. No sentence
+   under any row; each explanation is behind its ⓘ. */
+function MfaAsk({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  const remember = rule.rememberMfa
+  const pick = (rememberMfa: boolean) => onPatch({ rememberMfa, forceMfaEachLogin: !rememberMfa })
+  const radio = (on: boolean, label: string, tip: string, set: () => void) => (
+    <button type="button" role="radio" aria-checked={on} className={`bb-ask__opt${on ? ' is-on' : ''}`} onClick={set}>
+      <span className="bb-ask__dot" aria-hidden />
+      <span>{label}</span>
+      <TipMark text={tip} />
+    </button>
+  )
+  return (
+    <div className="bb__after bb-ask">
+      <span className="bb-ask__label" id={`bb-ask-${rule.id}`}>
+        Ask for the second factor
+      </span>
+      <div className="bb-ask__opts" role="radiogroup" aria-labelledby={`bb-ask-${rule.id}`}>
+        {radio(!remember, 'Every sign-in', 'Every sign-in this rule matches asks for the second factor, on every device. Use it for sensitive applications. This is Force MFA on each login.', () => pick(false))}
+        <div className="bb-ask__row">
+          {radio(remember, 'Once, then remember this device for', 'After someone passes the second factor, that browser on that device is not asked again for the time you set. A new device, another browser or cleared cookies asks again. This is Remember MFA.', () => pick(true))}
+          {remember && <RememberSpanFields rule={rule} onPatch={onPatch} compact />}
+        </div>
+      </div>
+      <CheckRow
+        label="Allow end users to disable 2FA"
+        more="People get a switch in their own account settings to turn off the second factor. Once they turn it off, this rule signs them in with the first factor only, until they turn it back on. Leave it unticked where a second factor is required."
+        checked={rule.allowDisable2fa}
+        onChange={(allowDisable2fa) => onPatch({ allowDisable2fa })}
+      />
+    </div>
+  )
+}
+
 function RememberFor({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   const stored = rememberWindow(rule)
   const [text, setText] = useState(String(stored.amount))
@@ -721,13 +832,14 @@ function RememberBlock({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rul
         }
         more={
           REMEMBER_UNITS_ON
-            ? 'After someone passes the second factor, that browser on that device is trusted for the time you set, in minutes, hours or days. Until then they sign in with the first factor only. A new device, another browser or cleared cookies asks again. Force MFA on each login overrides this.'
+            ? `After someone passes the second factor, that browser on that device is trusted for the time you set, in ${REMEMBER_DHM ? 'days, hours and minutes' : 'minutes, hours or days'}. Until then they sign in with the first factor only. A new device, another browser or cleared cookies asks again. ${MFA_EXCLUSIVE ? 'Turning it on turns Force MFA on each login off.' : 'Force MFA on each login overrides this.'}`
             : 'After someone passes the second factor, that browser on that device is trusted for the number of days you set. Until then they sign in with the first factor only. A new device, another browser or cleared cookies asks again. Force MFA on each login overrides this.'
         }
         checked={rule.rememberMfa}
-        onChange={(rememberMfa) => onPatch({ rememberMfa })}
+        /* One or the other (rollout.ts `mfaExclusive`): remembering a device and asking every time cannot both hold. */
+        onChange={(rememberMfa) => onPatch(MFA_EXCLUSIVE && rememberMfa ? { rememberMfa, forceMfaEachLogin: false } : { rememberMfa })}
       />
-      {rule.rememberMfa && REMEMBER_UNITS_ON && <RememberFor rule={rule} onPatch={onPatch} />}
+      {rule.rememberMfa && REMEMBER_UNITS_ON && (REMEMBER_DHM ? <RememberSpanFields rule={rule} onPatch={onPatch} /> : <RememberFor rule={rule} onPatch={onPatch} />)}
       {rule.rememberMfa && !REMEMBER_UNITS_ON && (
         <>
           <Prop label="For" indent>
@@ -774,9 +886,13 @@ function RememberBlock({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rul
       <CheckRow
         label="Force MFA on each login"
         hint="Ask for the second factor at every sign-in, even on a device that is remembered."
-        more="Every sign-in this rule matches asks for the second factor, with no trusted devices and no days off. It works whether Remember MFA is on or not, and wins when both are ticked. Use it for sensitive applications."
+        more={
+          MFA_EXCLUSIVE
+            ? 'Every sign-in this rule matches asks for the second factor, with no trusted devices and no days off. Turning it on turns Remember MFA off. Use it for sensitive applications.'
+            : 'Every sign-in this rule matches asks for the second factor, with no trusted devices and no days off. It works whether Remember MFA is on or not, and wins when both are ticked. Use it for sensitive applications.'
+        }
         checked={rule.forceMfaEachLogin ?? false}
-        onChange={(forceMfaEachLogin) => onPatch({ forceMfaEachLogin })}
+        onChange={(forceMfaEachLogin) => onPatch(MFA_EXCLUSIVE && forceMfaEachLogin ? { forceMfaEachLogin, rememberMfa: false } : { forceMfaEachLogin })}
       />
       <CheckRow
         label="Allow end users to disable 2FA"

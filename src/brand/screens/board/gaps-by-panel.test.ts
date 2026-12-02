@@ -16,7 +16,7 @@ const shown = [who1, then1, then2]
 
 describe('one place for the reason, by whether the panel is open', () => {
   it('is on the Design line only', () => {
-    expect(ROLLOUT.gapsByPanel).toEqual(['design'])
+    expect(ROLLOUT.gapsByPanel).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('panel open: the cards say nothing', () => {
@@ -60,7 +60,7 @@ describe('one place for the reason, by whether the panel is open', () => {
 
 describe('an empty part, loud where it is', () => {
   it('is on the Design line only', () => {
-    expect(ROLLOUT.gapsLoud).toEqual(['design'])
+    expect(ROLLOUT.gapsLoud).toEqual(['design', 'handoff', 'tester'])
   })
   it('turns the panel section red while it holds a reason, and marks the reason', () => {
     const css = gapsCss.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -70,7 +70,7 @@ describe('an empty part, loud where it is', () => {
   it('says it on the card in full first, then as its heading alone, with no second pill', () => {
     const code = cardSrc.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(code).toContain('{gapNote && GAPS_LOUD && !(noteUp && expanded) && (')
-    expect(code).toContain('{gapNote.title}')
+    expect(code).toContain('{GAP_LINE_TEXT}')
     expect(code).toContain('<p className="bb__gapline"')
     expect(code).toContain('{gapNote && !GAPS_LOUD && (!expanded || !noteUp) && (')
     /* The whole note first, while it stands; then the heading alone. */

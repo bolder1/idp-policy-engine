@@ -26,7 +26,7 @@ describe('Contact support previews the rejected policies going', () => {
   rejectMoved(c.id, 'The custom deny message was replaced.')
 
   it('is on the Design line only', () => {
-    expect(ROLLOUT.supportAtReject).toEqual(['design'])
+    expect(ROLLOUT.supportAtReject).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('lists every rejected policy not sent yet, with its application, its reason and Move to review', () => {

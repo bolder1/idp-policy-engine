@@ -36,7 +36,7 @@ import { isPristine, stateLabel } from './parts'
 import { postActionLabel } from '../../post-sign-in'
 import { postTone, usePostBoard } from './post-board'
 import { RULE_ON_OFF } from './bar-tools'
-import { CARD_GAP_NOTE, GAPS_LOUD, GAP_NOTE_MS, cardGapNote, gapsOf, useRefusedSaves, useRuleGaps } from './rule-gaps'
+import { CARD_GAP_NOTE, GAPS_LOUD, GAP_LINE_TEXT, GAP_NOTE_MS, cardGapNote, gapsOf, useRefusedSaves, useRuleGaps } from './rule-gaps'
 
 /* "Nothing else matched" says what it decides on its head, folded or open (rollout `terminalOutcome`; owner, 1 Dec
    2026: "if nothing is matched, add the deny in this state anyway"). */
@@ -689,7 +689,8 @@ export function RuleCard({
       {gapNote && GAPS_LOUD && !(noteUp && expanded) && (
         <p className="bb__gapline" title={`${gapNote.title} ${gapNote.need}`}>
           <CircleAlert size={14} strokeWidth={2.2} aria-hidden />
-          {gapNote.title}
+          {/* The why, said generally (owner, 2 Dec 2026: "change the content with why, a generic one"). */}
+          {GAP_LINE_TEXT}
         </p>
       )}
 

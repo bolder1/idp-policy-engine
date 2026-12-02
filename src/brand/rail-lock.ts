@@ -26,15 +26,23 @@ const DESIGN_ONLY: readonly BrandScreen['name'][] = ['admin', 'risk-signals', 'h
 /** Unlocked again when one is needed: a screen's name ('risk-signals'), or an admin page's id ('branding'). */
 export const DESIGN_OPEN: readonly string[] = []
 
-/** The page a rail row opens on this line: its own, or none where the Design rail locks it. */
+/* Locked on every line, whatever the line (rollout.ts `lockSignInMessages`; owner, 2 Dec 2026: "not needed as of now"). */
+export const LOCK_SIGN_IN_MESSAGES: boolean = shows('lockSignInMessages')
+const LOCKED_EVERYWHERE: readonly BrandScreen['name'][] = LOCK_SIGN_IN_MESSAGES ? ['email-templates'] : []
+
+/** Whether the rail reads any row as page-less on this line. */
+export const RAIL_SCREEN_ON: boolean = DESIGN_RAIL_LOCK || LOCKED_EVERYWHERE.length > 0
+
+/** The page a rail row opens on this line: its own, or none where the Design rail, or a lock on every line, takes it. */
 export function railScreen<S extends BrandScreen>(screen: S | undefined, on: boolean = DESIGN_RAIL_LOCK, open: readonly string[] = DESIGN_OPEN): S | undefined {
+  if (screen && LOCKED_EVERYWHERE.includes(screen.name)) return undefined
   if (!on || !screen || !DESIGN_ONLY.includes(screen.name)) return screen
   const page = 'page' in screen ? String(screen.page) : undefined
   return open.includes(screen.name) || (page !== undefined && open.includes(page)) ? screen : undefined
 }
 
 /** Rows with no page are locked on this line: the other lines' rule, or Design's own. */
-export const LOCK_ROWS: boolean = LOCK_EMPTY_TABS || DESIGN_RAIL_LOCK
+export const LOCK_ROWS: boolean = LOCK_EMPTY_TABS || DESIGN_RAIL_LOCK || LOCK_SIGN_IN_MESSAGES
 
 /** Whether a rail item with this label, empty or not, is locked on the line open now. */
 export function railLocked(label: string, empty: boolean): boolean {

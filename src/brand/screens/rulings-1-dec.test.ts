@@ -27,7 +27,8 @@ describe('the rulings of 1 Dec, each wired behind its own entry', () => {
     const moved = ['discardInEdit', 'cardsEvenWidth', 'stepUpTip', 'guardGeneric', 'statusPillGap', 'draftNoteGeneral', 'sharedNoteOnApp', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const
     for (const change of moved) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
     /* The Design rail's own lock, the review mix he did not pick, and the bar's held look he was not asked about. */
-    for (const change of ['designRailLock', 'reviewMixSeed', 'stoppedKeepsLook'] as const) expect(ROLLOUT[change]).toEqual(['design'])
+    expect(ROLLOUT.designRailLock).toEqual(['design'])
+    for (const change of ['reviewMixSeed', 'stoppedKeepsLook'] as const) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('keeps Discard in the bar while editing, on every builder version and under View and edit', () => {

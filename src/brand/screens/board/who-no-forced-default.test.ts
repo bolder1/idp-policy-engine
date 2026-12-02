@@ -9,7 +9,7 @@ const code = whoSrc.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('Choose groups does not assume everyone', () => {
   it('is on the Design line only', () => {
-    expect(ROLLOUT.whoNoForcedDefault).toEqual(['design'])
+    expect(ROLLOUT.whoNoForcedDefault).toEqual(['design', 'handoff', 'tester'])
   })
   it('opens with Default unticked on a rule whose Who is still open', () => {
     expect(code).toContain('startsEmpty={!!rule.whoOpen}')
@@ -25,7 +25,7 @@ describe('Choose groups does not assume everyone', () => {
 })
 
 describe('the new Dashboard and its Classic / New switch', () => {
-  it('reach Dev handoff as well as Design, and not Tester', () => {
-    expect(ROLLOUT.dashboardV2).toEqual(['design', 'handoff'])
+  it('reach every line, Tester included', () => {
+    expect(ROLLOUT.dashboardV2).toEqual(['design', 'handoff', 'tester'])
   })
 })

@@ -24,8 +24,8 @@ export const ROLLOUT = {
    *  on 26 Nov (owner: "hide the new dashboard from dev handoff and tester"). Those lines get Classic (HomeHub).
    *  Design and Dev handoff on 2 Dec, with its Classic / New switch (owner: "move the toggle in dev mode as well …
    *  inside the dashboard we have a classic and a new, add that toggle and move the dashboard part to dev"). Tester
-   *  keeps Classic. */
-  dashboardV2: ['design', 'handoff'],
+   *  keeps Classic. Every line on 2 Dec, Tester included (owner's picks). */
+  dashboardV2: ALL,
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   moreFilters: ALL,
@@ -708,13 +708,13 @@ export const ROLLOUT = {
   /** While the open rule has unsaved changes and the bar is held back, Activate policy stays the primary button,
    *  dimmed, as it is when there is nothing to save, where it turned into a grey outline beside Save draft (1 Dec,
    *  owner: "don't make all those deactivate. Just make it like a disabled mode, as we used to have in the normal
-   *  state"). board/BoardBar.tsx. Design only. */
-  stoppedKeepsLook: ['design'],
+   *  state"). board/BoardBar.tsx. Every line on the owner's word (2 Dec, his second round of picks). */
+  stoppedKeepsLook: ALL,
   /** The showcase opens on a migration review under way: twelve moved policies To review, and of the rest two approved
    *  for each one rejected, every rejection with a reason an admin would give and a request number (1 Dec, owner:
    *  "maybe 12 of them can be in review. The rest … divided into approved and rejected … add some rejected with some
-   *  good details for why they are rejected"). migrate/experience.ts `seedReviewMix`. Design only. */
-  reviewMixSeed: ['design'],
+   *  good details for why they are rejected"). migrate/experience.ts `seedReviewMix`. Every line on the owner's word (2 Dec, his second round of picks). */
+  reviewMixSeed: ALL,
   /** Contact support on the migration's Reject card opens a pop-up, "Send rejected policies to support": the
    *  rejected policies as a read-only list (policy, the reason given at the rejection, status and request number),
    *  each row opening in place to preview the old policies it came from and the rules it became, then one optional
@@ -730,37 +730,57 @@ export const ROLLOUT = {
    *  unfinished rule and mark the cards as well (2 Dec, owner, for the team: "separate the behavior based on whether
    *  the right-hand panel is open. When the panel is open, the message should appear only there. When the panel is
    *  closed and the user tries to activate the policy, we throw the error on each card"). board/rule-gaps.ts
-   *  `GAPS_BY_PANEL`, board/BoardBuilder.tsx `refuseGaps`. Design only. */
-  gapsByPanel: ['design'],
+   *  `GAPS_BY_PANEL`, board/BoardBuilder.tsx `refuseGaps`. Every line on the owner's word (2 Dec, his second round of picks). */
+  gapsByPanel: ALL,
   /** An empty part of a rule asks for attention where it is. In the panel, a section with something missing turns red
    *  at its heading, its guide rule and its empty box or choice cards, and the reason under it is red with a mark. On
    *  the canvas, a card says it in one red line at its foot, and the head's second pill ("Needs Who and Then") and
    *  the timed note are gone (2 Dec, owner, for the team: "this is not enough … they want immediate attention that
    *  those specific fields are empty", then "instead of adding a new pill, just trim and minimize the bottom with a
-   *  one liner … two pills feel unnecessary"). board/rule-gaps.css, board/RuleCard.tsx `GAP_ONE_LINE`. Design only. */
-  gapsLoud: ['design'],
+   *  one liner … two pills feel unnecessary"). board/rule-gaps.css, board/RuleCard.tsx `GAP_ONE_LINE`. Every line on the owner's word (2 Dec, his second round of picks). */
+  gapsLoud: ALL,
   /** Choose groups on a rule whose Who has not been chosen yet opens with nothing ticked, Default included, and its
    *  button says Save, held until a group or Default is picked. It opened with Default ticked and "Apply to everyone" as
    *  the one way on, which assumed everyone for the admin (2 Dec, owner: "don't force the user to apply to everyone. We
-   *  changed the default policy attached by default"). Default is still there to tick. board/WhoEditor.tsx. Design
-   *  only. */
-  whoNoForcedDefault: ['design'],
+   *  changed the default policy attached by default"). Default is still there to tick. board/WhoEditor.tsx. Every line on the owner's word (2 Dec, his second round of picks). */
+  whoNoForcedDefault: ALL,
   /** The If menu's one custom attribute is the row "Custom attribute", with no family tag under it, and the condition
    *  is named so in its field. It read "Clearance" with a "Custom attribute" tag (2 Dec, owner: "we can call it custom
-   *  attribute directly without any tag"). screens/ConditionPopover.tsx. Design only. */
-  customAttrPlain: ['design'],
+   *  attribute directly without any tag"). screens/ConditionPopover.tsx. Every line on the owner's word (2 Dec, his second round of picks). */
+  customAttrPlain: ALL,
   /** Sign-in time has Per day again: the tick is back under Days, and ticking it gives each day its own hours. It
    *  opens as one range unless the days already differ. `noPerDay` hid it on every line on 30 Nov (2 Dec, owner:
-   *  "bring back the per day part here as well, used to have"). screens/schedule-picker.tsx. Design only. */
-  perDayBack: ['design'],
+   *  "bring back the per day part here as well, used to have"). screens/schedule-picker.tsx. Every line on the owner's word (2 Dec, his second round of picks). */
+  perDayBack: ALL,
+  /** Remember MFA and Force MFA on each login are exclusive: ticking one unticks the other. Both could be on, and
+   *  Force then quietly won (2 Dec, owner: "both … can be enabled simultaneously. We should enforce a mutual
+   *  exclusivity restriction on the frontend so that enabling one option automatically disables the other").
+   *  screens/board/WhatEditor.tsx. Every line on the owner's word (2 Dec, his second round of picks). */
+  mfaExclusive: ALL,
+  /** Policy › Sign-in Messages is locked in the side nav on every line, like a row with no page: not needed for now
+   *  (2 Dec, owner: "hide this or lock this for 3 roles, not needed as of now"). The page is kept. rail-lock.ts
+   *  `LOCKED_EVERYWHERE`. Every line on the owner's word. */
+  lockSignInMessages: ALL,
+  /** Remember MFA is set in three fields, days, hours and minutes, as the live console's "Remember MFA Verification"
+   *  is. It was one number and a unit (2 Dec, owner: "remember MFA only provides support for days input, there should
+   *  be three input fields: days, hours and minutes"). Stored as one window (remember.ts `spanPatch`), so every reader
+   *  still reads it. Every line on the owner's word (2 Dec, his second round of picks). */
+  rememberDhm: ALL,
+  /** The three MFA options under the second factor, made one short block: "Ask for the second factor" with two
+   *  choices, Every sign-in (Force MFA on each login) or Once, then remember this device for [days] [hours] [minutes]
+   *  (Remember MFA), and Allow end users to disable 2FA as one plain row. No sentence under any of them; each keeps its
+   *  explanation behind its ⓘ (2 Dec, owner on the three checkboxes with their sentences: "fix the whole experience
+   *  for this part, feels very confusing and complicated and too much content"). The rule keeps its fields
+   *  (`rememberMfa`, `forceMfaEachLogin`). screens/board/WhatEditor.tsx `MfaAsk`. Every line on the owner's word (2 Dec, his second round of picks). */
+  mfaAskSimple: ALL,
   /** Contact support on the Reject card opens one small confirm that previews the rejected policies going (name,
    *  application, the reason given at the rejection), each with Move to review, which takes it off the request and
    *  back to To review; then Send to support makes one request. The list pop-up (`contactSupport`) is not opened
    *  where this is on. 2 Dec, owner: ideas A and D of four sketches first (a Send to support tick in Reject and a
    *  tracker strip); the same day the team dropped both ("they don't want this", "remove or hide") and asked for the
    *  list in the confirm ("a list of the policies they want to send as a preview … the user can remove some … move
-   *  back to review"). migrate/support-tracker.tsx. Design only. */
-  supportAtReject: ['design'],
+   *  back to review"). migrate/support-tracker.tsx. Every line on the owner's word (2 Dec, his second round of picks). */
+  supportAtReject: ALL,
   /** Device health and Trusted device each draw their own mark in the builder: the monitor with a tick and the
    *  fingerprint, the same two the Device profiles page gives its two kinds (`MODE_ICON`). Both rows drew the one
    *  Device profile mark, because they are two rows over one stored type (1 Dec, owner: "Is the icon based on device

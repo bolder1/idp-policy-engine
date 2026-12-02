@@ -35,3 +35,26 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
   width: 100%; height: 100%;
   background: none; border: 0; border-radius: 0; box-shadow: none;
 }
+
+/* Remember MFA in three fields, days, hours and minutes (rollout `rememberDhm`; owner, 2 Dec 2026): three small number
+   boxes in a row, each with its unit under it, the way the live console's Remember MFA Verification reads. */
+.bb-span { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+.bb-span .bb-span__field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.bb-span .bb-span__num { width: 100%; box-sizing: border-box; text-align: left; font-variant-numeric: tabular-nums; }
+.bb-span .bb-span__num[aria-invalid='true'] { border-color: var(--fb-negative-border); }
+.bb-span .bb-span__unit { font-size: var(--fs-sm); color: var(--text-secondary); }
+
+/* The three MFA options as one block (rollout `mfaAskSimple`, WhatEditor.tsx `MfaAsk`): a label, two radio rows, the
+   remember window on the second row's line, then the one tick. No sentence under any row. */
+.bb-ask { display: flex; flex-direction: column; gap: var(--space-2); }
+.bb-ask .bb-ask__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bb-ask .bb-ask__opts { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-2); }
+.bb-ask .bb-ask__row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.bb-ask .bb-ask__opt.bb-ask__opt { display: inline-flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border: 0; background: none; font: inherit; font-size: var(--fs-md); color: var(--text-primary); text-align: left; cursor: pointer; }
+.bb-ask .bb-ask__opt.bb-ask__opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.bb-ask .bb-ask__dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: var(--bw-thin) solid var(--border-strong); background: var(--surface-raised); box-sizing: border-box; }
+.bb-ask .bb-ask__opt.is-on .bb-ask__dot { border: 5px solid var(--accent-strong); }
+/* The window on the same line: three small boxes, each with its unit after it. */
+.bb-span.is-compact { display: inline-flex; width: auto; gap: var(--space-3); }
+.bb-span.is-compact .bb-span__field { flex-direction: row; align-items: center; gap: var(--space-2); }
+.bb-span.is-compact .bb-span__num { width: 56px; height: 32px; padding: 0 var(--space-3); }

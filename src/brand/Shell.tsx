@@ -68,7 +68,7 @@ import { PersonaBar } from './PersonaBar'
 import { BrandSwitch } from './BrandSwitch'
 import { SHOWCASE } from './showcase'
 import { METHODS_NEW, TESTER } from './tester'
-import { DESIGN_RAIL_LOCK, LOCK_ROWS, LOCKED_TIP, railLocked, railScreen } from './rail-lock'
+import { LOCK_ROWS, LOCKED_TIP, RAIL_SCREEN_ON, railLocked, railScreen } from './rail-lock'
 import { shows } from './rollout'
 import { GlobalSearch } from './GlobalSearch'
 import { SETTINGS_CATALOGUE } from './console/settings/settings-catalogue'
@@ -882,7 +882,7 @@ export function Shell({ children }: { children: ReactNode }) {
               .map((l) => ITEM[l])
               /* The Design rail, locked as Dev handoff's is (rail-lock.ts): a row whose page only Design has is read as
                  a row with no page, and is locked below like any other. */
-              .map((it) => (DESIGN_RAIL_LOCK ? { ...it, screen: railScreen(it.screen), children: it.children?.map((c) => ({ ...c, screen: railScreen(c.screen) })) } : it))
+              .map((it) => (RAIL_SCREEN_ON ? { ...it, screen: railScreen(it.screen), children: it.children?.map((c) => ({ ...c, screen: railScreen(c.screen) })) } : it))
             /* A section with every row taken out loses its heading too. */
             if (!items.length) return null
             const title = SECTION_TITLE[sec.key]

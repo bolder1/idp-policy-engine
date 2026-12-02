@@ -8,6 +8,7 @@ import {
   Check,
   ChevronsDownUp,
   ChevronsUpDown,
+  CircleAlert,
   GripVertical,
   Lock,
   Minus,
@@ -35,7 +36,7 @@ import { isPristine, stateLabel } from './parts'
 import { postActionLabel } from '../../post-sign-in'
 import { postTone, usePostBoard } from './post-board'
 import { RULE_ON_OFF } from './bar-tools'
-import { CARD_GAP_NOTE, GAP_NOTE_MS, cardGapNote, gapsOf, useRefusedSaves, useRuleGaps } from './rule-gaps'
+import { CARD_GAP_NOTE, GAPS_LOUD, GAP_NOTE_MS, cardGapNote, gapsOf, useRefusedSaves, useRuleGaps } from './rule-gaps'
 
 /* "Nothing else matched" says what it decides on its head, folded or open (rollout `terminalOutcome`; owner, 1 Dec
    2026: "if nothing is matched, add the deny in this state anyway"). */
@@ -537,7 +538,7 @@ export function RuleCard({
             )}
             {/* The reason as one small pill in the head, with the whole of it on hover: on the folded card, and on the
                 open one once its note has folded away. */}
-            {gapNote && (!expanded || !noteUp) && (
+            {gapNote && !GAPS_LOUD && (!expanded || !noteUp) && (
               <span className="bb__state is-gap" title={`${gapNote.title} ${gapNote.need}`}>
                 {gapNote.short}
               </span>
@@ -680,6 +681,17 @@ export function RuleCard({
           </AnimatePresence>
         </div>
       </div>
+
+      {/* After a refused save the open card shows the whole note, heading and what is needed, for a few seconds; then it
+          folds to its heading alone, one red line at the card's foot, for as long as something is missing (rollout.ts
+          `gapsLoud`; owner, 2 Dec 2026: "first the user can see the whole text and subtext, and then … it should cover
+          into a heading only … a generic message"). No head pill. The whole reason is its tip. */}
+      {gapNote && GAPS_LOUD && !(noteUp && expanded) && (
+        <p className="bb__gapline" title={`${gapNote.title} ${gapNote.need}`}>
+          <CircleAlert size={14} strokeWidth={2.2} aria-hidden />
+          {gapNote.title}
+        </p>
+      )}
 
       {/* What the sign-in being tried made of this rule: one pill per check. */}
       {route?.checks}

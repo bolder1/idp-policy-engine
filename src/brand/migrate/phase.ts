@@ -28,6 +28,10 @@ export const MIGRATION_PICKERS: boolean = false
    rollout.ts `contactSupport`, owner 1 Dec 2026). Off: the button says the flow is planned, as it did. */
 export const CONTACT_SUPPORT: boolean = shows('contactSupport')
 
+/* Support asked for while rejecting, one small confirm for the rest, and a strip that says where the requests stand
+   (support-tracker.tsx; rollout.ts `supportAtReject`, owner 2 Dec 2026). On, the list pop-up above is not opened. */
+export const SUPPORT_AT_REJECT: boolean = shows('supportAtReject')
+
 /* The showcase opens after the migration (owner, 18 Nov 2026: "by default showcase the after migration page … in the top
    profile icon add an option to bring back old policy, and there we can start the migration flow"). On, the console loads
    with every old policy already moved (the same move Migrate runs, made at once, quietly), on Policies, with New and Old

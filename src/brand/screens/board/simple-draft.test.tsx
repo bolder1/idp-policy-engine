@@ -168,7 +168,8 @@ describe('Who: the Default group, 25 Nov', () => {
 
   it('leads the group list with Default, ticked while no group is, and pressing it clears the groups', () => {
     expect(whoSrc).toContain("const withDefault = DEFAULT_GROUP && kind === 'group' && subject === 'rule' && otherCount === 0")
-    expect(whoSrc).toMatch(/aria-checked=\{draft\.length === 0\}[\s\S]{0,120}onClick=\{\(\) => setDraft\(\[\]\)\}/)
+    /* Ticked while no group is, unless the rule's Who is still unanswered (rollout.ts `whoNoForcedDefault`, 2 Dec 2026). */
+    expect(whoSrc).toMatch(/aria-checked=\{draft\.length === 0 && defaultPicked\}[\s\S]{0,200}setDraft\(\[\]\)/)
   })
 })
 

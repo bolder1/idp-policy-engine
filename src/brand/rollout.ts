@@ -21,8 +21,11 @@ export const ROLLOUT = {
   railLock: ['handoff', 'tester'],
   /** The customizable Dashboard and its Classic / New switch (18-19 Nov, dashboard/phase.ts). Design only on
    *  19 Nov ("the dashboard is for design only"); every line after the owner's check on 20 Nov; back to Design only
-   *  on 26 Nov (owner: "hide the new dashboard from dev handoff and tester"). Those lines get Classic (HomeHub). */
-  dashboardV2: ['design'],
+   *  on 26 Nov (owner: "hide the new dashboard from dev handoff and tester"). Those lines get Classic (HomeHub).
+   *  Design and Dev handoff on 2 Dec, with its Classic / New switch (owner: "move the toggle in dev mode as well …
+   *  inside the dashboard we have a classic and a new, add that toggle and move the dashboard part to dev"). Tester
+   *  keeps Classic. */
+  dashboardV2: ['design', 'handoff'],
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   moreFilters: ALL,
@@ -721,6 +724,43 @@ export const ROLLOUT = {
    *  and a detail panel, and he cut it back the same day: "Simplify it, make it read-only … just any message will
    *  be enough … maybe as an accordion"). migrate/contact-support.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
   contactSupport: ALL,
+  /** A refused Save or Activate says why in ONE place, by whether the rule panel is open. Open: the reasons are
+   *  under the panel's fields and nowhere else, so no card wears a red edge, a pill or a note. Closed: every card
+   *  with something missing says so itself, and the panel stays shut. It used to open the panel on the first
+   *  unfinished rule and mark the cards as well (2 Dec, owner, for the team: "separate the behavior based on whether
+   *  the right-hand panel is open. When the panel is open, the message should appear only there. When the panel is
+   *  closed and the user tries to activate the policy, we throw the error on each card"). board/rule-gaps.ts
+   *  `GAPS_BY_PANEL`, board/BoardBuilder.tsx `refuseGaps`. Design only. */
+  gapsByPanel: ['design'],
+  /** An empty part of a rule asks for attention where it is. In the panel, a section with something missing turns red
+   *  at its heading, its guide rule and its empty box or choice cards, and the reason under it is red with a mark. On
+   *  the canvas, a card says it in one red line at its foot, and the head's second pill ("Needs Who and Then") and
+   *  the timed note are gone (2 Dec, owner, for the team: "this is not enough … they want immediate attention that
+   *  those specific fields are empty", then "instead of adding a new pill, just trim and minimize the bottom with a
+   *  one liner … two pills feel unnecessary"). board/rule-gaps.css, board/RuleCard.tsx `GAP_ONE_LINE`. Design only. */
+  gapsLoud: ['design'],
+  /** Choose groups on a rule whose Who has not been chosen yet opens with nothing ticked, Default included, and its
+   *  button says Save, held until a group or Default is picked. It opened with Default ticked and "Apply to everyone" as
+   *  the one way on, which assumed everyone for the admin (2 Dec, owner: "don't force the user to apply to everyone. We
+   *  changed the default policy attached by default"). Default is still there to tick. board/WhoEditor.tsx. Design
+   *  only. */
+  whoNoForcedDefault: ['design'],
+  /** The If menu's one custom attribute is the row "Custom attribute", with no family tag under it, and the condition
+   *  is named so in its field. It read "Clearance" with a "Custom attribute" tag (2 Dec, owner: "we can call it custom
+   *  attribute directly without any tag"). screens/ConditionPopover.tsx. Design only. */
+  customAttrPlain: ['design'],
+  /** Sign-in time has Per day again: the tick is back under Days, and ticking it gives each day its own hours. It
+   *  opens as one range unless the days already differ. `noPerDay` hid it on every line on 30 Nov (2 Dec, owner:
+   *  "bring back the per day part here as well, used to have"). screens/schedule-picker.tsx. Design only. */
+  perDayBack: ['design'],
+  /** Contact support on the Reject card opens one small confirm that previews the rejected policies going (name,
+   *  application, the reason given at the rejection), each with Move to review, which takes it off the request and
+   *  back to To review; then Send to support makes one request. The list pop-up (`contactSupport`) is not opened
+   *  where this is on. 2 Dec, owner: ideas A and D of four sketches first (a Send to support tick in Reject and a
+   *  tracker strip); the same day the team dropped both ("they don't want this", "remove or hide") and asked for the
+   *  list in the confirm ("a list of the policies they want to send as a preview … the user can remove some … move
+   *  back to review"). migrate/support-tracker.tsx. Design only. */
+  supportAtReject: ['design'],
   /** Device health and Trusted device each draw their own mark in the builder: the monitor with a tick and the
    *  fingerprint, the same two the Device profiles page gives its two kinds (`MODE_ICON`). Both rows drew the one
    *  Device profile mark, because they are two rows over one stored type (1 Dec, owner: "Is the icon based on device

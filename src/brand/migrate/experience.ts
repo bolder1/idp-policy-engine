@@ -167,6 +167,24 @@ export function sendToSupport(ids: readonly string[]): string {
   return request
 }
 
+/** Where the rejected drafts stand with support: the ones sent, the requests they went in, and the ones still to
+    send. `ids` are the moved drafts, in the list's order (support-tracker.tsx). */
+export function supportStanding(ids: readonly string[], f: Readonly<Record<string, ReviewFact>>): { sent: string[]; waiting: string[]; requests: string[] } {
+  const rejected = ids.filter((id) => !!f[id]?.rejected)
+  const sent = rejected.filter((id) => !!f[id]?.support)
+  return { sent, waiting: rejected.filter((id) => !f[id]?.support), requests: [...new Set(sent.map((id) => f[id]!.support!.request))] }
+}
+
+/** The policies Contact support previews: the ones asked for that are still rejected and not sent (support-tracker.tsx).
+    The facts come in, since a static render reads none of its own. */
+export function supportRows<P extends { id: string }>(policies: readonly P[], f: Readonly<Record<string, ReviewFact>>): P[] {
+  const { waiting } = supportStanding(
+    policies.map((p) => p.id),
+    f,
+  )
+  return policies.filter((p) => waiting.includes(p.id))
+}
+
 /** The facts as they stand, outside React (the seed's test, and anything that only reads once). */
 export const reviewFactsNow = (): Readonly<Record<string, ReviewFact>> => facts
 

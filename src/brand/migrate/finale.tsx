@@ -8,7 +8,8 @@ import { AppTile } from './parts'
 import { NewBuilderButton } from './new-builder-button'
 import { ReviewApproveCards } from './review-cards'
 import { ContactSupportDialog } from './contact-support'
-import { CONTACT_SUPPORT } from './phase'
+import { CONTACT_SUPPORT, SUPPORT_AT_REJECT } from './phase'
+import { SendToSupportConfirm } from './support-tracker'
 import { useBannerVariant } from './banner-variant'
 import { isBuilt, useExperience, useReviewFacts } from './experience'
 import './finale.css'
@@ -206,6 +207,8 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
   const [approvedAsk, setApprovedAsk] = useState<string[] | null>(null)
   /* Contact support, from the Reject card: the rejected policies, to send to miniOrange (contact-support.tsx). */
   const [supportOpen, setSupportOpen] = useState(false)
+  /* The same button as one small confirm (support-tracker.tsx, `SUPPORT_AT_REJECT`): the ids it will send. */
+  const [supportAsk, setSupportAsk] = useState<string[] | null>(null)
   const variant = useBannerVariant()
   const experience = useExperience()
   const liveFacts = useReviewFacts()
@@ -218,6 +221,8 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
   /* Publish all can skip Approve; then the confirm asks the admin to take it on (owner, 6 Nov 2026). Rejected drafts
      (owner, 17 Nov 2026) are neither to review nor publishable: they wait for support. */
   const rejectedList = draftList.filter((p) => !!facts[p.id]?.rejected)
+  /* Rejected and not sent to support yet: what Contact support still has to send. */
+  const notSent = rejectedList.filter((p) => !facts[p.id]?.support).map((p) => p.id)
   const openList = draftList.filter((p) => !store.moved[p.id]?.reviewed && !facts[p.id]?.rejected)
   const unreviewed = openList.length
   const approvedIds = draftList.filter((p) => !!store.moved[p.id]?.reviewed && !facts[p.id]?.rejected).map((p) => p.id)
@@ -280,7 +285,10 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
       onReview={() => openList[0] && store.go({ name: 'board', policyId: openList[0].id })}
       onPublishApproved={() => setApprovedAsk(approvedIds)}
       onPublishAll={() => setConfirm(true)}
-      onContactSupport={() => (CONTACT_SUPPORT ? setSupportOpen(true) : store.showToast('Contact support: this flow is planned next'))}
+      supportLeft={SUPPORT_AT_REJECT ? notSent.length : undefined}
+      onContactSupport={() =>
+        SUPPORT_AT_REJECT ? setSupportAsk(notSent) : CONTACT_SUPPORT ? setSupportOpen(true) : store.showToast('Contact support: this flow is planned next')
+      }
     />
   )
   const current = (
@@ -348,8 +356,9 @@ export function MoveFinale({ origin = 'moved', place = 'top' }: { origin?: 'new'
   return (
     <>
       {asCards ? cards : current}
+      {SUPPORT_AT_REJECT && <SendToSupportConfirm policies={supportAsk ? rejectedList.filter((p) => supportAsk.includes(p.id)) : null} onClose={() => setSupportAsk(null)} />}
       <PublishMovedConfirm ids={approvedAsk} approving onClose={() => setApprovedAsk(null)} />
-      {CONTACT_SUPPORT && <ContactSupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} policies={rejectedList} />}
+      {CONTACT_SUPPORT && !SUPPORT_AT_REJECT && <ContactSupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} policies={rejectedList} />}
       <Confirm
         open={confirm}
         onClose={() => setConfirm(false)}

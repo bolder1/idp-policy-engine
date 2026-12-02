@@ -1,0 +1,33 @@
+/* Contact support's confirm (support-tracker.tsx, rollout `supportAtReject`): one sentence, the policies going as a
+   preview list, one optional message. Scoped to `.bst-ask` and `.bst-list`.
+
+   Roomy on purpose (owner, 2 Dec 2026: "can't read the message, feels very claustrophobic … give some space"): each
+   policy is a row of its own with the logo at the left, the name and its application with Move to review at the end of
+   that line, and the reason in full in a soft panel under them, at body size, in the page's text colour. */
+
+.bst-ask { display: flex; flex-direction: column; gap: var(--space-4); }
+.bst-ask > p { margin: 0; color: var(--text-secondary); }
+.bst-ask label { margin-top: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bst-ask textarea { width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-primary); font: inherit; font-size: var(--fs-sm); line-height: 1.5; resize: none; }
+.bst-ask textarea:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--focus-halo); }
+
+/* The list scrolls inside the dialog past about four policies, so the message and Send stay in view. */
+.bst-list { margin: 0; padding: 0; list-style: none; max-height: min(48vh, 440px); overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+/* Each policy a card of two parts: its head (logo, the policy and its application, Move to review at the end of the same
+   line) and its reason in a soft panel under the head, across from the name to the card's edge. */
+.bst-list .bst-list__row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'logo who act' '. why why'; align-items: center; column-gap: var(--space-5); row-gap: var(--space-3); padding: var(--space-5) var(--space-6); border-top: 1px solid var(--border-subtle); }
+.bst-list .bst-list__row:first-child { border-top: 0; }
+.bst-list .bst-list__logo { grid-area: logo; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); }
+.bst-list .bst-list__who { grid-area: who; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.bst-list .bst-list__who b { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bst-list .bst-list__who span { font-size: var(--fs-sm); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bst-list .bst-list__act { grid-area: act; display: flex; }
+/* The reason, whole: the thing support will read, so the admin reads it here first. */
+.bst-list .bst-list__why { grid-area: why; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-inset); }
+.bst-list .bst-list__whyhead { font-size: var(--fs-sm); font-weight: var(--fw-semibold); letter-spacing: 0.02em; color: var(--text-secondary); }
+.bst-list .bst-list__why p { margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--text-primary); }
+
+@media (max-width: 700px) {
+  .bst-list .bst-list__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who act' 'why why'; padding: var(--space-4); }
+  .bst-list .bst-list__logo { display: none; }
+}

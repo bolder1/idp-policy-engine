@@ -144,7 +144,7 @@ import { DEFAULT_FLIPS, adminFallback, defaultFlip, withFlip, type DefaultFlip }
 import { DefaultFlipNote } from './default-flip-note'
 import { CanvasViewPick, FirstPublishAsk, FixChip, LiveDraftSwitch, LiveViewTag, type CanvasView, type FirstStatus } from './draft-fix'
 import { useDraftV3, type V3Calls } from './draft-v3'
-import { RULE_GAPS, RuleGapsContext, WHO_STARTS_EMPTY, gapPart, noteRefusedSave, policyGaps, type RuleGap } from './rule-gaps'
+import { GAPS_BY_PANEL, GAPS_LOUD, RULE_GAPS, RuleGapsContext, WHO_STARTS_EMPTY, gapForPanel, gapPart, gapsForCards, noteRefusedSave, policyGaps, type RuleGap } from './rule-gaps'
 
 /* Lazy, the way the trail loads its own.
 
@@ -1722,11 +1722,17 @@ export function BoardBuilder({
      chain and marked, and focus lands on the first reason, under the field it is about. Every gap stays said until
      answered. Never a disabled button. */
   const refuseGaps = (left: readonly RuleGap[]) => {
-    const first = left[0]
+    /* One place, by whether the panel is open (rule-gaps.ts `GAPS_BY_PANEL`). Open: the panel speaks, to the rule it
+       already shows if that one has something missing. Closed: the cards speak and the panel stays shut. */
+    const inPanel = GAPS_BY_PANEL && panelShown
+    const onCards = GAPS_BY_PANEL && !panelShown
+    const showing = selection.kind === 'rule' ? selection.id : selection.kind === 'fallback' ? 'fallback' : null
+    const first = inPanel ? gapForPanel(left, showing) : left[0]
     if (!first) return
     setGapsTried((t) => new Set([...t, ...left.map((g) => g.at)]))
-    /* The cards say why for a few seconds after each refusal (rule-gaps.ts `noteRefusedSave`). */
-    noteRefusedSave()
+    /* The cards say why for a few seconds after each refusal (rule-gaps.ts `noteRefusedSave`); not while the panel
+       is the place it is said. */
+    if (!inPanel) noteRefusedSave()
     /* Out of whatever keeps the rule panel shut, so the reason can be said where it belongs: Check access, Fix's Live
        view, the Fixes panel (23 Nov 2026 audit). Where something still covers it (Describe it, Guided setup beside the
        canvas), the first reason is said in a toast as well. */
@@ -1734,6 +1740,12 @@ export function BoardBuilder({
     setCanvasView('draft')
     setFixesOpen(false)
     if (describeOpen && !guidedBeside) store.showToast(first.text, undefined, { tone: 'warning' })
+    if (onCards) {
+      /* Nothing is opened for the admin: every unfinished card says its own, and focus goes to the first of them. */
+      setFlash({ id: first.at, key: Date.now() })
+      focusSoon(() => document.querySelector<HTMLElement>('.bb__card.is-refused .bb__titlebtn'), true)
+      return
+    }
     select(first.at === 'fallback' ? { kind: 'fallback' } : ruleAt(first.at, gapPart(first)))
     setFlash({ id: first.at, key: Date.now() })
     focusSoon(() => document.querySelector<HTMLElement>('.bb__insp .bb__gap'), true)
@@ -3127,7 +3139,7 @@ export function BoardBuilder({
          under Check access is only hidden (check-access.css). */
       /* Describe it opens its own leading track and keeps the right one
          closed (V4 §4.1): the inspector never stands beside it. */
-      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
+      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
       style={{ '--bb-insp': `${guidedRight ? GUIDED_W : colW}px` } as React.CSSProperties}
       data-cond-link={condLink ?? undefined}
     >
@@ -3268,6 +3280,9 @@ export function BoardBuilder({
           }}
         />
       ) : (
+      /* What the cards may say of a refused save: nothing while the panel is the place it is said (rule-gaps.ts
+         `gapsForCards`). The panel reads the outer provider, as before. */
+      <RuleGapsContext.Provider value={gapsForCards(shownGaps, panelShown)}>
       <Board
         /* Fix's Live view: the stored rules, read only (draft-model.ts). */
         policy={v3s.shown ? { ...draft, ...v3s.shown } : (fixLive || viewShown) && saved ? { ...draft, rules: saved.rules, fallback: saved.fallback, appIds: saved.appIds } : draft}
@@ -3421,6 +3436,7 @@ export function BoardBuilder({
           </>
         }
       />
+      </RuleGapsContext.Provider>
       )}
       {guidedOpen && guidedSide === 'right' && guidedPanel}
 

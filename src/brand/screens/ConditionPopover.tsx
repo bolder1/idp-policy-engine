@@ -122,6 +122,9 @@ const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick') && !LIBRARY_EQUA
 /* External hook and ML risk score are left out of the menu for now (rollout `hideHookAndMl`; owner, 28 Nov 2026:
    "hide these two as of now"). A rule that already holds one still reads and runs. */
 const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')
+/* The one custom attribute, named for what it is (rollout `customAttrPlain`; owner, 2 Dec 2026). */
+const CUSTOM_ATTR_PLAIN: boolean = shows('customAttrPlain')
+const CUSTOM_ATTR_NAME = 'Custom attribute'
 import { SchedulePicker } from './schedule-picker'
 import { LIBRARY_EQUALS, equalsKind, fixedEquals, opWord, pickMixed } from './library-equals'
 import { CONDITION_TRIM, PROFILE_KIND, PROFILE_KINDS, profileKindLabel, profileKindOf, trimKeys, trimOffers, type ProfileKind } from '../condition-trim'
@@ -431,7 +434,7 @@ export function ConditionPopover({
   /* A Device profile condition is named by its kind, "Device health" or "Trusted device", and its menu row is
      `fingerprint:<kind>` (condition-trim.ts). */
   const pickedWhat = keyed ? `${c.typeId}:${c.key}` : profileKind ? `${c.typeId}:${profileKind}` : c.typeId
-  const whatLabel = keyed ? attrLabel(c.key!) : (profileKindLabel(profileKind) ?? tLabel)
+  const whatLabel = keyed ? (CUSTOM_ATTR_PLAIN && c.typeId === 'custom-attr' ? CUSTOM_ATTR_NAME : attrLabel(c.key!)) : (profileKindLabel(profileKind) ?? tLabel)
   /* `'op'`, not `'what'`.
 
      A row is only ever added by choosing an attribute in the catalogue dialog —
@@ -1145,7 +1148,12 @@ function attributeOptions(version: AttrMenuVersion = 'v1', post = false): ValueO
     if (CONDITION_TRIM && x.id === 'fingerprint')
       return PROFILE_KINDS.map((k) => ({ value: `${x.id}:${k}`, label: PROFILE_KIND[k].label, icon: profileKindIcon(k) ?? icon, kind: DEVICE_PROFILE, tone, tip: PROFILE_KIND[k].hint }))
     return x.keys?.length
-      ? trimKeys(x.id, x.keys).map((k) => ({ value: `${x.id}:${k}`, label: attrLabel(k), icon, kind, tone, tip }))
+      ? trimKeys(x.id, x.keys).map((k) =>
+          /* The one custom attribute is named for what it is, with no family tag (rollout `customAttrPlain`). */
+          CUSTOM_ATTR_PLAIN && x.id === 'custom-attr'
+            ? { value: `${x.id}:${k}`, label: CUSTOM_ATTR_NAME, icon, tone, tip }
+            : { value: `${x.id}:${k}`, label: attrLabel(k), icon, kind, tone, tip },
+        )
       : [{
           value: x.id,
           label: typeLabel(x, post),

@@ -9,6 +9,32 @@
   color: var(--fb-notice-fg);
 }
 .bb__gap:focus { outline: none; }
+
+/* AN EMPTY PART, LOUD WHERE IT IS (rollout `gapsLoud`; owner, 2 Dec 2026: "they want immediate attention that those
+   specific fields are empty … add good text colors"). Only while a refused save has said it: a section holding a
+   reason turns red at its heading, its guide rule, its empty box and its choice cards, and the reason itself is red with
+   a mark. Colour on lines and words only, no red ground; nothing else in the panel changes. */
+.bb.is-gaps-loud .bb__insp .bb__sec:has(.bb__gap) .bb__sec__head h3,
+.bb.is-gaps-loud .bb__insp .bb__sec:has(.bb__gap) .bb__sec__head h3 svg { color: var(--fb-negative-fg); }
+.bb.is-gaps-loud .bb__insp .bb__sec:has(.bb__gap) .bb__sec__body { border-left-color: var(--fb-negative-border); }
+/* An edge only, no fill (owner, 2 Dec 2026: "the whole background red looks very bad"). */
+.bb.is-gaps-loud .bb__insp .bb__sec:has(.bb__gap) .bb__ifblank { border: 1px dashed var(--fb-negative-border); border-radius: var(--radius-md); }
+.bb.is-gaps-loud .bb__insp .bb__sec:has(.bb__gap) .bb__outcard:not(.is-on) { border-color: var(--fb-negative-border); }
+.bb.is-gaps-loud .bb__insp .bb__gap { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--fb-negative-fg); }
+.bb.is-gaps-loud .bb__insp .bb__gap::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: calc((1lh - 14px) / 2);
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The card's one line (RuleCard.tsx, `gapsLoud`): under its body, in the refusal's red, the mark then the words. */
+.bb__card .bb__gapline { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-5) var(--space-3); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-negative-fg); }
+.bb__card .bb__gapline svg { flex: none; }
 .bb__gap:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); border-radius: var(--radius-sm); }
 
 /* A Then nobody answered, on the card: said in the card's own blank style, not as an outcome it does not have. */

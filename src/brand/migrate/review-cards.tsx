@@ -19,6 +19,7 @@ export function ReviewApproveCards({
   onPublishApproved,
   onPublishAll,
   onContactSupport,
+  supportLeft,
   showReject = true,
 }: {
   toReview: number
@@ -28,6 +29,8 @@ export function ReviewApproveCards({
   onPublishApproved: () => void
   onPublishAll: () => void
   onContactSupport: () => void
+  /** How many rejected policies have not gone to support yet (rollout `supportAtReject`). Absent: every rejected one. */
+  supportLeft?: number
   /** Yesterday's version had no Reject (owner, 17 Nov 2026: kept for comparison). */
   showReject?: boolean
 }) {
@@ -60,7 +63,14 @@ export function ReviewApproveCards({
       </Card>
       {showReject && (
         <Card tone="reject" icon={XCircle} title="Reject" label="Rejected" value={rejected}>
-          <Button variant="secondary" size="sm" icon={Headset} onClick={onContactSupport} disabled={rejected === 0}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Headset}
+            onClick={onContactSupport}
+            disabled={(supportLeft ?? rejected) === 0}
+            title={rejected > 0 && supportLeft === 0 ? 'Already with support' : undefined}
+          >
             Contact support
           </Button>
         </Card>

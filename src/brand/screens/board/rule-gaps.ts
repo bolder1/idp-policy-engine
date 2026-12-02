@@ -59,6 +59,33 @@ export const GAP_TEXT: Record<GapField, string> = {
    nothing about why, so it now says it in words: that it cannot be saved or activated, and the least it needs. */
 export const CARD_GAP_NOTE: boolean = shows('cardGapNote')
 
+/* ONE PLACE FOR THE REASON, BY WHETHER THE PANEL IS OPEN (rollout.ts `gapsByPanel`; owner, 2 Dec 2026).
+
+   A refused save used to say why twice: it opened the rule panel on the first unfinished rule and put the reasons under
+   its fields, and the cards wore a red edge, a pill and a note as well. Now the panel being open decides:
+
+     panel open     the reasons are under the panel's fields, and the cards say nothing;
+     panel closed   each unfinished card says its own, and the panel is not opened for the admin.
+
+   `gapsForCards` is that rule, kept apart from the builder so it can be read and tested on its own. */
+export const GAPS_BY_PANEL: boolean = shows('gapsByPanel')
+
+/* An empty part asks for attention where it is (rollout.ts `gapsLoud`): the panel's section turns red (rule-gaps.css
+   `.is-gaps-loud`), and a card says it in one red line at its foot in place of the head's second pill. */
+export const GAPS_LOUD: boolean = shows('gapsLoud')
+
+const NONE: readonly RuleGap[] = []
+
+/** The gaps the cards may say: all of them, or none while the panel is the place they are said. */
+export function gapsForCards(shown: readonly RuleGap[], panelOpen: boolean, on: boolean = GAPS_BY_PANEL): readonly RuleGap[] {
+  return on && panelOpen ? NONE : shown
+}
+
+/** Which gap the open panel speaks to first: one of the rule it already shows, or else the first left. */
+export function gapForPanel(left: readonly RuleGap[], showing: string | null, on: boolean = GAPS_BY_PANEL): RuleGap | undefined {
+  return (on && showing ? left.find((g) => g.at === showing) : undefined) ?? left[0]
+}
+
 /* A NEW RULE'S WHO STARTS EMPTY (rollout `whoStartsEmpty`; owner, 1 Dec 2026: "by default, make this empty … we are
    planning to remove choosing a default value by default … not like by default we are assuming", then: "only the if
    part can be empty. The rest of the part has to be filled, and the user will fill it by himself").

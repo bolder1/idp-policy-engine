@@ -67,6 +67,9 @@ import { gapText, useRuleGaps } from './rule-gaps'
    which an empty Who already means. Ticked while nothing is named; ticking another group unticks it and the rule covers
    just those; unticking every group brings it back (owner, 25 Nov 2026: "Default, or pick groups"). */
 const DEFAULT_GROUP: boolean = shows('whoDefaultGroup')
+/* A rule whose Who is not chosen yet opens Choose groups with nothing ticked, Default included (rollout.ts
+   `whoNoForcedDefault`; owner, 2 Dec 2026: "don't force the user to apply to everyone"). */
+const NO_FORCED_DEFAULT: boolean = shows('whoNoForcedDefault')
 /* A rule's Who is chosen in a pop-up, or in the rule panel when the bar's Who switch says Panel (who-place.ts; owner,
    28 Nov 2026: pop-up by default, the panel kept for testing). The policy audience keeps its pop-up. */
 const DEFAULT_ID = '__default'
@@ -229,6 +232,7 @@ export function WhoEditor({
       otherCount={picking ? named - ids(picking.kind).length : 0}
       audience={audience}
       inline={WHO_IN_PANEL}
+      startsEmpty={!!rule.whoOpen}
       onClose={() => setPicking(null)}
       onSave={(next) => {
         if (picking) write(picking.kind, next)
@@ -440,9 +444,12 @@ function WhoDialog({
   audience,
   subject = 'rule',
   inline = false,
+  startsEmpty = false,
   onClose,
   onSave,
 }: {
+  /** The rule's Who has not been chosen yet (`Rule.whoOpen`): nothing is ticked, Default included, until the admin picks. */
+  startsEmpty?: boolean
   /** Drawn in the rule panel itself, in place of the Groups / People rows, rather than as a pop-up (rollout
       `whoInPanel`). The same draft, views and Cancel / Save. */
   inline?: boolean
@@ -463,6 +470,9 @@ function WhoDialog({
   const [q, setQ] = useState('')
   const [draft, setDraft] = useState<string[]>(chosen)
   const [view, setView] = useState<DialogView>(chosen.length > 0 ? startView : 'all')
+  /* Whether "nothing chosen" means Default, picked on purpose, or has not been answered yet (`NO_FORCED_DEFAULT`). */
+  const asksFirst = NO_FORCED_DEFAULT && startsEmpty
+  const [defaultPicked, setDefaultPicked] = useState(!asksFirst)
 
   /* The seed as a string: `chosen` is a fresh array on every render of the
      panel behind this dialog, so depending on it directly would discard the
@@ -473,7 +483,8 @@ function WhoDialog({
     setDraft(seed === '' ? [] : seed.split(','))
     setView(seed === '' ? 'all' : startView)
     setQ('')
-  }, [open, seed, startView])
+    setDefaultPicked(!asksFirst)
+  }, [open, seed, startView, asksFirst])
 
   const word = KIND_WORD[kind]
   const query = q.trim().toLowerCase()
@@ -497,7 +508,10 @@ function WhoDialog({
   )
   const isOutside = (id: string) => (kind === 'group' ? outside.groups : outside.users).includes(id)
 
-  const toggle = (id: string) => setDraft((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))
+  const toggle = (id: string) => {
+    setDefaultPicked(false)
+    setDraft((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))
+  }
 
   /* Scoped to the rows the list is SHOWING, and the label says so: with a
      search typed, "Select all 4 matching" leaves the rest alone. A toggle, not
@@ -507,7 +521,9 @@ function WhoDialog({
   const setMany = () =>
     setDraft(allOn ? draft.filter((x) => !rows.some((r) => r.id === x)) : [...new Set([...draft, ...rows.map((r) => r.id)])])
 
-  const everyone = draft.length === 0 && otherCount === 0
+  /* Nothing ticked and Default not picked either: the rule's Who is still unanswered, so Save waits. */
+  const unanswered = asksFirst && draft.length === 0 && !defaultPicked
+  const everyone = draft.length === 0 && otherCount === 0 && !unanswered
   /* A rule's group list leads with Default while no person is named, so it can stand for everyone (`whoDefaultGroup`). */
   const withDefault = DEFAULT_GROUP && kind === 'group' && subject === 'rule' && otherCount === 0
   const go = (v: 'chosen' | 'all') => {
@@ -539,8 +555,13 @@ function WhoDialog({
         Cancel
       </Button>
       {/* In the panel, not orange: the panel's Save rule is the view's one orange button. */}
-      <Button variant={inline ? 'secondary' : 'brand'} size={inline ? 'sm' : undefined} onClick={() => onSave(draft)}>
-        {everyone ? 'Apply to everyone' : 'Save'}
+      <Button
+        variant={inline ? 'secondary' : 'brand'}
+        size={inline ? 'sm' : undefined}
+        blocked={unanswered ? `Choose ${word.many.toLowerCase()}, or Default for everyone on this policy` : undefined}
+        onClick={() => !unanswered && onSave(draft)}
+      >
+        {everyone && !asksFirst ? 'Apply to everyone' : 'Save'}
       </Button>
     </>
   )
@@ -616,12 +637,15 @@ function WhoDialog({
               <button
                 type="button"
                 role="checkbox"
-                aria-checked={draft.length === 0}
-                className={`bb__whoitem${draft.length === 0 ? ' is-on' : ''}`}
-                onClick={() => setDraft([])}
+                aria-checked={draft.length === 0 && defaultPicked}
+                className={`bb__whoitem${draft.length === 0 && defaultPicked ? ' is-on' : ''}`}
+                onClick={() => {
+                  setDraft([])
+                  setDefaultPicked(true)
+                }}
               >
                 <span className="bx-tick" aria-hidden>
-                  {draft.length === 0 && <Check size={12} strokeWidth={3} />}
+                  {draft.length === 0 && defaultPicked && <Check size={12} strokeWidth={3} />}
                 </span>
                 <Face kind="group" name={DEFAULT_NAME} decorative />
                 <b>{DEFAULT_NAME}</b>

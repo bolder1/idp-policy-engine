@@ -33,7 +33,10 @@ const PER_DAY_FIRST: boolean = shows('perDayFirst')
 const SCHEDULE_PLAIN: boolean = shows('schedulePlain')
 /* No Per day (rollout `noPerDay`; owner, 30 Nov 2026: "hide the per day and by default select this one only"): one range
    for the chosen days, Mon to Fri 09:00 to 18:00 to start. A schedule whose days already differ still shows its rows. */
-const NO_PER_DAY: boolean = shows('noPerDay')
+/* Per day back on Design (rollout `perDayBack`; owner, 2 Dec 2026: "bring back the per day part … used to have"): the
+   tick shows again, and the picker opens as one range unless the days already differ. */
+const PER_DAY_BACK: boolean = shows('perDayBack')
+const NO_PER_DAY: boolean = shows('noPerDay') && !PER_DAY_BACK
 
 /* Sign-in time's picker (schedule.ts; owner, 24 Nov 2026: "check Google Calendar how they add meetings … combine these
    two into one"). It opens from the condition's one-line summary, in the value dropdown of the inspector row and of the
@@ -152,7 +155,7 @@ export function SchedulePicker({
   const differ = days.some((d) => !sameHours(d.hours, common))
   /* Per day is open by itself only when the days already differ; ticked, it stays open until it is unticked. Under
      `perDayFirst` it opens ticked. */
-  const [perDay, setPerDay] = useState(NO_PER_DAY ? false : PER_DAY_FIRST || differ)
+  const [perDay, setPerDay] = useState(NO_PER_DAY ? false : PER_DAY_BACK ? differ : PER_DAY_FIRST || differ)
   const showRows = perDay || differ
   const daysId = useId()
 

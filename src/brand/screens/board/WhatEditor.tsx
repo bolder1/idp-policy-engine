@@ -72,6 +72,7 @@ const MFA_CONSOLE_WORDS: boolean = shows('mfaConsoleWords')
 /* Remember MFA Verification / Force MFA as two cards, one or neither (rollout.ts `mfaOneChoice`, Design only; owner,
    2 Dec 2026, of the two switches: "the user may think both can be done together"). */
 const MFA_ONE_CHOICE: boolean = shows('mfaOneChoice')
+const MDM_OUTSIDE: boolean = shows('mdmOutside')
 /* The reason as a card with a line on what the rule needs (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
 const GAP_CARDS: boolean = shows('gapCards')
 const FORCE_SCOPE_OPTIONS = [
@@ -817,7 +818,19 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
       <Toggle size="sm" label={title} checked={on} onChange={set} />
     </div>
   )
+  /* Not a second factor setting (owner, 3 Dec 2026): with MDM_OUTSIDE it stands under the panel, a Then field of its own. */
+  const mdm = (
+    <div className={MDM_OUTSIDE ? undefined : 'bb-mfa__row is-tick'}>
+      <CheckRow
+        label="Allow MDM-managed devices"
+        more="Only allow sign-ins from MDM-managed devices."
+        checked={rule.mdmOnly ?? false}
+        onChange={(mdmOnly) => onPatch({ mdmOnly: mdmOnly || undefined })}
+      />
+    </div>
+  )
   return (
+    <>
     <div className="bb__after bb-mfa is-laid" role="group" aria-labelledby="bb-mfa-head">
       <span id="bb-mfa-head" className="bb-mfa__head">
         Second factor settings
@@ -829,7 +842,13 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
             <MfaChoice
               items={choices
                 .filter((c): c is typeof c & { value: 'remember' | 'force'; tip: string } => c.value !== 'none' && !!c.tip)
-                .map((c) => ({ value: c.value, label: c.label, tip: c.tip, icon: c.value === 'remember' ? History : Repeat }))}
+                .map((c) => ({
+                  value: c.value,
+                  label: c.label,
+                  tip: c.tip,
+                  short: c.value === 'remember' ? 'Skip MFA until the time below has passed.' : 'Choose how often users are asked for MFA.',
+                  icon: c.value === 'remember' ? History : Repeat,
+                }))}
               pick={pick}
               choose={choose}
               summary={(v) => {
@@ -883,16 +902,11 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
             <span>MFA is off for everyone on this policy until each person turns it on for their own account.</span>
           </p>
         )}
-        <div className="bb-mfa__row is-tick">
-          <CheckRow
-            label="Allow MDM-managed devices"
-            more="Only allow sign-ins from MDM-managed devices."
-            checked={rule.mdmOnly ?? false}
-            onChange={(mdmOnly) => onPatch({ mdmOnly: mdmOnly || undefined })}
-          />
-        </div>
+        {!MDM_OUTSIDE && mdm}
       </div>
     </div>
+    {MDM_OUTSIDE && <div className="bb__thenfield bb-mdm">{mdm}</div>}
+    </>
   )
 }
 

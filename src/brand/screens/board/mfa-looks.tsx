@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { CheckCircle2, Circle, type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from 'lucide-react'
 
-import { Badge } from '../../kit'
+import { Badge, TipMark, Toggle } from '../../kit'
 import { Picker } from '../../picker'
 import { MFA_LOOKS, setMfaLook, useLooksShown, useMfaLook, type MfaLook } from './panel-looks'
 import './panel-looks.css'
@@ -13,7 +13,9 @@ import './panel-looks.css'
    in one panel. */
 
 export type MfaPick = 'none' | 'remember' | 'force'
-export type MfaItem = { value: Exclude<MfaPick, 'none'>; label: string; tip: string; icon: LucideIcon }
+export type MfaItem = { value: Exclude<MfaPick, 'none'>; label: string; tip: string; icon: LucideIcon
+  /** One line under the name; the console's full sentence (`tip`) moves to the ⓘ beside the name (owner, 3 Dec 2026). */
+  short?: string }
 
 type Look = {
   items: MfaItem[]
@@ -43,23 +45,33 @@ export function MfaChoice(props: Look) {
 const GROUP = 'Remember MFA Verification or Force MFA'
 
 /* Picked. Hairline settings rows, a mark at the row's end and a slate rule on the chosen row, its setting under it. */
+/* Two switches, not radios or ticks (owner, 3 Dec 2026: radios want a parent question; ticks would read like the
+   independent ticks under them). Each is a setting of its own, as the live console has it; turning one on turns the
+   other off, and while one is on the other's line says which it can't run with. */
 function Rows({ items, pick, choose, setting }: Look) {
   return (
-    <div className="plk-rows" role="radiogroup" aria-label={GROUP}>
+    <div className="plk-rows is-switches" role="group" aria-label={GROUP}>
       {items.map((c) => {
         const on = pick === c.value
+        const other = pick !== 'none' && !on ? items.find((i) => i.value === pick) : undefined
         return (
           <div key={c.value} className={`plk-row${on ? ' is-on' : ''}`}>
-            <button type="button" role="radio" aria-checked={on} className="plk-row__head" onClick={() => choose(on ? 'none' : c.value)}>
+            <div className={`plk-row__head is-static${on ? ' is-on' : ''}`}>
               <span className="plk-ico" aria-hidden>
                 <c.icon size={15} />
               </span>
               <span className="plk-text">
-                <b className="plk-name">{c.label}</b>
-                <span className="plk-desc">{c.tip}</span>
+                <b className="plk-name">
+                  {c.label}
+                  {c.short && <TipMark text={c.tip} />}
+                </b>
+                <span className="plk-desc">{other ? `Not with ${other.label}` : (c.short ?? c.tip)}</span>
+                {c.short && <span className="u-sr-only">{c.tip}</span>}
               </span>
-              {on ? <CheckCircle2 size={18} className="plk-row__mark" aria-hidden /> : <Circle size={18} className="plk-row__mark is-off" aria-hidden />}
-            </button>
+              <span className="plk-row__switch">
+                <Toggle size="sm" label={c.label} checked={on} onChange={(v) => choose(v ? c.value : 'none')} />
+              </span>
+            </div>
             {on && <div className="plk-row__body">{setting(c.value)}</div>}
           </div>
         )
@@ -70,34 +82,10 @@ function Rows({ items, pick, choose, setting }: Look) {
 
 /* 1. One calm line saying what is on; Edit opens the choice and its setting under it. */
 function Summary(props: Look) {
-  const { items, pick, summary } = props
-  const [open, setOpen] = useState(false)
-  const chosen = items.find((i) => i.value === pick)
   return (
-    <div className={`plk-sum${open ? ' is-open' : ''}`}>
-      {open ? (
-        <>
-          <Rows {...props} />
-          <div className="plk-sum__foot">
-            <button type="button" className="plk-link" aria-expanded onClick={() => setOpen(false)}>
-              Done
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="plk-sum__line">
-          <span className="plk-ico" aria-hidden>
-            {chosen ? <chosen.icon size={16} /> : <Circle size={16} />}
-          </span>
-          <span className="plk-text">
-            <b className="plk-name">{chosen ? chosen.label : 'Off'}</b>
-            {chosen && <span className="plk-desc">{summary(chosen.value)}</span>}
-          </span>
-          <button type="button" className="plk-link" aria-expanded={false} onClick={() => setOpen(true)}>
-            Edit
-          </button>
-        </div>
-      )}
+    /* Always open, no Edit or Done (owner, 3 Dec 2026: "they don't want this done and edit option"). */
+    <div className="plk-sum is-open">
+      <Rows {...props} />
     </div>
   )
 }

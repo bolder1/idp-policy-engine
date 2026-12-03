@@ -130,3 +130,28 @@
 .plk .plk-sum .plk-row__body.is-line.is-mail { gap: var(--space-2); min-height: 40px; margin: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px + var(--space-3)); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-inset); }
 .plk .plk-sum .plk-row__body.is-mail .plk-mail__ico { flex: none; color: var(--text-secondary); }
 .plk .plk-sum .plk-row__body.is-mail .pem-plain__link { margin-left: var(--space-2); }
+
+/* ---- Plain rows, like the panel's own ticks (owner, 3 Dec 2026: "this component doesn't go with the whole part …
+   for both settings and email notification"). No white card: each choice is a row on the panel, its radio or tick at
+   the start as the CheckRows below have it, a hairline under it, and no icon. What a chosen row sets sits under its
+   words; an email's subject keeps its grey mail card. */
+.plk .plk-sum.is-open { border: 0; border-radius: 0; background: none; }
+.plk .plk-sum.is-open .plk-rows { border: 0; border-radius: 0; background: none; overflow: visible; }
+.plk .plk-sum.is-open .plk-row + .plk-row { border-top: 0; }
+.plk .plk-sum.is-open .plk-row { border-bottom: 1px solid var(--border-subtle); }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head { align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head:not(.is-static):hover { background: none; }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head:hover .plk-name { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border-strong); }
+.plk .plk-sum.is-open .plk-ico { display: none; }
+.plk .plk-sum.is-open .plk-row__mark { order: -1; width: 16px; height: 16px; margin-top: 2px; }
+.plk .plk-sum.is-open .plk-row__tick { order: -1; align-self: flex-start; margin-top: 2px; }
+.plk .plk-sum.is-open .plk-row__body { padding: 0 0 var(--space-3) calc(16px + var(--space-3)); }
+.plk .plk-sum .plk-row__body.is-line.is-mail { margin: 0 0 var(--space-3) calc(16px + var(--space-3)); }
+
+/* The name and its ⓘ on one line; the line under it stays one line (owner, 3 Dec 2026: "one liner or 2 liner max"). */
+.plk .plk-sum.is-open .plk-name { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Second factor's two switches sit at the row's end, as the console has them; what one sets sits under its words. */
+.plk .plk-sum.is-open .plk-rows.is-switches .plk-row__head.plk-row__head { align-items: flex-start; }
+.plk .plk-rows.is-switches .plk-row__switch { flex: none; margin-top: 1px; }
+.plk .plk-sum.is-open .plk-rows.is-switches .plk-row__body { padding-left: 0; }

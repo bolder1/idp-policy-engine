@@ -904,6 +904,9 @@ export const ROLLOUT = {
   /** Nothing else matched: the decision chip on the head shows only while the card is folded; open, the body's
    *  "then Deny" says it (3 Dec, owner: "don't want 2 deny when open"). board/RuleCard.tsx `TERMINAL_CHIP_FOLDED`. */
   terminalChipFolded: ['design'],
+  /** Allow MDM-managed devices out of Second factor settings: a Then field of its own under the panel (3 Dec, owner:
+   *  "Allow MDM-managed devices is not a part of" it). board/WhatEditor.tsx `MDM_OUTSIDE`. */
+  mdmOutside: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

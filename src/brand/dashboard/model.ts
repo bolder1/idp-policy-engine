@@ -212,10 +212,13 @@ export function saveAsTemplate(p: DashPrefs, name: string): DashPrefs {
 
 export const DASH_KEY = 'idp.dashboard'
 
+/* rollout.ts dashboardNewFirst: on Design, a visit with nothing stored opens on the New Dashboard. */
+const NEW_FIRST = shows('dashboardNewFirst')
+
 export function defaultPrefs(): DashPrefs {
   return {
     v: 3,
-    version: 'classic',
+    version: NEW_FIRST ? 'new' : 'classic',
     seen: false,
     hinted: false,
     boards: [{ id: 'overview', name: OVERVIEW.name, rows: fromSpecs(OVERVIEW.rows), from: OVERVIEW.id, theme: DEFAULT_THEME }],

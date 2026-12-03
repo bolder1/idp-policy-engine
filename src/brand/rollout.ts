@@ -943,6 +943,15 @@ export const ROLLOUT = {
   /** Email report, from a dashboard's ⋮: who gets it, how often, when and as what, beside a preview of the email
    *  with the dashboard's own first screen. dashboard/ReportDialog.tsx. Design only. */
   dashboardReport: ['design'],
+  /** A visit with no Dashboard of its own yet opens on the New one, not Classic: the version shown outside the team
+   *  is the one people meet first (3 Dec, owner: "Yes, start" on the demo-readiness pass). A pick already made is
+   *  kept. dashboard/model.ts defaultPrefs. Design only. */
+  dashboardNewFirst: ['design'],
+  /** The round 2 widgets lead somewhere (3 Dec, owner: "Yes, build them"): an attack opens the refusals it matches in
+   *  Sign-in activity (or Authentication methods, for MFA fatigue), a locked-out person opens the user list searched
+   *  to them, and each Identity score fix opens the screen that fixes it (the moved drafts, the first app with no
+   *  policy, Authentication methods). dashboard/widgets-more.tsx. Design only. */
+  dashboardDrills: ['design'],
   /** The simple email's body in the console's plain controls, in the grey panel Second factor settings uses: "Send to"
    *  as two ticks, then one line per recipient with the subject and a Preview link. It replaces the two icon cards and
    *  the inbox rows with avatars (2 Dec, owner: "feels very AI generic"). board/email-on-then.tsx `EMAIL_PLAIN`. */

@@ -276,7 +276,7 @@ export type BrandScreen =
       open?: 'add-existing'
     }
   /* Manage > Users > User List, and User Roles. `role` filters the list to one role (a User roles link). */
-  | { name: 'users'; role?: string }
+  | { name: 'users'; role?: string; q?: string }
   | { name: 'user-roles' }
   /* Manage > Groups > Manage Groups; `groupId` opens one group's page, on
      `tab`. `from` is the application page it was opened from, which the back

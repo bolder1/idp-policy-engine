@@ -155,7 +155,7 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
    semibold 13px and every line under one the same 12px secondary, so a tick row and a switch row read alike. */
 .bb__setup__body.is-even .bb-mfa.bb__after.is-laid.is-flat.is-nested { padding-left: var(--space-8); }
 .bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow__label,
-.bb__setup__body.is-even .bb-mdm .bx-checkrow__label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bb__setup__body.is-even .bb-mdm .bx-checkrow__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
 .bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow__hint,
 .bb__setup__body.is-even .bb-mdm .bx-checkrow__hint { margin-top: var(--space-1); font-size: var(--fs-xs); color: var(--text-secondary); }
 
@@ -194,3 +194,27 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
 .bb__setup__body.is-even .bb-mdm .bx-checkrow__hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bb-mfa.is-nested .bb-mfa__note .bb-mfa__more.bb-mfa__more { padding: 0; border: 0; background: none; font: inherit; font-weight: var(--fw-semibold); color: var(--fb-notice-fg); text-decoration: underline; cursor: pointer; }
 .bb-mfa.is-nested .bb-mfa__note .bb-mfa__more.bb-mfa__more:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: 0 0 0 3px var(--focus-halo); }
+
+/* Three versions (mfaVersions, 3 Dec 2026). The Layout dropdown sits small above the block. */
+.bb__setup__body.is-even .bb-mfa-verrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+/* A · Ticks, one level: level with Second factor, the ticks 16px apart, an opened setting 8px under its tick (owner, 3 Dec: "add some space in between … and when enabled"), MDM in the same run. */
+.bb__setup__body.is-even .bb-mfa.bb__after.is-laid.is-flat.is-nested.is-ver-level { padding-left: 0; }
+.bb__setup__body.is-even .bb-mfa.is-laid.is-flat.is-ver-level .bb-mfa__rows { gap: var(--space-6); }
+.bb__setup__body.is-even .bb-mfa.is-laid.is-flat.is-nested.is-ver-level .bb-mfa__note { margin-top: calc(var(--space-4) - var(--space-6)); }
+.bb__setup__body.is-even .bb-mfa.is-laid.is-nested.is-ver-level .bb-mfa__sub { margin-top: calc(var(--space-4) - var(--space-6)); }
+.bb__setup__body.is-even .bb-mfa.is-ver-level + .bb-mdm { margin-top: calc(var(--space-6) - var(--space-8)); }
+/* C · Switches + dropdown: heading and its line on the left, the switch at the end, like the console's settings rows. */
+.bb-mfa__swrow { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-5); }
+.bb-mfa__swtext { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.bb-mfa__swname { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bb-mfa__swhint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--text-secondary); }
+.bb-mfa__swrow > .bx-toggle { flex: none; margin-top: 1px; }
+/* Headings at medium weight (owner, 3 Dec 2026: "this can go medium font weight"). */
+/* The box sits on its heading's line (owner, 3 Dec 2026: "fix the alignment for the checkbox and the heading"): the
+   box is centred on the heading's first line, so a heading that wraps keeps it at the top; the line under starts at the box's edge, as in the console. */
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow.bx-checkrow,
+.bb__setup__body.is-even .bb-mdm .bx-checkrow.bx-checkrow { align-items: start; }
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow .bx-tick,
+.bb__setup__body.is-even .bb-mdm .bx-checkrow .bx-tick { align-self: start; margin: calc((var(--fs-sm) * 1.4 - 16px) / 2) 0 0; }
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow__label,
+.bb__setup__body.is-even .bb-mdm .bx-checkrow__label { line-height: 1.4; }

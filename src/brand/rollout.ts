@@ -921,6 +921,8 @@ export const ROLLOUT = {
   mfaNested: ['design'],
   /** Second factor → None confirms when settings would go, and keeps them for when a method is picked again (3 Dec). */
   noneKeeps: ['design'],
+  /** Layout dropdown on the second factor settings: A ticks one level, B ticks set in, C switches + dropdown (3 Dec). */
+  mfaVersions: ['design'],
   /** Nothing else matched's turn shown inside its card: an Allow | Deny switch whose thumb slides to the new outcome,
    *  one line and Done, in place of the note in the canvas corner (3 Dec, owner). board/flip-in-card.tsx. */
   flipInCard: ['design'],

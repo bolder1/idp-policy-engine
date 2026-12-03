@@ -92,6 +92,8 @@ describe('what is checked first', () => {
     expect(strict?.rows.find((r) => r.name === 'Medium risk')).toEqual({ name: 'Medium risk', then: 'Deny', tone: 'deny', level: 'notice' })
     /* Each level carries its own colour, for its pill. */
     expect(d?.rows.map((r) => r.level)).toEqual(['info', 'positive', 'notice', 'negative'])
+    /* The one-setting peek is its own rollout (trusted-peek-setting.test.tsx); off here, the levels are the peek. */
+    expect(d?.setting).toBeUndefined()
   })
   it('reads a health profile’s time to fix', () => {
     const h = checkedFirst({ typeId: 'fingerprint', key: 'health', values: ['fp-health', 'fp-health-2'] }, lib)

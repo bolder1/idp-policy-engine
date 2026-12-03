@@ -230,6 +230,8 @@ button.badm-ops__tile.is-on { border-color: var(--accent); background: var(--acc
 .badm-ops__events th:last-child { text-align: right; }
 .badm-ops__events input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--accent); }
 .badm-ops__scroll { overflow-x: auto; }
+/* Notification at the page's full width (rollout `notifyFullWidth`, Design only). */
+.badm-ops__form.is-full { max-width: none; }
 
 /* The CSP source list, a reference table. */
 .badm-ops__ref { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }

@@ -8,6 +8,7 @@ import { shows } from '../../rollout'
 import { AnchoredPopover } from '../testing/AnchoredPopover'
 import { appRoot } from '../../dialog-chrome'
 import type { DefaultFlip } from './default-flip'
+import { notePlace, type NotePlace } from './flip-note-place'
 import './default-flip.css'
 
 /* -----------------------------------------------------------------------------
@@ -194,17 +195,13 @@ function DockedFlip({ flip, stamp, onAllow, onClose }: { flip: DefaultFlip; stam
    level with the card's, a small pointer on its right edge at the card's title. A hero band was tried and turned down
    the same day. Colour stays in the badges, the one word and a light tint on each button (owner: "can add colour here
    but subtle"). It stays until answered, following the card as the canvas moves; with no room on the left it sits under
-   the card instead. */
+   the card instead (flip-note-place.ts). */
 const LINKED: boolean = shows('flipNoteBeside')
-/** Width, the gap the pointer spans, and the least room on the left before it goes under the card instead. */
-const LINK_W = 288
-const LINK_GAP = 14
-const LINK_MIN = 220
 
 function LinkedFlip(props: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
   const { flip, stamp, onAllow, onClose } = props
   const reduce = useReducedMotion() === true
-  const [at, setAt] = useState<{ side: 'left' | 'below'; left: number; top: number; width: number; point: number } | null>(null)
+  const [at, setAt] = useState<NotePlace | null>(null)
   /* Follows the card every frame while open: the canvas pans and zooms, and cards move as rules open and close. */
   useEffect(() => {
     let raf = 0
@@ -215,17 +212,7 @@ function LinkedFlip(props: { flip: DefaultFlip; stamp: number; onAllow: () => vo
       const card = title?.closest<HTMLElement>('.bb__card')
       const stage = card?.closest<HTMLElement>('.bb__stage')
       if (!title || !card || !stage) return
-      const c = card.getBoundingClientRect()
-      const s = stage.getBoundingClientRect()
-      const room = c.left - LINK_GAP - (s.left + 16)
-      const t = title.getBoundingClientRect()
-      /* Beside it on the left when there is room; with the rule panel open the card is pushed to the canvas's edge, so
-         then under it, the pointer on the top edge. Nothing ever sits under Nothing else matched: it is the last card. */
-      const next =
-        room >= LINK_MIN
-          ? { side: 'left' as const, left: c.left - LINK_GAP - Math.min(LINK_W, room), top: Math.max(s.top + 16, c.top), width: Math.min(LINK_W, room), point: 0 }
-          : { side: 'below' as const, left: Math.max(s.left + 16, c.left), top: c.bottom + LINK_GAP, width: Math.min(LINK_W, c.width), point: 28 }
-      if (next.side === 'left') next.point = Math.max(14, t.top + t.height / 2 - next.top)
+      const next = notePlace(card.getBoundingClientRect(), stage.getBoundingClientRect(), title.getBoundingClientRect())
       const key = JSON.stringify(next)
       if (key !== last) {
         last = key

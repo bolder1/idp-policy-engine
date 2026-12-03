@@ -7,6 +7,7 @@ import { Picker } from '../picker'
 import { Seg } from '../screens/board/Section'
 import { PageBar } from '../screens/page-bar'
 import { PageHead } from '../Shell'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
 import { FormRow, TextRow } from './FormSlider'
 import { NOTIFY_EVENTS, tenantSettings, type NotifyRow, type SettingValue, type SettingsValues } from './seed3-ops'
@@ -23,6 +24,9 @@ import './admin-ops.css'
    INFERRED: the session length field under Enable session time out (the live page shows none until saved), and the
    second CSP reference row's description (truncated live). Edit password policy opens Old policy > Password Policy.
    -------------------------------------------------------------------------- */
+
+/* The Notification table at the page's full width (rollout `notifyFullWidth`). */
+const NOTIFY_FULL: boolean = shows('notifyFullWidth')
 
 const TABS: { value: TabId; label: string }[] = [
   { value: 'account', label: 'Account' },
@@ -118,7 +122,7 @@ export function SettingsPage() {
       )
   } else if (tab === 'notification') {
     body = (
-      <div className="badm-ops__form" data-footer-edge>
+      <div className={NOTIFY_FULL ? 'badm-ops__form is-full' : 'badm-ops__form'} data-footer-edge>
         <NotifyTable
           events={NOTIFY_EVENTS}
           draft={draft}

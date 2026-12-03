@@ -137,9 +137,9 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
    Remember, Force, each tick) sits 20px from the next; inside an option the parts sit close (label to field 6px,
    name to its line 2px, line to its inputs 12px), so each option reads as one piece and the gaps say where the next
    one starts. The body gets `is-even` from WhatEditor under the same flag. */
-.bb__setup .bb__setup__body.is-even { gap: var(--space-7); }
+.bb__setup .bb__setup__body.is-even { gap: var(--space-8); }
 .bb__setup__body.is-even .bb-mfa.bb__after.is-laid.is-flat { margin: 0; }
-.bb__setup__body.is-even .bb-mfa.is-laid.is-flat .bb-mfa__rows { gap: var(--space-7); margin-top: 0; }
+.bb__setup__body.is-even .bb-mfa.is-laid.is-flat .bb-mfa__rows { gap: var(--space-8); margin-top: 0; }
 .bb__setup__body.is-even .bb-mfa.is-laid.is-flat .plk .plk-rows.is-switches { gap: var(--space-7); }
 .bb__setup__body.is-even .bb-mfa.is-laid.is-flat .plk .plk-sum.is-open .plk-row__head.plk-row__head { padding: 0; }
 .bb__setup__body.is-even .bb-mfa.is-laid.is-flat .plk .plk-text { gap: var(--space-1); }
@@ -148,3 +148,49 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
 .bb__setup__body.is-even .bb-mfa.is-laid.is-flat .bb-mfa__note { margin: calc(var(--space-3) - var(--space-7)) 0 0; }
 .bb__setup__body.is-even .bb-mdm { margin: 0; }
 .bb__setup__body.is-even .bb-mdm .bx-checkrow__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+
+/* Set in under Second factor (mfaNested; owner, 3 Dec 2026: "move the first 3 options to the right so it feels
+   nested, so Allow MDM-managed devices can be on the same line as Second factor"). The 2FA tick, Remember and Force
+   start 24px in; MDM, outside the block, stays level with the Second factor label. Every heading here is the same
+   semibold 13px and every line under one the same 12px secondary, so a tick row and a switch row read alike. */
+.bb__setup__body.is-even .bb-mfa.bb__after.is-laid.is-flat.is-nested { padding-left: var(--space-8); }
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow__label,
+.bb__setup__body.is-even .bb-mdm .bx-checkrow__label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow__hint,
+.bb__setup__body.is-even .bb-mdm .bx-checkrow__hint { margin-top: var(--space-1); font-size: var(--fs-xs); color: var(--text-secondary); }
+
+/* Ticks for Remember / Force too (mfaNested; owner, 3 Dec 2026: "try check box here"). A tick's sentence starts under
+   its box, as in the console, so each one's own setting lines up with that edge, 12px under the sentence; no guide
+   line beside it. */
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow { padding: 0; }
+.bb__setup__body.is-even .bb-mfa.is-nested .bb-mfa__sub,
+.bb__setup__body.is-even .bb-mfa.is-laid.is-nested .bb-mfa__sub { margin: calc(var(--space-5) - var(--space-8)) 0 0; padding: 0; border: 0; }
+.bb__setup__body.is-even .bb-mdm .bx-checkrow { padding: 0; }
+
+/* The 2FA warning as the console shows it: a warning, so on the notice amber (owner, same day: "this is a warning
+   so add colour for this background"). */
+.bb__setup__body.is-even .bb-mfa.is-laid.is-flat.is-nested .bb-mfa__note { margin: calc(var(--space-5) - var(--space-8)) 0 0; padding: var(--space-4) var(--space-5); border: 1px solid var(--fb-notice-border); border-radius: var(--radius-md); background: var(--fb-notice-bg); color: var(--fb-notice-fg); }
+.bb__setup__body.is-even .bb-mfa.is-nested .bb-mfa__note > svg { flex: none; margin-top: 1px; color: var(--fb-notice-dot); }
+
+/* How long to remember, as one field built like an If condition (owner, 3 Dec 2026: "use normal 3 inputs and merge
+   the 3 into one … use the space wisely like we did for the If part"). The If row's frame: full width, 42px, one
+   border, hairlines between three equal parts, each part's ground answering hover and focus, the frame taking the
+   ring. Each part is a number with its unit beside it. Invalid, the frame and the message go red. */
+.bb-span.is-compact.is-joined { display: flex; width: 100%; gap: 0; min-height: 42px; border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--ctl-bg); overflow: hidden; }
+.bb-span.is-joined:hover { border-color: var(--ctl-border-hover); }
+.bb-span.is-joined:focus-within { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--focus-halo); }
+.bb-span.is-compact.is-joined .bb-span__field { flex: 1 1 0; min-width: 0; flex-direction: row; align-items: center; gap: var(--space-3); padding-inline: var(--space-5); cursor: text; }
+.bb-span.is-joined .bb-span__field + .bb-span__field { border-left: 1px solid var(--border-subtle); }
+.bb-span.is-joined .bb-span__field:hover, .bb-span.is-joined .bb-span__field:focus-within { background: var(--surface-sunken); }
+.bb-span.is-compact.is-joined .bb-span__num { flex: 1 1 auto; width: auto; min-width: 2ch; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; text-align: left; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bb-span.is-joined .bb-span__unit { flex: none; font-size: var(--fs-sm); color: var(--text-secondary); }
+.bb-span.is-joined.is-invalid, .bb-span.is-joined.is-invalid:hover, .bb-span.is-joined.is-invalid:focus-within { border-color: var(--fb-negative-dot); box-shadow: 0 0 0 3px var(--fb-negative-bg); }
+.bb-mfa.is-nested .bb-mfa__sub .bb__diag.is-error { margin-top: var(--space-2); padding: 0; color: var(--fb-negative-fg); }
+.bb-mfa.is-nested .bb-mfa__sub .bb__diag.is-error > svg { flex: none; margin-top: 1px; color: var(--fb-negative-dot); }
+
+/* More room (owner, 3 Dec 2026: "add some more space between each element … feels cluttered"): the step is 24px.
+   Each line under a heading stays on one line; the whole sentence is behind its mark. */
+.bb__setup__body.is-even .bb-mfa.is-nested .bx-checkrow__hint,
+.bb__setup__body.is-even .bb-mdm .bx-checkrow__hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bb-mfa.is-nested .bb-mfa__note .bb-mfa__more.bb-mfa__more { padding: 0; border: 0; background: none; font: inherit; font-weight: var(--fw-semibold); color: var(--fb-notice-fg); text-decoration: underline; cursor: pointer; }
+.bb-mfa.is-nested .bb-mfa__note .bb-mfa__more.bb-mfa__more:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: 0 0 0 3px var(--focus-halo); }

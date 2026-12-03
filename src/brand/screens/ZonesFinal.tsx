@@ -7,6 +7,7 @@ import {
   Copy,
   CopyPlus,
   Globe,
+  History,
   Layers,
   Link2,
   MapPin,
@@ -99,6 +100,7 @@ const BACK_AFTER_SAVE: boolean = shows('backAfterSave')
 const ZONES_COPY: boolean = shows('zonesCopy')
 /* Each entry of a zone picks Allow (Whitelist) or Deny (Blacklist) on its own row (rollout `zoneBlacklist`). */
 const ZONE_BLACKLIST: boolean = shows('zoneBlacklist')
+const ZONE_OLD_TAG: boolean = shows('zoneOldTag')
 const ACCESS_OPTIONS = [
   { value: 'allow', label: 'Allow (Whitelist)' },
   { value: 'deny', label: 'Deny (Blacklist)' },
@@ -602,7 +604,15 @@ function ZoneList({
       name: z.name,
       tile: <meta.icon size={18} strokeWidth={1.8} />,
       tileClass: `bz7__tile is-${meta.tint}`,
-      badge: z.fromOld === 'added' ? <Badge tone="neutral">From old policy</Badge> : undefined,
+      badge:
+        z.fromOld !== 'added' ? undefined : ZONE_OLD_TAG ? (
+          <span className="bz7__old">
+            <History size={12} strokeWidth={2} aria-hidden />
+            From old policy
+          </span>
+        ) : (
+          <Badge tone="neutral">From old policy</Badge>
+        ),
       attrs: { 'data-zone-id': z.id, ...(usesId === z.id ? { 'data-docked': 'true' } : {}), ...(z.fromOld === 'added' ? { 'data-from-old': 'true' } : {}) },
       onOpen: () => onOpen(z.id),
       facts: [

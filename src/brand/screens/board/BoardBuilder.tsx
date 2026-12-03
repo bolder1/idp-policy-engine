@@ -89,6 +89,8 @@ import { boardTourSeen } from '../../tour/board-tour'
 import { ChangeState, DraftTag, useLeaveGuard } from '../../leave-guard'
 import { DRAFT_TAG } from '../../draft-tag'
 import { shows } from '../../rollout'
+/* A refused save's reason in the rule panel as a small card (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
+const GAP_CARDS: boolean = shows('gapCards')
 
 /* Leaving a canvas that holds no rule asks first (owner, 20 Nov 2026). rollout.ts `noRuleAlert`. */
 const NO_RULE_ALERT: boolean = shows('noRuleAlert')
@@ -3139,7 +3141,7 @@ export function BoardBuilder({
          under Check access is only hidden (check-access.css). */
       /* Describe it opens its own leading track and keeps the right one
          closed (V4 §4.1): the inspector never stands beside it. */
-      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
+      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
       style={{ '--bb-insp': `${guidedRight ? GUIDED_W : colW}px` } as React.CSSProperties}
       data-cond-link={condLink ?? undefined}
     >

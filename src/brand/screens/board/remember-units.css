@@ -104,3 +104,20 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
 .bb-mfa.is-laid .bx-checkrow { row-gap: 0; }
 .bb-mfa.is-laid .bx-checkrow__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
 .bb-mfa.is-laid .bb-mfa__sub .bx-picker, .bb-mfa.is-laid .bb-mfa__sub .bx-picker__trigger { width: 100%; }
+
+/* Remember MFA Verification / Force MFA as one choice (board/WhatEditor.tsx `MFA_ONE_CHOICE`, rollout `mfaOneChoice`,
+   Design only): one card a row, each with its icon, name and the console's sentence; the chosen card holds its own
+   setting. One or neither. On is the slate edge and a filled mark, never orange. */
+.bb-mfa .bb-mfa__choice { padding: var(--space-3) 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.bb-mfa .bb-mfa__stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.bb-mfa .bb-mfa__opt { border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); transition: border-color var(--dur-fast) var(--ease-standard); }
+.bb-mfa .bb-mfa__opt:hover { border-color: var(--border-strong); }
+.bb-mfa .bb-mfa__opt.is-on { border-color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent-strong) inset; }
+.bb-mfa .bb-mfa__opt.is-on .bb-mfa__ico { background: var(--accent-strong); color: var(--surface-raised); }
+.bb-mfa .bb-mfa__opthead.bb-mfa__opthead { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.bb-mfa .bb-mfa__opthead.bb-mfa__opthead:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); }
+.bb-mfa .bb-mfa__cardtext { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.bb-mfa .bb-mfa__cardtext b { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.bb-mfa .bb-mfa__carddesc { font-size: var(--fs-xs); color: var(--text-secondary); }
+.bb-mfa .bb-mfa__optbody { padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 28px + var(--space-3)); }
+.bb-mfa .bb-mfa__optbody .bx-picker, .bb-mfa .bb-mfa__optbody .bx-picker__trigger { width: 100%; }

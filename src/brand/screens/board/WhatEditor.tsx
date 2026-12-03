@@ -2,6 +2,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { useEffect } from 'react'
 import {
   AlertTriangle,
+  History,
   KeyRound,
   Layers,
   Link2,
@@ -11,6 +12,7 @@ import {
   Mail,
   MessageSquare,
   Minus,
+  Repeat,
   ShieldAlert,
   UserCheck,
   UserCog,
@@ -46,6 +48,7 @@ import { DEVICE_STEP_UP } from '../../device-step-up'
 import { CHECKED_FIRST } from '../../checked-first'
 import { EMAIL_ON_THEN } from '../../policy-email'
 import { EmailOnThen } from './email-on-then'
+import { MfaChoice } from './mfa-looks'
 import { DenyScreenCard } from '../email/DenyScreen'
 
 /* Deny shows its message box and nothing more (rollout `denyMessageOnly`). */
@@ -66,6 +69,11 @@ const MFA_ASK_SIMPLE: boolean = shows('mfaAskSimple')
 const FORCE_MFA_SESSION: boolean = shows('forceMfaSession')
 /* The second factor's settings in the live console's names and order (rollout.ts `mfaConsoleWords`; owner, 2 Dec 2026). */
 const MFA_CONSOLE_WORDS: boolean = shows('mfaConsoleWords')
+/* Remember MFA Verification / Force MFA as two cards, one or neither (rollout.ts `mfaOneChoice`, Design only; owner,
+   2 Dec 2026, of the two switches: "the user may think both can be done together"). */
+const MFA_ONE_CHOICE: boolean = shows('mfaOneChoice')
+/* The reason as a card with a line on what the rule needs (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
+const GAP_CARDS: boolean = shows('gapCards')
 const FORCE_SCOPE_OPTIONS = [
   { value: 'every', label: 'On every sign-in attempt', meta: 'Ask for MFA every time the user signs in to this application.' },
   { value: 'session', label: 'Once per session', meta: 'Users only need to complete MFA once per active session for this application.' },
@@ -446,7 +454,14 @@ export function WhatEditor({
         </div>
         {outcomeGap && (
           <p className="bb__gap" role="alert" tabIndex={-1}>
-            {outcomeGap}
+            {GAP_CARDS ? (
+              <span className="bb__gap__text">
+                <b className="bb__gap__title">{outcomeGap}</b>
+                <span className="bb__gap__more">Every rule ends in Allow or Deny. Pick one of the two cards above.</span>
+              </span>
+            ) : (
+              outcomeGap
+            )}
           </p>
         )}
       </div>
@@ -777,6 +792,21 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
      Second factor settings, tight under the Second factor field (owner: "can't tell this is part of the second factor"). */
   const force = !!rule.forceMfaEachLogin && !rule.rememberMfa
   const remember = rule.rememberMfa
+  type Pick = 'none' | 'remember' | 'force'
+  const pick: Pick = remember ? 'remember' : force ? 'force' : 'none'
+  const choices: { value: Pick; label: string; tip?: string }[] = [
+    { value: 'none', label: 'Off' },
+    { value: 'remember', label: 'Remember MFA Verification', tip: 'After a successful MFA verification, users will only be prompted for MFA again once the configured duration has expired. Specify the duration in days, hours, and minutes below.' },
+    { value: 'force', label: 'Force MFA', tip: 'Control how often users are asked to complete MFA when accessing this application.' },
+  ]
+  const choose = (v: Pick) =>
+    onPatch(
+      v === 'remember'
+        ? { rememberMfa: true, forceMfaEachLogin: false }
+        : v === 'force'
+          ? { forceMfaEachLogin: true, rememberMfa: false, forceMfaScope: rule.forceMfaScope ?? 'every' }
+          : { rememberMfa: false, forceMfaEachLogin: false },
+    )
   const row = (title: string, tip: string, on: boolean, set: (v: boolean) => void) => (
     <div className="bb-mfa__row">
       <span className="bb-mfa__rowlabel">
@@ -793,6 +823,31 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
         Second factor settings
       </span>
       <div className="bb-mfa__rows">
+        {MFA_ONE_CHOICE ? (
+          <div className="bb-mfa__choice">
+            {/* One or neither, in the look picked (mfa-looks.tsx; owner, 2 Dec 2026: "give me five different options"). */}
+            <MfaChoice
+              items={choices
+                .filter((c): c is typeof c & { value: 'remember' | 'force'; tip: string } => c.value !== 'none' && !!c.tip)
+                .map((c) => ({ value: c.value, label: c.label, tip: c.tip, icon: c.value === 'remember' ? History : Repeat }))}
+              pick={pick}
+              choose={choose}
+              summary={(v) => {
+                if (v === 'force') return FORCE_SCOPE_OPTIONS.find((o) => o.value === (rule.forceMfaScope ?? 'every'))?.label ?? ''
+                const span = rememberSpan(rule)
+                return `${span.days} days ${span.hours} hours ${span.minutes} minutes`
+              }}
+              setting={(v) =>
+                v === 'remember' ? (
+                  <RememberSpanFields rule={rule} onPatch={onPatch} compact />
+                ) : (
+                  <Picker size="md" label="How often to ask for MFA" value={rule.forceMfaScope ?? 'every'} options={FORCE_SCOPE_OPTIONS} onChange={(x) => onPatch({ forceMfaScope: x as 'every' | 'session' })} />
+                )
+              }
+            />
+          </div>
+        ) : (
+        <>
         {row(
           'Remember MFA Verification',
           'After a successful MFA verification, users will only be prompted for MFA again once the configured duration has expired. Specify the duration in days, hours, and minutes below.',
@@ -811,6 +866,8 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
           <div className="bb-mfa__sub">
             <Picker size="md" label="How often to ask for MFA" value={rule.forceMfaScope ?? 'every'} options={FORCE_SCOPE_OPTIONS} onChange={(v) => onPatch({ forceMfaScope: v as 'every' | 'session' })} />
           </div>
+        )}
+        </>
         )}
         <div className="bb-mfa__row is-tick">
           <CheckRow

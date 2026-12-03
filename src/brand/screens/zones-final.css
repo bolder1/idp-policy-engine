@@ -779,3 +779,6 @@ fieldset.bz7__rangecol:has(.bx-picker__trigger.is-open) {
 }
 .bz7n-note__facts { margin: var(--space-5) 0 0; padding: var(--space-5) 0 0 var(--space-6); border-top: var(--bw-thin) solid var(--border-subtle); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
 .bz7n-note__facts li + li { margin-top: var(--space-2); }
+
+/* "From old policy" as a caption beside the name, not a chip like the facts' values (zoneOldTag, 3 Dec 2026). */
+.bz7__old { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--text-tertiary); white-space: nowrap; }

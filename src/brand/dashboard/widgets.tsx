@@ -49,6 +49,7 @@ import {
   WhatsNew,
 } from './widgets-admin'
 import { Attacks, IdentityScore, Lockouts, SignInMap } from './widgets-more'
+import { NeedsAttention } from './attention-widget'
 
 /* Every widget in the catalog, by id. A widget reads its tile (size is the tile's own box; view, filter and range
    come through TileContext), so the same component draws on the board, in a drag, and in the gallery. */
@@ -75,6 +76,7 @@ const VIEW: Record<WidgetId, ComponentType> = {
   'risk-signals': RiskSignals,
   'recent-sign-ins': RecentSignIns,
   migration: Migration,
+  attention: NeedsAttention,
   changes: Changes,
   'top-rules': TopRules,
   check: CheckAccess,

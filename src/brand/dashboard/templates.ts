@@ -1,6 +1,12 @@
 import type { WidgetId } from './catalog'
 import { fromBoxes, type Box } from './layout'
 import type { DashTemplate, TemplateNeed } from './model'
+import { shows } from '../rollout'
+
+/** Needs attention sits under Migration on the Overview (rollout.ts dashboardAttention); off, the board is as it was. */
+const ATTENTION = shows('dashboardAttention')
+/** Moves a box down to make room for Needs attention's two rows. */
+const below = (b: Box): Box => (ATTENTION && b.y >= 2 ? { ...b, y: b.y + 2 } : b)
 
 /* -----------------------------------------------------------------------------
    Dashboard templates: Xecurify's starting layouts, each made for one need
@@ -20,18 +26,21 @@ const tpl = (id: string, name: string, blurb: string, need: TemplateNeed, boxes:
 /** Every admin's first dashboard. */
 export const OVERVIEW: DashTemplate = tpl('overview', 'Overview', 'Sign-ins, what was blocked and the state of your policies', 'start', [
   at('migration', 0, 0, 12, 2),
-  at('sign-ins-total', 0, 2, 3, 3),
-  at('blocked-total', 3, 2, 3, 3),
-  at('mfa', 6, 2, 3, 3),
-  at('active-policies', 9, 2, 3, 3),
-  at('sign-ins', 0, 5, 8, 6),
-  at('blocked', 8, 5, 4, 6),
-  at('health', 0, 11, 4, 6),
-  at('changes', 4, 11, 4, 6),
-  at('shortcuts', 8, 11, 4, 6),
-  at('heatmap', 0, 17, 8, 5),
-  at('top-apps', 8, 17, 4, 5),
-  at('recent-sign-ins', 0, 22, 12, 7),
+  ...(ATTENTION ? [at('attention', 0, 2, 12, 2)] : []),
+  ...[
+    at('sign-ins-total', 0, 2, 3, 3),
+    at('blocked-total', 3, 2, 3, 3),
+    at('mfa', 6, 2, 3, 3),
+    at('active-policies', 9, 2, 3, 3),
+    at('sign-ins', 0, 5, 8, 6),
+    at('blocked', 8, 5, 4, 6),
+    at('health', 0, 11, 4, 6),
+    at('changes', 4, 11, 4, 6),
+    at('shortcuts', 8, 11, 4, 6),
+    at('heatmap', 0, 17, 8, 5),
+    at('top-apps', 8, 17, 4, 5),
+    at('recent-sign-ins', 0, 22, 12, 7),
+  ].map(below),
 ])
 
 export const BLANK_ID = 'blank'

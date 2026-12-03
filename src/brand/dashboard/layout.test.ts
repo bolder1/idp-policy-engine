@@ -31,6 +31,7 @@ import {
   type Row,
 } from './layout'
 import { OVERVIEW, USE_CASES, XECURIFY_TEMPLATES } from './templates'
+import { shows } from '../rollout'
 
 const cell = (id: string, widget: WidgetId, weight = 1): Cell => ({ id, widget, weight })
 const row = (id: string, height: number, ...cols: [number, ...Cell[]][]): Row => ({ id, height, columns: cols.map(([span, ...cells], i) => ({ id: `${id}c${i}`, span, cells })) })
@@ -204,9 +205,10 @@ describe('templates read as rows', () => {
     expect(steps.rows[0].columns.map((c) => c.cells.map((x) => x.widget).join('+'))).toEqual(['setup', 'shortcuts', 'whats-new+directory'])
   })
   it('between them show every widget in the catalog', () => {
-    /* Xecurify's layouts and the use cases (dashboardUseCases) together: the round 2 widgets are in the use cases. */
+    /* Xecurify's layouts and the use cases (dashboardUseCases) together: the round 2 widgets are in the use cases. A widget
+       this line withholds (withheld.ts) is in no layout here: Needs attention joins the Overview only where it shows. */
     const used = new Set([...XECURIFY_TEMPLATES, ...USE_CASES].flatMap((t) => allCells(fromSpecs(t.rows)).map((c) => c.widget)))
-    expect(WIDGET_IDS.filter((id) => !used.has(id))).toEqual([])
+    expect(WIDGET_IDS.filter((id) => !used.has(id) && (id !== 'attention' || shows('dashboardAttention')))).toEqual([])
   })
   it('come back the same from what a saved layout holds', () => {
     const rows = fromSpecs(OVERVIEW.rows)

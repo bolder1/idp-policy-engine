@@ -50,6 +50,7 @@ export type WidgetId =
   | 'coverage'
   | 'apps-without'
   | 'health'
+  | 'attention'
   | 'expiring'
   | 'risky-users'
   | 'sign-ins-total'
@@ -178,6 +179,7 @@ export const WIDGETS: Record<WidgetId, WidgetMeta> = {
   'recent-sign-ins': { name: 'Recent sign-ins', blurb: 'Who signed in to what, what decided it and why', category: 'activity', kind: 'table', w: 12, minW: 6, maxW: 12, h: 432, minH: 304, maxH: 800, words: 'table log activity' },
 
   /* Policies */
+  attention: { name: 'Needs attention', blurb: 'What costs the most sign-ins this week, each with its fix', category: 'engine', kind: 'strip', w: 12, minW: 6, maxW: 12, h: 112, minH: 112, maxH: 176, words: 'insights alerts fix todo' },
   migration: { name: 'Migration', blurb: 'The move from the old policies: days left and what has moved', category: 'engine', kind: 'strip', w: 12, minW: 6, maxW: 12, h: 112, minH: 112, maxH: 176, words: 'move old policies countdown' },
   changes: { ...LIST, name: 'Recent policy changes', blurb: 'Who changed which policy, and when', category: 'engine', kind: 'feed', words: 'change log history' },
   'top-rules': { ...CHART, name: 'Rules that decided most', blurb: 'The rules that ended the most sign-ins', category: 'engine', kind: 'barlist', w: 6, words: 'rule leaderboard' },

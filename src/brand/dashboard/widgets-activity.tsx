@@ -59,6 +59,8 @@ import { HIDE_CHECKS } from '../tester'
 
 /** The 22 Nov copy round (rollout.ts dashboardPolish). */
 const POLISH = shows('dashboardPolish')
+/** Policy health tells moved policies apart from the admin's own drafts (rollout.ts healthMovedDrafts). */
+const MOVED_DRAFTS = shows('healthMovedDrafts')
 
 /* -----------------------------------------------------------------------------
    Posture and sign-in activity: what the tenant is exposed to, and what is
@@ -268,8 +270,14 @@ export function Health() {
   for (const p of f.live) for (const a of p.appIds) perApp.set(a, (perApp.get(a) ?? 0) + 1)
   const overlaps = [...perApp.values()].filter((n) => n > 1).length
   const policies = () => store.go({ name: 'policies' })
+  /* healthMovedDrafts: a moved policy not active yet is not unfinished work; its old policy still decides. */
+  const moved = MOVED_DRAFTS ? f.drafts.filter((p) => p.movedFrom?.length) : []
+  const own = MOVED_DRAFTS ? f.drafts.filter((p) => !p.movedFrom?.length) : f.drafts
   const checks = [
-    { n: f.drafts.length, one: 'draft not finished', many: 'drafts not finished', ok: 'No drafts waiting', fix: 'Finish', go: () => (f.drafts.length === 1 ? store.go({ name: 'board', policyId: f.drafts[0].id }) : policies()) },
+    { n: own.length, one: 'draft not finished', many: 'drafts not finished', ok: 'No drafts waiting', fix: 'Finish', go: () => (own.length === 1 ? store.go({ name: 'board', policyId: own[0].id }) : policies()) },
+    ...(MOVED_DRAFTS
+      ? [{ n: moved.length, one: 'moved policy not active yet', many: 'moved policies not active yet', note: 'Old policy still decides', ok: 'Every moved policy is active', fix: 'Review', go: () => store.go({ name: 'policies', sub: 'moved' }) }]
+      : []),
     { n: f.inactive.length, one: 'policy inactive', many: 'policies inactive', ok: 'No inactive policies', fix: 'Review', go: policies },
     { n: f.watching.length, one: 'policy only monitoring', many: 'policies only monitoring', ok: 'No policy only monitoring', fix: 'Review', go: policies },
     { n: overlaps, one: 'app with two active policies', many: 'apps with two active policies', ok: 'No app has two active policies', fix: 'Fix', go: () => store.go({ name: 'applications' }) },
@@ -288,6 +296,7 @@ export function Health() {
                 key={i.one}
                 lead={<b className="bdw-num">{i.n}</b>}
                 title={i.n === 1 ? i.one : i.many}
+                sub={'note' in i ? i.note : undefined}
                 trail={
                   !preview && (
                     <Button size="sm" variant="neutral" onClick={i.go}>

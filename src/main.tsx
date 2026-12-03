@@ -98,6 +98,7 @@ import './brand/tour/board-tour.css'
 import './brand/tour/demo-player.css'
 // The new Dashboard: the board, its widgets and charts, Add widgets and the template gallery.
 import './brand/dashboard/dashboard.css'
+import './brand/dashboard/attention.css'
 // Settings → Appearance: the page's own classes (tokens only).
 import './brand/screens/appearance-page.css'
 // Customization → Admin console, End-user dashboard, Announcements: the pages' own classes (tokens only).

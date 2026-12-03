@@ -1012,6 +1012,13 @@ export const ROLLOUT = {
    *  other admin pages stay Design only (`adminPages`). Before this, Dev handoff's and Tester's gear was locked (3 Dec,
    *  owner: "Open Settings there"). Shell.tsx `SETTINGS_SCREEN`. */
   settingsEveryLine: ALL,
+  /** Policy health splits its drafts: the admin's own unfinished drafts, and the policies moved from the old system
+   *  that are not active yet, where the old policy still decides (3 Dec, owner: "Do 1, 2, 3, 5"). Design only.
+   *  dashboard/widgets-activity.tsx `Health`. */
+  healthMovedDrafts: ['design'],
+  /** Needs attention: two or three lines worked out from the tenant, each with its own Fix, at the top of the
+   *  Overview board (3 Dec, owner: "Do 1, 2, 3, 5"). Design only. dashboard/attention.tsx. */
+  dashboardAttention: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

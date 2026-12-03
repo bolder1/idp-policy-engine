@@ -9,7 +9,7 @@ import { allCells, removeCell, type Row } from './layout'
 /* The round 2 widgets (rollout.ts dashboardMoreWidgets) reach only the lines that have them: elsewhere they are withheld
    the same way, out of the library and off any board or layout. */
 const MORE: WidgetId[] = ['identity-score', 'attacks', 'lockouts', 'map']
-const WITHHELD: ReadonlySet<WidgetId> = new Set<WidgetId>([...(HIDE_CHECKS ? (['check'] as WidgetId[]) : []), ...(shows('dashboardMoreWidgets') ? [] : MORE)])
+const WITHHELD: ReadonlySet<WidgetId> = new Set<WidgetId>([...(HIDE_CHECKS ? (['check'] as WidgetId[]) : []), ...(shows('dashboardMoreWidgets') ? [] : MORE), ...(shows('dashboardAttention') ? [] : (['attention'] as WidgetId[]))])
 
 export const offered = (w: WidgetId): boolean => !WITHHELD.has(w)
 

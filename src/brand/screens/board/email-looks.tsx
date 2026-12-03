@@ -1,5 +1,5 @@
 import { Check, Mail, type LucideIcon } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { LookPick } from './mfa-looks'
 import { EMAIL_LOOKS, setEmailLook, useEmailLook, useLooksShown, type EmailLook } from './panel-looks'
@@ -176,33 +176,10 @@ function Columns({ items }: Props) {
 
 /* D. One calm line: who gets it and what it is called; Edit opens the rows under it. */
 function Summary(props: Props) {
-  const [open, setOpen] = useState(false)
-  const out = props.items.filter((i) => i.on)
   return (
-    <div className={`plk-sum${open ? ' is-open' : ''}`}>
-      {open ? (
-        <>
-          <Rows {...props} />
-          <div className="plk-sum__foot">
-            <button type="button" className="plk-link" aria-expanded onClick={() => setOpen(false)}>
-              Done
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="plk-sum__line">
-          <span className="plk-ico" aria-hidden>
-            <Mail size={16} />
-          </span>
-          <span className="plk-text">
-            <b className="plk-name">{out.map((i) => i.label).join(' and ')}</b>
-            <span className="plk-desc pem-plain__subject">{out.map((i) => i.subject).join(' · ')}</span>
-          </span>
-          <button type="button" className="plk-link" aria-expanded={false} onClick={() => setOpen(true)}>
-            Edit
-          </button>
-        </div>
-      )}
+    /* Always open, no Edit or Done (owner, 3 Dec 2026: "they don't want this done and edit option"). */
+    <div className="plk-sum is-open">
+      <Rows {...props} />
     </div>
   )
 }

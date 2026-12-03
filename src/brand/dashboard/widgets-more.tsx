@@ -3,6 +3,7 @@ import { BellOff, KeyRound, Plane, ShieldAlert, type LucideIcon } from 'lucide-r
 import { Badge, Button } from '../kit'
 import { Face } from '../faces'
 import { useBrand } from '../store'
+import { shows } from '../rollout'
 import { Gauge } from './charts'
 import { isFiltered, setBoardFilter, useBoardFilter } from './filter'
 import { fmt, pct } from './format'
@@ -30,6 +31,9 @@ import { ANONYMOUS, forRange, splitFor } from './week'
    no real tenant.
    -------------------------------------------------------------------------- */
 
+/* rollout.ts dashboardDrills: the attacks, the locked-out people and the score's fixes each lead to their screen. */
+const DRILLS = shows('dashboardDrills')
+
 /* ---- identity score ----------------------------------------------------------------- */
 
 /** How much each part of protection is worth, out of 100. */
@@ -54,13 +58,15 @@ export function IdentityScore() {
       key: 'drafts',
       title: `Finish ${f.drafts.length} ${f.drafts.length === 1 ? 'draft' : 'drafts'}`,
       gain: Math.round(PARTS.settled * (1 - now.settled) + (PARTS.coverage * f.waiting.length) / apps),
-      go: () => store.go({ name: 'policies' }),
+      /* dashboardDrills: the moved drafts wait in Under review. */
+      go: () => store.go(DRILLS ? { name: 'policies', sub: 'moved' } : { name: 'policies' }),
     },
     f.bare.length > 0 && {
       key: 'bare',
       title: `Add a policy to ${f.bare.length} ${f.bare.length === 1 ? 'app' : 'apps'}`,
       gain: Math.round((PARTS.coverage * f.bare.length) / apps),
-      go: () => store.go({ name: 'applications' }),
+      /* dashboardDrills: the first of them, on its Policies tab, where a policy is added. */
+      go: () => store.go(DRILLS ? { name: 'application', appId: f.bare[0].id, tab: 'policies' } : { name: 'applications' }),
     },
     now.mfa < 1 && { key: 'mfa', title: `Get ${fmt(without)} people a second method`, gain: Math.round(PARTS.mfa * (1 - now.mfa)), go: () => store.go({ name: 'methods' }) },
     now.strong < 1 && { key: 'strong', title: 'Move people to passkeys', gain: Math.round(PARTS.strong * (1 - now.strong)), go: () => store.go({ name: 'methods' }) },
@@ -97,6 +103,15 @@ export function IdentityScore() {
 
 /* ---- attack detections ---------------------------------------------------------------- */
 
+/* Where each attack leads (dashboardDrills): the modelled refusals it matches in Sign-in activity, searched by where
+   they came from (the Tor exit, the late-night sign-ins from Austin), or the setting that answers it. */
+const ATTACK_GOES: Record<string, { name: 'sign-in-activity'; view: 'sign-ins'; q?: string } | { name: 'methods' }> = {
+  spray: { name: 'sign-in-activity', view: 'sign-ins', q: 'Tor exit' },
+  brute: { name: 'sign-in-activity', view: 'sign-ins' },
+  fatigue: { name: 'methods' },
+  travel: { name: 'sign-in-activity', view: 'sign-ins', q: 'Austin' },
+}
+
 const ATTACKS: { id: string; name: string; detail: string; week: number; ago: number; state: string; tone: 'negative' | 'notice' | 'neutral'; icon: LucideIcon }[] = [
   { id: 'spray', name: 'Password spraying', detail: 'Many accounts, one network', week: 412, ago: 38, state: 'Blocked', tone: 'negative', icon: ShieldAlert },
   { id: 'brute', name: 'Brute force', detail: 'One account, tried again and again', week: 160, ago: 190, state: 'Account locked', tone: 'notice', icon: KeyRound },
@@ -105,7 +120,8 @@ const ATTACKS: { id: string; name: string; detail: string; week: number; ago: nu
 ]
 
 export function Attacks() {
-  const { range } = useTile()
+  const store = useBrand()
+  const { range, preview } = useTile()
   return (
     <>
       <Head caption="Caught by sign-in signals" />
@@ -118,6 +134,7 @@ export function Attacks() {
               title={a.name}
               sub={`${fmt(Math.max(1, forRange(a.week, range)))} attempts · ${agoWord(a.ago)}`}
               trail={<Badge tone={a.tone}>{a.state}</Badge>}
+              onClick={DRILLS && !preview && ATTACK_GOES[a.id] ? () => store.go(ATTACK_GOES[a.id]) : undefined}
             />
           )}
         </Fit>
@@ -185,6 +202,7 @@ export function Lockouts() {
                 lead={<Face kind="user" name={p.who.name} decorative />}
                 title={p.who.name}
                 sub={`${p.tries} failed tries · ${agoWord(p.ago)}`}
+                onClick={DRILLS && !preview ? () => store.go({ name: 'users', q: p.who.name }) : undefined}
                 trail={
                   !preview && (
                     <Button size="sm" variant="neutral" onClick={() => unlock(p.person, p.who.name)}>

@@ -7,6 +7,7 @@ import { useBrand } from '../store'
 import type { Board, Every, Report } from './model'
 import { LayoutPicture } from './pictures-live'
 import { withoutWithheld } from './withheld'
+import { DASHBOARD_THEMES } from './phase'
 import { WEEKDAY, ordinal, whenSaid } from './report-words'
 
 /* -----------------------------------------------------------------------------
@@ -127,7 +128,7 @@ export function ReportDialog({
             </span>
             <span className="bdash-report__format">{r.format.toUpperCase()}</span>
           </header>
-          <div className="bdash-report__shot">{rows.length > 0 && <LayoutPicture rows={rows} />}</div>
+          <div className="bdash-report__shot">{rows.length > 0 && <LayoutPicture rows={rows} theme={DASHBOARD_THEMES ? board.theme : undefined} />}</div>
         </figure>
       </div>
     </Modal>

@@ -185,7 +185,7 @@ function ScreenBody() {
       return screen.catalogId ? <NewApplicationPage key={screen.catalogId} catalogId={screen.catalogId} /> : <AppCatalog />
 
     case 'users':
-      return <UsersPage role={screen.role} />
+      return <UsersPage role={screen.role} q={screen.q} />
     case 'user-roles':
       return <UserRolesPage />
     case 'groups': {

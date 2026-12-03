@@ -547,6 +547,12 @@ The New side of the Dashboard's Classic / New switch, made ready to show outside
   - Wall mode (`Wall.tsx`): full window and Live on. Its strip hides once the mouse rests, a tall board scrolls slowly, and Rotate turns through every dashboard.
   - Share (`ShareDialog.tsx`): Can view or Can edit, stored as `Board.shared`.
   - Email report (`ReportDialog.tsx`): stored as `Board.report`, with a preview of the email. The prototype sends nothing.
+- **Demo readiness** (`dashboardNewFirst`, `dashboardDrills`). On Design, a visit with no Dashboard stored opens on New, with the layout gallery; a pick already made is kept. The round 2 widgets lead somewhere:
+  - an attack opens the refusals it matches in Sign-in activity, searched by origin (`q`), or Authentication methods for MFA fatigue;
+  - a locked-out person opens the user list searched to them (the `users` route takes a `q` that only this drill sets);
+  - each Identity score fix opens its screen: Under review, the first app with no policy, or Authentication methods.
+
+  Every Dashboard surface was swept at 1366×768, 1440×900 and 1920×1080, and with reduced motion: nothing scrolls sideways or is cut. A local demo script lives in `docs/artifacts/dashboard-demo/` (gitignored).
 - **Checks.** The pane was hidden for most of this work, so drags, Live and the round 2 and 3 flows were checked with Playwright scripts against :5173 in a session scratchpad, not in `tools/rigs/`.
 - **Not done.** Live's beat is still a placeholder, and none of these entries has reached Dev handoff or Tester.
 

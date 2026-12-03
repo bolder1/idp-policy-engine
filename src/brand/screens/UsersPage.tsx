@@ -89,10 +89,11 @@ function SortHead<K extends string>({ k, label, sort, onSort }: { k: K; label: s
 
 /* --- User list ------------------------------------------------------------------- */
 
-export function UsersPage({ role: routeRole }: { role?: string }) {
+export function UsersPage({ role: routeRole, q: routeQ }: { role?: string; q?: string }) {
   const store = useBrand()
   const session = useTestingSession()
-  const [q, setQ] = useState('')
+  /* `q`: opened searched to one person, from the Dashboard's Locked-out users (rollout.ts dashboardDrills). */
+  const [q, setQ] = useState(routeQ ?? '')
   const [group, setGroup] = useState<GroupFilter>('all')
   /* The route's role, as last seen: a role opened from User roles lands here
      filtered to it, and a later one from outside moves the filter again. */

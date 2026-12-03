@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Eye, Mail, PencilLine, ShieldCheck, UserRound, Users } from 'lucide-react'
 
-import { Badge, Button, CheckRow, Modal, TipDot, Toggle } from '../../kit'
+import { Badge, Button, CheckRow, Modal, Note, TipDot, Toggle } from '../../kit'
 import { shows } from '../../rollout'
 import { ADDON_CLASS, EMAIL_ADDON, THEN_ADDONS } from './then-addons'
 import { useBrand } from '../../store'
@@ -68,6 +68,10 @@ const EMAIL_SIMPLE: boolean = shows('emailSimple')
    icon cards and the inbox rows: "feels very AI generic"). The same grey panel as Second factor settings just above it:
    "Send to" with two ticks, then one line per recipient, the subject and a Preview link. No icons, avatars or cards. */
 const EMAIL_PLAIN: boolean = EMAIL_SIMPLE && shows('emailPlain')
+/* Email is the policy's, not the rule's (owner, 3 Dec 2026: "we don't allow user to set per rule notification … it's a
+   policy based thing … based on the policy decision the user will receive a generic mail"; managed "from the general
+   settings"). The rule shows one note in place of the tick and its recipients. */
+const EMAIL_NOTE_ONLY: boolean = EMAIL_SIMPLE && shows('emailNoteOnly')
 
 /* In the plain version the person signing in is the "End user" (owner, 2 Dec 2026: "call it end user"). */
 const PLAIN_LABEL = { user: 'End user', admins: AUDIENCE_LABEL.admins } as const
@@ -88,7 +92,21 @@ const WHO: { value: Who; label: string; icon: typeof UserRound }[] = [
   { value: 'both', label: 'Both', icon: Users },
 ]
 
-export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+export function EmailOnThen(props: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  if (EMAIL_NOTE_ONLY) {
+    return (
+      <section className="bb__dpanel pem-then is-note" aria-label="Email notification">
+        <Note title="Email notification">
+          The user and admins get an email based on the policy's decision. Recipients are set in Settings, under
+          Notifications.
+        </Note>
+      </section>
+    )
+  }
+  return <EmailOnThenFull {...props} />
+}
+
+function EmailOnThenFull({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   const store = useBrand()
   const all = signInEmails.use()
   const setup = emailSetup.use()

@@ -122,6 +122,7 @@ const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick') && !LIBRARY_EQUA
 /* External hook and ML risk score are left out of the menu for now (rollout `hideHookAndMl`; owner, 28 Nov 2026:
    "hide these two as of now"). A rule that already holds one still reads and runs. */
 const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')
+const OP_EQUALS: boolean = shows('opEquals')
 /* The one custom attribute, named for what it is (rollout `customAttrPlain`; owner, 2 Dec 2026). */
 const CUSTOM_ATTR_PLAIN: boolean = shows('customAttrPlain')
 const CUSTOM_ATTR_NAME = 'Custom attribute'
@@ -685,10 +686,20 @@ export function ConditionPopover({
             its dropdown. */}
         {fixedOp(c.typeId, c.operator) ? (
           <span className="cp__fld is-op is-idle is-fixed">
-            {LIBRARY_EQUALS ? '=' : 'is'}
+            {/* One word (owner, 3 Dec 2026: "simplify the text and call it equals straight"), rollout `opEquals`. */}
+            {OP_EQUALS ? (
+              <span className="cp__opeq">
+                <Equal size={14} strokeWidth={2.2} aria-hidden />
+                Equals
+              </span>
+            ) : LIBRARY_EQUALS ? (
+              '='
+            ) : (
+              'is'
+            )}
             {/* The cell is wide and held one character (owner, 1 Dec 2026: "add text here as well, utilize the space"):
                 the words say whether the values are any of several, or the one. */}
-            {LIBRARY_EQUALS && <span className="cp__opword">{single ? 'is' : 'is any of'}</span>}
+            {LIBRARY_EQUALS && !OP_EQUALS && <span className="cp__opword">{single ? 'is' : 'is any of'}</span>}
           </span>
         ) : (
           <Field

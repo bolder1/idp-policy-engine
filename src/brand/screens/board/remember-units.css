@@ -121,3 +121,13 @@ fieldset.bb-remember:has(.bb-remember__num[aria-invalid='true']) { border-color:
 .bb-mfa .bb-mfa__carddesc { font-size: var(--fs-xs); color: var(--text-secondary); }
 .bb-mfa .bb-mfa__optbody { padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 28px + var(--space-3)); }
 .bb-mfa .bb-mfa__optbody .bx-picker, .bb-mfa .bb-mfa__optbody .bx-picker__trigger { width: 100%; }
+
+/* Flat (mfaFlat, 3 Dec 2026): no panel, no heading; the rows follow the Second factor field with a hairline above. */
+.bb-mfa.bb__after.is-laid.is-flat { margin-top: var(--space-2); padding: 0; border-radius: 0; background: none; }
+/* No hairlines between the settings (owner, 3 Dec 2026: "don't like all these extra underlines"): space does it. */
+.bb-mfa.is-laid.is-flat .bb-mfa__rows,
+.bb-mfa.is-laid.is-flat .bb-mfa__choice,
+.bb-mfa.is-laid.is-flat .bb-mfa__row,
+.bb-mfa.is-laid.is-flat .bb-mfa__row:first-child,
+.bb-mfa.is-laid.is-flat .plk .plk-sum.is-open .plk-row { border: 0; }
+.bb-mfa.is-laid.is-flat .bb-mfa__choice { padding: 0; }

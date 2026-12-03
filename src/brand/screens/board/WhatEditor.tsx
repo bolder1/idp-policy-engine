@@ -73,6 +73,9 @@ const MFA_CONSOLE_WORDS: boolean = shows('mfaConsoleWords')
    2 Dec 2026, of the two switches: "the user may think both can be done together"). */
 const MFA_ONE_CHOICE: boolean = shows('mfaOneChoice')
 const MDM_OUTSIDE: boolean = shows('mdmOutside')
+/* No grey panel and no heading: the settings sit under the Second factor field, shown only once a method is picked, so
+   they read as its own (owner, 3 Dec 2026: "there is no need to segregate with background"). */
+const MFA_FLAT: boolean = shows('mfaFlat')
 /* The reason as a card with a line on what the rule needs (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
 const GAP_CARDS: boolean = shows('gapCards')
 const FORCE_SCOPE_OPTIONS = [
@@ -624,6 +627,17 @@ export function WhatEditor({
           {/* Only with a second factor, because that is all they are about: a
               single-factor rule has nothing to remember. Not on a Deny: nothing is remembered before a denial. */}
           {twoStep && !denying && (MFA_CONSOLE_WORDS ? <MfaConsole rule={rule} onPatch={onPatch} /> : MFA_ASK_SIMPLE ? <MfaAsk rule={rule} onPatch={onPatch} /> : <RememberBlock rule={rule} onPatch={onPatch} />)}
+          {/* Not a second factor setting, so it shows with or without one (owner, 3 Dec 2026). */}
+          {MDM_OUTSIDE && MFA_CONSOLE_WORDS && !denying && (
+            <div className="bb__thenfield bb-mdm">
+              <CheckRow
+                label="Allow MDM-managed devices"
+                more="Only allow sign-ins from MDM-managed devices."
+                checked={rule.mdmOnly ?? false}
+                onChange={(mdmOnly) => onPatch({ mdmOnly: mdmOnly || undefined })}
+              />
+            </div>
+          )}
           </FactorsSetup>
           {/* Decide by device risk, on an Allow whose If names a device profile (rollout `riskLadder`). */}
           {RISK_LADDER && !DEVICE_STEP_UP && !denying && !terminal && namesDeviceProfile(rule) && <RiskLadderBlock rule={rule} onPatch={onPatch} />}
@@ -831,8 +845,8 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
   )
   return (
     <>
-    <div className="bb__after bb-mfa is-laid" role="group" aria-labelledby="bb-mfa-head">
-      <span id="bb-mfa-head" className="bb-mfa__head">
+    <div className={`bb__after bb-mfa is-laid${MFA_FLAT ? ' is-flat' : ''}`} role="group" aria-labelledby="bb-mfa-head">
+      <span id="bb-mfa-head" className={MFA_FLAT ? 'u-sr-only' : 'bb-mfa__head'}>
         Second factor settings
       </span>
       <div className="bb-mfa__rows">
@@ -905,7 +919,6 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
         {!MDM_OUTSIDE && mdm}
       </div>
     </div>
-    {MDM_OUTSIDE && <div className="bb__thenfield bb-mdm">{mdm}</div>}
     </>
   )
 }

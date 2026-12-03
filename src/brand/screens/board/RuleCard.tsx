@@ -41,6 +41,7 @@ import { CARD_GAP_NOTE, GAPS_LOUD, GAP_LINE_TEXT, GAP_NOTE_MS, cardGapNote, gaps
 /* "Nothing else matched" says what it decides on its head, folded or open (rollout `terminalOutcome`; owner, 1 Dec
    2026: "if nothing is matched, add the deny in this state anyway"). */
 const TERMINAL_OUTCOME: boolean = shows('terminalOutcome')
+const TERMINAL_CHIP_FOLDED: boolean = shows('terminalChipFolded')
 import { useShows } from './builder-version'
 
 /* -----------------------------------------------------------------------------
@@ -830,7 +831,7 @@ export function TerminalCard({
                 <span className="bb__state">Always on</span>
               )}
               {/* What it decides, on the head, so the folded card says it too. */}
-              {TERMINAL_OUTCOME && !route && head == null && !postBoard.on && <IfChip tone={tone}>{DECISION_NAME[rule.decision]}</IfChip>}
+              {TERMINAL_OUTCOME && !route && head == null && !postBoard.on && !(TERMINAL_CHIP_FOLDED && expanded) && <IfChip tone={tone}>{DECISION_NAME[rule.decision]}</IfChip>}
               {/* A mark, not a pill with a word in it.
 
                   The row read `Always on` · `Locked` · fold: two labelled pills and a

@@ -901,6 +901,9 @@ export const ROLLOUT = {
    *  Networks / Locations values beside it (3 Dec, owner: "it's actually the same as the networks and locations").
    *  ZonesFinal.tsx `ZONE_OLD_TAG`, zones-final.css `.bz7__old`. */
   zoneOldTag: ['design'],
+  /** Nothing else matched: the decision chip on the head shows only while the card is folded; open, the body's
+   *  "then Deny" says it (3 Dec, owner: "don't want 2 deny when open"). board/RuleCard.tsx `TERMINAL_CHIP_FOLDED`. */
+  terminalChipFolded: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

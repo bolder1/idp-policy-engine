@@ -907,6 +907,16 @@ export const ROLLOUT = {
   /** Allow MDM-managed devices out of Second factor settings: a Then field of its own under the panel (3 Dec, owner:
    *  "Allow MDM-managed devices is not a part of" it). board/WhatEditor.tsx `MDM_OUTSIDE`. */
   mdmOutside: ['design'],
+  /** A zone or profile condition's fixed operator reads one word, "Equals", in place of "= is any of" (3 Dec, owner:
+   *  "simplify the text and call it equals straight"). ConditionPopover.tsx `OP_EQUALS`. */
+  opEquals: ['design'],
+  /** Email is the policy's, not the rule's: the rule's email tick and recipients give way to one Note (an email
+   *  by the policy's decision; who gets it is in Settings > Notifications) (3 Dec, owner). board/email-on-then.tsx
+   *  `EMAIL_NOTE_ONLY`. */
+  emailNoteOnly: ['design'],
+  /** Second factor settings without the grey panel or heading: the rows sit under the Second factor field, shown only
+   *  with a method (3 Dec, owner). board/WhatEditor.tsx `MFA_FLAT`, remember-units.css `.bb-mfa.is-flat`. */
+  mfaFlat: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -4,6 +4,7 @@ import { Badge, Button } from '../kit'
 import { Face } from '../faces'
 import { useBrand } from '../store'
 import { shows } from '../rollout'
+import { HIDE_CHECKS } from '../tester'
 import { Gauge } from './charts'
 import { isFiltered, setBoardFilter, useBoardFilter } from './filter'
 import { fmt, pct } from './format'
@@ -134,7 +135,8 @@ export function Attacks() {
               title={a.name}
               sub={`${fmt(Math.max(1, forRange(a.week, range)))} attempts · ${agoWord(a.ago)}`}
               trail={<Badge tone={a.tone}>{a.state}</Badge>}
-              onClick={DRILLS && !preview && ATTACK_GOES[a.id] ? () => store.go(ATTACK_GOES[a.id]) : undefined}
+              /* Where the line has no Sign-in activity (Dev handoff, HIDE_CHECKS), only MFA fatigue's setting leads anywhere. */
+              onClick={DRILLS && !preview && ATTACK_GOES[a.id] && !(HIDE_CHECKS && ATTACK_GOES[a.id].name === 'sign-in-activity') ? () => store.go(ATTACK_GOES[a.id]) : undefined}
             />
           )}
         </Fit>

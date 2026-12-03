@@ -534,7 +534,7 @@ A second Dashboard behind the head switch **Dashboard: Classic / New**. Classic 
 
 ## 2-3 Dec 2026: the new Dashboard, rounds 1 to 3 (Design only)
 
-The New side of the Dashboard's Classic / New switch, made ready to show outside the team. Every part has its own entry in `rollout.ts`, each `['design']`; nothing here changes what Dev handoff or Tester see.
+The New side of the Dashboard's Classic / New switch, made ready to show outside the team. Every part has its own entry in `rollout.ts`. All 16 were Design only until 3 Dec, when the owner widened them to Dev handoff ("Yes, widen all"). Tester sees none of them.
 
 - **One story with Sign-in activity** (`dashboardOneStory`, `dashboard/week.ts`). The board's sign-in widgets read the engine's modelled week, the one Sign-in activity lists, weighted up to a week's volume, so a number on the board is the number one click away. A blocked reason opens the page on that reason, and the page shows the weighted totals beside its sample. The seed now only gives what the engine does not model (the time-of-day shape, methods, deliveries), scaled to the engine's totals.
 - **A believable week** (`oldPoliciesDecide`, `weightedWeek`). An app whose only new policy is a moved draft is still decided by its old policy, and the six spare apps are unused, so both are left out of the week (`sign-in-tests/activity.ts` `onOldPolicy`, `unused`). Each sample sign-in stands for as many as its kind really makes: office common, a Tor exit rare, outsiders a tenth (`testing/test-dock.ts` `realWeight`). The showcase reads about 9,700 sign-ins a week, 20% blocked; Workday, with no policy, is most of the rest.
@@ -554,7 +554,8 @@ The New side of the Dashboard's Classic / New switch, made ready to show outside
 
   Every Dashboard surface was swept at 1366×768, 1440×900 and 1920×1080, and with reduced motion: nothing scrolls sideways or is cut. A local demo script lives in `docs/artifacts/dashboard-demo/` (gitignored).
 - **Checks.** The pane was hidden for most of this work, so drags, Live and the round 2 and 3 flows were checked with Playwright scripts against :5173 in a session scratchpad, not in `tools/rigs/`.
-- **Not done.** Live's beat is still a placeholder, and none of these entries has reached Dev handoff or Tester.
+- **Dev handoff** has no Sign-in activity or Check access (`HIDE_CHECKS`). There, an attack that would open Sign-in activity does nothing (only MFA fatigue, which opens Authentication methods, can be pressed). A blocked reason still narrows the board, because the filter goes nowhere. Check access is withheld from every layout.
+- **Not done.** Live's beat is still a placeholder, and none of these entries has reached Tester.
 
 ## 28 Nov 2026: the Proposed console, round 1 (`consoleProposed`, Design only)
 

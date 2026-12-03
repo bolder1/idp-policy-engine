@@ -525,7 +525,7 @@ export function Blocked() {
               key: p.key,
               label: p.label,
               value: p.value,
-              onClick: preview || HIDE_CHECKS ? undefined : openOn(p.key as DenyReason),
+              onClick: preview || (HIDE_CHECKS && !FILTER) ? undefined : openOn(p.key as DenyReason),
               on: FILTER ? isFiltered(filter, 'reason', p.key) : undefined,
             }))}
           />

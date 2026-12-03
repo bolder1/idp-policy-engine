@@ -13,11 +13,13 @@
    One reading, as data, so the panel's note and the card's peek say the same thing. */
 import type { Zone } from './data'
 import { registrationMfaText, remediationOf, type FingerprintProfile } from './fingerprint'
-import { DEVICE_STEP_UP, stepUpOf, stepUpWords, type StepUpAction } from './device-step-up'
+import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUpAction } from './device-step-up'
 import { kindFrom } from './condition-trim'
 import { shows } from './rollout'
 
 export const CHECKED_FIRST: boolean = shows('checkedFirst')
+/* The peek shows a Trusted device profile's one step-up answer, not its levels (rollout `stepUpPeekNote`). */
+const STEP_UP_PEEK_NOTE: boolean = shows('stepUpPeekNote')
 /* A zone only has a blacklist where the Access pick is shown (rollout `zoneBlacklist`). */
 const ZONE_BLACKLIST: boolean = shows('zoneBlacklist')
 
@@ -34,6 +36,9 @@ export interface FirstCheck {
   lead: string
   /** The entries or levels it applies to, and what each gets. `level` colours a risk level's own pill. */
   rows: { name: string; then: string; tone: 'deny' | 'mfa' | 'register' | 'pass' | 'plain'; level?: 'info' | 'positive' | 'notice' | 'negative' }[]
+  /** The one setting behind it, shown by the peek in place of the lead and the rows: since the Trusted device profile
+      asks one thing (device-step-up.ts `STEP_UP_ONE_FIELD`), its levels are fixed and only the method is the admin's. */
+  setting?: { label: string; value: string; line: string }
   /** Said in place of rows when the picked zones or profiles have nothing set. */
   none?: string
   /** Nothing of its own is set, so the rule alone decides. The rule panel shows no note then (owner, 1 Dec 2026: "a
@@ -103,6 +108,9 @@ export function trustedFirst(profile: FingerprintProfile | undefined): FirstChec
       { name: 'Medium risk', then: stepUpWords(s, 'medium'), tone: tone(stepUpWords(s, 'medium')), level: 'notice' },
       { name: 'High risk', then: stepUpWords(s, 'high'), tone: tone(stepUpWords(s, 'high')), level: 'negative' },
     ],
+    ...(STEP_UP_PEEK_NOTE && STEP_UP_ONE_FIELD
+      ? { setting: { label: STEP_UP_FIELD.label, value: registration, line: 'Asked when a device is new or its risk is medium. A high risk device is denied.' } }
+      : {}),
   }
 }
 

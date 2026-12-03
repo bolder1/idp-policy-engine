@@ -50,6 +50,20 @@ export function FirstRows({ check }: { check: FirstCheck }) {
   )
 }
 
+/** The one setting behind it (checked-first.ts `setting`): its label and the admin's answer, then when it is used. */
+export function FirstSetting({ setting }: { setting: NonNullable<FirstCheck['setting']> }) {
+  return (
+    <div className="cfn__setting">
+      <span className="cfn__setlabel">{setting.label}</span>
+      <span className="cfn__setvalue">
+        <KeyRound size={13} strokeWidth={2} aria-hidden />
+        {setting.value}
+      </span>
+      <p className="cfn__setline">{setting.line}</p>
+    </div>
+  )
+}
+
 export function CheckedFirstNote({ c }: { c: { typeId: string; key?: string; values: readonly string[] } }) {
   const { zones, fingerprints } = useBrand()
   const check = checkedFirst(c, { zones, fingerprints })

@@ -900,37 +900,42 @@ export const ROLLOUT = {
   /** Zones list: "From old policy" as a quiet caption with a history mark, not a grey chip that reads like the
    *  Networks / Locations values beside it (3 Dec, owner: "it's actually the same as the networks and locations").
    *  ZonesFinal.tsx `ZONE_OLD_TAG`, zones-final.css `.bz7__old`. */
-  zoneOldTag: ['design'],
+  zoneOldTag: ALL,
   /** Nothing else matched: the decision chip on the head shows only while the card is folded; open, the body's
    *  "then Deny" says it (3 Dec, owner: "don't want 2 deny when open"). board/RuleCard.tsx `TERMINAL_CHIP_FOLDED`. */
-  terminalChipFolded: ['design'],
+  terminalChipFolded: ALL,
   /** Allow MDM-managed devices out of Second factor settings: a Then field of its own under the panel (3 Dec, owner:
    *  "Allow MDM-managed devices is not a part of" it). board/WhatEditor.tsx `MDM_OUTSIDE`. */
-  mdmOutside: ['design'],
+  mdmOutside: ALL,
   /** A zone or profile condition's fixed operator reads one word, "Equals", in place of "= is any of" (3 Dec, owner:
    *  "simplify the text and call it equals straight"). ConditionPopover.tsx `OP_EQUALS`. */
-  opEquals: ['design'],
+  opEquals: ALL,
   /** Email is the policy's, not the rule's: the rule's email tick and recipients give way to one Note (an email
    *  by the policy's decision; who gets it is in Settings > Notifications) (3 Dec, owner). board/email-on-then.tsx
    *  `EMAIL_NOTE_ONLY`. */
-  emailNoteOnly: ['design'],
+  emailNoteOnly: ALL,
   /** Second factor settings without the grey panel or heading: the rows sit under the Second factor field, shown only
    *  with a method (3 Dec, owner). board/WhatEditor.tsx `MFA_FLAT`, remember-units.css `.bb-mfa.is-flat`. */
-  mfaFlat: ['design'],
+  mfaFlat: ALL,
   /** 2FA tick first, then Remember / Force, each heading + line, set in under Second factor; MDM level with it (3 Dec). */
-  mfaNested: ['design'],
+  mfaNested: ALL,
   /** Second factor → None confirms when settings would go, and keeps them for when a method is picked again (3 Dec). */
-  noneKeeps: ['design'],
+  noneKeeps: ALL,
   /** "Configure the Remember time period" heading over the Remember MFA days / hours / minutes fields (3 Dec, owner).
    *  board/WhatEditor.tsx `REMEMBER_SPAN_HEAD`. */
-  rememberSpanHead: ['design'],
+  rememberSpanHead: ALL,
   /** Nothing else matched's turn shown inside its card: an Allow | Deny switch whose thumb slides to the new outcome,
    *  one line and Done, in place of the note in the canvas corner (3 Dec, owner). board/flip-in-card.tsx. */
-  flipInCard: ['design'],
+  flipInCard: ALL,
   /** The default's turn back as its note card, beside the Nothing else matched card on the left, top lined up, with a
    *  small pointer to it; it takes the place of the in-card strip (3 Dec, owner). board/default-flip-note.tsx
    *  `LinkedFlip`, default-flip.css `.bdfd.is-linked`, flip-in-card-store.ts `FLIP_IN_CARD`. */
-  flipNoteBeside: ['design'],
+  flipNoteBeside: ALL,
+  /** A Trusted device condition's peek says the profile's one answer, "Step-up MFA method", and one line on when it
+   *  is asked, in place of four risk-level rows the profile no longer lets anyone change (3 Dec, owner: "we have only
+   *  one thing to show … only showcase a note"). Every line on his word the same day. checked-first.ts `setting`,
+   *  board/card-peek-content.tsx `FirstSection`, checked-first.css `.cfn__setting`. */
+  stepUpPeekNote: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

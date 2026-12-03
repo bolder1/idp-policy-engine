@@ -89,6 +89,8 @@ import { boardTourSeen } from '../../tour/board-tour'
 import { ChangeState, DraftTag, useLeaveGuard } from '../../leave-guard'
 import { DRAFT_TAG } from '../../draft-tag'
 import { shows } from '../../rollout'
+/* A refused save's reason in the rule panel as a small card (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
+const GAP_CARDS: boolean = shows('gapCards')
 
 /* Leaving a canvas that holds no rule asks first (owner, 20 Nov 2026). rollout.ts `noRuleAlert`. */
 const NO_RULE_ALERT: boolean = shows('noRuleAlert')
@@ -142,6 +144,7 @@ import { DRAFT_LOOK, FIX_SAVE_AND_PUBLISH, FIX_VERSION_BAR, FIX_VIEW_ON_CANVAS, 
 import { DraftModeChip, LiveVersionPopup, PublishedPanel, ViewEditActions } from './view-edit'
 import { DEFAULT_FLIPS, adminFallback, defaultFlip, withFlip, type DefaultFlip } from './default-flip'
 import { DefaultFlipNote } from './default-flip-note'
+import { FLIP_IN_CARD, setCardFlip } from './flip-in-card-store'
 import { CanvasViewPick, FirstPublishAsk, FixChip, LiveDraftSwitch, LiveViewTag, type CanvasView, type FirstStatus } from './draft-fix'
 import { useDraftV3, type V3Calls } from './draft-v3'
 import { GAPS_BY_PANEL, GAPS_LOUD, RULE_GAPS, RuleGapsContext, WHO_STARTS_EMPTY, gapForPanel, gapPart, gapsForCards, noteRefusedSave, policyGaps, type RuleGap } from './rule-gaps'
@@ -470,6 +473,14 @@ export function BoardBuilder({
   const [pubOpen, setPubOpen] = useState(false)
   /* "Nothing else matched" just turned with the first rule or the last (default-flip.ts): its note, until put away. */
   const [flipNote, setFlipNote] = useState<{ flip: DefaultFlip; stamp: number } | null>(null)
+  /* In the default's own card, not a note in the corner (rollout `flipInCard`): handed over through flip-in-card's
+     store. Allow instead reads the draft of the moment, so it goes through a ref. */
+  const allowRef = useRef<() => void>(() => {})
+  useEffect(() => {
+    if (!FLIP_IN_CARD) return
+    setCardFlip(flipNote ? { ...flipNote, onAllow: () => allowRef.current(), onClose: () => setFlipNote(null) } : null)
+    return () => setCardFlip(null)
+  }, [flipNote])
   /* Fix's bar follows the version on screen (rollout.ts `versionBar`). It reads the canvas chip, so it comes with it. */
   const byVersion = FIX_VERSION_BAR && viewOnCanvas
   const [canvasView, setCanvasView] = useState<CanvasView>('draft')
@@ -2064,6 +2075,7 @@ export function BoardBuilder({
     if (allow) commitDraft({ ...draft, fallback: { ...allow, setBy: 'admin' } })
     setFlipNote(null)
   }
+  allowRef.current = allowInstead
 
   const insert = (rule: Rule, at: number) => {
     const rules = [...draft.rules]
@@ -3139,7 +3151,7 @@ export function BoardBuilder({
          under Check access is only hidden (check-access.css). */
       /* Describe it opens its own leading track and keeps the right one
          closed (V4 §4.1): the inspector never stands beside it. */
-      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
+      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
       style={{ '--bb-insp': `${guidedRight ? GUIDED_W : colW}px` } as React.CSSProperties}
       data-cond-link={condLink ?? undefined}
     >
@@ -3525,7 +3537,7 @@ export function BoardBuilder({
       )}
       {/* V3's Version history, in the same slot (draft-v3.tsx): the canvas beside it draws the version picked. */}
       {v3Panel && v3s.panel}
-      {flipNote && <DefaultFlipNote flip={flipNote.flip} stamp={flipNote.stamp} onAllow={allowInstead} onClose={() => setFlipNote(null)} />}
+      {flipNote && !FLIP_IN_CARD && <DefaultFlipNote flip={flipNote.flip} stamp={flipNote.stamp} onAllow={allowInstead} onClose={() => setFlipNote(null)} />}
       {/* Mounted before it speaks, so the change is announced (default-flip.ts); only where the default turns at all. */}
       {DEFAULT_FLIPS && (
         <p className="u-sr-only" role="status">

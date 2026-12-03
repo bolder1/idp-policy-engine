@@ -958,3 +958,7 @@
 
 /* The words after a fixed "=" (ConditionPopover.tsx, rollout `libraryEquals`). */
 .cp__fld.is-fixed > .cp__opword { margin-left: var(--space-3); color: var(--text-secondary); }
+
+/* "Equals" with its = mark (opEquals; owner, 3 Dec 2026: "with icon please"). */
+.cp__fld .cp__opeq { display: inline-flex; align-items: center; gap: var(--space-2); }
+.cp__fld .cp__opeq svg { flex: none; color: var(--text-secondary); }

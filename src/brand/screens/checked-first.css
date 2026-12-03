@@ -28,3 +28,11 @@
 .cfn__rows .cfn__then.is-pass { font-weight: var(--fw-regular); color: var(--text-secondary); }
 .cfn__rows .cfn__then.is-pass svg { color: var(--text-tertiary); }
 .cfn__rows .cfn__then.is-plain { font-weight: var(--fw-regular); color: var(--text-secondary); }
+
+/* The one setting (rollout `stepUpPeekNote`): label, the answer with its key mark, and one line on when it is asked.
+   Colour only on the mark. */
+.cfn__setting { display: flex; flex-direction: column; gap: var(--space-1); }
+.cfn__setting .cfn__setlabel { font-size: var(--fs-xs); color: var(--text-secondary); }
+.cfn__setting .cfn__setvalue { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.cfn__setting .cfn__setvalue svg { flex: none; color: var(--fb-info-fg); }
+.cfn__setting .cfn__setline { margin: var(--space-1) 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); }

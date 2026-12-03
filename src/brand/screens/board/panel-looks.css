@@ -1,0 +1,157 @@
+/* Looks for Second factor settings' Remember / Force choice and the email's Send to (panel-looks.ts, mfa-looks.tsx,
+   email-looks.tsx; owner, 2 Dec 2026, rounds 1 and 2). Scoped to `.plk`; tokens only. Chosen is slate
+   (--accent-strong), never orange. Two classes on each button so the kit's `.brand-root :where(button)` reset never
+   wins. "In use" is the kit's positive Badge, the one pill family. */
+
+.plk { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.plk .plk-pick { align-self: flex-end; }
+
+/* ---- Shared pieces ---------------------------------------------------------------------------------------------- */
+.plk .plk-ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary); }
+.plk .plk-row.is-on .plk-ico { background: var(--accent-strong); color: var(--surface-raised); }
+.plk .plk-text { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.plk .plk-name { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.plk .plk-desc { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--text-secondary); }
+.plk .plk-muted { color: var(--text-tertiary); }
+.plk .pem-plain__subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-primary); }
+.plk .plk-desc.pem-plain__subject { font-size: var(--fs-xs); color: var(--text-secondary); }
+
+/* Links and the one quiet button (Use). Neutral outline: the panel's orange stays on Save rule. */
+.plk .pem-plain__link.pem-plain__link, .plk .plk-link.plk-link { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--blue-strong); cursor: pointer; }
+.plk .pem-plain__link.pem-plain__link:hover, .plk .plk-link.plk-link:hover { text-decoration: underline; }
+.plk .plk-use.plk-use { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 var(--space-4); border: 1px solid var(--ctl-border); border-radius: var(--radius-sm); background: var(--surface-raised); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); cursor: pointer; }
+.plk .plk-use.plk-use:hover { border-color: var(--border-strong); background: var(--surface-sunken); }
+
+.plk button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); border-radius: var(--radius-sm); }
+.plk .plk-row__head.plk-row__head, .plk .plk-scale__stop.plk-scale__stop, .plk .plk-tabs__tab.plk-tabs__tab, .plk .plk-to.plk-to, .plk .plk-grid__tick.plk-grid__tick {
+  border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+
+/* ---- Settings rows (the pick) and their kin ---------------------------------------------------------------------- */
+.plk .plk-rows { display: flex; flex-direction: column; border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); overflow: hidden; }
+.plk .plk-row + .plk-row { border-top: 1px solid var(--border-subtle); }
+.plk .plk-row.is-on { box-shadow: 3px 0 0 var(--accent-strong) inset; }
+.plk .plk-row__head.plk-row__head { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; padding: var(--space-4); }
+.plk .plk-row__head.plk-row__head:not(.is-static):hover { background: var(--surface-sunken); }
+.plk .plk-row__head.is-static { align-items: center; }
+.plk .plk-row__mark { flex: none; margin-top: var(--space-1); color: var(--accent-strong); }
+.plk .plk-row__mark.is-off { color: var(--text-tertiary); }
+.plk .plk-row__end { flex: none; display: inline-flex; align-items: center; gap: var(--space-3); }
+.plk .plk-row__body { padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 28px + var(--space-3)); }
+.plk .plk-row__body .bx-picker, .plk .plk-row__body .bx-picker__trigger { width: 100%; }
+.plk .plk-row__body.is-line { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+/* E (email): pick any, so no slate rule; the square tick at the end says it. */
+.plk .plk-rows.is-email .plk-row__tick { flex: none; align-self: center; }
+.plk .plk-rows.is-email .plk-row__head.is-on .bx-tick { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--surface-raised); }
+
+/* ---- 1 / D. Summary line ---------------------------------------------------------------------------------------- */
+.plk .plk-sum { border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.plk .plk-sum__line { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.plk .plk-sum__body { padding: 0 var(--space-3) var(--space-3); }
+.plk .plk-sum__body .plk-rows { border-color: var(--border-subtle); }
+
+/* ---- 2. Less often to more often -------------------------------------------------------------------------------- */
+.plk .plk-scale { display: flex; flex-direction: column; gap: var(--space-2); }
+.plk .plk-scale__ends { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-tertiary); }
+.plk .plk-scale__track { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.plk .plk-scale__stop.plk-scale__stop { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); text-align: center; }
+.plk .plk-scale__stop.plk-scale__stop:hover { color: var(--text-primary); }
+.plk .plk-scale__stop.plk-scale__stop.is-on { background: var(--surface-raised); color: var(--text-primary); box-shadow: 0 0 0 1px var(--accent-strong) inset; }
+.plk .plk-scale__more { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-4); border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.plk .plk-scale__more .bx-picker, .plk .plk-scale__more .bx-picker__trigger { width: 100%; }
+
+/* ---- 3. Side-by-side columns (Second factor) -------------------------------------------------------------------- */
+.plk .plk-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.plk .plk-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.plk .plk-col.is-on { border-color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent-strong) inset; }
+.plk .plk-col__head { display: flex; align-items: center; gap: var(--space-3); }
+.plk .plk-col.is-on .plk-col__head .plk-ico { background: var(--accent-strong); color: var(--surface-raised); }
+.plk .plk-col__setting:empty { display: none; }
+.plk .plk-col__setting .bb-span { flex-wrap: wrap; row-gap: var(--space-2); }
+.plk .plk-col__setting .bx-picker, .plk .plk-col__setting .bx-picker__trigger { width: 100%; }
+.plk .plk-col__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+
+/* ---- 5. Tabs ---------------------------------------------------------------------------------------------------- */
+.plk .plk-tabs { border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); overflow: hidden; }
+.plk .plk-tabs__bar { display: flex; border-bottom: 1px solid var(--border-subtle); background: var(--surface-sunken); }
+.plk .plk-tabs__tab.plk-tabs__tab { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); box-shadow: 0 -2px 0 transparent inset; }
+.plk .plk-tabs__tab.plk-tabs__tab.is-shown { background: var(--surface-raised); color: var(--text-primary); box-shadow: 0 -2px 0 var(--accent-strong) inset; }
+.plk .plk-tabs__panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.plk .plk-tabs__panel .bx-picker, .plk .plk-tabs__panel .bx-picker__trigger { width: 100%; }
+.plk .plk-tabs__foot { display: flex; justify-content: flex-start; }
+
+/* ---- A. Mail header --------------------------------------------------------------------------------------------- */
+.plk .plk-mail { border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.plk .plk-mail__row { display: flex; align-items: center; gap: var(--space-4); min-width: 0; padding: var(--space-3) var(--space-4); }
+.plk .plk-mail__row + .plk-mail__row { border-top: 1px solid var(--border-subtle); }
+.plk .plk-mail__row.is-top { align-items: flex-start; }
+.plk .plk-mail__key { flex: none; width: 64px; padding-top: var(--space-1); font-size: var(--fs-sm); color: var(--text-tertiary); }
+.plk .plk-mail__to { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.plk .plk-to.plk-to { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3); border: 1px solid var(--ctl-border); border-radius: var(--radius-sm); background: var(--surface-raised); font-size: var(--fs-sm); color: var(--text-secondary); }
+.plk .plk-to.plk-to:hover { border-color: var(--border-strong); }
+.plk .plk-to.plk-to.is-on { border-color: var(--accent-strong); color: var(--text-primary); font-weight: var(--fw-medium); }
+.plk .plk-mail__subjects { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.plk .plk-mail__subject { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.plk .plk-mail__subject .plk-desc { flex: none; width: 64px; }
+
+/* ---- B. End user, Admins or Both -------------------------------------------------------------------------------- */
+.plk .plk-one { display: flex; flex-direction: column; gap: var(--space-3); }
+.plk .plk-one__lines { display: flex; flex-direction: column; border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.plk .plk-one__line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4); }
+.plk .plk-one__line + .plk-one__line { border-top: 1px solid var(--border-subtle); }
+.plk .plk-one__line .plk-text { gap: 0; }
+
+/* ---- C. Side-by-side columns (email) ---------------------------------------------------------------------------- */
+.plk .plk-grid { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); overflow: hidden; }
+.plk .plk-grid > * { min-width: 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle); }
+.plk .plk-grid > :nth-child(-n + 3) { border-top: 0; }
+.plk .plk-grid > :nth-child(3n + 2), .plk .plk-grid > :nth-child(3n + 3) { border-left: 1px solid var(--border-subtle); }
+.plk .plk-grid__corner, .plk .plk-grid__head { background: var(--surface-sunken); }
+.plk .plk-grid__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.plk .plk-grid__head .plk-ico { background: var(--surface-raised); }
+.plk .plk-grid__key { display: flex; align-items: center; padding-left: var(--space-3); padding-right: 0; font-size: var(--fs-xs); color: var(--text-tertiary); }
+.plk .plk-grid__cell { display: flex; align-items: center; gap: var(--space-3); }
+.plk .plk-grid__cell.is-subject { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.plk .plk-grid__cell.is-subject .pem-plain__subject { max-width: 100%; }
+.plk .plk-grid__tick.plk-grid__tick { display: inline-flex; padding: var(--space-1); border-radius: var(--radius-sm); }
+.plk .plk-grid__tick.is-on .bx-tick { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--surface-raised); }
+
+/* ---- Final polish of the picks (owner, 3 Dec 2026: "the hierarchy is off … I don't like the blue side border").
+   Open, the summary card holds the rows themselves: no second box, no repeated name, no side bar, no icon tiles.
+   The chosen row is said by its radio mark; each email is its own small grey mail card. */
+.plk .plk-sum .plk-ico { width: 20px; height: 20px; background: none; color: var(--text-secondary); }
+.plk .plk-sum__line { gap: var(--space-3); padding: var(--space-4); }
+.plk .plk-sum.is-open .plk-rows { border: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; background: none; }
+.plk .plk-sum.is-open .plk-row.is-on { box-shadow: none; }
+.plk .plk-sum.is-open .plk-row.is-on .plk-ico { background: none; color: var(--text-primary); }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head { gap: var(--space-3); padding: var(--space-4); }
+.plk .plk-sum.is-open .plk-row__body { padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px + var(--space-3)); }
+.plk .plk-sum__foot { display: flex; justify-content: flex-end; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle); }
+.plk .plk-sum .plk-row__body.is-line.is-mail { gap: var(--space-2); min-height: 40px; margin: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px + var(--space-3)); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-inset); }
+.plk .plk-sum .plk-row__body.is-mail .plk-mail__ico { flex: none; color: var(--text-secondary); }
+.plk .plk-sum .plk-row__body.is-mail .pem-plain__link { margin-left: var(--space-2); }
+
+/* ---- Plain rows, like the panel's own ticks (owner, 3 Dec 2026: "this component doesn't go with the whole part …
+   for both settings and email notification"). No white card: each choice is a row on the panel, its radio or tick at
+   the start as the CheckRows below have it, a hairline under it, and no icon. What a chosen row sets sits under its
+   words; an email's subject keeps its grey mail card. */
+.plk .plk-sum.is-open { border: 0; border-radius: 0; background: none; }
+.plk .plk-sum.is-open .plk-rows { border: 0; border-radius: 0; background: none; overflow: visible; }
+.plk .plk-sum.is-open .plk-row + .plk-row { border-top: 0; }
+.plk .plk-sum.is-open .plk-row { border-bottom: 1px solid var(--border-subtle); }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head { align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head:not(.is-static):hover { background: none; }
+.plk .plk-sum.is-open .plk-row__head.plk-row__head:hover .plk-name { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border-strong); }
+.plk .plk-sum.is-open .plk-ico { display: none; }
+.plk .plk-sum.is-open .plk-row__mark { order: -1; width: 16px; height: 16px; margin-top: 2px; }
+.plk .plk-sum.is-open .plk-row__tick { order: -1; align-self: flex-start; margin-top: 2px; }
+.plk .plk-sum.is-open .plk-row__body { padding: 0 0 var(--space-3) calc(16px + var(--space-3)); }
+.plk .plk-sum .plk-row__body.is-line.is-mail { margin: 0 0 var(--space-3) calc(16px + var(--space-3)); }
+
+/* The name and its ⓘ on one line; the line under it stays one line (owner, 3 Dec 2026: "one liner or 2 liner max"). */
+.plk .plk-sum.is-open .plk-name { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Second factor's two switches sit at the row's end, as the console has them; what one sets sits under its words. */
+.plk .plk-sum.is-open .plk-rows.is-switches .plk-row__head.plk-row__head { align-items: flex-start; }
+.plk .plk-rows.is-switches .plk-row__switch { flex: none; margin-top: 1px; }
+.plk .plk-sum.is-open .plk-rows.is-switches .plk-row__body { padding-left: 0; }

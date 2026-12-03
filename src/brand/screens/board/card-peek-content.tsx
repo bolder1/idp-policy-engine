@@ -10,7 +10,7 @@ import { normaliseWho } from '../../rule-who'
 import { daysWords, hoursWords, scheduleGroups, zoneWords } from '../../schedule'
 import { useBrand } from '../../store'
 import { Badge } from '../../kit'
-import { FirstRows } from '../checked-first-mark'
+import { FirstRows, FirstSetting } from '../checked-first-mark'
 import { profileKindLabel, profileKindOf } from '../../condition-trim'
 import { equalsKind, opWord } from '../library-equals'
 import { checkedFirst, type FirstCheck } from '../../checked-first'
@@ -221,8 +221,14 @@ function FirstSection({ check }: { check: FirstCheck | null }) {
   if (!check) return null
   return (
     <Section title="Checked first">
-      <p className="bpeek__line">{check.lead}</p>
-      {check.rows.length > 0 && <FirstRows check={check} />}
+      {check.setting ? (
+        <FirstSetting setting={check.setting} />
+      ) : (
+        <>
+          <p className="bpeek__line">{check.lead}</p>
+          {check.rows.length > 0 && <FirstRows check={check} />}
+        </>
+      )}
       {check.none && <p className="bpeek__line">{check.none}</p>}
     </Section>
   )

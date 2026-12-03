@@ -889,9 +889,9 @@ export const ROLLOUT = {
    *  blocked reason opens the page filtered by it, and the page says the week's weighted totals beside its sample
    *  (2 Dec, owner: "Board follows the engine"). dashboard/week.ts, sources.ts `useSignIns`. Design only. */
   dashboardOneStory: ['design'],
-  /** Add widgets' pictures are the widget itself at full size, cropped by the card and lifted with a second layer
-   *  (a tooltip, a cursor, a badge) that plays on hover, in the widget's own colours and numbers (2 Dec, owner: "for
-   *  the widget, I need better illustrations"). dashboard/pictures-live.tsx. Design only. */
+  /** Add widgets' pictures are the widget itself, whole, on a quiet canvas, in its own colours and numbers, lifting a
+   *  little on hover (2 Dec, owner: "for the widget, I need better illustrations"; the layered first round was "very
+   *  busy … something is hidden"). dashboard/pictures-live.tsx. Design only. */
   dashboardPictures: ['design'],
   /** Layouts by use case, each with its own picture built from real widget faces, and a preview before a layout
    *  replaces the board (2 Dec, owner: "better templates in terms of their use cases … their own"; "the SVGs … look
@@ -943,6 +943,58 @@ export const ROLLOUT = {
   /** Email report, from a dashboard's ⋮: who gets it, how often, when and as what, beside a preview of the email
    *  with the dashboard's own first screen. dashboard/ReportDialog.tsx. Design only. */
   dashboardReport: ['design'],
+  /** The simple email's body in the console's plain controls, in the grey panel Second factor settings uses: "Send to"
+   *  as two ticks, then one line per recipient with the subject and a Preview link. It replaces the two icon cards and
+   *  the inbox rows with avatars (2 Dec, owner: "feels very AI generic"). board/email-on-then.tsx `EMAIL_PLAIN`. */
+  emailPlain: ['design'],
+  /** Remember MFA Verification and Force MFA as one choice of three radios (Neither / Remember / Force) in place of
+   *  two switches that could look like both can be on (2 Dec, owner: "the user may think both can be done together").
+   *  The console's headings stay word for word. board/WhatEditor.tsx `MFA_ONE_CHOICE`. */
+  mfaOneChoice: ['design'],
+  /** A refused save's reason in the rule panel as a small card: white, a red edge and mark, the reason as its heading
+   *  and, for Who and Then, one line on what the rule needs (2 Dec, owner, of the bare red lines: "add a good card …
+   *  a little color … the user didn't get it properly"). No red fill (2 Dec ruling, gapsLoud). board/BoardBuilder.tsx
+   *  `is-gap-cards`, WhoEditor.tsx, WhatEditor.tsx `GAP_CARDS`, rule-gaps.css. */
+  gapCards: ['design'],
+  /** Zones list: "From old policy" as a quiet caption with a history mark, not a grey chip that reads like the
+   *  Networks / Locations values beside it (3 Dec, owner: "it's actually the same as the networks and locations").
+   *  ZonesFinal.tsx `ZONE_OLD_TAG`, zones-final.css `.bz7__old`. */
+  zoneOldTag: ALL,
+  /** Nothing else matched: the decision chip on the head shows only while the card is folded; open, the body's
+   *  "then Deny" says it (3 Dec, owner: "don't want 2 deny when open"). board/RuleCard.tsx `TERMINAL_CHIP_FOLDED`. */
+  terminalChipFolded: ALL,
+  /** Allow MDM-managed devices out of Second factor settings: a Then field of its own under the panel (3 Dec, owner:
+   *  "Allow MDM-managed devices is not a part of" it). board/WhatEditor.tsx `MDM_OUTSIDE`. */
+  mdmOutside: ALL,
+  /** A zone or profile condition's fixed operator reads one word, "Equals", in place of "= is any of" (3 Dec, owner:
+   *  "simplify the text and call it equals straight"). ConditionPopover.tsx `OP_EQUALS`. */
+  opEquals: ALL,
+  /** Email is the policy's, not the rule's: the rule's email tick and recipients give way to one Note (an email
+   *  by the policy's decision; who gets it is in Settings > Notifications) (3 Dec, owner). board/email-on-then.tsx
+   *  `EMAIL_NOTE_ONLY`. */
+  emailNoteOnly: ALL,
+  /** Second factor settings without the grey panel or heading: the rows sit under the Second factor field, shown only
+   *  with a method (3 Dec, owner). board/WhatEditor.tsx `MFA_FLAT`, remember-units.css `.bb-mfa.is-flat`. */
+  mfaFlat: ALL,
+  /** 2FA tick first, then Remember / Force, each heading + line, set in under Second factor; MDM level with it (3 Dec). */
+  mfaNested: ALL,
+  /** Second factor → None confirms when settings would go, and keeps them for when a method is picked again (3 Dec). */
+  noneKeeps: ALL,
+  /** "Configure the Remember time period" heading over the Remember MFA days / hours / minutes fields (3 Dec, owner).
+   *  board/WhatEditor.tsx `REMEMBER_SPAN_HEAD`. */
+  rememberSpanHead: ALL,
+  /** Nothing else matched's turn shown inside its card: an Allow | Deny switch whose thumb slides to the new outcome,
+   *  one line and Done, in place of the note in the canvas corner (3 Dec, owner). board/flip-in-card.tsx. */
+  flipInCard: ALL,
+  /** The default's turn back as its note card, beside the Nothing else matched card on the left, top lined up, with a
+   *  small pointer to it; it takes the place of the in-card strip (3 Dec, owner). board/default-flip-note.tsx
+   *  `LinkedFlip`, default-flip.css `.bdfd.is-linked`, flip-in-card-store.ts `FLIP_IN_CARD`. */
+  flipNoteBeside: ALL,
+  /** A Trusted device condition's peek says the profile's one answer, "Step-up MFA method", and one line on when it
+   *  is asked, in place of four risk-level rows the profile no longer lets anyone change (3 Dec, owner: "we have only
+   *  one thing to show … only showcase a note"). Every line on his word the same day. checked-first.ts `setting`,
+   *  board/card-peek-content.tsx `FirstSection`, checked-first.css `.cfn__setting`. */
+  stepUpPeekNote: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

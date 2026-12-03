@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Eye, Mail, PencilLine, ShieldCheck, UserRound, Users } from 'lucide-react'
 
-import { Badge, Button, CheckRow, Modal, TipDot, Toggle } from '../../kit'
+import { Badge, Button, CheckRow, Modal, Note, TipDot, Toggle } from '../../kit'
 import { shows } from '../../rollout'
 import { ADDON_CLASS, EMAIL_ADDON, THEN_ADDONS } from './then-addons'
 import { useBrand } from '../../store'
@@ -30,6 +30,7 @@ import { EmailEditor, type EditorOpen } from '../email/EmailEditor'
 import { MailPreview } from '../email/MailPreview'
 import '../email/email.css'
 import { useEmailInPanel } from './who-place'
+import { EmailRecipients } from './email-looks'
 
 /* -----------------------------------------------------------------------------
    Email, on every Then (rollout `emailOnThen`, round 2, 27 Nov 2026).
@@ -63,6 +64,19 @@ const EMAIL_VIEW_ONLY: boolean = shows('emailViewOnly')
    setup's own fold is not drawn here (it is kept for the fuller version). */
 const EMAIL_SIMPLE: boolean = shows('emailSimple')
 
+/* The simple version in the console's plain controls (rollout `emailPlain`, Design only; owner, 2 Dec 2026, of the
+   icon cards and the inbox rows: "feels very AI generic"). The same grey panel as Second factor settings just above it:
+   "Send to" with two ticks, then one line per recipient, the subject and a Preview link. No icons, avatars or cards. */
+const EMAIL_PLAIN: boolean = EMAIL_SIMPLE && shows('emailPlain')
+/* Email is the policy's, not the rule's (owner, 3 Dec 2026: "we don't allow user to set per rule notification … it's a
+   policy based thing … based on the policy decision the user will receive a generic mail"; managed "from the general
+   settings"). The rule shows one note in place of the tick and its recipients. */
+const EMAIL_NOTE_ONLY: boolean = EMAIL_SIMPLE && shows('emailNoteOnly')
+
+/* In the plain version the person signing in is the "End user" (owner, 2 Dec 2026: "call it end user"). */
+const PLAIN_LABEL = { user: 'End user', admins: AUDIENCE_LABEL.admins } as const
+const PLAIN_DESC = { user: 'The person signing in, at their account email.', admins: 'The main administrator and any admin addresses in the default setup.' } as const
+
 /* The two who can get the email, as the simple version's cards say them. */
 /* A name and a mark each, and no line under the name (owner, 1 Dec 2026, of "The person signing in" and "Your
    administrators": "remove this"). */
@@ -78,7 +92,21 @@ const WHO: { value: Who; label: string; icon: typeof UserRound }[] = [
   { value: 'both', label: 'Both', icon: Users },
 ]
 
-export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+export function EmailOnThen(props: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  if (EMAIL_NOTE_ONLY) {
+    return (
+      <section className="bb__dpanel pem-then is-note" aria-label="Email notification">
+        <Note title="Email notification">
+          The user and admins get an email based on the policy's decision. Recipients are set in Settings, under
+          Notifications.
+        </Note>
+      </section>
+    )
+  }
+  return <EmailOnThenFull {...props} />
+}
+
+function EmailOnThenFull({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   const store = useBrand()
   const all = signInEmails.use()
   const setup = emailSetup.use()
@@ -150,7 +178,43 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
 
       {/* Under the tick, who gets it and the email itself, each with View (owner, 1 Dec 2026, of two bare View
           buttons: "add the email part, at least"). The setup's own fold is left out of the simple version. */}
-      {own && eff && (
+      {own && eff && EMAIL_PLAIN && (
+        <div className="bb__dpanel__body">
+          {/* Who gets it: one card holding two ticked rows, so it reads as pick any (owner, 2 Dec 2026, of one-a-row
+              cards like Second factor settings': "this is a multi-selector, so this cannot happen"). A ticked row holds
+              its email's subject and Preview. One always stays on, since an email to nobody is the tick above, off. */}
+          <EmailRecipients
+            items={SEND_TO.map((o) => {
+              const a = o.value
+              const on = eff[a]
+              const email = a === 'user' ? eff.userEmail : eff.adminEmail
+              const digest = a === 'admins' && eff.delivery === 'daily'
+              return {
+                value: a,
+                label: PLAIN_LABEL[a],
+                desc: PLAIN_DESC[a],
+                icon: o.icon,
+                on,
+                subject: digest ? 'Daily summary of sign-in alerts' : fillWords(email.subject, sample),
+                toggle: () => {
+                  const next = { user: a === 'user' ? !on : eff.user, admins: a === 'admins' ? !on : eff.admins }
+                  if (next.user || next.admins) change(next)
+                },
+                preview: () =>
+                  EMAIL_VIEW_ONLY
+                    ? setViewing(email)
+                    : setEditor({ email, context: { ruleId: rule.id, ruleName: rule.name, policyName: home?.name, event: eff.events[0], delivery: eff.delivery } }),
+                previewLabel: EMAIL_VIEW_ONLY ? 'Preview' : 'Edit',
+                previewIcon: EMAIL_VIEW_ONLY ? <Eye size={14} aria-hidden /> : <PencilLine size={14} aria-hidden />,
+                previewAria: `${EMAIL_VIEW_ONLY ? 'Preview' : 'Edit'} the email to ${PLAIN_LABEL[a].toLowerCase()}`,
+              }
+            })}
+            setWho={(user, admins) => change({ user, admins })}
+          />
+        </div>
+      )}
+
+      {own && eff && !EMAIL_PLAIN && (
         <div className="bb__dpanel__body">
           {EMAIL_SIMPLE ? (
             /* Who gets it: two cards in the Allow / Deny tiles' shape, each ticked on or off (owner, 1 Dec 2026: "either
@@ -311,7 +375,7 @@ export function EmailOnThen({ rule, onPatch }: { rule: Rule; onPatch: (p: Partia
         <Modal
           open={viewing !== null}
           onClose={() => setViewing(null)}
-          title={viewing ? `Email to ${AUDIENCE_LABEL[viewing.audience].toLowerCase()}` : 'Email'}
+          title={viewing ? `Email to ${(EMAIL_PLAIN ? PLAIN_LABEL : AUDIENCE_LABEL)[viewing.audience].toLowerCase()}` : 'Email'}
           width={760}
           padded={false}
           footer={

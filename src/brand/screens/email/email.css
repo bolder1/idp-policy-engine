@@ -495,3 +495,21 @@ button.pem-inrow:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(
 .pem-sendto .pem-sendto__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pem-sendto .pem-sendto__text b { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .pem-sendto .pem-sendto__check { flex: none; color: var(--accent); }
+
+/* Email notification in the console's plain controls (board/email-on-then.tsx, rollout `emailPlain`, Design only):
+   who gets it as ONE card with two ticked rows (pick any), unlike Second factor settings' separate pick-one cards. A
+   ticked row holds its email's subject and a Preview link. The kit's square tick carries "on"; no orange. */
+.pem-plain { display: flex; flex-direction: column; border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.pem-plain .pem-plain__item + .pem-plain__item { border-top: 1px solid var(--border-subtle); }
+.pem-plain .pem-plain__head.pem-plain__head { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.pem-plain .pem-plain__head.pem-plain__head:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.pem-plain .pem-plain__head .bx-tick { margin-top: 6px; }
+.pem-plain .pem-plain__ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary); }
+.pem-plain .pem-plain__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.pem-plain .pem-plain__text b { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.pem-plain .pem-plain__desc { font-size: var(--fs-xs); color: var(--text-secondary); }
+.pem-plain .pem-plain__body { display: flex; align-items: center; gap: var(--space-4); min-width: 0; padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 16px + 28px + 2 * var(--space-3)); }
+.pem-plain .pem-plain__subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-primary); }
+.pem-plain .pem-plain__link.pem-plain__link { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--blue-strong); cursor: pointer; }
+.pem-plain .pem-plain__link.pem-plain__link:hover { text-decoration: underline; }
+.pem-plain .pem-plain__link.pem-plain__link:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: 0 0 0 2px var(--focus-ring); }

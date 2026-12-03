@@ -1,0 +1,20 @@
+/* The default's turn inside its card (flip-in-card.tsx, rollout `flipInCard`). Scoped to `.bcf`; tokens only. The
+   thumb is a motion element, so no CSS transform on it. Two classes on each button so the kit's button reset never
+   wins. */
+
+.bcf { overflow: hidden; }
+/* Quiet paper, not a tinted alert (owner, 3 Dec): the switch's own thumb carries the colour. */
+.bcf .bcf__in { display: flex; align-items: center; gap: var(--space-4); margin: 0 var(--space-3) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-inset); }
+
+.bcf .bcf__seg { flex: none; display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.bcf .bcf__opt.bcf__opt { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); cursor: pointer; }
+.bcf .bcf__opt.bcf__opt > svg, .bcf .bcf__opt.bcf__opt > span:not(.bcf__thumb) { position: relative; z-index: 1; }
+.bcf .bcf__opt.bcf__opt:hover { color: var(--text-primary); }
+.bcf .bcf__opt.bcf__opt:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); }
+.bcf .bcf__thumb { position: absolute; inset: 0; z-index: 0; border-radius: var(--radius-sm); }
+.bcf .bcf__opt.is-deny .bcf__thumb { background: var(--fb-negative-bg); box-shadow: 0 0 0 1px var(--fb-negative-border) inset; }
+.bcf .bcf__opt.is-allow .bcf__thumb { background: var(--fb-positive-bg); box-shadow: 0 0 0 1px var(--fb-positive-border) inset; }
+.bcf .bcf__opt.is-deny.is-on { color: var(--fb-negative-fg); }
+.bcf .bcf__opt.is-allow.is-on { color: var(--fb-positive-fg); }
+
+.bcf .bcf__line { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-xs); color: var(--text-secondary); }

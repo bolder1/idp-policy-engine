@@ -1,12 +1,19 @@
-import { useMemo, useRef, useState } from 'react'
-import { Store, Trash2 } from 'lucide-react'
-import { Button, Chip, RowMenu } from '../kit'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, CircleHelp, LayoutGrid, Store, Trash2 } from 'lucide-react'
+import { Button, Chip, IconButton, RowMenu } from '../kit'
 import { shows } from '../rollout'
 import { allCells, fromSpecs } from './layout'
+import { LayoutPreview } from './LayoutPreview'
 import { Market } from './Market'
 import { MiniRows } from './mini'
 import { NEEDS, ROLES, WIDGETS, roleOf, type DashTemplate, type LayoutRole, type TemplateNeed } from './model'
-import { XECURIFY_TEMPLATES } from './templates'
+import { LayoutPicture } from './pictures-live'
+import { USE_CASES, USE_CASE_SHELVES, XECURIFY_TEMPLATES } from './templates'
+import type { ThemeId } from './themes'
+import { withoutWithheld } from './withheld'
+
+/* Layouts by use case, each with its own picture and a preview before it is used (rollout.ts dashboardUseCases). */
+const USE = shows('dashboardUseCases')
 
 /* -----------------------------------------------------------------------------
    Layouts: where a dashboard starts, as a gallery like the template store
@@ -40,9 +47,12 @@ const HUE: Record<TemplateNeed, string> = { security: 'risk', operations: 'devic
 const ROLE_HUE: Record<LayoutRole, string> = { any: 'neutral', security: 'risk', helpdesk: 'device', it: 'reuse', policy: 'quick', audit: 'compliance' }
 
 /* The gallery's sections: who a layout is for on Design (model.ts ROLES), its need elsewhere. */
-const SECTIONS: { value: TemplateNeed | LayoutRole; label: string }[] = POLISH ? ROLES : NEEDS
-const sectionOf = (t: DashTemplate): TemplateNeed | LayoutRole => (POLISH ? roleOf(t) : t.need)
-const hueOf = (t: DashTemplate): string => (t.own ? 'neutral' : POLISH ? ROLE_HUE[roleOf(t)] : HUE[t.need])
+const SECTIONS: { value: TemplateNeed | LayoutRole; label: string }[] = USE ? USE_CASE_SHELVES : POLISH ? ROLES : NEEDS
+const sectionOf = (t: DashTemplate): TemplateNeed | LayoutRole => (USE ? t.need : POLISH ? roleOf(t) : t.need)
+const hueOf = (t: DashTemplate): string => (t.own ? 'neutral' : USE ? HUE[t.need] : POLISH ? ROLE_HUE[roleOf(t)] : HUE[t.need])
+/** The gallery's layouts: by use case on Design. */
+const LAYOUTS = USE ? USE_CASES : XECURIFY_TEMPLATES
+
 
 type Shelf = TemplateNeed | LayoutRole | 'all' | 'own'
 
@@ -52,16 +62,24 @@ export function Gallery({
   onUse,
   onClose,
   onRemoveOwn,
+  theme,
 }: {
   mode: GalleryMode | null
   own: DashTemplate[]
   onUse: (t: DashTemplate) => void
   onClose: () => void
   onRemoveOwn: (t: DashTemplate) => void
+  /** The board's theme, so the pictures and the preview are in the board's colours. */
+  theme?: ThemeId
 }) {
   const [q, setQ] = useState('')
   const [shelf, setShelf] = useState<Shelf>('all')
-  const all = useMemo(() => [...own, ...XECURIFY_TEMPLATES], [own])
+  /* The layout open in the preview (dashboardUseCases); a closed gallery opens on the list again. */
+  const [preview, setPreview] = useState<DashTemplate | null>(null)
+  useEffect(() => {
+    if (mode === null) setPreview(null)
+  }, [mode])
+  const all = useMemo(() => [...own, ...LAYOUTS], [own])
   /* What each layout holds, for the search: its widgets' names as well as its own words. */
   const said = useMemo(() => new Map(all.map((t) => [t.id, `${t.name} ${t.blurb} ${allCells(fromSpecs(t.rows)).map((x) => WIDGETS[x.widget].name).join(' ')}`.toLowerCase()])), [all])
   const words = q.trim().toLowerCase()
@@ -73,7 +91,55 @@ export function Gallery({
   const w = WORDS[mode ?? last.current]
 
   return (
-    <Market open={mode !== null} title={w.title} by={w.by} icon={Store} query={q} onQuery={setQ} placeholder="Search layouts" closeLabel={w.close} onClose={onClose}>
+    <Market
+      open={mode !== null}
+      title={w.title}
+      by={w.by}
+      icon={Store}
+      query={q}
+      onQuery={setQ}
+      placeholder="Search layouts"
+      closeLabel={w.close}
+      onClose={onClose}
+      onBack={() => setPreview(null)}
+      detail={
+        USE && preview ? (
+          <div className="bdetail__head">
+            <IconButton icon={ArrowLeft} label="Back to layouts" onClick={() => setPreview(null)} />
+            <div className="bdetail__words">
+              <div className="bdetail__titlerow">
+                <h3 className="bdetail__name">{preview.name}</h3>
+              </div>
+              <p className="bdetail__sub">{preview.blurb}</p>
+            </div>
+          </div>
+        ) : undefined
+      }
+    >
+      {USE && preview ? (
+        <section className={`bdetail bdash-ldetail is-cat-${hueOf(preview)}`} aria-label={preview.name}>
+          {preview.answers && preview.answers.length > 0 && (
+            <ul className="bdash-answers" aria-label="What it answers">
+              {preview.answers.map((a) => (
+                <li key={a}>
+                  <CircleHelp size={15} strokeWidth={1.9} aria-hidden />
+                  {a}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="bdetail__canvas">
+            <LayoutPreview t={preview} theme={theme} />
+          </div>
+          <footer className="bdetail__foot">
+            <p className="bdetail__footnote">{w.by}</p>
+            <Button variant="brand" onClick={() => onUse(preview)}>
+              {w.go}
+            </Button>
+          </footer>
+        </section>
+      ) : (
+      <>
       <div className="bdash-market__top">
         <div className="bmarket__chips" role="group" aria-label={POLISH ? 'Layouts by who they are for' : 'Layouts by need'}>
           {shelves.map((s) => (
@@ -89,11 +155,17 @@ export function Gallery({
         )}
       </div>
       <div className="bgal__grid">
-        {shown.map((t) => (
-          <LayoutCard key={t.id} t={t} go={w.go} onUse={onUse} onRemove={t.own ? onRemoveOwn : undefined} />
-        ))}
+        {shown.map((t) =>
+          USE ? (
+            <UseCaseCard key={t.id} t={t} theme={theme} onPreview={setPreview} onRemove={t.own ? onRemoveOwn : undefined} />
+          ) : (
+            <LayoutCard key={t.id} t={t} go={w.go} onUse={onUse} onRemove={t.own ? onRemoveOwn : undefined} />
+          ),
+        )}
       </div>
       {shown.length === 0 && <p className="bdash-market__none">No layout matches “{q.trim()}”</p>}
+      </>
+      )}
     </Market>
   )
 }
@@ -120,6 +192,43 @@ function LayoutCard({ t, go, onUse, onRemove }: { t: DashTemplate; go: string; o
           <div className="bgcard__go">
             <button type="button" className="bgcard__cta" aria-label={`${go}: ${t.name}`} onClick={() => onUse(t)}>
               {go}
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/* A use case's card (dashboardUseCases): its picture is the layout's first screen with its own widgets, and its one
+   button opens the preview, as a template's card in the store does. */
+function UseCaseCard({ t, theme, onPreview, onRemove }: { t: DashTemplate; theme?: ThemeId; onPreview: (t: DashTemplate) => void; onRemove?: (t: DashTemplate) => void }) {
+  const need = t.own ? 'Yours' : (SECTIONS.find((n) => n.value === sectionOf(t))?.label ?? '')
+  const rows = useMemo(() => withoutWithheld(fromSpecs(t.rows)), [t])
+  return (
+    <article className={`bgcard bdash-lcard is-cat-${hueOf(t)}`}>
+      <span className="bgcard__cat">{need}</span>
+      <div className="bgcard__in">
+        <div className="bgcard__canvas is-live">
+          {rows.length > 0 ? (
+            <LayoutPicture rows={rows} theme={theme} />
+          ) : (
+            <span className="wlive__blank" aria-hidden>
+              <LayoutGrid size={26} strokeWidth={1.5} />
+            </span>
+          )}
+        </div>
+        <div className="bgcard__body">
+          <div className="bgcard__head">
+            <h3 className="bgcard__h" title={t.name}>
+              {t.name}
+            </h3>
+            {onRemove && <RowMenu label={`More for ${t.name}`} items={[{ id: 'remove', label: 'Remove layout', icon: Trash2, danger: true }]} onSelect={() => onRemove(t)} />}
+          </div>
+          <p className="bgcard__sub">{t.blurb}</p>
+          <div className="bgcard__go">
+            <button type="button" className="bgcard__cta" aria-label={`Preview ${t.name}`} onClick={() => onPreview(t)}>
+              Preview
             </button>
           </div>
         </div>

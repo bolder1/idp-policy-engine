@@ -532,6 +532,24 @@ A second Dashboard behind the head switch **Dashboard: Classic / New**. Classic 
   - Dragging a widget in from the library went away with the popup; `startNew` in `Board.tsx` is kept for it.
   - No interaction tests: the browser checks were Playwright rigs against a local server.
 
+## 2-3 Dec 2026: the new Dashboard, rounds 1 to 3 (Design only)
+
+The New side of the Dashboard's Classic / New switch, made ready to show outside the team. Every part has its own entry in `rollout.ts`, each `['design']`; nothing here changes what Dev handoff or Tester see.
+
+- **One story with Sign-in activity** (`dashboardOneStory`, `dashboard/week.ts`). The board's sign-in widgets read the engine's modelled week, the one Sign-in activity lists, weighted up to a week's volume, so a number on the board is the number one click away. A blocked reason opens the page on that reason, and the page shows the weighted totals beside its sample. The seed now only gives what the engine does not model (the time-of-day shape, methods, deliveries), scaled to the engine's totals.
+- **A believable week** (`oldPoliciesDecide`, `weightedWeek`). An app whose only new policy is a moved draft is still decided by its old policy, and the six spare apps are unused, so both are left out of the week (`sign-in-tests/activity.ts` `onOldPolicy`, `unused`). Each sample sign-in stands for as many as its kind really makes: office common, a Tor exit rare, outsiders a tenth (`testing/test-dock.ts` `realWeight`). The showcase reads about 9,700 sign-ins a week, 20% blocked; Workday, with no policy, is most of the rest.
+- **Pictures** (`dashboardPictures`, `dashboardUseCases`; `pictures-live.tsx`). A widget card in Add widgets shows the widget itself, whole, on a quiet canvas, lifting 3px on hover. A layout card shows the layout's own first screen. The owner rejected layered collages, a ghost card and a cursor as "very busy", and a layout card showing one widget as "a widget, not a dashboard".
+- **Layouts by use case** (`dashboardUseCases`, `templates.ts` `USE_CASES`). Executive summary, Threat watch, MFA rollout, Migration progress, App coverage, Joiners/movers/leavers, Contractor and partner access, Help desk, Service health and Audit evidence, beside Overview, First steps and Start blank. Each card opens a preview in the store's own detail (`LayoutPreview.tsx`), and only then Use this layout.
+- **Alive** (`dashboardAlive`). A Live switch replays the engine's sample sign-ins on a beat (`live.ts`; switching off clears them, so the numbers match Sign-in activity again). Widgets wait as loading until scrolled into view, so charts draw where they can be seen. The beat itself (`arrivalsFor`) is left as a `TODO(human)` for the owner.
+- **Two in one row** (`dashboardCombine`). A widget alone in its row splits into two halves, left and right, and dropping onto either half puts the carried widget beside it. It has no stack bands, because a stack band crossed on the way previewed a stack that stuck. The row menu has Join with the row below (`layout.ts` `joinRows`).
+- **Round 2** (`dashboardFilter`, `dashboardTileMenu`, `dashboardMarkers`, `dashboardMoreWidgets`). Press an app, a country, a reason or a person and the board narrows to it, and the kit's removable chip clears it (`filter.ts`). A ⋯ in each widget's head offers Expand (the tile owns the dialog) and Download CSV (`widget-csv.ts`). Policy changes are dashed marks on Sign-ins over time. Four new widgets live in `widgets-more.tsx`: Identity score with its top fixes, Attack detections, Locked-out users and Sign-ins on a map. `withheld.ts` keeps them off every other line.
+- **Round 3** (`dashboardWall`, `dashboardShare`, `dashboardReport`), all opened from a dashboard's ⋮.
+  - Wall mode (`Wall.tsx`): full window and Live on. Its strip hides once the mouse rests, a tall board scrolls slowly, and Rotate turns through every dashboard.
+  - Share (`ShareDialog.tsx`): Can view or Can edit, stored as `Board.shared`.
+  - Email report (`ReportDialog.tsx`): stored as `Board.report`, with a preview of the email. The prototype sends nothing.
+- **Checks.** The pane was hidden for most of this work, so drags, Live and the round 2 and 3 flows were checked with Playwright scripts against :5173 in a session scratchpad, not in `tools/rigs/`.
+- **Not done.** Live's beat is still a placeholder, and none of these entries has reached Dev handoff or Tester.
+
 ## 28 Nov 2026: the Proposed console, round 1 (`consoleProposed`, Design only)
 
 The start of the whole-console revamp. A **Console: Today / Proposed** picker in the admin top bar flips the left rail; Today is untouched on every line.

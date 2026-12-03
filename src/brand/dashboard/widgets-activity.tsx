@@ -9,7 +9,10 @@ import { useBrand } from '../store'
 import { DENY_REASON_WORD } from '../screens/testing/deny-reason'
 import { appearanceNow } from '../appearance'
 import { hourLabel, inWeekOrder } from '../region-time'
-import { BarChart, CategoryBar, Donut, Gauge, HeatGrid, Spark, WaveChart, type Part, type Series } from './charts'
+import { BarChart, CategoryBar, Donut, Gauge, HeatGrid, Spark, WaveChart, type ChartMark, type Part, type Series } from './charts'
+
+/* rollout.ts dashboardMarkers: policy changes marked on Sign-ins over time. Design only. */
+const MARKERS = shows('dashboardMarkers')
 import { RAMP, SERIES_COLOR, beforeLine, figureCaption, fmt, pct, rangeCaption } from './format'
 import { viewOf } from './model'
 import {
@@ -28,15 +31,27 @@ import {
   SERIES_WORD,
   WEEKDAYS,
   busiest,
+  busiestCell,
   change,
   delivery,
   funnel,
+  signInSeries,
   split,
+  totals,
   typicalWeek,
+  weekGrid,
   type ChannelId,
   type SeriesKey,
 } from './seed'
-import { NOW, personAt, pickAt, recentMix, timeAxis, useActivity, usePolicyFacts, useSignIns } from './sources'
+import { ALIVE, FILTER, NOW, ONE_STORY, personAt, pickAt, recentMix, timeAxis, useActivity, usePolicyFacts, useSignIns, useWeek } from './sources'
+import { isFiltered, passes, setBoardFilter, useBoardFilter, type BoardFilter } from './filter'
+import { useLive } from './live'
+import { forRange, splitFor } from './week'
+import type { DenyReason } from '../screens/testing/deny-reason'
+import { onOldPolicy } from '../screens/sign-in-tests/activity'
+
+/* rollout.ts oldPoliciesDecide: an app still on its old policy says so. Design only. */
+const OLD_DECIDES = shows('oldPoliciesDecide')
 import { pickOf, useTile } from './tile-context'
 import { BarList, Clear, Count, Filter, Fit, Head, Legend, Mark, More, Row, Stat, Table, Trend } from './widget-kit'
 import { shows } from '../rollout'
@@ -56,6 +71,16 @@ const POLISH = shows('dashboardPolish')
 
 /* ---- stats ----------------------------------------------------------------- */
 
+const LONG_DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+/** The week's grid, read once per visit: the heatmap draws it and the Sign-ins card names its busiest day. */
+let grid: number[][] | null = null
+const theWeek = () => (grid ??= weekGrid(NOW))
+
+/** The busiest moment of the range, as the Sign-ins card says it. On seven days, the heatmap's own busiest day. */
+const busiestWord = (points: Parameters<typeof busiest>[0], range: Parameters<typeof busiest>[1]): string =>
+  ONE_STORY && range === '7d' ? LONG_DAY[busiestCell(theWeek()).row] : busiest(points, range)
+
 export function SignInsTotal() {
   const { range, preview } = useTile()
   const { points, t, before } = useSignIns(range)
@@ -66,7 +91,7 @@ export function SignInsTotal() {
       chip={<Trend change={d} />}
       line={beforeLine(d >= 0, range)}
       up={d >= 0}
-      caption={`Busiest ${range === '24h' ? 'at' : 'on'} ${busiest(points, range)}`}
+      caption={`Busiest ${range === '24h' ? 'at' : 'on'} ${busiestWord(points, range)}`}
       spark={<Spark values={points.map((p) => p.allowed + p.mfa + p.blocked)} still={preview} />}
     />
   )
@@ -91,8 +116,9 @@ export function BlockedTotal() {
 export function SuccessRate() {
   const { range, preview } = useTile()
   const { points, t, before } = useSignIns(range)
-  const now = t.all ? (t.all - t.blocked) / t.all : 0
-  const was = before.all ? (before.all - before.blocked) / before.all : 0
+  /* Let in, with or without MFA: a sign-in the engine could not decide is not counted as let in (dashboardOneStory). */
+  const now = t.all ? (t.allowed + t.mfa) / t.all : 0
+  const was = before.all ? (before.allowed + before.mfa) / before.all : 0
   const d = now - was
   return (
     <Stat
@@ -111,10 +137,21 @@ export function SuccessRate() {
   )
 }
 
+/* MFA coverage moves with the range, as every stat beside it does (dashboardOneStory): the trend is weekly, so seven days
+   is the last week's step, thirty days the last four weeks', and a day a seventh of a week's. */
+function mfaStep(range: Parameters<typeof beforeLine>[1]): number {
+  const t = MFA.trend
+  const last = t.length - 1
+  if (range === '30d') return t[last] - t[Math.max(0, last - 4)]
+  const week = t[last] - t[last - 1]
+  return range === '24h' ? week / 7 : week
+}
+
 export function MfaCoverage() {
-  const { preview } = useTile()
+  const { preview, range } = useTile()
   const last = MFA.trend.length - 1
   const without = Math.round(LICENSE.users.used * (1 - MFA.enrolled))
+  const step = mfaStep(range)
   return (
     <Stat
       value={
@@ -123,8 +160,8 @@ export function MfaCoverage() {
           <small>%</small>
         </>
       }
-      chip={<Trend change={MFA.trend[last] - MFA.trend[last - 1]} good="up" points />}
-      line={`Up ${Math.round((MFA.trend[last] - MFA.trend[0]) * 100)} points in 8 weeks`}
+      chip={<Trend change={ONE_STORY ? step : MFA.trend[last] - MFA.trend[last - 1]} good="up" points />}
+      line={ONE_STORY ? beforeLine(step >= 0, range) : `Up ${Math.round((MFA.trend[last] - MFA.trend[0]) * 100)} points in 8 weeks`}
       up
       caption={`${fmt(without)} users have no second method`}
       spark={<Spark values={MFA.trend} still={preview} />}
@@ -205,7 +242,7 @@ export function AppsWithout() {
                 key={a.id}
                 lead={<AppLogo appId={a.id} name={a.name} size={28} />}
                 title={a.name}
-                sub={f.waiting.includes(a) ? 'Policy not active' : a.protocol}
+                sub={OLD_DECIDES && onOldPolicy(a.id, store.policies) ? 'Old policy decides' : f.waiting.includes(a) ? 'Policy not active' : a.protocol}
                 trail={
                   !preview && (
                     <Button size="sm" variant="link" onClick={() => store.go({ name: 'application', appId: a.id, tab: 'policies' })}>
@@ -300,21 +337,40 @@ export function Expiring() {
 
 export function RiskyUsers() {
   const store = useBrand()
-  const { range } = useTile()
+  const { range, preview } = useTile()
+  const filter = useBoardFilter()
   const { t } = useSignIns(range)
-  const people = MOST_BLOCKED.flatMap((m) => {
-    const who = personAt(store.users, m.person)
-    return who ? [{ ...m, who, count: Math.max(1, Math.round(t.blocked * m.share)) }] : []
-  })
+  const week = useWeek()
+  /* dashboardOneStory: the people the engine's week refused most, each with the reason that refused them most. */
+  const people = ONE_STORY
+    ? week.people.map((p) => ({ id: p.key, name: p.label, reason: p.reason, count: Math.max(1, forRange(p.blocked, range)) }))
+    : MOST_BLOCKED.flatMap((m) => {
+        const who = personAt(store.users, m.person)
+        return who ? [{ id: who.id, name: who.name, reason: m.reason, count: Math.max(1, Math.round(t.blocked * m.share)) }] : []
+      })
   return (
     <>
       <Head caption={rangeCaption(range, 'Blocked sign-ins')} />
       <div className="bdw-body">
-        <Fit items={people} pitch={52}>
-          {(p) => <Row key={p.who.id} lead={<Face kind="user" name={p.who.name} decorative />} title={p.who.name} sub={DENY_REASON_WORD[p.reason]} trail={<b className="bdw-num">{fmt(p.count)}</b>} />}
-        </Fit>
+        {people.length === 0 ? (
+          <Clear>No sign-in was blocked</Clear>
+        ) : (
+          <Fit items={people} pitch={52}>
+            {(p) => (
+              <Row
+                key={p.id}
+                lead={<Face kind="user" name={p.name} decorative />}
+                title={p.name}
+                sub={DENY_REASON_WORD[p.reason]}
+                trail={<b className="bdw-num">{fmt(p.count)}</b>}
+                /* dashboardFilter: a press narrows the board to the person. */
+                onClick={FILTER && ONE_STORY && !preview ? () => setBoardFilter({ kind: 'person', key: p.name, label: p.name }) : undefined}
+              />
+            )}
+          </Fit>
+        )}
       </div>
-      {!HIDE_CHECKS && <More onClick={() => store.go({ name: 'sign-in-activity', view: 'sign-ins' })}>Sign-in activity</More>}
+      {!HIDE_CHECKS && <More onClick={() => store.go(FILTER ? activityRoute(filter) : { name: 'sign-in-activity', view: 'sign-ins' })}>Sign-in activity</More>}
     </>
   )
 }
@@ -332,6 +388,19 @@ export function SignIns() {
   const ctx = useTile()
   const { range, preview, tile } = ctx
   const { points } = useSignIns(range)
+  const store = useBrand()
+  /* dashboardMarkers: each policy change in the range, at the point it falls in; several in one point are said together. */
+  const marks = useMemo<ChartMark[]>(() => {
+    if (!MARKERS || points.length === 0) return []
+    const step = points.length > 1 ? points[1].at.getTime() - points[0].at.getTime() : 3_600_000
+    const end = points[points.length - 1].at.getTime() + step
+    return store.changeLog.flatMap((c) => {
+      const t = new Date(c.at).getTime()
+      if (t < points[0].at.getTime() || t >= end) return []
+      const index = Math.min(points.length - 1, Math.floor((t - points[0].at.getTime()) / step))
+      return [{ index, label: `Changed ${c.policyName}` }]
+    })
+  }, [points, store.changeLog])
   const pick = pickOf(ctx, ['all', 'allowed', 'mfa', 'blocked'] as const)
   const shown = SERIES_KEYS.filter((k) => pick === 'all' || k === pick)
   /* Drawn from the foot up: blocked is a thin red band along the axis, and the chart's outline is ink. */
@@ -355,32 +424,42 @@ export function SignIns() {
             ))}
           </ul>
         )}
-        <Chart key={`${pick}${range}`} series={series} labels={axis.labels} ticks={axis.ticks} still={preview} />
+        <Chart key={`${pick}${range}`} series={series} labels={axis.labels} ticks={axis.ticks} still={preview} marks={marks} />
       </div>
     </>
   )
 }
 
-const LONG_DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 /* "06:00", or "6 am" on Preferences → Region and time's 12-hour clock (Design only). */
 const hourWord = (h: number) => (appearanceNow().clock === '12' ? hourLabel(h, '12') : `${String(h).padStart(2, '0')}:00`)
 
 export function Heatmap() {
+  /* dashboardOneStory: the seven days the 7-day range covers, scaled to the engine's week, so the busiest day is the one
+     the Sign-ins card names and the cells add up to its total. Before it, a typical week. */
+  const total = useWeek().totals.all
+  const scaled = useMemo(() => {
+    if (!ONE_STORY) return typicalWeek()
+    const g = theWeek()
+    const sum = g.flat().reduce((a, b) => a + b, 0) || 1
+    return g.map((r) => r.map((v) => Math.round((v * total) / sum)))
+  }, [total])
   /* Monday first, or Sunday first under Region and time's First day of week: the rows and their names turn together. */
-  const week = useMemo(() => inWeekOrder(typicalWeek()), [])
+  const week = useMemo(() => inWeekOrder(scaled), [scaled])
   const days = inWeekOrder(WEEKDAYS)
   const longDays = inWeekOrder(LONG_DAY)
   const [at, setAt] = useState<{ row: number; col: number } | null>(null)
   const top = useMemo(() => {
+    if (ONE_STORY) return busiestCell(week)
     let best = { row: 0, col: 0 }
     for (let row = 0; row < week.length; row++) {
       for (let col = 0; col < week[row].length; col++) if (week[row][col] > week[best.row][best.col]) best = { row, col }
     }
     return best
   }, [week])
+  const rest = ONE_STORY ? `Busiest on ${longDays[top.row]}, most at ${hourWord(top.col)}` : `Busiest on ${longDays[top.row]} at ${hourWord(top.col)}`
   return (
     <>
-      <Head caption={at ? `${longDays[at.row]} at ${hourWord(at.col)}: about ${fmt(week[at.row][at.col])} sign-ins` : `Busiest on ${longDays[top.row]} at ${hourWord(top.col)}`} />
+      <Head caption={at ? `${longDays[at.row]} at ${hourWord(at.col)}: about ${fmt(week[at.row][at.col])} sign-ins` : rest} />
       <div className="bdw-body bdw-heatbox">
         <HeatGrid cells={week} rowLabels={days} colLabel={hourWord} onPoint={setAt} />
         <p className="bdw-scale" aria-hidden>
@@ -401,25 +480,55 @@ export function Heatmap() {
 
 /* ---- breakdowns ----------------------------------------------------------------- */
 
+/** The reasons the range's refusals were refused: the engine's week (dashboardOneStory), else the seed's shares. */
+function useReasons(blocked: number): { reason: DenyReason; count: number }[] {
+  const week = useWeek()
+  if (ONE_STORY) return splitFor(week.reasons, blocked)
+  const counts = split(blocked, REASON_SHARES.map((r) => r.share))
+  return REASON_SHARES.map((r, i) => ({ reason: r.reason, count: counts[i] }))
+}
+
 export function Blocked() {
   const store = useBrand()
   const { range, tile, preview } = useTile()
   const { t } = useSignIns(range)
-  const counts = split(t.blocked, REASON_SHARES.map((r) => r.share))
-  const open = () => store.go({ name: 'sign-in-activity', view: 'sign-ins' })
+  const reasons = useReasons(t.blocked)
+  const filter = useBoardFilter()
+  const open = () => store.go(FILTER ? activityRoute(filter) : { name: 'sign-in-activity', view: 'sign-ins' })
+  /* dashboardOneStory: a reason opens Sign-in activity on that reason's refusals. dashboardFilter: it narrows the board
+     to them instead, and the Sign-in activity link takes the board's filter with it. */
+  const openOn = (reason: DenyReason) =>
+    FILTER
+      ? () => setBoardFilter({ kind: 'reason', key: reason, label: DENY_REASON_WORD[reason] })
+      : ONE_STORY
+        ? () => store.go({ name: 'sign-in-activity', view: 'sign-ins', reason })
+        : open
   const donut = viewOf(tile)?.id === 'donut'
-  const parts: Part[] = REASON_SHARES.map((r, i) => ({ key: r.reason, label: DENY_REASON_WORD[r.reason], value: counts[i], color: RAMP[i] }))
+  const parts: Part[] = reasons.map((r, i) => ({ key: r.reason, label: DENY_REASON_WORD[r.reason], value: r.count, color: RAMP[i % RAMP.length] }))
   return (
     <>
       <Head caption={rangeCaption(range, 'Reasons')} />
-      {donut ? (
+      {parts.length === 0 ? (
+        <div className="bdw-body">
+          <Clear>No sign-in was blocked</Clear>
+        </div>
+      ) : donut ? (
         <div className="bdw-body bdw-donutbox">
           <Donut parts={parts} caption="Blocked" still={preview} />
           <Legend parts={parts} fit />
         </div>
       ) : (
         <div className="bdw-body">
-          <BarList tone="bad" items={parts.map((p) => ({ key: p.key, label: p.label, value: p.value, onClick: preview || HIDE_CHECKS ? undefined : open }))} />
+          <BarList
+            tone="bad"
+            items={parts.map((p) => ({
+              key: p.key,
+              label: p.label,
+              value: p.value,
+              onClick: preview || HIDE_CHECKS ? undefined : openOn(p.key as DenyReason),
+              on: FILTER ? isFiltered(filter, 'reason', p.key) : undefined,
+            }))}
+          />
         </div>
       )}
       {!HIDE_CHECKS && <More onClick={open}>Sign-in activity</More>}
@@ -431,8 +540,22 @@ export function TopApps() {
   const store = useBrand()
   const { range, tile, preview } = useTile()
   const { t } = useSignIns(range)
-  const apps = store.apps.slice(0, APP_SHARES.length).map((a, i) => ({ app: a, count: Math.round(t.all * APP_SHARES[i]), share: APP_SHARES[i] }))
-  const open = (id: string) => (preview ? undefined : () => store.go({ name: 'application', appId: id }))
+  const week = useWeek()
+  /* dashboardOneStory: the apps the engine's week signed in to most, split so the whole list adds up to the range's
+     sign-ins; the board shows the first eight. */
+  const apps = ONE_STORY
+    ? splitFor(week.apps, t.all)
+        .slice(0, APP_SHARES.length)
+        .flatMap((r) => {
+          const app = store.apps.find((a) => a.id === r.key)
+          return app ? [{ app, count: r.count, share: t.all ? r.count / t.all : 0 }] : []
+        })
+    : store.apps.slice(0, APP_SHARES.length).map((a, i) => ({ app: a, count: Math.round(t.all * APP_SHARES[i]), share: APP_SHARES[i] }))
+  const filter = useBoardFilter()
+  /* dashboardFilter: a press narrows the board to the app; its page is the Apps link. */
+  const open = (id: string, name: string) =>
+    preview ? undefined : FILTER ? () => setBoardFilter({ kind: 'app', key: id, label: name }) : () => store.go({ name: 'application', appId: id })
+  const on = (id: string) => (FILTER ? isFiltered(filter, 'app', id) : undefined)
   return (
     <>
       <Head caption={rangeCaption(range, 'Sign-ins')} />
@@ -440,8 +563,8 @@ export function TopApps() {
         {viewOf(tile)?.id === 'grid' ? (
           <ul className="bdw-appgrid">
             {apps.map((a) => (
-              <li key={a.app.id}>
-                <button type="button" onClick={open(a.app.id)}>
+              <li key={a.app.id} className={on(a.app.id) ? 'is-on' : undefined}>
+                <button type="button" aria-pressed={on(a.app.id)} onClick={open(a.app.id, a.app.name)}>
                   <AppLogo appId={a.app.id} name={a.app.name} size={28} />
                   <span>{a.app.name}</span>
                   <b>{fmt(a.count)}</b>
@@ -451,7 +574,7 @@ export function TopApps() {
             ))}
           </ul>
         ) : (
-          <BarList items={apps.map((a) => ({ key: a.app.id, label: a.app.name, value: a.count, lead: <AppLogo appId={a.app.id} name={a.app.name} size={18} />, onClick: open(a.app.id) }))} />
+          <BarList items={apps.map((a) => ({ key: a.app.id, label: a.app.name, value: a.count, lead: <AppLogo appId={a.app.id} name={a.app.name} size={18} />, onClick: open(a.app.id, a.app.name), on: on(a.app.id) }))} />
         )}
       </div>
       <More onClick={() => store.go({ name: 'applications' })}>Apps</More>
@@ -518,7 +641,14 @@ export function MfaDelivery() {
   const ctx = useTile()
   const { range, preview } = ctx
   const pick = pickOf(ctx, ['all', 'sms', 'email', 'push'] as const)
-  const points = useMemo(() => delivery(range, pick, NOW), [range, pick])
+  /* dashboardOneStory: as many codes and prompts as the engine's week asked for MFA, in the seed's shape. */
+  const { t } = useSignIns(range)
+  const seedMfa = useMemo(() => totals(signInSeries(range, NOW)).mfa, [range])
+  const k = ONE_STORY ? t.mfa / Math.max(1, seedMfa) : 1
+  const points = useMemo(
+    () => delivery(range, pick, NOW).map((p) => (k === 1 ? p : { ...p, delivered: Math.round(p.delivered * k), failed: Math.round(p.failed * k) })),
+    [range, pick, k],
+  )
   const sent = points.reduce((s, p) => s + p.delivered + p.failed, 0)
   const failed = points.reduce((s, p) => s + p.failed, 0)
   const axis = timeAxis(points, range)
@@ -541,12 +671,30 @@ export function MfaDelivery() {
 export function Locations() {
   const { range } = useTile()
   const { t } = useSignIns(range)
+  const week = useWeek()
   const counts = split(t.all, PLACES.map((p) => p.share))
+  /* dashboardOneStory: the countries the engine's week came from, the share of each refused beside it. */
+  const filter = useBoardFilter()
+  const { preview } = useTile()
+  const items = ONE_STORY
+    ? splitFor(
+        week.places.map((p) => ({ ...p, rate: p.count ? p.blocked / p.count : 0 })),
+        t.all,
+      ).map((p) => ({
+        key: p.key,
+        label: p.label,
+        value: p.count,
+        hint: `${pct(p.rate, 1)} blocked`,
+        /* dashboardFilter: a press narrows the board to the country. */
+        onClick: FILTER && !preview ? () => setBoardFilter({ kind: 'place', key: p.key, label: p.label }) : undefined,
+        on: FILTER ? isFiltered(filter, 'place', p.key) : undefined,
+      }))
+    : PLACES.map((p, i) => ({ key: p.place, label: p.place, value: counts[i], hint: `${pct(p.blocked, 1)} blocked` }))
   return (
     <>
       <Head caption={rangeCaption(range, 'Sign-ins')} />
       <div className="bdw-body">
-        <BarList items={PLACES.map((p, i) => ({ key: p.place, label: p.place, value: counts[i], hint: `${pct(p.blocked, 1)} blocked` }))} />
+        <BarList items={items} />
       </div>
     </>
   )
@@ -578,12 +726,18 @@ export function RecentSignIns() {
   const store = useBrand()
   const ctx = useTile()
   const rows = useActivity()
+  const live = useLive()
+  const filter = useBoardFilter()
   const pick = pickOf(ctx, ['all', 'allowed', 'blocked'] as const)
   /* dashboardPolish: a varied handful, not the newest slot's thirteen rows of the same two people (sources.ts). */
   const shown = useMemo(() => {
     const picked = rows.filter((r) => pick === 'all' || r.result === pick)
-    return POLISH ? recentMix(picked) : picked
-  }, [rows, pick])
+    const mixed = POLISH ? recentMix(picked) : picked
+    /* Live (dashboardAlive): what just arrived comes first. */
+    const came = ALIVE && live.on && !ctx.preview ? live.arrivals.filter((r) => (pick === 'all' || r.result === pick) && (!FILTER || passes(r, filter))) : []
+    return [...came, ...mixed]
+  }, [rows, pick, live, ctx.preview, filter])
+  const fresh = useMemo(() => new Set(ALIVE && live.on ? live.arrivals.map((r) => r.id) : []), [live])
   return (
     <>
       <Head caption="Who signed in to what, and what decided it">
@@ -602,6 +756,7 @@ export function RecentSignIns() {
           ]}
           rows={shown.map((r) => ({
             key: r.id,
+            fresh: fresh.has(r.id),
             cells: [
               <span className="bdw-cell" key="who">
                 <Face kind="user" name={r.who} size="sm" decorative />
@@ -639,7 +794,16 @@ export function RecentSignIns() {
           }))}
         />
       </div>
-      {!HIDE_CHECKS && <More onClick={() => store.go({ name: 'sign-in-activity', view: 'sign-ins' })}>Sign-in activity</More>}
+      {!HIDE_CHECKS && <More onClick={() => store.go(FILTER ? activityRoute(filter) : { name: 'sign-in-activity', view: 'sign-ins' })}>Sign-in activity</More>}
     </>
   )
+}
+
+/** Sign-in activity opened on the board's filter (dashboardFilter): an app or a reason it can narrow to, a person or a
+    country as its search. */
+function activityRoute(f: BoardFilter | null): { name: 'sign-in-activity'; view: 'sign-ins'; appId?: string; reason?: DenyReason; q?: string } {
+  if (!f) return { name: 'sign-in-activity', view: 'sign-ins' }
+  if (f.kind === 'app') return { name: 'sign-in-activity', view: 'sign-ins', appId: f.key }
+  if (f.kind === 'reason') return { name: 'sign-in-activity', view: 'sign-ins', reason: f.key as DenyReason }
+  return { name: 'sign-in-activity', view: 'sign-ins', q: f.key }
 }

@@ -36,6 +36,8 @@ export interface SignInPoint {
   allowed: number
   mfa: number
   blocked: number
+  /** Sign-ins the engine could not decide (dashboardOneStory, week.ts); the seed has none. Never drawn as a series. */
+  unclear?: number
 }
 
 export const SERIES_KEYS = ['allowed', 'mfa', 'blocked'] as const
@@ -107,8 +109,11 @@ export interface Totals {
 }
 
 export function totals(points: readonly SignInPoint[]): Totals {
-  const t = points.reduce((s, p) => ({ allowed: s.allowed + p.allowed, mfa: s.mfa + p.mfa, blocked: s.blocked + p.blocked }), { allowed: 0, mfa: 0, blocked: 0 })
-  return { ...t, all: t.allowed + t.mfa + t.blocked }
+  const t = points.reduce(
+    (s, p) => ({ allowed: s.allowed + p.allowed, mfa: s.mfa + p.mfa, blocked: s.blocked + p.blocked, unclear: s.unclear + (p.unclear ?? 0) }),
+    { allowed: 0, mfa: 0, blocked: 0, unclear: 0 },
+  )
+  return { allowed: t.allowed, mfa: t.mfa, blocked: t.blocked, all: t.allowed + t.mfa + t.blocked + t.unclear }
 }
 
 /** How far `now` is from `before`, as a fraction of `before` (0.064 = up 6.4%). */
@@ -408,6 +413,30 @@ export function typicalWeek(): number[][] {
       return Math.round(busy(at) * 420 * (0.88 + noise(d * 24 + h, 51) * 0.24))
     }),
   )
+}
+
+/**
+ * The seven days the 7-day range covers, as weekday rows (Monday first) of 24 hours: the same hours as
+ * `signInSeries('7d')`, so a day's row adds up to that day's points (dashboardOneStory: the heatmap and the
+ * Sign-ins card name the same busiest day).
+ */
+export function weekGrid(now = new Date()): number[][] {
+  const start = signInSeries('7d', now)[0].at
+  const grid = WEEKDAYS.map(() => Array.from({ length: 24 }, () => 0))
+  for (let i = 0; i < 168; i++) {
+    const at = new Date(start.getTime() + i * HOUR)
+    const h = hourOf(at)
+    grid[(at.getDay() + 6) % 7][at.getHours()] += h.allowed + h.mfa + h.blocked
+  }
+  return grid
+}
+
+/** The busiest day of a weekday grid (by its row's total), and that day's busiest hour. */
+export function busiestCell(grid: readonly (readonly number[])[]): { row: number; col: number } {
+  const sums = grid.map((r) => r.reduce((a, b) => a + b, 0))
+  const row = sums.indexOf(Math.max(...sums))
+  const col = grid[row].indexOf(Math.max(...grid[row]))
+  return { row, col }
 }
 
 /* ---- words ----------------------------------------------------------------------------- */

@@ -32,6 +32,47 @@ export interface Board {
   /** The template it was made from, for Reset. */
   from?: string
   theme: ThemeId
+  /** Who else may open it, and how (dashboardShare). */
+  shared?: ShareEntry[]
+  /** Its scheduled email report (dashboardReport). */
+  report?: Report
+}
+
+/** What a person it is shared with may do. */
+export type Access = 'view' | 'edit'
+export interface ShareEntry {
+  userId: string
+  access: Access
+}
+
+/** How often a report is sent. */
+export type Every = 'day' | 'week' | 'month'
+export interface Report {
+  every: Every
+  /** The weekday for a weekly report (1 Monday … 7 Sunday), the date for a monthly one (1 … 28). */
+  day: number
+  /** "09:00", in the tenant's time. */
+  time: string
+  /** Who gets it: people's ids. */
+  to: string[]
+  format: 'pdf' | 'csv'
+}
+
+const isShare = (x: unknown): x is ShareEntry =>
+  !!x && typeof x === 'object' && typeof (x as ShareEntry).userId === 'string' && ((x as ShareEntry).access === 'view' || (x as ShareEntry).access === 'edit')
+const isReport = (x: unknown): x is Report => {
+  const r = x as Report
+  return (
+    !!r &&
+    typeof r === 'object' &&
+    (r.every === 'day' || r.every === 'week' || r.every === 'month') &&
+    typeof r.day === 'number' &&
+    typeof r.time === 'string' &&
+    /^\d{2}:\d{2}$/.test(r.time) &&
+    Array.isArray(r.to) &&
+    r.to.every((t) => typeof t === 'string') &&
+    (r.format === 'pdf' || r.format === 'csv')
+  )
 }
 
 export type TemplateNeed = 'security' | 'operations' | 'policies' | 'compliance' | 'people' | 'start'
@@ -70,6 +111,8 @@ export interface DashTemplate {
   theme?: ThemeId
   /** Saved by the admin from a dashboard, rather than one of Xecurify's. */
   own?: true
+  /** What the layout answers, a question a line (dashboardUseCases). */
+  answers?: string[]
 }
 
 export type Range = '24h' | '7d' | '30d'
@@ -110,6 +153,18 @@ const onBoard = (p: DashPrefs, id: string, f: (b: Board) => Board): DashPrefs =>
 
 export const withRows = (p: DashPrefs, rows: Row[], boardId = activeBoard(p).id): DashPrefs => onBoard(p, boardId, (b) => ({ ...b, rows }))
 export const withTheme = (p: DashPrefs, theme: ThemeId, boardId = activeBoard(p).id): DashPrefs => onBoard(p, boardId, (b) => ({ ...b, theme }))
+/** The board shared with these people (dashboardShare); nobody means not shared. */
+export const withShared = (p: DashPrefs, shared: ShareEntry[], boardId = activeBoard(p).id): DashPrefs =>
+  onBoard(p, boardId, (b) => {
+    const { shared: _was, ...rest } = b
+    return shared.length ? { ...rest, shared } : rest
+  })
+/** The board's email report (dashboardReport); null stops it. */
+export const withReport = (p: DashPrefs, report: Report | null, boardId = activeBoard(p).id): DashPrefs =>
+  onBoard(p, boardId, (b) => {
+    const { report: _was, ...rest } = b
+    return report ? { ...rest, report } : rest
+  })
 
 /** A name none of these has yet: "Security watch", then "Security watch 2". */
 export function freshName(taken: readonly { name: string }[], base: string): string {
@@ -130,7 +185,9 @@ export const applyTemplate = (p: DashPrefs, t: Pick<DashTemplate, 'id' | 'rows'>
 export function duplicateBoard(p: DashPrefs, id: string): DashPrefs {
   const src = p.boards.find((b) => b.id === id)
   if (!src) return p
-  const copy: Board = { ...src, id: newId('b'), name: freshName(p.boards, `${src.name} copy`), rows: fromSpecs(toSpecs(src.rows)) }
+  /* A copy is the admin's own: whom the original is shared with and its report stay with the original. */
+  const { shared: _s, report: _r, ...own } = src
+  const copy: Board = { ...own, id: newId('b'), name: freshName(p.boards, `${src.name} copy`), rows: fromSpecs(toSpecs(src.rows)) }
   const at = p.boards.indexOf(src)
   return { ...p, boards: [...p.boards.slice(0, at + 1), copy, ...p.boards.slice(at + 1)], active: copy.id }
 }
@@ -232,7 +289,18 @@ export function parseDash(value: string | null): DashPrefs {
       ? (v.boards as Raw[]).flatMap((b) => {
           const rows = b && (older ? parseBoxes(b.tiles) : parseRows(b.rows))
           if (!b || typeof b.id !== 'string' || typeof b.name !== 'string' || !rows) return []
-          return [{ id: b.id, name: b.name, rows, theme: isTheme(b.theme) ? b.theme : 'mono', ...(typeof b.from === 'string' ? { from: b.from } : {}) }]
+          const shared = Array.isArray(b.shared) ? (b.shared as unknown[]).filter(isShare) : []
+          return [
+            {
+              id: b.id,
+              name: b.name,
+              rows,
+              theme: isTheme(b.theme) ? b.theme : 'mono',
+              ...(typeof b.from === 'string' ? { from: b.from } : {}),
+              ...(shared.length ? { shared } : {}),
+              ...(isReport(b.report) ? { report: b.report } : {}),
+            },
+          ]
         })
       : []
     const own: DashTemplate[] = Array.isArray(v.own)

@@ -48,7 +48,16 @@ export const figureCaption = (range: Range, figure: string): string => (POLISH ?
 
 /** A stat card's comparison with the period before. */
 export const beforeLine = (up: boolean, range: Range): string =>
-  POLISH ? `${up ? 'Up' : 'Down'} from the previous ${SPAN_WORD[range]}` : `${up ? 'Up' : 'Down'} on ${BEFORE_WORD[range]}`
+  ONE_LINE
+    ? `${up ? 'Up' : 'Down'} from ${SHORT_BEFORE[range]}`
+    : POLISH
+      ? `${up ? 'Up' : 'Down'} from the previous ${SPAN_WORD[range]}`
+      : `${up ? 'Up' : 'Down'} on ${BEFORE_WORD[range]}`
+
+/* dashboardOneStory: the comparison fits a stat card's line on every range ("Down from the previous 30 days" wrapped to two
+   lines on a 3-column card, 2 Dec 2026). */
+const ONE_LINE = shows('dashboardOneStory')
+const SHORT_BEFORE: Record<Range, string> = { '24h': 'the day before', '7d': 'the 7 days before', '30d': 'the 30 days before' }
 
 /* The data colours, all from the dashboard's theme (dashboard.css, themes.ts). The first two series take the
    theme's colours; blocked stays red in every theme, because there it means something. */

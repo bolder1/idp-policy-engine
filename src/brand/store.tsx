@@ -55,6 +55,7 @@ import { NO_GLOBAL_DEFAULT } from './no-global-default'
 import { SHOWCASE } from './showcase'
 import { EMPTY_TENANT, emptyTenant } from './empty-tenant'
 import { withSpareApps } from './spare-apps'
+import type { DenyReason } from './screens/testing/deny-reason'
 import { SIGN_IN_TIME, withSignInTime } from './schedule'
 import { CHECKS_WITHHELD, TESTER, testerFeatures } from './tester'
 import { EMPTY_LEGACY, MIGRATE_SCALE, showcaseLegacy, type DeadlineView, type LegacyEstate } from './migrate/legacy'
@@ -179,7 +180,7 @@ export type BrandScreen =
      An application's Policies tab opens it narrowed (spec APP-POLICY-TAB.md): `appId` filters to that
      application, `view` picks Sign-ins or Policy changes, and `q` is the search it opens with. `from` is the
      application it was opened from: its crumb goes back to that application's Policies tab. */
-  | { name: 'sign-in-activity'; appId?: string; view?: 'sign-ins' | 'changes'; q?: string; from?: { appId: string } }
+  | { name: 'sign-in-activity'; appId?: string; view?: 'sign-ins' | 'changes'; q?: string; from?: { appId: string }; reason?: DenyReason }
   /* The live console's admin pages, copied on Design (admin/pages.ts). One screen keyed by page, so the rail compares
      the page as well as the name (Shell.tsx `sameScreen`). */
   | { name: 'admin'; page: AdminPageId; brand?: string; tab?: string; field?: string }

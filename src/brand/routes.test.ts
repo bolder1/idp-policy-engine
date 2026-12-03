@@ -70,7 +70,7 @@ describe('the route union', () => {
      Sign-in activity on that application, or on the policy's changes with its
      name searched; "{n} people" opens the Users tab filtered by the policy. */
   it('lets Sign-in activity open narrowed, and the Users tab filter by policy', () => {
-    expect(storeSrc).toContain("| { name: 'sign-in-activity'; appId?: string; view?: 'sign-ins' | 'changes'; q?: string; from?: { appId: string } }")
+    expect(storeSrc).toContain("| { name: 'sign-in-activity'; appId?: string; view?: 'sign-ins' | 'changes'; q?: string; from?: { appId: string }; reason?: DenyReason }")
     const application = /\|\s*\{\s*name: 'application'\s([\s\S]*?)\n\s*\}/.exec(storeSrc)?.[1] ?? ''
     expect(application).toContain('appId: string')
     expect(application).toContain('group?: string')

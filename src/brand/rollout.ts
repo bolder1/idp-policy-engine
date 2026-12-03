@@ -996,8 +996,9 @@ export const ROLLOUT = {
    *  board/card-peek-content.tsx `FirstSection`, checked-first.css `.cfn__setting`. */
   stepUpPeekNote: ALL,
   /** Settings > Notification: the events table takes the page's full width, not the 720px form column (3 Dec, owner:
-   *  "Take full space man go full width"). admin/settings-page.tsx `NOTIFY_FULL`, admin-ops.css `.badm-ops__form.is-full`. */
-  notifyFullWidth: ['design'],
+   *  "Take full space man go full width"). admin/settings-page.tsx `NOTIFY_FULL`, admin-ops.css `.badm-ops__form.is-full`. Every line on his word
+   *  the same day ("push the notification full width to all 3 roles"). */
+  notifyFullWidth: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

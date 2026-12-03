@@ -884,6 +884,65 @@ export const ROLLOUT = {
    *  this can be simplified"). The events, admin addresses and daily summary follow the default setup; their fold is
    *  kept for the fuller version. board/email-on-then.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
   emailSimple: ALL,
+  /** The Dashboard's sign-in widgets read the engine's modelled week, the one Sign-in activity lists, weighted up to a
+   *  week's volume: every total, reason, app, place and person on the board matches the page one click away, a
+   *  blocked reason opens the page filtered by it, and the page says the week's weighted totals beside its sample
+   *  (2 Dec, owner: "Board follows the engine"). dashboard/week.ts, sources.ts `useSignIns`. Design only. */
+  dashboardOneStory: ['design'],
+  /** Add widgets' pictures are the widget itself at full size, cropped by the card and lifted with a second layer
+   *  (a tooltip, a cursor, a badge) that plays on hover, in the widget's own colours and numbers (2 Dec, owner: "for
+   *  the widget, I need better illustrations"). dashboard/pictures-live.tsx. Design only. */
+  dashboardPictures: ['design'],
+  /** Layouts by use case, each with its own picture built from real widget faces, and a preview before a layout
+   *  replaces the board (2 Dec, owner: "better templates in terms of their use cases … their own"; "the SVGs … look
+   *  very nested and very flat"). dashboard/templates.ts `USE_CASES`, Gallery.tsx. Design only. */
+  dashboardUseCases: ['design'],
+  /** The board arrives widget by widget, charts draw as they come into view, and a Live switch lets new sign-ins
+   *  arrive while it is on (2 Dec, owner: "more alive … more animation, more interaction"). Dashboard.tsx, live.ts.
+   *  Design only. */
+  dashboardAlive: ['design'],
+  /** Customize: two widgets are easy to put in one row. Over a widget alone in its row, its left half drops beside it on
+   *  the left and its right half on the right (thin bands top and bottom still stack); in a row of several, the sides
+   *  are wider. A row's menu gains Join with the row below (2 Dec, owner: "whenever I try to add something, both take up
+   *  two full rows … I wanted to combine into one, but I cannot … it goes up or down"). Board.tsx, layout.ts joinRows.
+   *  Design only. */
+  dashboardCombine: ['design'],
+  /** While the move runs, an app whose only new policy is a moved draft is still decided by its old policy (the
+   *  countdown's promise), so the new engine's modelled week leaves its sign-ins out: Sign-in activity and the Dashboard
+   *  say the sign-ins the new policies decide. The spare apps, "apps which are not used" (spare-apps.ts), have no
+   *  sign-ins until a policy takes one. Any other app with no policy is still Blocked (noGlobalDefault). Apps
+   *  without a sign-in policy says "Old policy decides" on those apps (3 Dec, owner: "Yes, start" on the demo story:
+   *  the board read 92% blocked because every moved draft blocked its app). sign-in-tests/activity.ts onOldPolicy.
+   *  Design only. */
+  oldPoliciesDecide: ['design'],
+  /** Each modelled sign-in stands for as many of the week's as that kind of sign-in really makes: one from the office on
+   *  a managed device is common, one from a Tor exit at 02:40 is rare, and someone outside an application's audience
+   *  seldom tries it. The engine's decisions are unchanged; only how much of the week each one is. Sign-in activity, the
+   *  Dashboard, an application's Policies tab and Past sign-ins all read these weights, so they still agree (3 Dec,
+   *  owner: "Yes, weight it"). testing/test-dock.ts realWeight. Design only. */
+  weightedWeek: ['design'],
+  /** Dashboard round 2 (3 Dec, owner: "Yes, Round 2"; "more useful functions"). Press an app, a country, a reason or a
+   *  person on the board and every widget that reads the week narrows to it; a chip in the bar clears it. dashboard/
+   *  filter.ts. Design only. */
+  dashboardFilter: ['design'],
+  /** A ⋯ in each widget's head, shown on hover or focus: Expand (the widget large, in a dialog) and Download CSV where
+   *  it has rows to give. dashboard/widget-csv.ts. Design only. */
+  dashboardTileMenu: ['design'],
+  /** Policy changes as thin marks on Sign-ins over time; the readout names the change at its moment. Design only. */
+  dashboardMarkers: ['design'],
+  /** Four more widgets in the library: Identity score with its top fixes, Attack detections, Locked-out users and
+   *  Sign-ins on a map. dashboard/widgets-more.tsx. Design only. */
+  dashboardMoreWidgets: ['design'],
+  /** Dashboard round 3 (3 Dec, owner: "Yes, Round 3"). Wall mode, from a dashboard's ⋮: the board on the whole window,
+   *  Live on, a strip that hides when the mouse rests, a slow scroll when the board is taller than the window, and an
+   *  optional turn through every dashboard. dashboard/Wall.tsx. Design only. */
+  dashboardWall: ['design'],
+  /** Share, from a dashboard's ⋮: people from the directory, each Can view or Can edit. dashboard/ShareDialog.tsx.
+   *  Design only. */
+  dashboardShare: ['design'],
+  /** Email report, from a dashboard's ⋮: who gets it, how often, when and as what, beside a preview of the email
+   *  with the dashboard's own first screen. dashboard/ReportDialog.tsx. Design only. */
+  dashboardReport: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -6,6 +6,7 @@ import { resolveSignIn, type TenantResolution } from '../tenant-resolver'
 import { decisionSig, personRows, type PersonRow, type SavedRow } from './selectors'
 import { ORIGIN_PRESETS, type SignInForm } from './sign-in-form'
 import { tokenValue, type SentenceContext, type TokenId } from './sign-in-sentence'
+import { shows } from '../../rollout'
 
 /* -----------------------------------------------------------------------------
    The tests beside Try a sign-in: the tabs of the board's test panel
@@ -355,6 +356,43 @@ export function sampleWeight(id: string): number {
   return 40 + (h % 121)
 }
 
+/* rollout.ts weightedWeek: a modelled sign-in stands for as many of the week's as its kind really makes. Design only. */
+const WEIGHTED: boolean = shows('weightedWeek')
+
+/* How common each of the eight origins (monitor-sample.ts MONITOR_ORIGINS) is in a working week, against the plain
+   weight: the office network on a managed laptop most of all, then the branch office and home, a known device abroad
+   now and then, and a new device late at night, a changed fingerprint or a Tor exit seldom. FABRICATED, like the
+   sample itself: a believable mix for a company that works from offices and home. */
+const ORIGIN_SHARE: Record<string, number> = {
+  '203.0.113.24': 2.4, // office network, 09:30, managed
+  '198.51.100.20': 1.6, // branch office, 10:05
+  '192.0.2.10': 1.2, // home broadband, 19:20
+  '2001:db8:1::20': 1.0, // home broadband on IPv6, 08:10
+  '192.0.2.200': 0.4, // London on a known device, 14:10
+  '192.0.2.82': 0.2, // a changed fingerprint, 11:20
+  '192.0.2.130': 0.12, // Austin on a new device, 23:05
+  '192.0.2.66': 0.04, // a Tor exit, 02:40
+}
+/** Someone outside an application's audience seldom tries it: their sign-ins are a small share of the week. */
+const OUTSIDER_SHARE = 0.1
+
+/** Whether the sample's person is one the policy is for. */
+function inAudience(policy: Pick<Policy, 'audience'>, personId: string | undefined, env: SimEnv): boolean {
+  const a = policy.audience
+  if (a.everyone) return true
+  if (!personId) return false
+  if (a.userIds.includes(personId)) return true
+  const person = env.library?.people.find((u) => u.id === personId)
+  return !!person && a.groupIds.includes(person.groupId)
+}
+
+/** How many of the week's sign-ins a modelled one stands for, by how common its kind is (weightedWeek). At least one. */
+export function realWeight(sample: Pick<MonitorSample, 'id' | 'address' | 'facts'>, policy: Pick<Policy, 'audience'>, env: SimEnv): number {
+  const origin = ORIGIN_SHARE[sample.address] ?? 1
+  const who = inAudience(policy, sample.facts.personId, env) ? 1 : OUTSIDER_SHARE
+  return Math.max(1, Math.round(sampleWeight(sample.id) * origin * who))
+}
+
 /* Where a modelled sign-in came from, as the sign-in sentence would say it: the
    origin's own name when it is one of the four, else the place the address
    looks up to, else the address. */
@@ -410,7 +448,7 @@ export function pastReport(
         edits,
         change: changeOf(now, edits),
         newlyBlocked: denies(edits) && !denies(now),
-        weight: sampleWeight(sample.id),
+        weight: WEIGHTED ? realWeight(sample, policy, env) : sampleWeight(sample.id),
       }
     })
     .sort((a, b) => CHANGE_RANK[a.change] - CHANGE_RANK[b.change] || momentOf(b).localeCompare(momentOf(a)))

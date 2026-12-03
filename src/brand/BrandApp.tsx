@@ -246,7 +246,7 @@ function ScreenBody() {
     /* Keyed on its way in, so an application's View all lands narrowed even from the page itself. */
     case 'sign-in-activity': {
       const { appId, view, q, from } = screen
-      return <SignInActivity key={proposed ? `${appId ?? ''}|${q ?? ''}` : `${appId ?? ''}|${view ?? ''}|${q ?? ''}`} appId={appId} view={view} q={q} from={from} />
+      return <SignInActivity key={proposed ? `${appId ?? ''}|${q ?? ''}` : `${appId ?? ''}|${view ?? ''}|${q ?? ''}`} reason={screen.reason} appId={appId} view={view} q={q} from={from} />
     }
     case 'settings':
       return <AppearancePage tab={screen.tab} />

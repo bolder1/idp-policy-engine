@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, ChartArea, ChartBarBig, ChartColumn, ChartPie, Check, Inbox, LayoutGrid, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
-import { Counter } from '../kit'
+import { ArrowRight, ChartArea, ChartBarBig, ChartColumn, ChartPie, Check, Download, Inbox, LayoutGrid, Maximize2, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Counter, RowMenu, type MenuItem } from '../kit'
+import { saveCsv, useWidgetCsv } from './widget-csv'
 import { FilterTabs } from '../screens/page-bar'
 import { ViewSwitch } from '../screens/library-view'
 import type { Part } from './charts'
@@ -86,8 +87,25 @@ const VIEW_ICON: Record<Kind, LucideIcon> = {
 }
 
 /** The card's heading. Its title is the widget's name; `children` are the widget's own controls. */
+/* A ⋯ in a widget's head, shown on hover or focus (rollout.ts dashboardTileMenu): Expand, and Download CSV where the
+   widget has rows to give (widget-csv.ts). Its own component, so its reads run only where it is drawn. */
+const MENU = shows('dashboardTileMenu')
+
+function TileMenu() {
+  const { meta, tile, range, expand } = useTile()
+  const csv = useWidgetCsv(tile.widget, range)
+  const items: MenuItem[] = [...(expand ? [{ id: 'expand', label: 'Expand', icon: Maximize2 }] : []), ...(csv ? [{ id: 'csv', label: 'Download CSV', icon: Download }] : [])]
+  if (items.length === 0) return null
+  const file = `${meta.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.csv`
+  return (
+    <span className="bdw-menu">
+      <RowMenu label={`Actions for ${meta.name}`} items={items} onSelect={(id) => (id === 'expand' ? expand?.() : csv && saveCsv(file, csv()))} />
+    </span>
+  )
+}
+
 export function Head({ caption, children }: { caption?: ReactNode; children?: ReactNode }) {
-  const { meta, tile, patch } = useTile()
+  const { meta, tile, patch, preview } = useTile()
   const view = viewOf(tile)
   return (
     <header className="bdw-head">
@@ -95,7 +113,8 @@ export function Head({ caption, children }: { caption?: ReactNode; children?: Re
         <h2 className="bdw-title">{meta.name}</h2>
         {caption != null && caption !== '' && <p className="bdw-caption">{caption}</p>}
       </div>
-      {(children || view) && (
+      {/* The ⋯ (dashboardTileMenu) ends the tools, so it keeps their row rather than wrapping under them. */}
+      {(children || view || (MENU && !preview)) && (
         <div className="bdw-head__tools">
           {children}
           {view && meta.views && (
@@ -106,6 +125,7 @@ export function Head({ caption, children }: { caption?: ReactNode; children?: Re
               views={meta.views.map((v) => ({ id: v.id, label: v.label, icon: VIEW_ICON[v.kind] }))}
             />
           )}
+          {MENU && !preview && <TileMenu />}
         </div>
       )}
     </header>
@@ -237,6 +257,8 @@ export interface BarItem {
   /** A quieter word after the label. */
   hint?: string
   onClick?: () => void
+  /** The bar the board is filtered by (dashboardFilter). */
+  on?: boolean
 }
 
 /** Ranked rows, a soft bar behind each label and its value at the end. */
@@ -265,9 +287,9 @@ export function BarList({ items, format = fmt, tone }: { items: BarItem[]; forma
           </>
         )
         return (
-          <li key={i.key}>
+          <li key={i.key} className={i.on ? 'is-on' : undefined}>
             {i.onClick ? (
-              <button type="button" className="bdw-bar__row" onClick={i.onClick}>
+              <button type="button" className="bdw-bar__row" aria-pressed={i.on === undefined ? undefined : i.on} onClick={i.onClick}>
                 {inner}
               </button>
             ) : (
@@ -331,7 +353,7 @@ export interface Column {
 }
 
 /** The console's table, showing the whole rows its tile has room for. */
-export function Table({ columns, rows, label }: { columns: Column[]; rows: { key: string; cells: ReactNode[] }[]; label: string }) {
+export function Table({ columns, rows, label }: { columns: Column[]; rows: { key: string; cells: ReactNode[]; fresh?: boolean }[]; label: string }) {
   const [ref, fit] = useRows<HTMLDivElement>(44, 2)
   const shown = rows.slice(0, Math.max(1, fit - 1))
   if (STATES && rows.length === 0) return <Empty />
@@ -346,7 +368,7 @@ export function Table({ columns, rows, label }: { columns: Column[]; rows: { key
         ))}
       </div>
       {shown.map((r) => (
-        <div className="bdw-table__row" role="row" key={r.key} style={{ gridTemplateColumns: template }}>
+        <div className={`bdw-table__row${r.fresh ? ' is-fresh' : ''}`} role="row" key={r.key} style={{ gridTemplateColumns: template }}>
           {r.cells.map((cell, i) => (
             <span key={columns[i].key} role="cell" className={columns[i].end ? 'is-end' : ''}>
               {cell}

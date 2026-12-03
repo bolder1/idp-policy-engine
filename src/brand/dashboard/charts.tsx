@@ -29,7 +29,20 @@ export interface Series {
 }
 
 /** The floating card that reads out one point of a chart. */
-function Readout({ title, rows, left, flip }: { title: string; rows: { key: string; label: string; color: string; value: number }[]; left: number; flip: boolean }) {
+function Readout({
+  title,
+  rows,
+  left,
+  flip,
+  notes = [],
+}: {
+  title: string
+  rows: { key: string; label: string; color: string; value: number }[]
+  left: number
+  flip: boolean
+  /** What happened at this moment: the policy changes marked on the chart (dashboardMarkers). */
+  notes?: string[]
+}) {
   return (
     <div className={`bdc-readout${flip ? ' is-flip' : ''}`} style={{ left }} role="status">
       <strong>{title}</strong>
@@ -40,9 +53,25 @@ function Readout({ title, rows, left, flip }: { title: string; rows: { key: stri
           <b>{fmt(r.value)}</b>
         </span>
       ))}
+      {notes.map((n) => (
+        <em key={n} className="bdc-readout__note">
+          {n}
+        </em>
+      ))}
     </div>
   )
 }
+
+/** A moment marked on a time chart: a policy change (dashboardMarkers). */
+export interface ChartMark {
+  /** The point it falls in. */
+  index: number
+  /** What the readout says: "Changed AWS access". */
+  label: string
+}
+
+/** The marks that fall in one point. */
+const notesAt = (marks: readonly ChartMark[], i: number) => marks.filter((m) => m.index === i).map((m) => m.label)
 
 /** Which of the given tick labels to draw: the non-empty ones, thinned until they have room. */
 function pickTicks(ticks: readonly string[], x: (i: number) => number, room = 64): number[] {
@@ -64,12 +93,14 @@ interface PlotProps {
   /** One per point: what the axis prints there, or '' for nothing. */
   ticks: string[]
   still?: boolean
+  /** Moments marked across the plot, each a thin line from top to foot (dashboardMarkers). */
+  marks?: readonly ChartMark[]
 }
 
 /* ---- waves ---------------------------------------------------------------------- */
 
 /** Stacked smooth areas over time: the wave chart. The pointer reads out one moment across every series. */
-export function WaveChart({ series, labels, ticks, still = false }: PlotProps) {
+export function WaveChart({ series, labels, ticks, still = false, marks = [] }: PlotProps) {
   const reduce = useReducedMotion() === true || still
   const id = useId()
   const [ref, { w, h }] = useSize<HTMLDivElement>(SETTLE_MS)
@@ -136,6 +167,12 @@ export function WaveChart({ series, labels, ticks, still = false }: PlotProps) {
               {ticks[i]}
             </text>
           ))}
+          {marks.map((m) => (
+            <g key={`${m.index}${m.label}`} className={`bdc-mark${at === m.index ? ' is-at' : ''}`}>
+              <line x1={geo.x(m.index)} x2={geo.x(m.index)} y1={padT} y2={padT + plotH} />
+              <circle cx={geo.x(m.index)} cy={padT + 3} r={3.5} />
+            </g>
+          ))}
           {at != null && (
             <g>
               <line x1={geo.x(at)} x2={geo.x(at)} y1={padT} y2={padT + plotH} className="bdc-rule" />
@@ -152,6 +189,7 @@ export function WaveChart({ series, labels, ticks, still = false }: PlotProps) {
           left={geo.x(at)}
           flip={geo.x(at) > w * 0.6}
           rows={[...series].reverse().map((s) => ({ key: s.key, label: s.label, color: s.color, value: s.values[at] }))}
+          notes={notesAt(marks, at)}
         />
       )}
     </div>
@@ -161,7 +199,7 @@ export function WaveChart({ series, labels, ticks, still = false }: PlotProps) {
 /* ---- bars ------------------------------------------------------------------------ */
 
 /** Stacked upright bars over time. */
-export function BarChart({ series, labels, ticks, still = false }: PlotProps) {
+export function BarChart({ series, labels, ticks, still = false, marks = [] }: PlotProps) {
   const reduce = useReducedMotion() === true || still
   const [ref, { w, h }] = useSize<HTMLDivElement>(SETTLE_MS)
   const [at, setAt] = useState<number | null>(null)
@@ -228,6 +266,12 @@ export function BarChart({ series, labels, ticks, still = false }: PlotProps) {
               {ticks[i]}
             </text>
           ))}
+          {marks.map((m) => (
+            <g key={`${m.index}${m.label}`} className={`bdc-mark${at === m.index ? ' is-at' : ''}`}>
+              <line x1={geo.x(m.index)} x2={geo.x(m.index)} y1={padT} y2={floor} />
+              <circle cx={geo.x(m.index)} cy={padT + 3} r={3.5} />
+            </g>
+          ))}
         </svg>
       )}
       {geo && at != null && (
@@ -236,6 +280,7 @@ export function BarChart({ series, labels, ticks, still = false }: PlotProps) {
           left={geo.x(at)}
           flip={geo.x(at) > w * 0.6}
           rows={[...series].reverse().map((s) => ({ key: s.key, label: s.label, color: s.color, value: s.values[at] }))}
+          notes={notesAt(marks, at)}
         />
       )}
     </div>

@@ -1,4 +1,6 @@
-import { FALLBACK_NAME, type AccessDecision, type App, type Audience, type Policy } from '../../data'
+import { FALLBACK_NAME, enforces, type AccessDecision, type App, type Audience, type Policy } from '../../data'
+import { shows } from '../../rollout'
+import { SPARE_APPS } from '../../spare-apps'
 import { DECISION_WORDS } from '../../decision-words'
 import { ownerOf } from '../app-policies'
 import { DENY_REASON_WORD, denyReasonOfRule, type DenyReason } from '../testing/deny-reason'
@@ -61,10 +63,30 @@ export function appReport(app: Pick<App, 'id' | 'name'>, policies: readonly Poli
   return pastReport({ id: app.id, appIds: [app.id], audience }, policies, env, undefined, today, [app.id])
 }
 
+/* rollout.ts oldPoliciesDecide: an app still on its old policy is left out of the new engine's week. Design only. */
+const OLD_DECIDES: boolean = shows('oldPoliciesDecide')
+
+/* The spare applications are, by the owner's word, apps "which are not used" (spare-apps.ts): nobody signs in to them,
+   so the week has no sign-ins on them while no policy has taken them (oldPoliciesDecide). */
+const SPARE: ReadonlySet<string> = new Set(SPARE_APPS.map((a) => a.id))
+
+/** Whether an app has no sign-ins in the week: a spare app no policy has taken yet (oldPoliciesDecide). */
+export function unused(appId: string, policies: readonly Pick<Policy, 'type' | 'isSystem' | 'appIds'>[]): boolean {
+  return SPARE.has(appId) && !policies.some((p) => p.type === 'App Access' && !p.isSystem && p.appIds.includes(appId))
+}
+
+/** Whether an app is still decided by its old policy: the move made it a sign-in policy that is still a draft, and no
+    policy of the new engine decides for it yet (rollout.ts oldPoliciesDecide). */
+export function onOldPolicy(appId: string, policies: readonly Pick<Policy, 'type' | 'isSystem' | 'appIds' | 'status' | 'movedFrom'>[]): boolean {
+  const mine = policies.filter((p) => p.type === 'App Access' && !p.isSystem && p.appIds.includes(appId))
+  return mine.some((p) => (p.movedFrom?.length ?? 0) > 0 && p.status === 'draft') && !mine.some((p) => enforces(p) || p.status === 'monitor')
+}
+
 /** The week's sign-ins on `apps` (less any added this session), newest first within each application. */
 export function signInActivity(policies: readonly Policy[], env: SimEnv, today: Date, apps: readonly Pick<App, 'id' | 'name' | 'addedAt'>[]): ActivityRow[] {
   const rows: ActivityRow[] = []
   for (const app of appsWithSignIns(apps)) {
+    if (OLD_DECIDES && (onOldPolicy(app.id, policies) || unused(app.id, policies))) continue
     for (const r of appReport(app, policies, env, today).rows) {
       const res = r.today
       const decided = res.status === 'decided' && res.decision !== null

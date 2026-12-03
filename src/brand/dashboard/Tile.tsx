@@ -1,4 +1,5 @@
-import { memo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { memo, useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { Modal } from '../kit'
 import { GripHorizontal, Minus, Palette } from 'lucide-react'
 import { AnchoredPopover } from '../screens/testing/AnchoredPopover'
 import { WIDGETS, type Range } from './model'
@@ -42,8 +43,8 @@ export interface CellHandlers {
 
 /** What the widget draws: the same for any place or size, so it is drawn again only when one of these changes. */
 const Face = memo(
-  function Face({ cell, range, preview, onPatch }: { cell: Cell; range: Range; preview: boolean; onPatch: CellHandlers['onPatch'] }) {
-    return <WidgetBody tile={cell} range={range} preview={preview} onPatch={(p) => onPatch(cell, p)} />
+  function Face({ cell, range, preview, onPatch, onExpand }: { cell: Cell; range: Range; preview: boolean; onPatch: CellHandlers['onPatch']; onExpand?: () => void }) {
+    return <WidgetBody tile={cell} range={range} preview={preview} onPatch={(p) => onPatch(cell, p)} onExpand={onExpand} />
   },
   (a, b) =>
     a.cell.id === b.cell.id &&
@@ -52,8 +53,12 @@ const Face = memo(
     a.cell.pick === b.cell.pick &&
     a.range === b.range &&
     a.preview === b.preview &&
-    a.onPatch === b.onPatch,
+    a.onPatch === b.onPatch &&
+    a.onExpand === b.onExpand,
 )
+
+/* rollout.ts dashboardTileMenu: a widget's Expand opens it large, in a dialog over the board. Design only. */
+const EXPAND = shows('dashboardTileMenu')
 
 interface TileProps {
   cell: Cell
@@ -137,6 +142,9 @@ const Chrome = memo(
 
 function TileView({ cell, box, editing, range, movable, state, picked, boardTheme, brand, handlers, tags }: TileProps) {
   const meta = WIDGETS[cell.widget]
+  /* dashboardTileMenu: the widget large, live, in a dialog; its own head says its name, so the dialog has no head row. */
+  const [large, setLarge] = useState(false)
+  const expand = useCallback(() => setLarge(true), [])
   return (
     <section
       data-cell={cell.id}
@@ -151,8 +159,15 @@ function TileView({ cell, box, editing, range, movable, state, picked, boardThem
       {/* In Customize the card is inert but drawn as it always is, buttons and all: switching its face to a picture
           redrew every chart on the way in and out, and moved the words inside the cards about. */}
       <div className="bdash-tile__card" inert={editing || undefined}>
-        <Face cell={cell} range={range} preview={false} onPatch={handlers.onPatch} />
+        <Face cell={cell} range={range} preview={false} onPatch={handlers.onPatch} onExpand={EXPAND && !editing ? expand : undefined} />
       </div>
+      {EXPAND && (
+        <Modal open={large} onClose={() => setLarge(false)} title={meta.name} width={1080} padded={false} bare>
+          <div className="bdw-large bdash-vars" data-dash-theme={DASHBOARD_THEMES ? (cell.color ?? boardTheme) : 'mono'}>
+            <div className={`bdash-tile__card is-${meta.kind}`}>{large && <WidgetBody tile={cell} range={range} onPatch={(p) => handlers.onPatch(cell, p)} />}</div>
+          </div>
+        </Modal>
+      )}
 
       {editing && <Chrome cell={cell} movable={movable} picked={picked} boardTheme={boardTheme} brand={brand} handlers={handlers} />}
       {editing && tags && tags.length > 0 && state === 'rest' && (

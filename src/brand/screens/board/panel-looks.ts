@@ -64,17 +64,6 @@ const email = store<EmailLook>('idp.builder.email-look', 'header', EMAIL_LOOKS.m
 
 export const setMfaLook = mfa.set
 
-/* Three versions of the nested second factor settings to compare (owner, 3 Dec 2026: "give me 3 versions … all the
-   checks on the same level with no space · with space, the current one · toggles with a dropdown"). */
-export type MfaVersion = 'level' | 'nested' | 'switches'
-export const MFA_VERSIONS: { value: MfaVersion; label: string }[] = [
-  { value: 'level', label: 'A · Ticks, one level' },
-  { value: 'nested', label: 'B · Ticks, set in' },
-  { value: 'switches', label: 'C · Ticks, switches for Remember / Force' },
-]
-const mfaVersion = store<MfaVersion>('idp.builder.mfa-version', 'nested', MFA_VERSIONS.map((o) => o.value))
-export const setMfaVersion = mfaVersion.set
-export const useMfaVersion = mfaVersion.use
 export const setEmailLook = email.set
 
 /* Picked (owner, 3 Dec 2026: "I like look 1 and d"): Second factor = 1 · Summary line, email = D · Summary line.

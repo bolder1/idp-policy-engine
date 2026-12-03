@@ -921,11 +921,16 @@ export const ROLLOUT = {
   mfaNested: ['design'],
   /** Second factor → None confirms when settings would go, and keeps them for when a method is picked again (3 Dec). */
   noneKeeps: ['design'],
-  /** Layout dropdown on the second factor settings: A ticks one level, B ticks set in, C switches + dropdown (3 Dec). */
-  mfaVersions: ['design'],
+  /** "Configure the Remember time period" heading over the Remember MFA days / hours / minutes fields (3 Dec, owner).
+   *  board/WhatEditor.tsx `REMEMBER_SPAN_HEAD`. */
+  rememberSpanHead: ['design'],
   /** Nothing else matched's turn shown inside its card: an Allow | Deny switch whose thumb slides to the new outcome,
    *  one line and Done, in place of the note in the canvas corner (3 Dec, owner). board/flip-in-card.tsx. */
   flipInCard: ['design'],
+  /** The default's turn back as its note card, beside the Nothing else matched card on the left, top lined up, with a
+   *  small pointer to it; it takes the place of the in-card strip (3 Dec, owner). board/default-flip-note.tsx
+   *  `LinkedFlip`, default-flip.css `.bdfd.is-linked`, flip-in-card-store.ts `FLIP_IN_CARD`. */
+  flipNoteBeside: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

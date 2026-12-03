@@ -134,3 +134,26 @@
    "Keep Deny" sat badly beside the red word above it (owner, 1 Dec 2026: "Keep Deny in blue doesn't sit well, fix the
    colour"). Keeping what is already there needs no emphasis; the note's colour is in its badges and its one word. */
 .bdfd .bdfd__acts .bx-btn:not(:last-child) svg { color: var(--fb-positive-fg); }
+
+/* --- Linked (rollout.ts `flipNoteBeside`, default-flip-note.tsx `LinkedFlip`) ----------------------------------------
+   The docked card as it is, left of the Nothing else matched card with its top level, and a pointer on its right edge at
+   the card's title. Place and width come from the component; Motion owns the card's transform, so the pointer is a
+   pseudo-element. Colour stays subtle: the badges, the one word, and a light tint on each button. */
+.bdfd.is-linked::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--bdfd-point, 24px) - 6px);
+  right: -7px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  background: var(--surface-overlay, var(--surface-raised));
+  transform: rotate(45deg);
+}
+/* Under the card: the pointer on the top edge, under the card's title. */
+.bdfd.is-linked.is-below::after { top: -7px; right: auto; left: var(--bdfd-point, 28px); border-right: 0; border-left: 1px solid var(--border-subtle); }
+.bdfd.is-linked .bdfd__acts .bx-btn { border-color: var(--fb-positive-border); background: var(--fb-positive-bg); color: var(--fb-positive-fg); }
+.bdfd.is-linked.is-to-deny .bdfd__acts .bx-btn:last-child { border-color: var(--fb-negative-border); background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
+.bdfd.is-linked .bdfd__acts .bx-btn svg { color: currentColor; }
+.bdfd.is-linked .bdfd__acts .bx-btn:hover { filter: brightness(0.97); }

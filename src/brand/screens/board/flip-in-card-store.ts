@@ -5,7 +5,8 @@ import type { DefaultFlip } from './default-flip'
 
 /* The default's turn, handed from the builder to its card (flip-in-card.tsx). */
 
-export const FLIP_IN_CARD: boolean = shows('flipInCard')
+/* Off where the note comes back beside the card (rollout `flipNoteBeside`, default-flip-note.tsx `LinkedFlip`). */
+export const FLIP_IN_CARD: boolean = shows('flipInCard') && !shows('flipNoteBeside')
 
 type CardFlipState = { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void } | null
 

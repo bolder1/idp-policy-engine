@@ -186,7 +186,110 @@ function DockedFlip({ flip, stamp, onAllow, onClose }: { flip: DefaultFlip; stam
   )
 }
 
+/* LINKED (rollout.ts `flipNoteBeside`; owner, 3 Dec 2026: "add the card here beside the note with a small chevron
+   connected … make the card small, compact … utilise the colours wisely … a hero svg with animation … make things
+   visible and not for ignorance").
+
+   The docked note as it is (owner: "this one is enough"), now on the left of the Nothing else matched card, its top
+   level with the card's, a small pointer on its right edge at the card's title. A hero band was tried and turned down
+   the same day. Colour stays in the badges, the one word and a light tint on each button (owner: "can add colour here
+   but subtle"). It stays until answered, following the card as the canvas moves; with no room on the left it sits under
+   the card instead. */
+const LINKED: boolean = shows('flipNoteBeside')
+/** Width, the gap the pointer spans, and the least room on the left before it goes under the card instead. */
+const LINK_W = 288
+const LINK_GAP = 14
+const LINK_MIN = 220
+
+function LinkedFlip(props: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
+  const { flip, stamp, onAllow, onClose } = props
+  const reduce = useReducedMotion() === true
+  const [at, setAt] = useState<{ side: 'left' | 'below'; left: number; top: number; width: number; point: number } | null>(null)
+  /* Follows the card every frame while open: the canvas pans and zooms, and cards move as rules open and close. */
+  useEffect(() => {
+    let raf = 0
+    let last = ''
+    const place = () => {
+      raf = requestAnimationFrame(place)
+      const title = document.getElementById('bb-terminal-title')
+      const card = title?.closest<HTMLElement>('.bb__card')
+      const stage = card?.closest<HTMLElement>('.bb__stage')
+      if (!title || !card || !stage) return
+      const c = card.getBoundingClientRect()
+      const s = stage.getBoundingClientRect()
+      const room = c.left - LINK_GAP - (s.left + 16)
+      const t = title.getBoundingClientRect()
+      /* Beside it on the left when there is room; with the rule panel open the card is pushed to the canvas's edge, so
+         then under it, the pointer on the top edge. Nothing ever sits under Nothing else matched: it is the last card. */
+      const next =
+        room >= LINK_MIN
+          ? { side: 'left' as const, left: c.left - LINK_GAP - Math.min(LINK_W, room), top: Math.max(s.top + 16, c.top), width: Math.min(LINK_W, room), point: 0 }
+          : { side: 'below' as const, left: Math.max(s.left + 16, c.left), top: c.bottom + LINK_GAP, width: Math.min(LINK_W, c.width), point: 28 }
+      if (next.side === 'left') next.point = Math.max(14, t.top + t.height / 2 - next.top)
+      const key = JSON.stringify(next)
+      if (key !== last) {
+        last = key
+        setAt(next)
+      }
+    }
+    place()
+    return () => cancelAnimationFrame(raf)
+  }, [stamp])
+  /* Escape puts it away, as it does every note; a press elsewhere does not: it is there to be answered. */
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [onClose])
+  if (!at) return null
+  const toDeny = flip === 'to-deny'
+  return createPortal(
+    <motion.div
+      key={stamp}
+      className={`bdfd is-linked is-${at.side} ${toDeny ? 'is-to-deny' : 'is-to-allow'}`}
+      role="status"
+      aria-label="Nothing else matched changed"
+      style={{ left: at.left, top: at.top, width: at.width, ['--bdfd-point' as string]: `${at.point}px` }}
+      initial={reduce ? false : at.side === 'left' ? { opacity: 0, x: 10 } : { opacity: 0, y: -8 }}
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      transition={{ duration: reduce ? 0 : 0.24, ease: 'easeOut' }}
+    >
+      <div className="bdfd__swap" aria-hidden>
+        <span className="bdfd__was">
+          <Badge tone={toDeny ? 'positive' : 'negative'}>{toDeny ? 'Allow' : 'Deny'}</Badge>
+        </span>
+        <ArrowRight size={14} strokeWidth={2} className="bdfd__arrow" />
+        <Badge tone={toDeny ? 'negative' : 'positive'} icon={toDeny ? ShieldX : ShieldCheck}>
+          {toDeny ? 'Deny' : 'Allow'}
+        </Badge>
+      </div>
+      <p className="bdfd__title">
+        {toDeny ? 'Nothing else matched is now ' : 'Nothing else matched is '}
+        <span className="bdfd__word">{toDeny ? 'Deny' : 'Allow'}</span>
+        {toDeny ? '' : ' again'}
+      </p>
+      <p className="bdfd__line">
+        {toDeny ? 'With a rule in place, a sign-in that no rule matches is denied.' : 'With no rules, every sign-in is allowed with a password.'}
+      </p>
+      <div className="bdfd__acts">
+        {toDeny && (
+          <Button variant="secondary" size="sm" icon={ShieldCheck} onClick={onAllow}>
+            Allow instead
+          </Button>
+        )}
+        <Button variant="neutral" size="sm" onClick={onClose}>
+          {toDeny ? 'Keep Deny' : 'Got it'}
+        </Button>
+      </div>
+    </motion.div>,
+    appRoot(),
+  )
+}
+
 export function DefaultFlipNote(props: { flip: DefaultFlip; stamp: number; onAllow: () => void; onClose: () => void }) {
+  if (LINKED) return <LinkedFlip {...props} />
   return DOCKED ? <DockedFlip {...props} /> : <BesideFlip {...props} />
 }
 

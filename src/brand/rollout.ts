@@ -917,6 +917,12 @@ export const ROLLOUT = {
   /** Second factor settings without the grey panel or heading: the rows sit under the Second factor field, shown only
    *  with a method (3 Dec, owner). board/WhatEditor.tsx `MFA_FLAT`, remember-units.css `.bb-mfa.is-flat`. */
   mfaFlat: ['design'],
+  /** 2FA tick first, then Remember / Force, each heading + line, set in under Second factor; MDM level with it (3 Dec). */
+  mfaNested: ['design'],
+  /** Second factor → None confirms when settings would go, and keeps them for when a method is picked again (3 Dec). */
+  noneKeeps: ['design'],
+  /** Layout dropdown on the second factor settings: A ticks one level, B ticks set in, C switches + dropdown (3 Dec). */
+  mfaVersions: ['design'],
   /** Nothing else matched's turn shown inside its card: an Allow | Deny switch whose thumb slides to the new outcome,
    *  one line and Done, in place of the note in the canvas corner (3 Dec, owner). board/flip-in-card.tsx. */
   flipInCard: ['design'],

@@ -15,7 +15,9 @@ import './panel-looks.css'
 export type MfaPick = 'none' | 'remember' | 'force'
 export type MfaItem = { value: Exclude<MfaPick, 'none'>; label: string; tip: string; icon: LucideIcon
   /** One line under the name; the console's full sentence (`tip`) moves to the ⓘ beside the name (owner, 3 Dec 2026). */
-  short?: string }
+  short?: string
+  /** The console's sentence as the line, always: no mark, no "Not with …" (mfaNested, owner 3 Dec: "all copy as it is"). */
+  plain?: boolean }
 
 type Look = {
   items: MfaItem[]
@@ -65,7 +67,7 @@ function Rows({ items, pick, choose, setting }: Look) {
                   {c.label}
                   {c.short && <TipMark text={c.tip} />}
                 </b>
-                <span className="plk-desc">{other ? `Not with ${other.label}` : (c.short ?? c.tip)}</span>
+                <span className="plk-desc">{other && !c.plain ? `Not with ${other.label}` : (c.short ?? c.tip)}</span>
                 {c.short && <span className="u-sr-only">{c.tip}</span>}
               </span>
               <span className="plk-row__switch">

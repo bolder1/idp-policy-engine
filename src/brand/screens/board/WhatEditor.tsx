@@ -21,7 +21,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { CheckRow, TipDot, TipMark, Toggle } from '../../kit'
+import { CheckRow, Confirm, TipDot, TipMark, Toggle } from '../../kit'
 import { ADDON_CLASS, DENY_ADDON_TIP } from './then-addons'
 import { CharCount } from '../../CharCount'
 import { SHOWCASE } from '../../showcase'
@@ -49,6 +49,7 @@ import { CHECKED_FIRST } from '../../checked-first'
 import { EMAIL_ON_THEN } from '../../policy-email'
 import { EmailOnThen } from './email-on-then'
 import { MfaChoice } from './mfa-looks'
+import { MFA_VERSIONS, setMfaVersion, useMfaVersion, type MfaVersion } from './panel-looks'
 import { DenyScreenCard } from '../email/DenyScreen'
 
 /* Deny shows its message box and nothing more (rollout `denyMessageOnly`). */
@@ -76,6 +77,33 @@ const MDM_OUTSIDE: boolean = shows('mdmOutside')
 /* No grey panel and no heading: the settings sit under the Second factor field, shown only once a method is picked, so
    they read as its own (owner, 3 Dec 2026: "there is no need to segregate with background"). */
 const MFA_FLAT: boolean = shows('mfaFlat')
+/* Owner, 3 Dec 2026: once a second factor is picked, the 2FA tick comes first, then Remember / Force, each a heading
+   with its line under it, all three set in under Second factor; MDM, not a second factor setting, stays level with it. */
+const MFA_NESTED: boolean = MFA_FLAT && shows('mfaNested')
+/* Owner, 3 Dec 2026: Second factor → None asks first when settings would go, and keeps them, so picking a method again
+   brings them back ("the selection should be stored … need a confirmation … a lot of setting changes in one tap"). */
+const NONE_KEEPS: boolean = shows('noneKeeps')
+/* Three versions side by side for the owner to pick from (3 Dec 2026), switched from a Layout dropdown on the block. */
+const MFA_VERSIONS_ON: boolean = MFA_NESTED && shows('mfaVersions')
+
+/** A setting as a switch row: heading, its one line, the switch at the end (version C). */
+function SwitchRow({ label, hint, more, checked, onChange }: { label: string; hint: string; more?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="bb-mfa__swrow">
+      <span className="bb-mfa__swtext">
+        <b className="bb-mfa__swname">
+          {label}
+          {more && <TipMark text={more} />}
+        </b>
+        <span className="bb-mfa__swhint">{hint}</span>
+        {more && <span className="u-sr-only">{more}</span>}
+      </span>
+      <Toggle size="sm" label={label} checked={checked} onChange={onChange} />
+    </div>
+  )
+}
+/** Each rule's second factor settings as they were when None was picked, by rule id: the inspector remounts per rule. */
+const keptSecondStep = new Map<string, Partial<Rule>>()
 /* The reason as a card with a line on what the rule needs (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
 const GAP_CARDS: boolean = shows('gapCards')
 const FORCE_SCOPE_OPTIONS = [
@@ -256,6 +284,21 @@ export function WhatEditor({
     forceMfaEachLogin: undefined,
     allowDisable2fa: false,
     ...dropPush,
+  }
+  /* What None would turn off on this rule, named as the panel names it; empty means nothing to ask about. */
+  const goes: { id: string; name: string }[] = []
+  if (twoStep) {
+    if (rule.secondFactor === 'specific' && (rule.secondFactorMethods?.length ?? 0) > 0) goes.push({ id: 'methods', name: 'Methods' })
+    if (rule.allowDisable2fa) goes.push({ id: '2fa', name: 'Allow end users to enable/disable 2-Factor Authentication (MFA)' })
+    if (rule.rememberMfa) goes.push({ id: 'remember', name: 'Remember MFA Verification' })
+    if (rule.forceMfaEachLogin) goes.push({ id: 'force', name: 'Force MFA' })
+  }
+  const [askNone, setAskNone] = useState(false)
+  const pickedVersion = useMfaVersion()
+  const mfaVer: MfaVersion = MFA_VERSIONS_ON ? pickedVersion : 'nested'
+  const toNone = () => {
+    keptSecondStep.set(rule.id, Object.fromEntries([...Object.keys(noSecondStep), 'forceMfaScope'].map((k) => [k, rule[k as keyof Rule]])) as Partial<Rule>)
+    onPatch({ decision: '1fa', ...noSecondStep })
   }
 
   /* One tile, one value, and the tile IS the field.
@@ -550,7 +593,15 @@ export function WhatEditor({
           </div>
 
           <div className="bb__thenfield">
-            <span className="bb__thenlabel">Second factor</span>
+            {/* The Layout pick rides on the Second factor label's row, not a row of its own (owner, 3 Dec 2026). */}
+            {MFA_VERSIONS_ON && twoStep && !denying ? (
+              <span className="bb__thenlabel bb-mfa-verrow">
+                Second factor
+                <Picker size="sm" label="Layout" value={mfaVer} options={MFA_VERSIONS} onChange={(v) => setMfaVersion(v as MfaVersion)} />
+              </span>
+            ) : (
+              <span className="bb__thenlabel">Second factor</span>
+            )}
             {/* "None" is the first option rather than a button that adds a card
                 and an X that takes it away. Whether a rule asks twice is one
                 question with four answers, and a control that has to be created
@@ -570,10 +621,30 @@ export function WhatEditor({
                     ? onPatch({ denyAfter: '1fa', ...noSecondStep })
                     : onPatch({ denyAfter: '2fa', secondFactor: v as Rule['secondFactor'], ...(v === 'specific' ? {} : dropPush) })
                   : v === 'none'
-                    ? onPatch({ decision: '1fa', ...noSecondStep })
-                    : onPatch({ decision: '2fa', secondFactor: v as Rule['secondFactor'], ...(v === 'specific' ? {} : dropPush) })
+                    ? NONE_KEEPS
+                      ? goes.length > 0 ? setAskNone(true) : toNone()
+                      : onPatch({ decision: '1fa', ...noSecondStep })
+                    : NONE_KEEPS && !twoStep && keptSecondStep.has(rule.id)
+                      ? onPatch({ ...keptSecondStep.get(rule.id), decision: '2fa', secondFactor: v as Rule['secondFactor'], ...(v === 'specific' ? {} : dropPush) })
+                      : onPatch({ decision: '2fa', secondFactor: v as Rule['secondFactor'], ...(v === 'specific' ? {} : dropPush) })
               }
             />
+            {NONE_KEEPS && (
+              <Confirm
+                open={askNone}
+                onClose={() => setAskNone(false)}
+                tone="warning"
+                title="Remove the second factor?"
+                rows={goes}
+                confirmLabel="Remove second factor"
+                onConfirm={() => {
+                  setAskNone(false)
+                  toNone()
+                }}
+              >
+                These settings turn off for this rule. Pick a second factor again to bring them back.
+              </Confirm>
+            )}
 
           </div>
 
@@ -632,7 +703,8 @@ export function WhatEditor({
             <div className="bb__thenfield bb-mdm">
               <CheckRow
                 label="Allow MDM-managed devices"
-                more="Only allow sign-ins from MDM-managed devices."
+                hint={MFA_NESTED ? 'Only allow sign-ins from MDM-managed devices' : undefined}
+                more={MFA_NESTED ? undefined : 'Only allow sign-ins from MDM-managed devices.'}
                 checked={rule.mdmOnly ?? false}
                 onChange={(mdmOnly) => onPatch({ mdmOnly: mdmOnly || undefined })}
               />
@@ -699,7 +771,7 @@ function RememberSpanFields({ rule, onPatch, compact = false }: { rule: Rule; on
   const invalid = !validSpan(typed)
   const errId = useId()
   const fields = (
-    <div className={compact ? 'bb-span is-compact' : 'bb-span'} role="group" aria-label="How long to remember" aria-describedby={invalid ? errId : undefined}>
+    <div className={`${compact ? 'bb-span is-compact' : 'bb-span'}${compact && MFA_NESTED ? ' is-joined' : ''}${invalid ? ' is-invalid' : ''}`} role="group" aria-label="How long to remember" aria-describedby={invalid ? errId : undefined}>
           {SPAN_FIELDS.map(({ key, label }) => (
             <label key={key} className="bb-span__field">
               <input
@@ -843,14 +915,112 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
       />
     </div>
   )
+  /* The 2FA warning: its first sentence, the rest on Read more (owner, 3 Dec 2026: "one liner with the main text, with a
+     read more option"). */
+  const [warnAll, setWarnAll] = useState(false)
+  const pickedVersion = useMfaVersion()
+  const ver: MfaVersion = MFA_VERSIONS_ON ? pickedVersion : 'nested'
+  /* The console's words; nested, its sentence shows as the line under the heading instead of behind a mark. */
+  const twoFa = (
+    <>
+      <div className="bb-mfa__row is-tick">
+        <CheckRow
+          label="Allow end users to enable/disable 2-Factor Authentication (MFA)"
+          hint={MFA_NESTED ? 'Grants users the ability to manage their 2FA settings.' : undefined}
+          more={MFA_NESTED ? undefined : 'Grants users the ability to manage their 2FA settings.'}
+          checked={rule.allowDisable2fa}
+          onChange={(allowDisable2fa) => onPatch({ allowDisable2fa })}
+        />
+      </div>
+      {rule.allowDisable2fa && (
+        <p className="bb__diag is-warning bb-mfa__note">
+          <AlertTriangle size={13} strokeWidth={2} aria-hidden />
+          {MFA_NESTED ? (
+            <span>
+              The MFA will be disabled for all users who are assigned this policy.
+              {warnAll && " Each end user will need to enable/disable MFA for their own account. You must enable the 'Allow end users to enable/disable MFA' capability for the User Roles to which these users are assigned so that they can enable/disable MFA on their own."}{' '}
+              <button type="button" className="bb-mfa__more" aria-expanded={warnAll} onClick={() => setWarnAll((v) => !v)}>
+                {warnAll ? 'Show less' : 'Read more'}
+              </button>
+            </span>
+          ) : (
+            <span>MFA is off for everyone on this policy until each person turns it on for their own account.</span>
+          )}
+        </p>
+      )}
+    </>
+  )
   return (
     <>
-    <div className={`bb__after bb-mfa is-laid${MFA_FLAT ? ' is-flat' : ''}`} role="group" aria-labelledby="bb-mfa-head">
+    <div className={`bb__after bb-mfa is-laid${MFA_FLAT ? ' is-flat' : ''}${MFA_NESTED ? ' is-nested' : ''}${MFA_VERSIONS_ON ? ` is-ver-${ver}` : ''}`} role="group" aria-labelledby="bb-mfa-head">
       <span id="bb-mfa-head" className={MFA_FLAT ? 'u-sr-only' : 'bb-mfa__head'}>
         Second factor settings
       </span>
       <div className="bb-mfa__rows">
-        {MFA_ONE_CHOICE ? (
+        {MFA_NESTED && twoFa}
+        {MFA_NESTED && ver === 'switches' ? (
+          <>
+            {/* B's layout with switches for Remember and Force (owner, 3 Dec 2026: "same as option B but for remember and
+                force use toggle only"). Still one or the other: switching one on switches the other off. */}
+            <SwitchRow
+              label="Remember MFA Verification"
+              hint="Skip MFA until the set duration has expired."
+              more={choices[1].tip}
+              checked={remember}
+              onChange={(on) => onPatch(on ? { rememberMfa: true, forceMfaEachLogin: false } : { rememberMfa: false })}
+            />
+            {remember && (
+              <div className="bb-mfa__sub">
+                <RememberSpanFields rule={rule} onPatch={onPatch} compact />
+              </div>
+            )}
+            <SwitchRow
+              label="Force MFA"
+              hint="Control how often users are asked to complete MFA."
+              more={choices[2].tip}
+              checked={force}
+              onChange={(on) => onPatch(on ? { forceMfaEachLogin: true, rememberMfa: false, forceMfaScope: rule.forceMfaScope ?? 'every' } : { forceMfaEachLogin: false })}
+            />
+            {force && (
+              <div className="bb-mfa__sub">
+                <Picker size="md" width="fill" label="How often to ask for MFA" value={rule.forceMfaScope ?? 'every'} options={FORCE_SCOPE_OPTIONS} onChange={(v) => onPatch({ forceMfaScope: v as 'every' | 'session' })} />
+              </div>
+            )}
+          </>
+        ) : MFA_NESTED ? (
+          <>
+            {/* Ticks like the console's own, heading and sentence word for word (owner, 3 Dec 2026: "try check box
+                here"). Still one or the other: ticking one clears the other. */}
+            <div className="bb-mfa__row is-tick">
+              <CheckRow
+                label="Remember MFA Verification"
+                hint="Skip MFA until the set duration has expired."
+                more={choices[1].tip}
+                checked={remember}
+                onChange={(on) => onPatch(on ? { rememberMfa: true, forceMfaEachLogin: false } : { rememberMfa: false })}
+              />
+            </div>
+            {remember && (
+              <div className="bb-mfa__sub">
+                <RememberSpanFields rule={rule} onPatch={onPatch} compact />
+              </div>
+            )}
+            <div className="bb-mfa__row is-tick">
+              <CheckRow
+                label="Force MFA"
+                hint="Control how often users are asked to complete MFA."
+                more={choices[2].tip}
+                checked={force}
+                onChange={(on) => onPatch(on ? { forceMfaEachLogin: true, rememberMfa: false, forceMfaScope: rule.forceMfaScope ?? 'every' } : { forceMfaEachLogin: false })}
+              />
+            </div>
+            {force && (
+              <div className="bb-mfa__sub">
+                <Picker size="md" label="How often to ask for MFA" value={rule.forceMfaScope ?? 'every'} options={FORCE_SCOPE_OPTIONS} onChange={(v) => onPatch({ forceMfaScope: v as 'every' | 'session' })} />
+              </div>
+            )}
+          </>
+        ) : MFA_ONE_CHOICE ? (
           <div className="bb-mfa__choice">
             {/* One or neither, in the look picked (mfa-looks.tsx; owner, 2 Dec 2026: "give me five different options"). */}
             <MfaChoice
@@ -860,7 +1030,8 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
                   value: c.value,
                   label: c.label,
                   tip: c.tip,
-                  short: c.value === 'remember' ? 'Skip MFA until the time below has passed.' : 'Choose how often users are asked for MFA.',
+                  short: MFA_NESTED ? undefined : c.value === 'remember' ? 'Skip MFA until the time below has passed.' : 'Choose how often users are asked for MFA.',
+                  plain: MFA_NESTED,
                   icon: c.value === 'remember' ? History : Repeat,
                 }))}
               pick={pick}
@@ -902,20 +1073,7 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
         )}
         </>
         )}
-        <div className="bb-mfa__row is-tick">
-          <CheckRow
-            label="Allow end users to enable/disable 2-Factor Authentication (MFA)"
-            more="Grants users the ability to manage their 2FA settings."
-            checked={rule.allowDisable2fa}
-            onChange={(allowDisable2fa) => onPatch({ allowDisable2fa })}
-          />
-        </div>
-        {rule.allowDisable2fa && (
-          <p className="bb__diag is-warning bb-mfa__note">
-            <AlertTriangle size={13} strokeWidth={2} aria-hidden />
-            <span>MFA is off for everyone on this policy until each person turns it on for their own account.</span>
-          </p>
-        )}
+        {!MFA_NESTED && twoFa}
         {!MDM_OUTSIDE && mdm}
       </div>
     </div>

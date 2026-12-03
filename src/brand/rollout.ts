@@ -884,6 +884,23 @@ export const ROLLOUT = {
    *  this can be simplified"). The events, admin addresses and daily summary follow the default setup; their fold is
    *  kept for the fuller version. board/email-on-then.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
   emailSimple: ALL,
+  /** The simple email's body in the console's plain controls, in the grey panel Second factor settings uses: "Send to"
+   *  as two ticks, then one line per recipient with the subject and a Preview link. It replaces the two icon cards and
+   *  the inbox rows with avatars (2 Dec, owner: "feels very AI generic"). board/email-on-then.tsx `EMAIL_PLAIN`. */
+  emailPlain: ['design'],
+  /** Remember MFA Verification and Force MFA as one choice of three radios (Neither / Remember / Force) in place of
+   *  two switches that could look like both can be on (2 Dec, owner: "the user may think both can be done together").
+   *  The console's headings stay word for word. board/WhatEditor.tsx `MFA_ONE_CHOICE`. */
+  mfaOneChoice: ['design'],
+  /** A refused save's reason in the rule panel as a small card: white, a red edge and mark, the reason as its heading
+   *  and, for Who and Then, one line on what the rule needs (2 Dec, owner, of the bare red lines: "add a good card …
+   *  a little color … the user didn't get it properly"). No red fill (2 Dec ruling, gapsLoud). board/BoardBuilder.tsx
+   *  `is-gap-cards`, WhoEditor.tsx, WhatEditor.tsx `GAP_CARDS`, rule-gaps.css. */
+  gapCards: ['design'],
+  /** Zones list: "From old policy" as a quiet caption with a history mark, not a grey chip that reads like the
+   *  Networks / Locations values beside it (3 Dec, owner: "it's actually the same as the networks and locations").
+   *  ZonesFinal.tsx `ZONE_OLD_TAG`, zones-final.css `.bz7__old`. */
+  zoneOldTag: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -11,6 +11,8 @@ import { useBrand, useNameLookup } from '../../store'
 import { outsideAudience } from '../../audience-ops'
 import { normaliseWho, type WhoKind, type WhoList } from '../../rule-who'
 import { shows } from '../../rollout'
+/* The reason as a card with a line on what the rule needs (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
+const GAP_CARDS: boolean = shows('gapCards')
 import { WHO_COUNT, countWord } from '../../who-count'
 import { useShows } from './builder-version'
 import { useWhoInPanel } from './who-place'
@@ -254,7 +256,14 @@ export function WhoEditor({
       {inPanel && host && createPortal(dialog, host)}
       {whoGap && (
         <p className="bb__gap" role="alert" tabIndex={-1}>
-          {whoGap}
+          {GAP_CARDS ? (
+            <span className="bb__gap__text">
+              <b className="bb__gap__title">{whoGap}</b>
+              <span className="bb__gap__more">Add a group or a person, or pick Default for everyone on this policy.</span>
+            </span>
+          ) : (
+            whoGap
+          )}
         </p>
       )}
 

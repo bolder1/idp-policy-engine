@@ -101,7 +101,7 @@ function FactorsSetup({ denying, children }: { denying: boolean; children: React
           />
         </span>
       </header>
-      <div className="bb__dpanel__body bb__setup__body">{children}</div>
+      <div className={`bb__dpanel__body bb__setup__body${MFA_FLAT ? ' is-even' : ''}`}>{children}</div>
     </section>
   )
 }

@@ -43,6 +43,8 @@ import { CARD_GAP_NOTE, GAPS_LOUD, GAP_LINE_TEXT, GAP_NOTE_MS, cardGapNote, gaps
 const TERMINAL_OUTCOME: boolean = shows('terminalOutcome')
 const TERMINAL_CHIP_FOLDED: boolean = shows('terminalChipFolded')
 import { useShows } from './builder-version'
+import { CardFlip } from './flip-in-card'
+import { FLIP_IN_CARD } from './flip-in-card-store'
 
 /* -----------------------------------------------------------------------------
    A card on the chain — one rule, read whole, or read short.
@@ -888,6 +890,8 @@ export function TerminalCard({
           </span>
         </div>
       </div>
+      {/* The default's turn, in the card itself (flip-in-card.tsx, rollout `flipInCard`). */}
+      {FLIP_IN_CARD && !run && <CardFlip />}
       <div className="bb__fold bb__fold--body" id={bodyId} inert={!expanded}>
         <div>
           <div className="bb__cardbody">{!route && <IfBlock terminal rule={rule} resolve={resolve} mark={run?.mark} />}</div>

@@ -30,7 +30,7 @@ import {
   type Cell,
   type Row,
 } from './layout'
-import { OVERVIEW, XECURIFY_TEMPLATES } from './templates'
+import { OVERVIEW, USE_CASES, XECURIFY_TEMPLATES } from './templates'
 
 const cell = (id: string, widget: WidgetId, weight = 1): Cell => ({ id, widget, weight })
 const row = (id: string, height: number, ...cols: [number, ...Cell[]][]): Row => ({ id, height, columns: cols.map(([span, ...cells], i) => ({ id: `${id}c${i}`, span, cells })) })
@@ -204,7 +204,8 @@ describe('templates read as rows', () => {
     expect(steps.rows[0].columns.map((c) => c.cells.map((x) => x.widget).join('+'))).toEqual(['setup', 'shortcuts', 'whats-new+directory'])
   })
   it('between them show every widget in the catalog', () => {
-    const used = new Set(XECURIFY_TEMPLATES.flatMap((t) => allCells(fromSpecs(t.rows)).map((c) => c.widget)))
+    /* Xecurify's layouts and the use cases (dashboardUseCases) together: the round 2 widgets are in the use cases. */
+    const used = new Set([...XECURIFY_TEMPLATES, ...USE_CASES].flatMap((t) => allCells(fromSpecs(t.rows)).map((c) => c.widget)))
     expect(WIDGET_IDS.filter((id) => !used.has(id))).toEqual([])
   })
   it('come back the same from what a saved layout holds', () => {

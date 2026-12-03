@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { useReducedMotion } from 'motion/react'
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ChevronsDownUp, ChevronsUpDown, Columns3, GripVertical, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ChevronsDownUp, ChevronsUpDown, Columns3, Combine, GripVertical, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { RowMenu, type MenuItem } from '../kit'
 import { appRoot } from '../dialog-chrome'
 import { pct, useSize } from './format'
@@ -17,6 +17,7 @@ import {
   findCell,
   fitsRow,
   moveCell,
+  joinRows,
   moveRow,
   newId,
   place,
@@ -95,6 +96,9 @@ const LIVE = shows('dashboardGrid')
 const NIGHT_LIFT = shows('dashboardNightLift')
 /* 23 Nov (rollout.ts dashboardPolish): a row's tools are one handle beside it, and its menu does more. */
 const POLISH = shows('dashboardPolish')
+/* 2 Dec (rollout.ts dashboardCombine): two widgets are easy to put in one row: a lone widget's halves are its sides, and
+   a row can join the row below. */
+const COMBINE = shows('dashboardCombine')
 /* 25 Nov (rollout.ts dashboardA11y): a stacked board in Customize keeps each row's menu, so moving and removing a row
    need no width. Only dragging and sizing wait for a wider window. */
 const NARROW_MENU = A11Y && POLISH
@@ -678,10 +682,19 @@ export function Board({
     const ry = (py - kb.y) / kb.h
     const nextCol = row.columns[ci + 1]?.id ?? null
     const nextCell = col.cells[ki + 1]?.id ?? null
-    if (rx < 0.22) return colLine(col.id, cb.x - GAP / 2)
-    if (rx > 0.78) return colLine(nextCol, cb.x + cb.w + GAP / 2)
-    if (ry < 0.3) return stackLine(cell.id, kb.y - GAP / 2)
-    if (ry > 0.7) return stackLine(nextCell, kb.y + kb.h + GAP / 2)
+    /* dashboardCombine: over a widget alone in its row (and not the one being carried), its two halves are its two
+       sides, so a widget dropped anywhere on it sits beside it. No stack bands here: a widget carried up from the row
+       below crossed the bottom band on its way, the board previewed a stack, and the stack stuck (the owner's "it goes
+       up or down", 2 Dec 2026). A new row is still the gap between rows. In a row of several the sides are wider than
+       they were, and the top, bottom and middle still stack and swap. */
+    if (COMBINE && row.columns.length === 1 && col.cells.length === 1 && cell.id !== d.id) {
+      return rx < 0.5 ? colLine(col.id, cb.x - GAP / 2) : colLine(nextCol, cb.x + cb.w + GAP / 2)
+    }
+    const side = COMBINE ? 0.3 : 0.22
+    if (rx < side) return colLine(col.id, cb.x - GAP / 2)
+    if (rx > 1 - side) return colLine(nextCol, cb.x + cb.w + GAP / 2)
+    if (ry < (COMBINE ? 0.25 : 0.3)) return stackLine(cell.id, kb.y - GAP / 2)
+    if (ry > (COMBINE ? 0.75 : 0.7)) return stackLine(nextCell, kb.y + kb.h + GAP / 2)
     if (d.kind === 'cell') {
       if (cell.id === d.id) return null
       const target: Target = { at: 'swap', cell: cell.id }
@@ -988,6 +1001,7 @@ export function Board({
       return [
         ...(roomy.has(row.id) ? [{ id: 'add', label: 'Add a widget here', icon: Plus }] : []),
         { id: 'even', label: 'Even out widths', icon: Columns3, disabled: row.columns.length < 2, divide: roomy.has(row.id) },
+        ...(COMBINE ? [{ id: 'join', label: 'Join with the row below', icon: Combine, disabled: joinRows(rows, row.id) === null }] : []),
         { id: 'short', label: 'Make shortest', icon: ChevronsDownUp, disabled: row.height <= rowMinH(row), divide: true },
         { id: 'tall', label: 'Make tallest', icon: ChevronsUpDown, disabled: row.height >= rowMaxH(row) },
         { id: 'height', label: 'Reset height', icon: RotateCcw, disabled: row.height === rowNaturalH(row) },
@@ -1009,6 +1023,10 @@ export function Board({
   const onRowMenu = (row: Row, index: number) => (id: string) => {
     if (id === 'even') onCommit(rows.map((r) => (r.id === row.id ? evenRow(r) : r)), 'Widths evened out')
     else if (id === 'height') onCommit(rows.map((r) => (r.id === row.id ? setRowHeight(r, rowNaturalH(r)) : r)), 'Row height put back')
+    else if (id === 'join') {
+      const joined = joinRows(rows, row.id)
+      if (joined) onCommit(joined, 'Rows joined')
+    }
     else if (id === 'up') onCommit(moveRow(rows, index, index - 1), 'Row moved up')
     else if (id === 'down') onCommit(moveRow(rows, index, index + 1), 'Row moved down')
     else if (id === 'remove') onRemoveRow(row)

@@ -11,6 +11,8 @@ export interface TileCtx {
   /** Drawn to be looked at, not used: inert, never orange, finished rather than animating. */
   preview: boolean
   patch: (p: Partial<Pick<Cell, 'view' | 'pick'>>) => void
+  /** Opens the widget large, in a dialog (dashboardTileMenu); absent where it cannot be (a picture, the dialog itself). */
+  expand?: () => void
 }
 
 export const TileContext = createContext<TileCtx | null>(null)

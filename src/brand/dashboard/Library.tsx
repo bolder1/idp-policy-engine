@@ -9,9 +9,26 @@ import type { ThemeId } from './themes'
 import { HIDE_CHECKS } from '../tester'
 import { offered } from './withheld'
 import { A11Y } from './a11y'
+import { LivePicture } from './pictures-live'
+import { shows } from '../rollout'
+import { NO_GLOBAL_DEFAULT } from '../no-global-default'
+
+/* The widget itself as its picture (rollout.ts dashboardPictures). Design only. */
+const PICTURES = shows('dashboardPictures')
+/* With no Global Default (Design), an app no active policy covers is blocked, not open (dashboardOneStory). */
+const BLOCKED_GAPS = shows('dashboardOneStory') && NO_GLOBAL_DEFAULT
+/* An app still on its old policy is not blocked, so the blurb names only what is true of every gap (oldPoliciesDecide). */
+const OLD_DECIDES = shows('oldPoliciesDecide')
 
 /* Where Check access is withheld (Dev handoff, rollout.ts activityAndChecks), Quick actions doesn't promise it. */
-const blurbOf = (w: WidgetId): string => (HIDE_CHECKS && w === 'shortcuts' ? 'New policy, add an app, add a user' : WIDGETS[w].blurb)
+const blurbOf = (w: WidgetId): string =>
+  HIDE_CHECKS && w === 'shortcuts'
+    ? 'New policy, add an app, add a user'
+    : OLD_DECIDES && w === 'apps-without'
+      ? 'Apps with no active policy of their own'
+      : BLOCKED_GAPS && w === 'apps-without'
+      ? 'Apps with no active policy, so their sign-ins are blocked'
+      : WIDGETS[w].blurb
 
 /* -----------------------------------------------------------------------------
    Add widgets: the dashboard's library, in a popup over it (owner, 19 Nov
@@ -128,9 +145,15 @@ function WidgetCard({ widget, on, theme, onAdd, onRemove }: { widget: WidgetId; 
     <article className={`bgcard bdash-wcard is-cat-${HUE[m.category]}`}>
       <span className="bgcard__cat">{need}</span>
       <div className="bgcard__in">
-        <div className="bgcard__canvas is-picture">
-          <WidgetPicture widget={widget} theme={theme} />
-        </div>
+        {PICTURES ? (
+          <div className="bgcard__canvas is-live">
+            <LivePicture widget={widget} theme={theme} />
+          </div>
+        ) : (
+          <div className="bgcard__canvas is-picture">
+            <WidgetPicture widget={widget} theme={theme} />
+          </div>
+        )}
         <div className="bgcard__body">
           <div className="bgcard__head">
             <h3 className="bgcard__h" title={m.name}>

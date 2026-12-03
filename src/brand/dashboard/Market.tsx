@@ -29,6 +29,8 @@ export function Market({
   placeholder,
   closeLabel = 'Close',
   onClose,
+  detail,
+  onBack,
   children,
 }: {
   open: boolean
@@ -41,12 +43,17 @@ export function Market({
   placeholder: string
   closeLabel?: string
   onClose: () => void
+  /** A preview open in the popup (dashboardUseCases): its heading takes the header's place and the search hides, as the
+      template store's does (create/TemplateDetail.tsx DetailHead). */
+  detail?: ReactNode
+  /** Escape while a preview is open goes back to the list rather than closing the popup. */
+  onBack?: () => void
   children: ReactNode
 }) {
   const still = useReducedMotion() === true
   const sheet = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
-  close.current = onClose
+  close.current = detail && onBack ? onBack : onClose
 
   /* Focus comes into the sheet as it opens and goes back where it was as it closes; Escape closes it. */
   useEffect(() => {
@@ -111,17 +118,21 @@ export function Market({
               <button type="button" className="bmarket__x" onClick={onClose} aria-label={closeLabel}>
                 <X size={18} strokeWidth={1.9} />
               </button>
-              <span className="bmarket__mark" aria-hidden>
-                <Icon size={17} strokeWidth={1.8} />
-              </span>
-              <h2>{title}</h2>
-              {by && <p className="bmarket__by">{by}</p>}
-              <div className="bmarket__searchbox">
+              {detail ?? (
+                <>
+                  <span className="bmarket__mark" aria-hidden>
+                    <Icon size={17} strokeWidth={1.8} />
+                  </span>
+                  <h2>{title}</h2>
+                  {by && <p className="bmarket__by">{by}</p>}
+                </>
+              )}
+              <div className="bmarket__searchbox" hidden={!!detail}>
                 <SearchBox block placeholder={placeholder} label={placeholder} value={query} onChange={onQuery} />
               </div>
             </header>
-            <div className="bmarket__work bdash-market__work">
-              <div className="bmarket__body">{children}</div>
+            <div className={`bmarket__work bdash-market__work${detail ? ' is-detail' : ''}`}>
+              <div className={`bmarket__body${detail ? ' is-detail' : ''}`}>{children}</div>
             </div>
           </motion.div>
         </motion.div>

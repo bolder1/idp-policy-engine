@@ -1,11 +1,15 @@
 import { HIDE_CHECKS } from '../tester'
+import { shows } from '../rollout'
 import type { WidgetId } from './catalog'
 import { allCells, removeCell, type Row } from './layout'
 
 /* Widgets a line doesn't get. Dev handoff has no Check access anywhere (rollout.ts activityAndChecks, owner 23 Nov
    2026: "hide check access completely"), so its widget leaves the library, the Add here list and any board or layout
    that holds it. Tester keeps what it had: it changes only on the owner's check. */
-const WITHHELD: ReadonlySet<WidgetId> = new Set<WidgetId>(HIDE_CHECKS ? ['check'] : [])
+/* The round 2 widgets (rollout.ts dashboardMoreWidgets) reach only the lines that have them: elsewhere they are withheld
+   the same way, out of the library and off any board or layout. */
+const MORE: WidgetId[] = ['identity-score', 'attacks', 'lockouts', 'map']
+const WITHHELD: ReadonlySet<WidgetId> = new Set<WidgetId>([...(HIDE_CHECKS ? (['check'] as WidgetId[]) : []), ...(shows('dashboardMoreWidgets') ? [] : MORE)])
 
 export const offered = (w: WidgetId): boolean => !WITHHELD.has(w)
 

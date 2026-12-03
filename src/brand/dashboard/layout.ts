@@ -202,6 +202,22 @@ export function tidyRows(rows: readonly Row[]): Row[] {
   return out
 }
 
+/**
+ * A row and the one below it made one (dashboardCombine): the lower row's columns after the upper's, widths evened
+ * out, the taller of the two heights. Null when they cannot share a row: too many columns, more than twelve columns of
+ * minimum width between them, or a height none of them can all be drawn at.
+ */
+export function joinRows(rows: readonly Row[], upperId: string): Row[] | null {
+  const i = rows.findIndex((r) => r.id === upperId)
+  const a = rows[i]
+  const b = rows[i + 1]
+  if (!a || !b) return null
+  const cols = [...a.columns, ...b.columns].filter((c) => c.cells.length > 0)
+  if (cols.length > MAX_COLS || sum(cols.map(colMinSpan)) > COLS || !rowFits({ columns: cols })) return null
+  const joined = tidyRow({ id: a.id, height: Math.max(a.height, b.height), columns: withEven(cols) })
+  return [...rows.slice(0, i), joined, ...rows.slice(i + 2)]
+}
+
 const withEven = (cols: Column[]): Column[] => {
   const spans = evenSpans(cols)
   return cols.map((c, i) => ({ ...c, span: spans[i] }))

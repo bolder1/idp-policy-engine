@@ -83,6 +83,10 @@ export type WidgetId =
   | 'setup'
   | 'shortcuts'
   | 'whats-new'
+  | 'identity-score'
+  | 'attacks'
+  | 'lockouts'
+  | 'map'
 
 /** One way a widget can be drawn, where it has more than one. The first is the default. */
 export interface ViewChoice {
@@ -196,6 +200,12 @@ export const WIDGETS: Record<WidgetId, WidgetMeta> = {
   setup: { ...LIST, name: 'Setup checklist', blurb: 'The steps to a working tenant, and the ones left', category: 'admin', kind: 'checklist', words: 'getting started onboarding' },
   shortcuts: { name: 'Quick actions', blurb: 'New policy, add an app, add a user, check access', category: 'admin', kind: 'actions', w: 4, minW: 2, maxW: 6, h: 368, minH: 176, maxH: 440, words: 'shortcuts create' },
   'whats-new': { name: "What's new", blurb: 'What the new policy builder brings', category: 'admin', kind: 'note', w: 4, minW: 3, maxW: 8, h: 240, minH: 176, maxH: 376, words: 'announcement release' },
+
+  /* Round 2 (rollout.ts dashboardMoreWidgets; withheld.ts keeps them off every line without it). */
+  'identity-score': { name: 'Identity score', blurb: 'One score for how well sign-ins are protected, and the fixes that raise it most', category: 'posture', kind: 'gauge', w: 4, minW: 3, maxW: 6, h: 432, minH: 368, maxH: 560, words: 'secure score posture recommendations fixes' },
+  attacks: { ...LIST, name: 'Attack detections', blurb: 'Password spraying, brute force, MFA fatigue and impossible travel the signals caught', category: 'activity', kind: 'list', words: 'threat brute force spray push bombing travel' },
+  lockouts: { ...LIST, name: 'Locked-out users', blurb: 'People locked out after too many failed tries, to unlock', category: 'people', kind: 'list', words: 'locked lockout unlock help desk' },
+  map: { ...CHART, name: 'Sign-ins on a map', blurb: 'Where sign-ins come from, on a world map', category: 'activity', kind: 'heat', minW: 5, maxH: 560, words: 'world map geography country globe' },
 }
 export const WIDGET_IDS = Object.keys(WIDGETS) as WidgetId[]
 

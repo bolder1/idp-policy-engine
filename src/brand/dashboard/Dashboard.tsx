@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, Ellipsis, LayoutDashboard,LayoutGrid, Moon, Plus, Redo2, RotateCcw, Rows3, Settings2, Shapes, Store, Sun, Undo2, type LucideIcon } from 'lucide-react'
 import { PageHead } from '../Shell'
 import { EmptyState } from '../empty'
-import { Button, IconButton, Modal, RowMenu, Tabs, type MenuItem } from '../kit'
+import { Button, Chip, IconButton, Modal, RowMenu, Tabs, Toggle, type MenuItem } from '../kit'
 import { Picker } from '../picker'
 import { PageBar } from '../screens/page-bar'
 import { primeSound } from '../sound'
@@ -24,6 +24,13 @@ import { useMigrationOpen } from './format'
 import { BoardLoading, useBoardLoading } from './widget-state'
 import { addToRow, addWidget, allCells, arrange, findCell, fromSpecs, hasWidget, removeCell, removeRow, type ArrangeMode, type Cell, type Row } from './layout'
 import { withoutWithheld } from './withheld'
+import { setLive, useLive } from './live'
+import { ALIVE, FILTER, weekRowsOf } from './sources'
+import { Wall } from './Wall'
+import { ShareDialog } from './ShareDialog'
+import { ReportDialog } from './ReportDialog'
+import { EVERY_WORD, whenSaid } from './report-words'
+import { FILTER_WORD, setBoardFilter, useBoardFilter } from './filter'
 import {
   RANGES,
   WIDGETS,
@@ -36,7 +43,9 @@ import {
   renameBoard,
   saveAsTemplate,
   useDash,
+  withReport,
   withRows,
+  withShared,
   withTheme,
   type DashTemplate,
   type Range,
@@ -82,6 +91,10 @@ const GRID = shows('dashboardGrid')
 const NO_DASH_DARK_BUTTON: boolean = shows('noDashDarkButton')
 /** The 22 Nov audit fixes (rollout.ts dashboardPolish): the page carries `data-polish` and dashboard.css scopes them to it. */
 const POLISH = shows('dashboardPolish')
+/* Round 3 (rollout.ts): wall mode, share and the email report, from the dashboard's ⋮. Design only. */
+const WALL = shows('dashboardWall')
+const SHARE = shows('dashboardShare')
+const REPORT = shows('dashboardReport')
 type Snap = { rows: Row[]; theme: ThemeId }
 
 /* On Design the widgets' sections are topics (model.ts CATEGORIES), so grouping by them says topic, not need. */
@@ -89,6 +102,10 @@ const ARRANGED: Record<ArrangeMode, string> = { tidy: 'Tidied up', type: 'Arrang
 
 export function Dashboard({ switches }: { switches?: ReactNode }) {
   const store = useBrand()
+  /* Live (dashboardAlive): each beat reads the engine's week from the store as it is then. */
+  const live = useLive()
+  const storeNow = useRef(store)
+  storeNow.current = store
   const still = useReducedMotion() === true
   const [prefs, set] = useDash()
   const board = activeBoard(prefs)
@@ -360,14 +377,28 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
     store.showToast(`${t.name} removed from your layouts`, { label: 'Undo', run: () => set((p) => ({ ...p, own: before })) })
   }
 
+  /* Round 3 (rollout.ts dashboardWall, dashboardShare, dashboardReport): the board on the whole window, whom it is
+     shared with, and its email report, from the same ⋮. Design only. */
+  const [wall, setWall] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const round3: MenuItem[] = [
+    ...(WALL ? [{ id: 'wall', label: 'Wall mode', disabled: rows.length === 0, divide: true }] : []),
+    ...(SHARE ? [{ id: 'share', label: 'Share', hint: board.shared?.length ? 'Shared' : undefined, divide: !WALL }] : []),
+    ...(REPORT ? [{ id: 'report', label: 'Email report', hint: board.report ? EVERY_WORD[board.report.every] : undefined, disabled: rows.length === 0, divide: !WALL && !SHARE }] : []),
+  ]
   const menu: MenuItem[] = [
     { id: 'rename', label: 'Rename' },
     { id: 'duplicate', label: 'Duplicate' },
     { id: 'template', label: 'Save as template', disabled: rows.length === 0 },
+    ...round3,
     { id: 'delete', label: 'Delete', disabled: prefs.boards.length <= 1, divide: true },
   ]
   const onMenu = (id: string) => {
-    if (id === 'rename') setNaming({ kind: 'rename', value: board.name })
+    if (id === 'wall') setWall(true)
+    else if (id === 'share') setSharing(true)
+    else if (id === 'report') setReporting(true)
+    else if (id === 'rename') setNaming({ kind: 'rename', value: board.name })
     else if (id === 'template') setNaming({ kind: 'template', value: board.name })
     else if (id === 'duplicate') {
       leave()
@@ -436,14 +467,47 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
       />
     ) : null
 
+  /* Live goes off in Customize and when the page closes: arrivals belong to a board being watched. */
+  useEffect(() => {
+    if (ALIVE && editing) setLive(false, () => [])
+  }, [editing])
+  useEffect(() => () => setLive(false, () => []), [])
+  /* The board's filter (dashboardFilter): the console's filter chip says it and clears it; Customize and leaving the page
+     clear it too. */
+  const filter = useBoardFilter()
+  useEffect(() => {
+    if (FILTER && editing) setBoardFilter(null)
+  }, [editing])
+  useEffect(() => () => setBoardFilter(null), [])
+  const filterChip =
+    FILTER && filter ? (
+      <span className="bdash-filterchip" role="status">
+        <Chip active removable onRemove={() => setBoardFilter(null)}>
+          {FILTER_WORD[filter.kind]}: {filter.label}
+        </Chip>
+      </span>
+    ) : null
+  const liveSwitch = ALIVE ? (
+    <span className="bdash-live">
+      <Toggle size="sm" checked={live.on} label="Live" onChange={(on) => setLive(on, () => weekRowsOf(storeNow.current))} />
+      <span aria-hidden>Live</span>
+    </span>
+  ) : null
+
   const rangePicker = <Picker label="Time range" prefix="Range" size="md" value={range} options={RANGES} onChange={(v) => set((p) => ({ ...p, range: v as Range }))} />
   const barRight = editing ? (
     lookSwitch
   ) : (
     <>
+      {filterChip}
       {lookSwitch}
       {/* Only while Preferences → Dashboard's Auto-refresh is on: when the board last read its numbers. */}
-      {updated && <span className="bdash-updated">{`Updated ${clockNow(updated)}`}</span>}
+      {ALIVE && live.on && live.at ? (
+        <span className="bdash-updated" role="status">{`Updated ${clockNow(live.at)}`}</span>
+      ) : (
+        updated && <span className="bdash-updated">{`Updated ${clockNow(updated)}`}</span>
+      )}
+      {liveSwitch}
       <AnimatePresence>
         {hint && !A11Y && (
           <motion.span className="bdash-hint" role="status" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
@@ -635,7 +699,39 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
         {said}
       </p>
 
-      <Gallery mode={gallery} own={prefs.own} onUse={applyLayout} onClose={closeGallery} onRemoveOwn={removeOwn} />
+      <Gallery mode={gallery} own={prefs.own} onUse={applyLayout} onClose={closeGallery} onRemoveOwn={removeOwn} theme={DASHBOARD_THEMES ? theme : undefined} />
+      {WALL && <Wall open={wall} boards={prefs.boards} start={board.id} range={range} onClose={() => setWall(false)} />}
+      {SHARE && (
+        <ShareDialog
+          open={sharing}
+          board={board}
+          onClose={() => setSharing(false)}
+          onSave={(shared) => {
+            const before = board.shared ?? []
+            const id = board.id
+            set((p) => withShared(p, shared, id))
+            setSharing(false)
+            store.showToast(shared.length ? `${board.name} shared with ${shared.length} ${shared.length === 1 ? 'person' : 'people'}` : `${board.name} is no longer shared`, {
+              label: 'Undo',
+              run: () => set((p) => withShared(p, before, id)),
+            })
+          }}
+        />
+      )}
+      {REPORT && (
+        <ReportDialog
+          open={reporting}
+          board={board}
+          onClose={() => setReporting(false)}
+          onSave={(report) => {
+            const before = board.report ?? null
+            const id = board.id
+            set((p) => withReport(p, report, id))
+            setReporting(false)
+            store.showToast(report ? `Report scheduled: ${whenSaid(report).replace(/^./, (c) => c.toLowerCase())}` : 'Report stopped', { label: 'Undo', run: () => set((p) => withReport(p, before, id)) })
+          }}
+        />
+      )}
 
       <NameDialog naming={naming} onChange={(value) => setNaming((n) => (n ? { ...n, value } : n))} onClose={() => setNaming(null)} onSave={saveName} />
     </div>

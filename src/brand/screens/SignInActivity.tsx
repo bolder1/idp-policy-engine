@@ -15,7 +15,8 @@ import { NO_FILTER, activityCsv, changesCsv, filterActivity, reasonCounts, signI
 import { SignInRow } from './sign-in-tests/activity-row'
 /* Preferences → Region and time and Tables' Time in tables (Design only): the screens' own words at the defaults. */
 import { changeTime, signInTime } from '../region-time'
-import { DENY_REASON_WORD } from './testing/deny-reason'
+import { DENY_REASON_WORD, type DenyReason } from './testing/deny-reason'
+import { formatCount } from './testing/test-dock'
 import { useTestingSession } from './testing/session-state'
 import { formOf } from './testing/sign-in-form'
 import { ActivityArt } from '../empty-art'
@@ -26,6 +27,12 @@ import { shows } from '../rollout'
 import { useConsoleVersion } from '../console/version'
 import { ReportBanner } from '../user-dash/ReportBanner'
 
+/* The Dashboard's one story (rollout.ts dashboardOneStory): the page says the week's weighted totals, the numbers the
+   Dashboard prints, beside the sample it lists, and opens on a reason the Dashboard sends. Design only. */
+const ONE_STORY: boolean = shows('dashboardOneStory')
+/* rollout.ts oldPoliciesDecide: apps still on their old policy are not in the week, so the caption does not say "every
+   application". Design only. */
+const CAPTION = shows('oldPoliciesDecide') ? 'The week’s sign-ins your policies decide, and why any were refused.' : 'The week’s sign-ins across every application, and why any were refused.'
 /* The proposed User Dashboard's report line (user-dash/). Design only. */
 const USER_DASH: boolean = proposedOnly('userDashboard')
 /* The Proposed console's rail follows the page's own view tab, so there the tab opens the route (console/). Design only. */
@@ -76,7 +83,7 @@ const VIEWS: { value: View; label: string; icon: LucideIcon }[] = [
 /* The route's way in (spec APP-POLICY-TAB.md §8.1): an application's Policies tab opens it narrowed to that
    application with every result, or on Policy changes searched for its policy. Read once, on arrival; from there
    the filters are the page's own. Opened anywhere else, it starts on the blocked sign-ins, as it always has. */
-export function SignInActivity({ appId, view: startView, q, from }: { appId?: string; view?: View; q?: string; from?: { appId: string } } = {}) {
+export function SignInActivity({ appId, view: startView, q, from, reason }: { appId?: string; view?: View; q?: string; from?: { appId: string }; reason?: DenyReason } = {}) {
   const { policies, apps, zones, go, changeLog } = useBrand()
   /* Opened from an application's Policies tab: the crumb goes back there while the application exists, else to Policies. */
   const fromApp = from ? apps.find((a) => a.id === from.appId) : undefined
@@ -93,12 +100,24 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
   const env = useSimEnv()
   const session = useTestingSession()
   const rows = useMemo(() => signInActivity(policies, env, SAMPLE_DAY, apps), [policies, env, apps])
-  const [filter, setFilter] = useState<ActivityFilter>({ ...NO_FILTER, q: q ?? '', appId: appId ?? 'all', result: appId ? 'all' : 'blocked' })
+  const [filter, setFilter] = useState<ActivityFilter>({
+    ...NO_FILTER,
+    q: q ?? '',
+    appId: appId ?? 'all',
+    result: appId && !(ONE_STORY && reason) ? 'all' : 'blocked',
+    reason: ONE_STORY && reason ? reason : 'all',
+  })
   const [open, setOpen] = useState<string | null>(null)
   const shown = useMemo(() => filterActivity(rows, filter), [rows, filter])
   /* Counted over the sign-ins the application and the search leave — the rows a chip narrows — so a page opened on one
      application says that application's reasons, not the tenant's. */
-  const why = useMemo(() => reasonCounts(filterActivity(rows, { ...NO_FILTER, appId: filter.appId, q: filter.q })), [rows, filter.appId, filter.q])
+  const why = useMemo(() => {
+    const left = filterActivity(rows, { ...NO_FILTER, appId: filter.appId, q: filter.q })
+    return ONE_STORY ? weightedReasons(left) : reasonCounts(left)
+  }, [rows, filter.appId, filter.q])
+  /* The sign-ins the sample stands for: the week's, and the ones the filters leave (dashboardOneStory). */
+  const weekTotal = useMemo(() => weightOf(rows), [rows])
+  const shownTotal = useMemo(() => weightOf(shown), [shown])
   const changes = useMemo(() => {
     const needle = filter.q.trim().toLowerCase()
     return changeLog.filter((c) => !needle || `${c.policyName} ${c.by} ${c.lines.join(' ')}`.toLowerCase().includes(needle))
@@ -123,7 +142,7 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
   if (policies.every((p) => p.isSystem)) {
     return (
       <div className="bpage sia">
-        <PageHead title="Sign-in activity" caption="The week’s sign-ins across every application, and why any were refused." crumb={crumb} />
+        <PageHead title="Sign-in activity" caption={CAPTION} crumb={crumb} />
         <div className="btable-wrap">
           <EmptyState
             art={NEW_EMPTY_ART && <ActivityArt />} icon={ListChecks}
@@ -144,7 +163,7 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
     <div className="bpage sia">
       <PageHead
         title="Sign-in activity"
-        caption="The week’s sign-ins across every application, and why any were refused."
+        caption={CAPTION}
         crumb={crumb}
       />
       {USER_DASH && <ReportBanner />}
@@ -182,7 +201,7 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
           {why.map((w) => (
             <button key={w.reason} type="button" className="sia__chip" aria-pressed={filter.reason === w.reason} onClick={() => set({ reason: filter.reason === w.reason ? 'all' : w.reason, result: 'blocked' })}>
               {DENY_REASON_WORD[w.reason]}
-              <span className="sia__chipn">{w.count}</span>
+              <span className="sia__chipn">{ONE_STORY ? formatCount(w.count) : w.count}</span>
             </button>
           ))}
         </div>
@@ -274,7 +293,11 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
         {/* With paging the range says how many match, so the footer's own line says only the week's total, and only
             when a filter has narrowed it: each number once. */}
         <Pager paged={pagedSignIns} label="Sign-in pages">
-          {PAGINATION
+          {ONE_STORY
+            ? shown.length !== rows.length
+              ? `${formatCount(shownTotal)} of ${formatCount(weekTotal)} sign-ins this week`
+              : `${formatCount(weekTotal)} sign-ins this week`
+            : PAGINATION
             ? shown.length !== rows.length && `${rows.length} sign-ins this week`
             : shown.length === rows.length
               ? `${rows.length} sign-ins`
@@ -284,4 +307,14 @@ export function SignInActivity({ appId, view: startView, q, from }: { appId?: st
       )}
     </div>
   )
+}
+
+/** The sign-ins a set of modelled rows stands for (each row's `weight`). */
+const weightOf = (rows: readonly ActivityRow[]): number => rows.reduce((n, r) => n + r.weight, 0)
+
+/** Why the refusals were refused, weighted: each reason and the sign-ins it stands for, most first. */
+function weightedReasons(rows: readonly ActivityRow[]): { reason: DenyReason; count: number }[] {
+  const n = new Map<DenyReason, number>()
+  for (const r of rows) if (r.reason) n.set(r.reason, (n.get(r.reason) ?? 0) + r.weight)
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, count }))
 }

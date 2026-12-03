@@ -3669,3 +3669,581 @@ button.bdw-bar__row:hover .bdw-bar {
   --viz-teal: var(--viz-teal-deep);
   --dash-warn: var(--viz-amber-deep);
 }
+
+/* ---- live pictures (rollout.ts dashboardPictures, dashboardUseCases) ------------------------------------------------
+   A widget's or a layout's picture is one widget, whole, on a quiet canvas (pictures-live.tsx; owner, 2 Dec 2026: "very
+   busy … make it simplified"). The canvas is the store's grey with no dot grid, and the shelf's colour washes in on
+   hover as it does on the store's cards. Pointed at, the widget lifts a little. Transform and opacity only. */
+.bgcard__canvas.is-live {
+  padding: 0;
+  display: block;
+}
+.bgcard__canvas.is-live::after {
+  content: none;
+}
+.wlive {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wlive__tile {
+  position: absolute;
+  transform-origin: top left;
+  scale: var(--s);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--el-low);
+  transition:
+    translate var(--dur-normal) var(--ease-standard),
+    box-shadow var(--dur-normal) var(--ease-standard);
+}
+.wlive__card {
+  height: 100%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bgcard:hover .wlive__tile {
+    translate: 0 -3px;
+    box-shadow: var(--el-mid);
+  }
+}
+.bgcard:has(:focus-visible) .wlive__tile {
+  translate: 0 -3px;
+  box-shadow: var(--el-mid);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wlive__tile {
+    transition: box-shadow var(--dur-fast) linear;
+  }
+  .bgcard:hover .wlive__tile,
+  .bgcard:has(:focus-visible) .wlive__tile {
+    translate: none;
+  }
+}
+
+/* ---- layouts by use case (rollout.ts dashboardUseCases) ---------------------------------------------------------------
+   A use case's card shows its one widget the same way; an empty layout shows an empty card. Its preview is the layout
+   drawn on this tenant (LayoutPreview.tsx), in the store's detail. */
+.wlive__blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+}
+.wlive__blank::before {
+  content: '';
+  position: absolute;
+  inset: 34px 48px 26px;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+}
+.wlive__blank svg {
+  position: relative;
+}
+.wlive__card.is-stat,
+.bdash-preview__card.is-stat {
+  background-image: linear-gradient(to top, var(--dash-wash), var(--surface-raised) 70%);
+}
+
+/* The preview: the store's detail, the layout on its canvas. */
+.bdash-ldetail {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.bdash-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-7);
+  margin: 0;
+  padding: var(--space-5) var(--space-8) 0;
+  list-style: none;
+}
+.bdash-answers li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+}
+.bdash-answers svg {
+  flex: none;
+  color: var(--tpl);
+}
+.bdash-ldetail .bdetail__canvas {
+  flex: 1;
+  padding: var(--space-6) var(--space-8) var(--space-8);
+}
+.bdash-preview {
+  position: relative;
+  padding: var(--space-11) var(--space-6) var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunken);
+}
+.bdash-preview .bdetail__chip {
+  top: var(--space-5);
+  left: var(--space-6);
+}
+.bdash-preview__fit {
+  width: 100%;
+  height: 0;
+}
+.bdash-preview__frame {
+  position: relative;
+  overflow: hidden;
+}
+.bdash-preview__board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  scale: var(--s);
+}
+.bdash-preview__slot {
+  position: absolute;
+}
+.bdash-preview__card {
+  height: 100%;
+}
+.bdash-preview__empty {
+  display: grid;
+  place-items: center;
+  gap: var(--space-3);
+  min-height: 220px;
+  color: var(--text-tertiary);
+  font-size: var(--fs-base);
+}
+
+/* ---- Live (rollout.ts dashboardAlive) ---------------------------------------------------------------------------------
+   The switch rides the bar beside Range; a sign-in that has just arrived slides in at the head of Recent sign-ins with a
+   blue wash that fades. Blue, not orange: it is news, not an action. */
+.bdash-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+}
+.bdw-table__row.is-fresh {
+  animation: bdw-fresh 1800ms var(--ease-standard) both;
+}
+@keyframes bdw-fresh {
+  0% {
+    opacity: 0;
+    translate: 0 -10px;
+    background-color: color-mix(in srgb, var(--blue) 14%, transparent);
+  }
+  18% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bdw-table__row.is-fresh {
+    animation: bdw-fresh-still 1800ms linear both;
+  }
+  @keyframes bdw-fresh-still {
+    0% {
+      background-color: color-mix(in srgb, var(--blue) 14%, transparent);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+}
+
+/* A layout's picture is its first screen (pictures-live.tsx LayoutPicture): the board scaled down as one group, its
+   widgets in their places on the grey canvas. It lifts as one when its card is pointed at. */
+.wlive__board {
+  position: absolute;
+  transform-origin: top left;
+  scale: var(--s);
+  transition: translate var(--dur-normal) var(--ease-standard);
+}
+.wlive__slot {
+  position: absolute;
+}
+.wlive__slot .wlive__card {
+  box-shadow: var(--el-low);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bgcard:hover .wlive__board {
+    translate: 0 -3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wlive__board {
+    transition: none;
+  }
+  .bgcard:hover .wlive__board {
+    translate: none;
+  }
+}
+
+/* ---- round 2: filter, widget menu, large view, change marks (rollout.ts dashboardFilter, dashboardTileMenu,
+   dashboardMarkers) ------------------------------------------------------------------------------------------------
+   Quiet until reached for: the pressed bar is blue (selection is never orange), the ⋯ shows on hover or focus, and a
+   change is a thin dashed line that names itself in the readout. */
+.bdash-filterchip {
+  display: inline-flex;
+  align-items: center;
+}
+.bdw-barlist li.is-on .bdw-bar {
+  background: color-mix(in srgb, var(--blue) 20%, var(--surface-raised));
+}
+.bdw-barlist li.is-on .bdw-bar__label {
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+}
+.bdw-appgrid li.is-on button {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 6%, var(--surface-raised));
+}
+
+.bdw-menu {
+  display: inline-flex;
+  margin-left: var(--space-2);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.bdash-tile:hover .bdw-menu,
+.bdash-tile:focus-within .bdw-menu,
+.bdw-menu:has([aria-expanded='true']) {
+  opacity: 1;
+}
+.bdash-tile.is-editing .bdw-menu,
+.bdw-large .bdw-menu {
+  display: none;
+}
+@media (hover: none) {
+  .bdw-menu {
+    opacity: 1;
+  }
+}
+
+.bdw-large {
+  height: min(72vh, 640px);
+  padding: var(--space-6);
+}
+.bdw-large .bdash-tile__card {
+  height: 100%;
+  border: none;
+}
+
+.bdc-mark line {
+  stroke: var(--text-tertiary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.bdc-mark circle {
+  fill: var(--surface-raised);
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.bdc-mark.is-at line {
+  stroke: var(--text-secondary);
+}
+.bdc-mark.is-at circle {
+  fill: var(--text-secondary);
+}
+.bdc-readout__note {
+  display: block;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-style: normal;
+}
+
+/* ---- round 2 widgets (rollout.ts dashboardMoreWidgets, widgets-more.tsx) ------------------------------------------ */
+.bdw-score {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-5);
+}
+.bdw-fixes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bdw-fixes button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.bdw-fixes button:hover {
+  border-color: var(--border-strong);
+  background: var(--dash-soft);
+}
+.bdw-fixes button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bdw-fixes b {
+  flex: none;
+  color: var(--dash-good);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.bdw-mapbox {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.bdw-map {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+.bdw-map__land {
+  fill: color-mix(in srgb, var(--text-primary) 16%, var(--surface-raised));
+}
+.bdw-map__spot circle:first-of-type {
+  fill: color-mix(in srgb, var(--dash-s1) 24%, transparent);
+  stroke: var(--dash-s1);
+  stroke-width: 0.6;
+  transition: fill var(--dur-fast) var(--ease-standard);
+}
+.bdw-map__spot.is-bad circle:first-of-type {
+  fill: color-mix(in srgb, var(--dash-bad) 22%, transparent);
+  stroke: var(--dash-bad);
+}
+.bdw-map__core {
+  fill: var(--dash-s1);
+}
+.bdw-map__spot.is-bad .bdw-map__core {
+  fill: var(--dash-bad);
+}
+.bdw-map__spot:hover circle:first-of-type,
+.bdw-map__spot.is-on circle:first-of-type {
+  fill: color-mix(in srgb, var(--blue) 30%, transparent);
+  stroke: var(--blue);
+}
+.bdash-tile:not(.is-editing) .bdw-map__spot {
+  cursor: pointer;
+}
+
+/* ---- round 3: wall mode, share, email report (rollout.ts dashboardWall, dashboardShare, dashboardReport) ----------
+   The wall is the board on the page's own grey, nothing else: its strip fades out once the mouse rests. */
+.wall {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-page);
+}
+.wall__strip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-5) var(--space-9);
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  translate: 0 -6px;
+  transition:
+    opacity var(--dur-normal) var(--ease-standard),
+    translate var(--dur-normal) var(--ease-standard);
+}
+.wall.is-awake .wall__strip,
+.wall__strip:focus-within {
+  opacity: 1;
+  translate: 0 0;
+}
+.wall__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.wall__name h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+.wall__live {
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.wall__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.wall__rotate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+}
+.wall__stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* The board starts under the strip, so the strip never covers its first row when it shows. */
+  padding: calc(var(--space-14) + var(--space-6)) var(--space-9) var(--space-9);
+}
+.wall__grid {
+  position: relative;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall__strip {
+    translate: none;
+    transition: opacity var(--dur-fast) linear;
+  }
+}
+
+.bdash-share {
+  display: grid;
+  gap: var(--space-7);
+}
+.bdash-share__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bdash-share__list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 52px;
+  padding: var(--space-3) 0;
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.bdash-share__list li:last-child {
+  border-bottom: none;
+}
+.bdash-share__who {
+  display: grid;
+  min-width: 0;
+}
+.bdash-share__who b {
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+}
+.bdash-share__who span {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bdash-share__role {
+  grid-column: 3 / 5;
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+}
+
+.bdash-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-9);
+  align-items: start;
+}
+.bdash-report__form {
+  display: grid;
+  gap: var(--space-7);
+  justify-items: start;
+}
+.bdash-report__form > * {
+  width: 100%;
+}
+.bdash-report__form > .bx-btn {
+  width: auto;
+}
+.bdash-report__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+.bdash-report__why {
+  margin: var(--space-3) 0 0;
+  color: var(--fb-negative-fg);
+  font-size: var(--fs-sm);
+}
+.bdash-report__mail {
+  margin: 0;
+  overflow: hidden;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--el-mid);
+}
+.bdash-report__mail header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.bdash-report__mail header > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.bdash-report__mail header b {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+}
+.bdash-report__mail header span span {
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+}
+.bdash-report__mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.bdash-report__format {
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+.bdash-report__shot {
+  position: relative;
+  height: 260px;
+  background: var(--surface-sunken);
+}

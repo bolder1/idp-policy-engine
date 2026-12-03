@@ -1,25 +1,93 @@
 import { useMemo } from 'react'
 import { enforces, type Policy, type User } from '../data'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
 import { SAMPLE_DAY } from '../screens/monitor-sample'
-import { useSimEnv } from '../screens/sim-env'
+import { simEnvOf, useSimEnv } from '../screens/sim-env'
 import { signInActivity, type ActivityRow } from '../screens/sign-in-tests/activity'
 import { bucketLabel, tickLabel } from './format'
 import type { Range } from './model'
 import { previousSeries, signInSeries, totals, type SignInPoint, type Totals } from './seed'
+import { fitSeries, targetsFor, weekOf, type EngineWeek } from './week'
+import { useLive } from './live'
+import { passes, useBoardFilter, type BoardFilter } from './filter'
 
 /* Where the widgets get their data: the prototype's own stores where they model the thing (policies, apps, people,
    groups, the change log, the engine's modelled sign-ins), and the Dashboard's seed where they do not. */
 
+/** The board reads the engine's week (week.ts; owner, 2 Dec 2026: "Board follows the engine"). */
+export const ONE_STORY = shows('dashboardOneStory')
+/** Live and the board's arrival (rollout.ts dashboardAlive). */
+export const ALIVE = shows('dashboardAlive')
+/** Press a bar or a row to narrow the board (rollout.ts dashboardFilter, filter.ts). It narrows the engine's week. */
+export const FILTER = ONE_STORY && shows('dashboardFilter')
+
 /** One clock for the whole visit, so every widget on a board reads the same moment. */
 export const NOW = new Date()
 
+type Brand = ReturnType<typeof useBrand>
+
+/* The engine's week, run once per change to what it reads and shared by every widget on the board. The env is built
+   here rather than taken from useSimEnv, whose object is new in each component; the store's own arrays are the key. */
+let cached: { key: readonly unknown[]; rows: ActivityRow[]; week: EngineWeek } | null = null
+function engineWeek(s: Brand): { rows: ActivityRow[]; week: EngineWeek } {
+  const key = [s.zones, s.fingerprints, s.groups, s.users, s.apps, s.methods, s.policies, s.riskScale]
+  if (cached && cached.key.every((k, i) => k === key[i])) return cached
+  const env = simEnvOf({ zones: s.zones, fingerprints: s.fingerprints, groups: s.groups, users: s.users, apps: s.apps, methods: s.methods, policies: s.policies, riskScale: s.riskScale })
+  const rows = [...signInActivity(s.policies, env, SAMPLE_DAY, s.apps)].sort(newestFirst)
+  cached = { key, rows, week: weekOf(rows) }
+  return cached
+}
+
+/* The week narrowed to the board's filter (dashboardFilter), worked out once per filter and shared like the week. */
+let narrowed: { base: object; f: BoardFilter; rows: ActivityRow[]; week: EngineWeek } | null = null
+function weekFor(s: Brand, f: BoardFilter | null): { rows: ActivityRow[]; week: EngineWeek } {
+  const base = engineWeek(s)
+  if (!FILTER || !f) return base
+  if (narrowed && narrowed.base === base && narrowed.f === f) return narrowed
+  const rows = base.rows.filter((r) => passes(r, f))
+  narrowed = { base, f, rows, week: weekOf(rows) }
+  return narrowed
+}
+
+/** The engine's week, weighted (week.ts): what Sign-in activity lists, said as totals. Narrowed by the board's filter. */
+export function useWeek(): EngineWeek {
+  const store = useBrand()
+  const f = useBoardFilter()
+  return weekFor(store, f).week
+}
+
 /** Sign-ins across the range, their totals, and the totals of the range before. */
 export function useSignIns(range: Range): { points: SignInPoint[]; t: Totals; before: Totals } {
+  const store = useBrand()
+  const f = useBoardFilter()
+  const week = ONE_STORY ? weekFor(store, f).week : null
+  const live = useLive()
+  const read = useWeekSeries(range, week)
+  /* Live (dashboardAlive): what arrived since it came on joins the newest point and the totals. */
+  return useMemo(() => {
+    const a = live.added
+    if (!ALIVE || !live.on || a.allowed + a.mfa + a.blocked + a.unclear === 0) return read
+    const points = read.points.map((p, i) =>
+      i === read.points.length - 1 ? { ...p, allowed: p.allowed + a.allowed, mfa: p.mfa + a.mfa, blocked: p.blocked + a.blocked, unclear: (p.unclear ?? 0) + a.unclear } : p,
+    )
+    return { points, t: totals(points), before: read.before }
+  }, [read, live])
+}
+
+function useWeekSeries(range: Range, week: EngineWeek | null): { points: SignInPoint[]; t: Totals; before: Totals } {
   return useMemo(() => {
     const points = signInSeries(range, NOW)
-    return { points, t: totals(points), before: totals(previousSeries(range, NOW)) }
-  }, [range])
+    const prev = previousSeries(range, NOW)
+    if (!week) return { points, t: totals(points), before: totals(prev) }
+    /* The seed's shape, the engine's amounts; the range before moves the way the seed's own range before does. */
+    const seedNow = totals(points)
+    const seedPrev = totals(prev)
+    const ratio = (k: 'allowed' | 'mfa' | 'blocked') => (seedNow[k] > 0 ? seedPrev[k] / seedNow[k] : 1)
+    const fitted = fitSeries(points, targetsFor(week.totals, range))
+    const before = fitSeries(prev, targetsFor(week.totals, range, { allowed: ratio('allowed'), mfa: ratio('mfa'), blocked: ratio('blocked') }))
+    return { points: fitted, t: totals(fitted), before: totals(before) }
+  }, [range, week])
 }
 
 /** What a time chart calls each point, and what its axis prints: every day on a week, every few hours on a day. */
@@ -59,15 +127,20 @@ export function usePolicyFacts() {
   }, [store.policies, store.apps])
 }
 
+/** The engine's week as rows, read fresh on each beat of Live (live.ts). Not a hook. */
+export const weekRowsOf = (store: Brand): ActivityRow[] => engineWeek(store).rows
+
 /** The engine's modelled sign-ins: who, to what, and what decided it. Newest first. */
 export function useActivity(): ActivityRow[] {
   const store = useBrand()
   const env = useSimEnv()
-  return useMemo(
-    () => [...signInActivity(store.policies, env, SAMPLE_DAY, store.apps)].sort(newestFirst),
-    [store.policies, env, store.apps],
-  )
+  const f = useBoardFilter()
+  const shared = ONE_STORY ? weekFor(store, f).rows : null
+  return useMemo(() => shared ?? activityOf(store.policies, env, store.apps), [shared, store.policies, env, store.apps])
 }
+
+const activityOf = (policies: readonly Policy[], env: ReturnType<typeof useSimEnv>, apps: Brand['apps']): ActivityRow[] =>
+  [...signInActivity(policies, env, SAMPLE_DAY, apps)].sort(newestFirst)
 
 /**
  * Recent sign-ins as the dashboard shows them (dashboardPolish): a varied handful from the newest-first week.

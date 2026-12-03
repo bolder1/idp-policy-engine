@@ -999,6 +999,10 @@ export const ROLLOUT = {
    *  "Take full space man go full width"). admin/settings-page.tsx `NOTIFY_FULL`, admin-ops.css `.badm-ops__form.is-full`. Every line on his word
    *  the same day ("push the notification full width to all 3 roles"). */
   notifyFullWidth: ALL,
+  /** The top bar's gear opens the Settings page (Account, Users, Security, Notification) on every line, though the
+   *  other admin pages stay Design only (`adminPages`). Before this, Dev handoff's and Tester's gear was locked (3 Dec,
+   *  owner: "Open Settings there"). Shell.tsx `SETTINGS_SCREEN`. */
+  settingsEveryLine: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

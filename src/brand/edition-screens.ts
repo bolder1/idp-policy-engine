@@ -32,12 +32,17 @@ export const SCREEN_FEATURE: Partial<Record<BrandScreen['name'], keyof Features>
 }
 
 /** Whether this edition offers the screen. A screen no flag holds back always is. */
+/* The Settings page on every line (rollout `settingsEveryLine`). */
+const SETTINGS_EVERY_LINE: boolean = shows('settingsEveryLine')
+
 export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, features: Features): boolean {
   if (TESTER && screen && TESTER_WITHHELD.includes(screen.name)) return false
   if (CHECKS_WITHHELD && screen && (screen.name === 'sign-in-activity' || screen.name === 'sign-in-tests')) return false
   if (!RISK_AND_HOOKS && screen && RISK_AND_HOOKS_SCREENS.includes(screen.name)) return false
-  /* The copied admin pages are Design only (admin/pages.ts). */
-  if (!ADMIN_PAGES && (screen?.name === 'admin' || screen?.name === 'console-settings')) return false
+  /* The copied admin pages are Design only (admin/pages.ts), but for Settings, open on every line where
+     `settingsEveryLine` says so (the top bar's gear, Shell.tsx `SETTINGS_SCREEN`). */
+  const settingsOnly = SETTINGS_EVERY_LINE && screen?.name === 'admin' && (screen as { page?: string }).page === 'settings'
+  if (!ADMIN_PAGES && !settingsOnly && (screen?.name === 'admin' || screen?.name === 'console-settings')) return false
   if (!APPEARANCE_PAGE && screen?.name === 'settings') return false
   if (!ORGANISATION_PAGES && screen && ORGANISATION_SCREENS.includes(screen.name)) return false
   /* Email templates under Policies are Design only (rollout `emailOnThen`). */

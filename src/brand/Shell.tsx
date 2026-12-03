@@ -311,8 +311,9 @@ const SECTION_TITLE: Record<string, string | undefined> = Object.fromEntries(NAV
    reached. */
 /* The showcase build says what a customer would be told (see showcase.ts). */
 const NOT_BUILT = SHOWCASE ? 'Coming soon.' : 'Not built in this prototype.'
-/* The top bar's gear: the Settings page on Design once it is built (admin/pages.ts). */
-const SETTINGS_SCREEN = adminScreen('settings')
+/* The top bar's gear: the Settings page on Design once it is built (admin/pages.ts), and on every line where Settings
+   alone is open though the other admin pages are not (rollout `settingsEveryLine`). */
+const SETTINGS_SCREEN: BrandScreen | undefined = adminScreen('settings') ?? (shows('settingsEveryLine') ? { name: 'admin', page: 'settings' } : undefined)
 const WIP_TIP = 'The page opens, but it is not finished.'
 
 /* Every screen that lives under Policies.

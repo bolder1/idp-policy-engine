@@ -128,5 +128,5 @@
 .plk .plk-sum.is-open .plk-row__body { padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px + var(--space-3)); }
 .plk .plk-sum__foot { display: flex; justify-content: flex-end; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle); }
 .plk .plk-row__body.is-mail { gap: var(--space-2); margin: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px + var(--space-3)); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-sunken); }
-.plk .plk-row__body.is-mail .plk-mail__ico { flex: none; color: var(--text-tertiary); }
+.plk .plk-row__body.is-mail .plk-mail__ico { flex: none; color: var(--text-secondary); }
 .plk .plk-row__body.is-mail .pem-plain__link { margin-left: var(--space-2); }

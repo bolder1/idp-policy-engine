@@ -917,6 +917,9 @@ export const ROLLOUT = {
   /** Second factor settings without the grey panel or heading: the rows sit under the Second factor field, shown only
    *  with a method (3 Dec, owner). board/WhatEditor.tsx `MFA_FLAT`, remember-units.css `.bb-mfa.is-flat`. */
   mfaFlat: ['design'],
+  /** Nothing else matched's turn shown inside its card: an Allow | Deny switch whose thumb slides to the new outcome,
+   *  one line and Done, in place of the note in the canvas corner (3 Dec, owner). board/flip-in-card.tsx. */
+  flipInCard: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

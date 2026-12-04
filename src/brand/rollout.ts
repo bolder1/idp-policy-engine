@@ -1019,6 +1019,10 @@ export const ROLLOUT = {
   /** Needs attention: two or three lines worked out from the tenant, each with its own Fix, at the top of the
    *  Overview board (3 Dec, owner: "Do 1, 2, 3, 5"). Design only. dashboard/attention.tsx. */
   dashboardAttention: ['design'],
+  /** Needs attention also reaches a board the admin saved from the Overview before the strip shipped: once, under the
+   *  Migration strip (or first when there is none). Taken off again, it stays off (4 Dec, the next step after
+   *  dashboardAttention). Design only. dashboard/model.ts `withAttention`. */
+  attentionOnSaved: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

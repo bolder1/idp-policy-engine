@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Info, TriangleAlert } from 'lucide-react'
 
 import { Badge, Button, Callout, Drawer, Modal, SearchBox, TipDot } from '../kit'
 import { AppLogo } from '../logos/AppLogo'
@@ -24,6 +24,8 @@ import { shows } from '../rollout'
 
 /* Add existing policy's cards: Active and Inactive policies only (rollout.ts `addExistingCards`). */
 const CARDS: boolean = shows('addExistingCards')
+/* No app name under the title, no "lands" strip, and the two notes inside the policy card (rollout.ts `addExistingTrim`). */
+const TRIM: boolean = shows('addExistingTrim')
 
 /* -----------------------------------------------------------------------------
    Add existing policy, from an application's Policies tab.
@@ -340,10 +342,34 @@ export function AddExistingPolicy({
     />
   )
 
+  /* TRIM: what adding it means, said inside the policy card under its name rather than as boxes above it. */
+  const alsoOn = picked && kind === 'also' && !(replacing && REPLACE_MAKES_DRAFT) ? appsOf(picked, store.apps) : []
+  const heroNotes =
+    TRIM && picked && (alsoOn.length > 0 || named) ? (
+      <ul className="bapp__heronotes">
+        {alsoOn.length > 0 && (
+          <li className="is-info">
+            <Info size={14} strokeWidth={2.2} aria-hidden />
+            <span>
+              <b>Also on {alsoOn.map((a) => a.name).join(', ')}.</b> Edits apply to every application it is on.
+            </span>
+          </li>
+        )}
+        {named && (
+          <li className="is-notice">
+            <TriangleAlert size={14} strokeWidth={2.2} aria-hidden />
+            <span>
+              <b>Names {named.name}</b> in its name or a deny message.
+            </span>
+          </li>
+        )}
+      </ul>
+    ) : undefined
+
   /* The policy's page, as the preview under the pick: the overview card, then the rules in order, read only. */
   const preview = picked && (
     <div className="insp__page" key={picked.id}>
-      <PolicyPage policyId={picked.id} focus={undefined} plan={null} onOpenOne={() => {}} canvas preview />
+      <PolicyPage policyId={picked.id} focus={undefined} plan={null} onOpenOne={() => {}} canvas preview heroNotes={heroNotes} />
     </div>
   )
 
@@ -486,7 +512,7 @@ export function AddExistingPolicy({
       {picked && !(popup && facts) && (
         <>
           {/* Where it lands here, the one fact the details page cannot know. */}
-          {placement && (
+          {placement && !TRIM && (
             <div className="bapp__lands">
               <AppLogo appId={app.id} name={app.name} size={20} />
               <b>{app.name}</b>
@@ -500,8 +526,8 @@ export function AddExistingPolicy({
               application it is on, which is true of the pick and beside the point there — what lands is an
               independent copy, and the original keeps its applications untouched. The live swap puts the
               shared policy itself on, so the note is said again. */}
-          {kind === 'also' && !(replacing && REPLACE_MAKES_DRAFT) && <AlsoNote picked={picked} />}
-          {named && (
+          {!TRIM && kind === 'also' && !(replacing && REPLACE_MAKES_DRAFT) && <AlsoNote picked={picked} />}
+          {!TRIM && named && (
             <Callout tone="notice" title="Names another application">
               {named.name} appears in its name or a deny message.
             </Callout>
@@ -544,7 +570,7 @@ export function AddExistingPolicy({
       /* Replacing, the head names what is being replaced (review, 24 Oct 2026): the slider never said it, and the
          admin first met the old policy's name in the confirm. Once, here; the confirm names it again as its own
          first fact. */
-      caption={replacing ? `On ${app.name}, in place of ${replacing.name}` : app.name}
+      caption={replacing ? `On ${app.name}, in place of ${replacing.name}` : TRIM ? undefined : app.name}
       width={680}
       actions={footer}
     >

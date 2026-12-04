@@ -13,6 +13,18 @@
   color: var(--text-secondary);
 }
 .bb__cond__body > .cfn .cfn__mark { flex: none; margin-top: 2px; color: var(--fb-info-fg); }
+/* rollout noteReadable: the zone and device notes read as text, not as a hint (4 Dec, owner: "make it bigger and
+   readable"); then the note at 12px and the condition it sits under at 14px (4 Dec, owner: "make the trusted device 14
+   and the info 12"). */
+/* --fs-xs is the console theme's 12px (console-theme.css / rebrand.css; --fs-sm is 13px there). */
+/* Light grey, so the note never reads as the condition itself (4 Dec, owner: "make this color light gray"). */
+.bb__cond__body > .cfn.is-readable { font-size: var(--fs-xs); color: var(--text-tertiary); }
+/* The whole row at one size, attribute, operator and value (owner, 4 Dec 2026: "one is 14 one is 12 looks off"). */
+.bb__cond__body:has(> .cfn.is-readable) .cp__fld .cp__fldtext,
+.bb__cond__body:has(> .cfn.is-readable) .cp__fld .cp__fldlead,
+.bb__cond__body:has(> .cfn.is-readable) .cp__fld .cp__opeq { font-size: var(--fs-base); }
+/* Room for "Trusted device" whole at 14px; the field is 152px at 12px. */
+.bb__cond__body:has(> .cfn.is-readable) .cp__fld.is-what { flex-basis: 168px; }
 
 /* The peek's list (card-peek-content.tsx): what it applies to, as its own pill where it is a risk level, then what it
    gets, in its own colour with its mark. The colour is in the pills and the words; the ground stays white. */

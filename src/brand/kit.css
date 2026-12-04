@@ -771,6 +771,12 @@ html[data-theme='dark'] {
 }
 .bx-toggle--sm { width: 32px; height: 18px; }
 .bx-toggle--lg { width: 52px; height: 30px; }
+/* A switch with its state beside it (toggle-words.ts): the word sits after the switch and keeps one width, so a row's
+   switches line up whichever way they are set. */
+/* The word sits under the switch, centred (owner, 4 Dec 2026: "move the label under the toggle"). */
+.bx-toggle-word { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.bx-toggle-word__text { min-width: 7ch; color: var(--text-tertiary); font-size: var(--fs-sm); line-height: 1.2; text-align: center; }
+.bx-toggle-word.is-on .bx-toggle-word__text { color: var(--text-primary); }
 
 /* --- Touch: the hit area, not the drawing ------------------------------------
 

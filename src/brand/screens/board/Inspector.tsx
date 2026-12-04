@@ -33,6 +33,7 @@ import { useShows } from './builder-version'
 import { shows } from '../../rollout'
 import { CHAR_COUNTS, TEXT_MAX } from '../../char-limits'
 import { CharCount } from '../../CharCount'
+import { EmailAlertsContext, type EmailAlertsScope } from './email-alerts-scope'
 
 /* The Global Default's last row shows a read-only Who (rollout.ts `globalWho`). */
 const GLOBAL_WHO = shows('globalWho')
@@ -71,6 +72,7 @@ export function Inspector({
   diagnostics = [],
   onPatchRule,
   onPatchFallback,
+  emailAlerts,
   onRemoved,
   onAppsSaved,
   appsDraft,
@@ -96,6 +98,8 @@ export function Inspector({
   diagnostics?: Diagnostic[]
   onPatchRule: (i: number, p: Partial<Rule>) => void
   onPatchFallback: (p: Partial<Rule>) => void
+  /** The policy's email alerts and their save, for the rule's Email alerts card (email-alerts-scope.ts). */
+  emailAlerts?: EmailAlertsScope
   /** A condition or group was removed — the board offers Undo. */
   onRemoved?: (what: string) => void
   /** The Applications pane saved; the board closes the panel. */
@@ -153,6 +157,7 @@ export function Inspector({
   /* A post sign-in policy's start pane still holds its Who (post-board), so it keeps both words. */
   const what = selection.kind === 'apps' ? (post ? 'Who and applications' : 'Applications') : 'The default'
   const editingRule = !!(rule && part)
+  const alertsScope: EmailAlertsScope | null = emailAlerts ?? null
 
   return (
     /* `is-apps`: the Applications panel is full height like the rule panel (owner, 24 Oct 2026), with its form at its
@@ -293,7 +298,13 @@ export function Inspector({
               <ConditionSection rule={rule} onPatch={patch} onRemoved={onRemoved} focused={part === 'when'} />
 
               <Section id="then" title="Then" icon={CornerDownRight} tour="insp-then">
-                {post ? <PostThen rule={rule} onPatch={patch} /> : <WhatEditor rule={rule} onPatch={patch} />}
+                {post ? (
+                  <PostThen rule={rule} onPatch={patch} />
+                ) : (
+                  <EmailAlertsContext.Provider value={alertsScope}>
+                    <WhatEditor rule={rule} onPatch={patch} />
+                  </EmailAlertsContext.Provider>
+                )}
               </Section>
             </motion.div>
           </>
@@ -306,7 +317,9 @@ export function Inspector({
              a selection of `none` into the fallback pane and was saved only by
              the board declining to mount this at all. */
           <motion.div key="fallback" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.13 }}>
-            <FallbackPane rule={draft.fallback ?? fallbackRule()} onPatch={onPatchFallback} post={post} everyone={GLOBAL_WHO && draft.isSystem === true} />
+            <EmailAlertsContext.Provider value={alertsScope}>
+              <FallbackPane rule={draft.fallback ?? fallbackRule()} onPatch={onPatchFallback} post={post} everyone={GLOBAL_WHO && draft.isSystem === true} />
+            </EmailAlertsContext.Provider>
           </motion.div>
         ) : null}
       </div>

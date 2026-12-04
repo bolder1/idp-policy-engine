@@ -31,6 +31,7 @@ import { MailPreview } from '../email/MailPreview'
 import '../email/email.css'
 import { useEmailInPanel } from './who-place'
 import { EmailRecipients } from './email-looks'
+import { EmailAlertsCard } from './email-alerts-card'
 
 /* -----------------------------------------------------------------------------
    Email, on every Then (rollout `emailOnThen`, round 2, 27 Nov 2026).
@@ -73,6 +74,10 @@ const EMAIL_PLAIN: boolean = EMAIL_SIMPLE && shows('emailPlain')
    settings"). The rule shows one note in place of the tick and its recipients. */
 const EMAIL_NOTE_ONLY: boolean = EMAIL_SIMPLE && shows('emailNoteOnly')
 
+/* The console's email alerts, set from a pop-up, policy default or the rule's own (rollout `emailAlerts`; owner, 4 Dec
+   2026). In place of the note. email-alerts-card.tsx. */
+const EMAIL_ALERTS: boolean = shows('emailAlerts')
+
 /* In the plain version the person signing in is the "End user" (owner, 2 Dec 2026: "call it end user"). */
 const PLAIN_LABEL = { user: 'End user', admins: AUDIENCE_LABEL.admins } as const
 const PLAIN_DESC = { user: 'The person signing in, at their account email.', admins: 'The main administrator and any admin addresses in the default setup.' } as const
@@ -93,6 +98,7 @@ const WHO: { value: Who; label: string; icon: typeof UserRound }[] = [
 ]
 
 export function EmailOnThen(props: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
+  if (EMAIL_ALERTS) return <EmailAlertsCard {...props} />
   if (EMAIL_NOTE_ONLY) {
     return (
       <section className="bb__dpanel pem-then is-note" aria-label="Email notification">

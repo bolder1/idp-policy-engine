@@ -65,6 +65,8 @@ const THEN_SETUPS: boolean = shows('thenSetups')
 const MFA_EXCLUSIVE: boolean = shows('mfaExclusive')
 /* The three MFA options as one short block (rollout.ts `mfaAskSimple`; owner, 2 Dec 2026). */
 const MFA_ASK_SIMPLE: boolean = shows('mfaAskSimple')
+/* Ticking Force MFA while Remember MFA is on asks before it turns Remember off (rollout.ts `forceMfaConfirm`). */
+const FORCE_CONFIRM: boolean = shows('forceMfaConfirm')
 /* Force MFA's second option, Once per session, as a third choice (rollout.ts `forceMfaSession`; owner, 2 Dec 2026). */
 const FORCE_MFA_SESSION: boolean = shows('forceMfaSession')
 /* The second factor's settings in the live console's names and order (rollout.ts `mfaConsoleWords`; owner, 2 Dec 2026). */
@@ -897,6 +899,17 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
   /* The 2FA warning: its first sentence, the rest on Read more (owner, 3 Dec 2026: "one liner with the main text, with a
      read more option"). */
   const [warnAll, setWarnAll] = useState(false)
+  /* Ticking one of Remember MFA / Force MFA while the other is on asks first, either way (rollout `forceMfaConfirm`;
+     owner, 4 Dec 2026). `ask` names the one being turned on. */
+  const [askOpen, setAskOpen] = useState(false)
+  /* Kept after closing, so the words don't change while the pop-up leaves. */
+  const [ask, setAskFor] = useState<'force' | 'remember'>('force')
+  const setAsk = (k: 'force' | 'remember') => {
+    setAskFor(k)
+    setAskOpen(true)
+  }
+  const forceOn: Partial<Rule> = { forceMfaEachLogin: true, rememberMfa: false, forceMfaScope: rule.forceMfaScope ?? 'every' }
+  const rememberOn: Partial<Rule> = { rememberMfa: true, forceMfaEachLogin: false }
   /* The console's words; nested, its sentence shows as the line under the heading instead of behind a mark. */
   const twoFa = (
     <>
@@ -945,7 +958,7 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
                 hint="Skip MFA until the set duration has expired."
                 more={choices[1].tip}
                 checked={remember}
-                onChange={(on) => onPatch(on ? { rememberMfa: true, forceMfaEachLogin: false } : { rememberMfa: false })}
+                onChange={(on) => (on && force && FORCE_CONFIRM ? setAsk('remember') : onPatch(on ? rememberOn : { rememberMfa: false }))}
               />
             </div>
             {remember && (
@@ -959,9 +972,27 @@ function MfaConsole({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>)
                 hint="Control how often users are asked to complete MFA."
                 more={choices[2].tip}
                 checked={force}
-                onChange={(on) => onPatch(on ? { forceMfaEachLogin: true, rememberMfa: false, forceMfaScope: rule.forceMfaScope ?? 'every' } : { forceMfaEachLogin: false })}
+                onChange={(on) => (on && remember && FORCE_CONFIRM ? setAsk('force') : onPatch(on ? forceOn : { forceMfaEachLogin: false }))}
               />
             </div>
+            {FORCE_CONFIRM && (
+              <Confirm
+                open={askOpen}
+                onClose={() => setAskOpen(false)}
+                shape="hero"
+                title={ask === 'remember' ? 'Turn off “Force MFA”?' : 'Turn off “Remember MFA”?'}
+                destructive={false}
+                confirmLabel={ask === 'remember' ? 'Enable Remember MFA' : 'Enable Force MFA'}
+                onConfirm={() => {
+                  onPatch(ask === 'remember' ? rememberOn : forceOn)
+                  setAskOpen(false)
+                }}
+              >
+                {ask === 'remember'
+                  ? 'Remember MFA skips verification until the set duration has expired, so Force MFA won’t apply. Enabling it will turn off Force MFA.'
+                  : 'Force MFA asks for verification on every login, so remembered devices won’t apply. Enabling it will turn off Remember MFA.'}
+              </Confirm>
+            )}
             {force && (
               <div className="bb-mfa__sub">
                 <Picker size="md" label="How often to ask for MFA" value={rule.forceMfaScope ?? 'every'} options={FORCE_SCOPE_OPTIONS} onChange={(v) => onPatch({ forceMfaScope: v as 'every' | 'session' })} />

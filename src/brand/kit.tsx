@@ -855,12 +855,15 @@ export function Toggle({
   label,
   disabled,
   size = 'md',
+  words,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   label: string
   disabled?: boolean
   size?: 'sm' | 'md' | 'lg'
+  /** The state said beside the switch, on then off (toggle-words.ts). The switch keeps its own name. */
+  words?: readonly [string, string]
 }) {
   /* The press asks; the tick waits for the answer. A change can be refused
      (the only ready method stays on, and a toast says so) or held for a
@@ -876,7 +879,7 @@ export function Toggle({
     asked.current = null
     if (cue) playCue(cue)
   }, [checked])
-  return (
+  const knob = (
     <button
       type="button"
       role="switch"
@@ -902,6 +905,15 @@ export function Toggle({
         transition={{ type: 'spring', stiffness: 700, damping: 42 }}
       />
     </button>
+  )
+  if (!words) return knob
+  return (
+    <span className={`bx-toggle-word ${checked ? 'is-on' : ''}`}>
+      {knob}
+      <span className="bx-toggle-word__text" aria-hidden>
+        {checked ? words[0] : words[1]}
+      </span>
+    </span>
   )
 }
 

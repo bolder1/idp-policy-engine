@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
+import { ADMIN_WORDS, USER_WORDS } from '../toggle-words'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useEffect } from 'react'
 import {
@@ -793,7 +794,7 @@ export function AuthMethods({ role = 'admin' }: { role?: Role }) {
                 <b>Two-step verification</b>
                 <span>{twoStepOnNow ? 'A second step after your password.' : 'You sign in with your password only.'}</span>
               </div>
-              <Toggle checked={twoStepOnNow} onChange={flipTwoStep} label="Two-step verification" />
+              <Toggle checked={twoStepOnNow} onChange={flipTwoStep} label="Two-step verification" words={USER_WORDS} />
             </div>
           )}
 
@@ -1509,7 +1510,7 @@ function FamilyListRow({
         ) : me.ready ? (
           <>
             {setUp && <IconButton icon={Settings} size="sm" tone="ghost" label={`Edit ${me.m.name}`} onClick={() => me.onConfigure(me.m)} />}
-            <Toggle checked={me.active} onChange={(on) => me.onActivate(me.m.id, on)} label={`Use ${me.m.name}`} />
+            <Toggle checked={me.active} onChange={(on) => me.onActivate(me.m.id, on)} label={`Use ${me.m.name}`} words={USER_WORDS} />
           </>
         ) : shape.kind === 'assigned' ? (
           <span className="bmu__hint">{shape.note}</span>
@@ -2607,7 +2608,7 @@ function MethodControls({
         {m.locked ? (
           <i className="bm8__always">Always on</i>
         ) : m.configured ? (
-          <Toggle checked={m.active} onChange={(v) => onToggle(m.id, v)} label={`Enable ${m.name}`} />
+          <Toggle checked={m.active} onChange={(v) => onToggle(m.id, v)} label={`Enable ${m.name}`} words={ADMIN_WORDS} />
         ) : null}
       </span>
     </div>

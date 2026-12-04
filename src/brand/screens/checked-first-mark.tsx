@@ -2,7 +2,11 @@ import { ArrowRight, Ban, Info, KeyRound, ShieldCheck, type LucideIcon } from 'l
 import { Badge } from '../kit'
 import { useBrand } from '../store'
 import { checkedFirst, type FirstCheck } from '../checked-first'
+import { shows } from '../rollout'
 import './checked-first.css'
+
+/** The note at the body's size and colour, not a helper line's (rollout.ts noteReadable). */
+const READABLE: boolean = shows('noteReadable')
 
 /* What a zone or device profile does before the rule, as a note under the condition that names it (rollout
    `checkedFirst`).
@@ -69,8 +73,8 @@ export function CheckedFirstNote({ c }: { c: { typeId: string; key?: string; val
   const check = checkedFirst(c, { zones, fingerprints })
   if (!check || check.quiet) return null
   return (
-    <div className="cfn" role="note">
-      <Info className="cfn__mark" size={14} strokeWidth={2} aria-hidden />
+    <div className={READABLE ? 'cfn is-readable' : 'cfn'} role="note">
+      <Info className="cfn__mark" size={READABLE ? 16 : 14} strokeWidth={2} aria-hidden />
       <span>{check.brief}</span>
     </div>
   )

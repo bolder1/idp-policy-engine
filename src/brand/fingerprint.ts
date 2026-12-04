@@ -41,6 +41,7 @@ import { AUTH_METHODS } from './methods'
 import { allOf, type CondState } from './predicate'
 import type { ReviewLine } from './review-rows'
 import { shows } from './rollout'
+import { HEALTH_V2_ATTRIBUTES, healthChecksFor, healthOsLabel, type HealthOs } from './device-health-v2'
 import type { DevicePlatform, FactKey, SignInDevice } from './screens/sign-in-facts'
 
 /* Back, and only for the device catalogue. See DEVICE_ATTRIBUTES below: the two
@@ -975,7 +976,7 @@ export const attributesFor = (mode: ProfileMode): Attribute[] => CATALOGUE[mode]
    an id alone was never enough to identify an attribute, and pretending it was
    is what let the wrong row through. */
 export const attrOf = (mode: ProfileMode, id: string): Attribute | undefined =>
-  CATALOGUE[mode].find((a) => a.id === id)
+  CATALOGUE[mode].find((a) => a.id === id) ?? (mode === 'os' ? HEALTH_V2_ATTRIBUTES.find((a) => a.id === id) : undefined)
 
 /* Both lists, WITH the duplicate, and only for the transcription receipt.
 
@@ -1135,8 +1136,9 @@ export const reachLabel = (r: ProfileReach) => REACH_META[r].label
    comment: nothing in `OS_ATTRIBUTES` carries `needsAgent`, so
    `offeredAttributes('os', anything)` is all five. Asking would be asking a
    question with no consequence attached to either answer. */
-export const offeredAttributes = (mode: ProfileMode, reach: ProfileReach | null): Attribute[] =>
-  CATALOGUE[mode].filter((a) => !(a.needsAgent && reach !== 'agent'))
+/* `os`: a Device health v2 profile, which offers its one operating system's checks (device-health-v2.ts). */
+export const offeredAttributes = (mode: ProfileMode, reach: ProfileReach | null, os?: HealthOs | null): Attribute[] =>
+  mode === 'os' && os ? healthChecksFor(os) : CATALOGUE[mode].filter((a) => !(a.needsAgent && reach !== 'agent'))
 
 export const blockedAttributes = (mode: ProfileMode, reach: ProfileReach | null): Attribute[] =>
   CATALOGUE[mode].filter((a) => a.needsAgent && reach !== 'agent')
@@ -1206,6 +1208,8 @@ export interface FingerprintProfile {
   mode: ProfileMode
   /** Attribute ids that are switched on. */
   enabled: string[]
+  /** Device health v2 only: the one operating system it covers, fixed once saved (device-health-v2.ts). */
+  os?: HealthOs
   /** Per-attribute overrides of the master's config default. */
   config: Record<string, AttrConfigValue>
   /** Risk mode: per-attribute weight overrides, as one of three tiers. */
@@ -1391,7 +1395,7 @@ export function valueLabel(a: Attribute, v: AttrConfigValue | undefined): string
    platform. The sentence this feeds is about which operating systems a profile
    pins; the other floors are counted with everything else. */
 export const platformsNamed = (p: FingerprintProfile): string[] =>
-  CATALOGUE[p.mode]
+  p.os ? [healthOsLabel(p.os)] : CATALOGUE[p.mode]
     .filter((a) => a.category === 'Platform' && a.config?.kind === 'version' && p.enabled.includes(a.id))
     .map((a) => (a.config as { platform: string }).platform)
 
@@ -1416,8 +1420,8 @@ export const rosterNeedsMac = (p: Pick<FingerprintProfile, 'registration' | 'ena
 export const PROFILE_NAME_MAX = 80
 
 /** What a profile holds: always-on first, then what was ticked, at this reach. */
-export const chosenAttributes = (p: Pick<FingerprintProfile, 'mode' | 'reach' | 'enabled'>): Attribute[] => {
-  const on = offeredAttributes(p.mode, p.reach).filter((a) => a.always || p.enabled.includes(a.id))
+export const chosenAttributes = (p: Pick<FingerprintProfile, 'mode' | 'reach' | 'enabled' | 'os'>): Attribute[] => {
+  const on = offeredAttributes(p.mode, p.reach, p.os).filter((a) => a.always || p.enabled.includes(a.id))
   return [...on.filter((a) => a.always), ...on.filter((a) => !a.always)]
 }
 
@@ -1434,7 +1438,7 @@ const VERSION_TEXT = /^\d+(\.\d+)*$/
 export const isVersionText = (value: string) => VERSION_TEXT.test(value.trim())
 
 /** The first version check whose value is blank or not a version. */
-export function invalidVersion(p: Pick<FingerprintProfile, 'mode' | 'reach' | 'enabled' | 'config'>): Attribute | undefined {
+export function invalidVersion(p: Pick<FingerprintProfile, 'mode' | 'reach' | 'enabled' | 'config' | 'os'>): Attribute | undefined {
   return chosenAttributes(p).find((a) => {
     if (a.config?.kind !== 'version') return false
     const v = p.config[a.id]

@@ -1,5 +1,6 @@
 import { MonitorCheck } from 'lucide-react'
 import { AGENT_REACH } from './device-profile-phase'
+import type { Brand } from '../logos/BrandMark'
 import { Fingerprint, Globe, type LucideIcon, Microchip, Smartphone } from 'lucide-react'
 
 import {
@@ -65,6 +66,8 @@ export interface Choice<T extends string> {
   tag?: string
   /** A quiet figure at the end of the name line, e.g. "13 checks". */
   meta?: string
+  /** The platform's own logo in place of `icon`: Device health v2's operating systems. */
+  brand?: Brand
 }
 
 export const kindChoices = (): Choice<ProfileMode>[] =>

@@ -36,6 +36,7 @@ import {
 import { LOCKED_SIGNALS, REGISTRATION_MFA, SIGNALS_STEP } from './device-profile-phase'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUp } from '../device-step-up'
 import { checkLine } from './profile-aside'
+import { defaultHealthPicks, healthOsLabel, liveHealthPicks, type HealthOs } from '../device-health-v2'
 
 /* -----------------------------------------------------------------------------
    The full-page create wizard, as data.
@@ -112,12 +113,20 @@ export interface WizardState {
   stepUp?: StepUp
   /** Device health only, V1. */
   remediation: Remediation
+  /** Device health v2 only: the one operating system. Absent on Stable. */
+  os?: HealthOs
 }
 
 /* Device health first, as the drawer did: it is the kind with nothing to set
    up before its checks, and it keeps Next one field away. The name-first
    dialog starts on the same answer. */
-export const initialWizard = (): WizardState => ({
+/* `os`: open as a Device health v2, on that operating system with every check ticked, as the dev's form opens. */
+export const initialWizard = (os?: HealthOs): WizardState => ({
+  ...initialBase(),
+  ...(os ? { os, picked: defaultHealthPicks(os) } : {}),
+})
+
+const initialBase = (): WizardState => ({
   name: '',
   mode: 'os',
   reach: null,
@@ -133,7 +142,12 @@ export const initialWizard = (): WizardState => ({
 })
 
 /** Anything answered at all. Leaving after this asks first. */
-export const wizardStarted = (s: WizardState): boolean => JSON.stringify(s) !== JSON.stringify(initialWizard())
+export const wizardStarted = (s: WizardState): boolean => JSON.stringify(s) !== JSON.stringify(initialWizard(s.os ? 'android' : undefined))
+
+/* A different operating system is a different list of checks, so its ticks and values start again: every check on. */
+export function withOs(s: WizardState, os: HealthOs): WizardState {
+  return os === s.os ? s : { ...s, os, picked: defaultHealthPicks(os), config: {} }
+}
 
 /* The two kinds do not share a catalogue, so a ticked row cannot survive the
    switch, and neither can a value set against it. A health profile has no
@@ -145,7 +159,8 @@ export function withMode(s: WizardState, mode: ProfileMode): WizardState {
   return {
     ...s,
     mode,
-    picked: [],
+    /* Back on a v2 Device health: every check on again, as it opened. */
+    picked: mode === 'os' && s.os ? defaultHealthPicks(s.os) : [],
     config: {},
     weights: {},
     reach: null,
@@ -199,12 +214,14 @@ export function withWeight(s: WizardState, id: string, w: number): WizardState {
    enrolment questions, and false on a health profile, which was never asked.
    The id is the caller's to give. */
 export function draftOf(s: WizardState): FingerprintProfile {
-  const offered = offeredAttributes(s.mode, s.reach)
-  const picked = s.picked.filter((id) => offered.some((a) => a.id === id))
+  const v2 = s.mode === 'os' ? s.os : undefined
+  const offered = offeredAttributes(s.mode, s.reach, v2)
+  const picked = v2 ? liveHealthPicks(v2, s.picked) : s.picked.filter((id) => offered.some((a) => a.id === id))
   return pruneValues({
     id: '',
     name: s.name.trim(),
     mode: s.mode,
+    ...(v2 ? { os: v2 } : {}),
     enabled: withAlwaysOn(s.mode, picked),
     config: s.config,
     weights: s.weights,
@@ -440,6 +457,7 @@ export function reviewSections(s: WizardState, step3: Step3Shape, v1 = false, wi
       facts: [
         { label: 'Name', value: d.name },
         { label: 'Type', value: modeLabel(d), pill: true },
+        ...(d.os ? [{ label: 'Operating system', value: healthOsLabel(d.os), pill: true as const }] : []),
       ],
     },
   ]

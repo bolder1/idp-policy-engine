@@ -1019,6 +1019,10 @@ export const ROLLOUT = {
   /** Needs attention: two or three lines worked out from the tenant, each with its own Fix, at the top of the
    *  Overview board (3 Dec, owner: "Do 1, 2, 3, 5"). Design only. dashboard/attention.tsx. */
   dashboardAttention: ['design'],
+  /** Device health v2: a Stable / v2 dropdown on the Device profiles head; v2 is one operating system per device health,
+   *  picked beside the name, with the dev team's app and Google / Apple checks (4 Dec, owner: "dropdown for both").
+   *  Design only. device-health-v2.ts, screens/device-health-v2-checks.tsx. */
+  deviceHealthV2: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

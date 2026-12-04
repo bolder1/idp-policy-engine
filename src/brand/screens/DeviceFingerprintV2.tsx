@@ -93,6 +93,11 @@ import { RemediationForm } from './device-profile-remediation'
 import { useShows } from './board/builder-version'
 import { NewProfileDialog } from './new-profile-dialog'
 import { CREATE_VERSIONS, readCreateVersion, writeCreateVersion, type CreateVersion } from './device-profile-version'
+import { HEALTH_VERSIONS, readHealthVersion, writeHealthVersion, type HealthVersion } from '../device-health-v2'
+
+/* Device health v2 beside today's form, by a Stable / v2 dropdown on the head (owner, 4 Dec 2026). Design only, and
+   shown in the showcase build too, because the owner asked for the dropdown. */
+const HEALTH_V2 = shows('deviceHealthV2')
 import { SHOWCASE } from '../showcase'
 import { TESTER } from '../tester'
 import { DevicesArt } from '../empty-art'
@@ -157,6 +162,12 @@ export function DeviceFingerprintV2() {
     setVersionState(v)
     writeCreateVersion(v)
   }
+  const [healthVersion, setHealthVersionState] = useState<HealthVersion>(readHealthVersion)
+  const setHealthVersion = (v: HealthVersion) => {
+    setHealthVersionState(v)
+    writeHealthVersion(v)
+  }
+  const healthV2 = HEALTH_V2 && healthVersion === 'v2'
   /* Versions 1 and 3: the wizard page, in place of the list. */
   const [wizard, setWizard] = useState(false)
   /* Version 2: the name-and-type dialog, then an unsaved profile. Held here
@@ -355,6 +366,7 @@ export function DeviceFingerprintV2() {
           /* Version 3 chooses checks and sets them on separate steps. */
           step3={version === 'values' ? 'split' : 'inline'}
           names={names}
+          healthV2={healthV2}
           onCancel={() => leaveCreate(created.current)}
           onCreate={createFromWizard}
         />
@@ -375,6 +387,8 @@ export function DeviceFingerprintV2() {
             }}
             version={version}
             onVersion={setVersion}
+            healthVersion={healthVersion}
+            onHealthVersion={setHealthVersion}
             onCreate={startCreate}
             onDuplicate={duplicate}
             uses={uses}
@@ -405,6 +419,7 @@ export function DeviceFingerprintV2() {
               variant="drawer"
               step3="inline"
               names={names}
+              healthV2={healthV2}
               onCancel={() => leaveCreate(created.current)}
               onCreate={createFromWizard}
             />
@@ -467,6 +482,8 @@ function ProfileList({
   onOpen,
   version,
   onVersion,
+  healthVersion,
+  onHealthVersion,
   onCreate,
   onDuplicate,
   uses,
@@ -485,6 +502,9 @@ function ProfileList({
   /** Which create flow Create opens. */
   version: CreateVersion
   onVersion: (v: CreateVersion) => void
+  /** Which Device health form Create opens: Stable or v2 (rollout.ts `deviceHealthV2`). */
+  healthVersion: HealthVersion
+  onHealthVersion: (v: HealthVersion) => void
   onCreate: () => void
   onDuplicate: (p: FingerprintProfile) => void
   /** The profile the Used by panel is about, marked on its row. */
@@ -496,6 +516,16 @@ function ProfileList({
 }) {
   const search = useRef<HTMLInputElement>(null)
   const head = useRef<HTMLElement>(null)
+  const healthPick = (
+    <Picker
+      label="Device health version"
+      size="md"
+      prefix="Device health"
+      value={healthVersion}
+      options={HEALTH_VERSIONS.map((v) => ({ value: v.id, label: v.label, meta: v.meta }))}
+      onChange={(v) => onHealthVersion(v as HealthVersion)}
+    />
+  )
 
   /* Name only. A search that silently matched a kind would make "device" return
      every trusted-device profile whether or not one is called that. */
@@ -599,8 +629,9 @@ function ProfileList({
         caption="Device health checks and trusted devices, for policy rules to use."
         headRef={head}
         preview={
-          SHOWCASE ? undefined : (
+          SHOWCASE ? (HEALTH_V2 ? healthPick : undefined) : (
           <>
+            {HEALTH_V2 && healthPick}
             <Picker
               label="Create flow"
               size="md"
@@ -1742,7 +1773,7 @@ function ChecksDrawer({
   }
 
   const noun = ITEM_NOUN[profile.mode]
-  const offered = offeredAttributes(profile.mode, profile.reach)
+  const offered = offeredAttributes(profile.mode, profile.reach, profile.os)
   const any = offered.some((a) => a.always || picked.includes(a.id))
   const reason = any ? null : profile.mode === 'os' ? 'Add at least one check.' : 'Add at least one signal.'
   const reasonId = useId()
@@ -1802,6 +1833,7 @@ function ChecksDrawer({
         <AttrStep
           mode={profile.mode}
           reach={profile.reach}
+          os={profile.os}
           picked={picked}
           setPicked={setPicked}
           onBack={onBack ? guarded(onBack) : undefined}

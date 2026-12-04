@@ -60,6 +60,7 @@ import {
   type Registration,
   type Roster,
 } from '../fingerprint'
+import type { HealthOs } from '../device-health-v2'
 import { EmptyState, NoMatches } from '../empty'
 import { BrandMark } from '../logos/BrandMark'
 import { CHECK_BRAND } from '../logos/check-brands'
@@ -178,10 +179,13 @@ export function AttrStep({
   picked,
   setPicked,
   onBack,
+  os,
 }: {
   mode: ProfileMode
   /** Null before the question has been asked; reads as "no agent", the safe half. */
   reach: ProfileReach | null
+  /** A Device health v2 profile's operating system: its checks are the ones offered. */
+  os?: HealthOs
   picked: string[]
   setPicked: (ids: string[]) => void
   /* Absent on the detail page, where there is no step to go back to. */
@@ -206,7 +210,7 @@ export function AttrStep({
      moved selects the wrong rows. */
   const anchor = useRef<string | null>(null)
 
-  const offered = offeredAttributes(mode, reach)
+  const offered = offeredAttributes(mode, reach, os)
   /* V1: a health list is filed in a rail on the left, so the dropdown steps aside. */
   const rail = useShows('deviceUpdate') && mode === 'os'
   /* The families this catalogue holds, not the whole enum, and only where the
@@ -544,8 +548,8 @@ export function ChoiceTiles<T extends string>({
             >
               <span className="bfp2__answerbody">
                 <span className="bfp2__answerhead">
-                  <span className="bfp2__answerico" aria-hidden>
-                    <Ico size={16} strokeWidth={1.8} />
+                  <span className={`bfp2__answerico${o.brand ? ' is-brand' : ''}`} aria-hidden>
+                    {o.brand ? <BrandMark brand={o.brand} size={16} /> : <Ico size={16} strokeWidth={1.8} />}
                   </span>
                   <span className="bfp2__answername">{o.label}</span>
                   <TipMark text={o.tip} />
@@ -772,7 +776,7 @@ export function ChosenList({
 }) {
   const noun = ITEM_NOUN[draft.mode]
   const heading = title ?? noun.many.replace(/^./, (c) => c.toUpperCase())
-  const offered = offeredAttributes(draft.mode, draft.reach)
+  const offered = offeredAttributes(draft.mode, draft.reach, draft.os)
   const chosen = offered.filter((a) => a.always || draft.enabled.includes(a.id))
   /* Always-on first, for the reason the picker gives: a locked row between two
      chosen ones reads as one somebody could have left out. */

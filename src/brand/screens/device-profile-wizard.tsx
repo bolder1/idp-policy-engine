@@ -29,6 +29,8 @@ import { footerEdge } from '../footer-edge'
 import { useShows } from './board/builder-version'
 import { CharCount } from '../CharCount'
 import { RemediationForm } from './device-profile-remediation'
+import { HealthV2Checks, OsPick, SavedRows } from './device-health-v2-checks'
+import type { HealthOs } from '../device-health-v2'
 import { LIST_COLUMNS, checkName, deviceGroupsOf, inDeviceGroup, kindChoices, reachChoices, versionError, type DeviceGroup } from './device-profile-choices'
 import {
   AgentBanner,
@@ -60,6 +62,7 @@ import {
   toggleRun,
   withConfig,
   withMode,
+  withOs,
   withWeight,
   withWizardReach,
   wizardStarted,
@@ -104,9 +107,12 @@ export function DeviceProfileWizard({
   step3,
   variant = 'page',
   names,
+  healthV2 = false,
   onCancel,
   onCreate,
 }: {
+  /** Device health v2 (rollout.ts `deviceHealthV2`): one operating system, the dev team's checks. */
+  healthV2?: boolean
   /** `inline`: choose and set checks on one step. `split`: choose, then set. */
   step3: Step3Shape
   /* Where the wizard is drawn, and ONLY that.
@@ -127,7 +133,7 @@ export function DeviceProfileWizard({
   /** The finished profile, id blank. The caller stores it and opens it. */
   onCreate: (p: FingerprintProfile) => void
 }) {
-  const [s, setS] = useState<WizardState>(initialWizard)
+  const [s, setS] = useState<WizardState>(() => initialWizard(healthV2 ? 'android' : undefined))
   const [at, setAt] = useState(0)
   /* The furthest step reached, so the ladder can go forward again to a step
      already visited — Edit on Review, then straight back to Review. */
@@ -274,6 +280,8 @@ export function DeviceProfileWizard({
               )}
             </label>
             <ChoiceTiles legend="Profile type" options={kindChoices()} value={s.mode} onPick={pickMode} />
+            {/* v2: the operating system beside the name, so the name can say which (dev team, 4 Dec 2026). */}
+            {s.os && s.mode === 'os' && <OsPick value={s.os} onPick={(os: HealthOs) => update((cur) => withOs(cur, os))} />}
           </div>
         </section>
       )
@@ -355,6 +363,17 @@ export function DeviceProfileWizard({
               }
             />
           </header>
+          {s.os && s.mode === 'os' ? (
+            <HealthV2Checks
+              os={s.os}
+              picked={s.picked}
+              config={s.config}
+              onToggle={(id) =>
+                update((cur) => ({ ...cur, picked: cur.picked.includes(id) ? cur.picked.filter((x) => x !== id) : [...cur.picked, id] }))
+              }
+              onConfig={(id, v) => update((cur) => withConfig(cur, id, v))}
+            />
+          ) : (
           <InlineChecks
             state={s}
             onPick={(picked) => update((cur) => ({ ...cur, picked }))}
@@ -362,6 +381,7 @@ export function DeviceProfileWizard({
             onWeight={(id, w) => update((cur) => withWeight(cur, id, w))}
             onReach={asksReach(s.mode) ? () => toStep('devices') : undefined}
           />
+          )}
           {saidLine}
         </section>
       )
@@ -447,7 +467,12 @@ export function DeviceProfileWizard({
       break
 
     case 'review':
-      body = <Review state={s} step3={step3} onEdit={toStep} v1={v1} />
+      body = (
+        <>
+          <Review state={s} step3={step3} onEdit={toStep} v1={v1} />
+          {draft.os && <SavedRows os={draft.os} enabled={draft.enabled} config={draft.config} />}
+        </>
+      )
       break
   }
 
@@ -789,7 +814,8 @@ function InlineChecks({
   )
 }
 
-function InlineRow({
+/* Exported for Device health v2's list (device-health-v2-checks.tsx), which adds a source pill and a nested row. */
+export function InlineRow({
   attr,
   mode,
   on,
@@ -798,7 +824,12 @@ function InlineRow({
   onToggle,
   onConfig,
   onWeight,
+  after,
+  className,
 }: {
+  /** After the name and its `?`: v2's source pill. */
+  after?: ReactNode
+  className?: string
   attr: Attribute
   mode: ProfileMode
   on: boolean
@@ -836,13 +867,14 @@ function InlineRow({
           {name}
         </span>
         {attr.always ? <TipDot label={`About ${attr.name}`} text={attr.purpose} /> : <TipMark text={attr.purpose} />}
+        {after}
       </span>
 
     </>
   )
 
   return (
-    <li className="bfp2__checkrow bdpw__row">
+    <li className={`bfp2__checkrow bdpw__row${className ? ` ${className}` : ''}`}>
       {attr.always ? (
         /* Not a control: nothing to decide. Its lock says why, at the end of
            the line where a Remove would be on the page. */

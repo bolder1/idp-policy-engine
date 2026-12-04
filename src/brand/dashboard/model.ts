@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { shows } from '../rollout'
 import { CATEGORIES as SUBJECTS, WIDGETS } from './catalog'
-import { fromBoxes, fromSpecs, newId, tidyRows, toSpecs, type Box, type Cell, type Column, type Row, type RowSpec } from './layout'
+import { cellsToPx, fromBoxes, fromSpecs, hasWidget, newId, tidyRows, toSpecs, type Box, type Cell, type Column, type Row, type RowSpec } from './layout'
 import { DEFAULT_BRAND, DEFAULT_THEME, isBrandColour, isTheme, type ThemeId } from './themes'
 import { OVERVIEW } from './templates'
 
@@ -139,6 +139,8 @@ export interface DashPrefs {
   brand: string
   /** Light, or the Dashboard's own dark board (owner, 20 Nov 2026: "dark mode as well, a premium one"). */
   look: Look
+  /** Needs attention has been put on the boards saved from the Overview, once (rollout.ts attentionOnSaved). */
+  attention?: true
 }
 
 export type Look = 'light' | 'dark'
@@ -214,6 +216,25 @@ export const DASH_KEY = 'idp.dashboard'
 
 /* rollout.ts dashboardNewFirst: on Design, a visit with nothing stored opens on the New Dashboard. */
 const NEW_FIRST = shows('dashboardNewFirst')
+/* rollout.ts attentionOnSaved: a board saved from the Overview before Needs attention shipped gets the strip, once. */
+const ON_SAVED = shows('attentionOnSaved') && shows('dashboardAttention')
+
+/** Needs attention's row as the Overview writes it: the full width, two grid rows high. */
+const ATTENTION_ROW: RowSpec = { height: cellsToPx(2), columns: [{ span: 12, cells: [{ widget: 'attention', weight: cellsToPx(2) }] }] }
+
+/**
+ * Needs attention on every board made from the Overview that lacks it, under the row holding Migration, or first when
+ * none does. Marked done, so a strip the admin takes off stays off; boards from other layouts are left as they are.
+ */
+export function withAttention(p: DashPrefs): DashPrefs {
+  if (p.attention) return p
+  const boards = p.boards.map((b) => {
+    if (b.from !== OVERVIEW.id || hasWidget(b.rows, 'attention')) return b
+    const at = b.rows.findIndex((r) => r.columns.some((c) => c.cells.some((x) => x.widget === 'migration'))) + 1
+    return { ...b, rows: tidyRows([...b.rows.slice(0, at), ...fromSpecs([ATTENTION_ROW]), ...b.rows.slice(at)]) }
+  })
+  return { ...p, boards, attention: true }
+}
 
 export function defaultPrefs(): DashPrefs {
   return {
@@ -227,6 +248,8 @@ export function defaultPrefs(): DashPrefs {
     range: '7d',
     brand: DEFAULT_BRAND,
     look: 'light',
+    /* A fresh Overview already holds the strip where it shows. */
+    ...(ON_SAVED ? { attention: true as const } : {}),
   }
 }
 
@@ -314,7 +337,7 @@ export function parseDash(value: string | null): DashPrefs {
         })
       : []
     const list = boards.length ? boards : d.boards
-    return {
+    const read: DashPrefs = {
       v: 3,
       version: oneOf(v.version, ['classic', 'new'], d.version),
       seen: v.seen === true,
@@ -325,7 +348,9 @@ export function parseDash(value: string | null): DashPrefs {
       range: oneOf(v.range, ['24h', '7d', '30d'], d.range),
       brand: isBrandColour(v.brand) ? v.brand : d.brand,
       look: oneOf(v.look, ['light', 'dark'], d.look),
+      ...(v.attention === true ? { attention: true as const } : {}),
     }
+    return ON_SAVED ? withAttention(read) : read
   } catch {
     return d
   }

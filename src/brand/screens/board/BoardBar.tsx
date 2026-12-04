@@ -1,6 +1,6 @@
 import { ArrowLeft, Check } from 'lucide-react'
 import { TemplateIcon } from '../../template-icon'
-import { AlignLeft, Headset, Undo2, ChevronRight, CopyPlus, GraduationCap, LogIn, Pencil } from 'lucide-react'
+import { AlignLeft, Headset, Undo2, ChevronRight, CopyPlus, GraduationCap, LogIn, Mail, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { DemoButton } from '../../tour/DemoButton'
@@ -430,6 +430,7 @@ export function BoardBarActions({
   onRollBack,
   onContactSupport,
   onCopyRules,
+  onEmailAlerts,
   publish,
   saveLabel,
   viewOnly = false,
@@ -508,6 +509,8 @@ export function BoardBarActions({
   onContactSupport?: () => void
   /* Copy rules from another policy (owner, 2 Nov 2026). Absent with no policy to copy from. */
   onCopyRules?: () => void
+  /** The policy's Email alerts pop-up (rollout `emailAlerts`; owner, 4 Dec 2026: "a three-dot option, as is common in general settings"). */
+  onEmailAlerts?: () => void
 }) {
   const showTesting = useShows('testing')
   /* On every builder version on the Design line, 'View and edit' included (rollout.ts discardInEdit). */
@@ -629,21 +632,23 @@ export function BoardBarActions({
       {/* The policy's other doors, after the verbs that end a draft, the way an application's head ends in its ⋯: Save as
           template (owner, 27 Oct 2026: "add an option for save as template"). Not for a post sign-in policy, which
           decides no sign-in and so has nothing to reuse, and not with no rule on the canvas. */}
-      {(onSaveTemplate || onCopyRules || onRollBack || onContactSupport || statusItems.length > 0) && (!post || statusItems.length > 0) && (
+      {(onSaveTemplate || onCopyRules || onRollBack || onContactSupport || onEmailAlerts || statusItems.length > 0) && (!post || statusItems.length > 0) && (
         <RowMenu
           label="More for this policy"
           size="sm"
           items={[
             /* Status first, as on the Policies row's ⋯; a rule after them when anything follows. */
             ...statusItems,
-            ...(onCopyRules && !post ? [{ id: 'copy', label: 'Copy rules from a policy', icon: CopyPlus, divide: statusItems.length > 0 }] : []),
+            /* The policy's settings, after its status: who gets an email about its sign-ins. */
+            ...(onEmailAlerts && !post ? [{ id: 'alerts', label: 'Email alerts', icon: Mail, divide: statusItems.length > 0 }] : []),
+            ...(onCopyRules && !post ? [{ id: 'copy', label: 'Copy rules from a policy', icon: CopyPlus, divide: statusItems.length > 0 || !!onEmailAlerts }] : []),
             ...(onSaveTemplate && !post
               ? [{ id: 'template', label: templateMarked ? UNMARK_LABEL : MARK_LABEL, icon: TemplateIcon, divide: statusItems.length > 0 && !onCopyRules, ...(templateHold && !templateMarked ? { disabled: true, pill: templateHold } : null) }]
               : []),
             ...(onRollBack ? [{ id: 'rollback', label: 'Roll back to old policy', icon: Undo2, divide: !!(onSaveTemplate || onCopyRules) }] : []),
             ...(onContactSupport ? [{ id: 'support', label: 'Contact support', icon: Headset, divide: !onRollBack && !!(onSaveTemplate || onCopyRules) }] : []),
           ]}
-          onSelect={(id) => (id.startsWith('status:') ? onStatus?.(id) : id === 'copy' ? onCopyRules?.() : id === 'rollback' ? onRollBack?.() : id === 'support' ? onContactSupport?.() : onSaveTemplate?.())}
+          onSelect={(id) => (id.startsWith('status:') ? onStatus?.(id) : id === 'alerts' ? onEmailAlerts?.() : id === 'copy' ? onCopyRules?.() : id === 'rollback' ? onRollBack?.() : id === 'support' ? onContactSupport?.() : onSaveTemplate?.())}
         />
       )}
     </>

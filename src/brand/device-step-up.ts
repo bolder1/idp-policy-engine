@@ -47,12 +47,22 @@ export const STEP_UP_ONE_FIELD: boolean = shows('stepUpOneField')
 /* The field's info mark is drawn, though the device profile pages hide the rest (rollout.ts `stepUpTip`). */
 export const STEP_UP_TIP_SHOWN: boolean = shows('stepUpTip')
 
-export const STEP_UP_FIELD = {
-  label: 'Step-up MFA method',
-  /* What step-up is, when it is asked, what happens at the other two risk levels, and what the pick means (owner,
-     1 Dec 2026: "add tooltip with explanation, with context, what it does and all"). */
-  tip: 'Step-up is an extra MFA check on top of the policy’s sign-in factors. It is asked when a user registers a new device, and when a registered device’s risk is medium. A low risk device is not asked, and a high risk device is denied. Choose each user’s own active method, or one method for everyone.',
-}
+/* The name says both times it is asked: a new device's registration and a medium risk device's step-up (rollout
+   `stepUpRename`; owner, 4 Dec 2026: "rename to registrations and step up … this is for both registered and medium
+   risk"). The tip leads with the same two. */
+const RENAMED: boolean = shows('stepUpRename')
+
+export const STEP_UP_FIELD = RENAMED
+  ? {
+      label: 'Registration and step-up MFA method',
+      tip: 'The MFA check asked in two cases: when a user registers a new device, and when a registered device’s risk is medium. It comes on top of the policy’s sign-in factors. A low risk device is not asked, and a high risk device is denied. Choose each user’s own active method, or one method for everyone.',
+    }
+  : {
+      label: 'Step-up MFA method',
+      /* What step-up is, when it is asked, what happens at the other two risk levels, and what the pick means (owner,
+         1 Dec 2026: "add tooltip with explanation, with context, what it does and all"). */
+      tip: 'Step-up is an extra MFA check on top of the policy’s sign-in factors. It is asked when a user registers a new device, and when a registered device’s risk is medium. A low risk device is not asked, and a high risk device is denied. Choose each user’s own active method, or one method for everyone.',
+    }
 
 /** A profile's step-up; one saved before this feature reads as the defaults. */
 export const stepUpOf = (p: Pick<FingerprintProfile, 'stepUp'> & Partial<Pick<FingerprintProfile, 'registrationMfa' | 'registrationMfaMethod'>>): StepUp =>

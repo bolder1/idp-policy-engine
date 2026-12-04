@@ -1,0 +1,37 @@
+/* Email alerts on a rule's Then and its pop-up (email-alerts-card.tsx, rollout `emailAlerts`). Tokens only; scoped to
+   `.eal`. */
+
+/* The card: one row, the mark, the title over one line, then the button. */
+.bb__dpanel.eal .eal__row1 { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.eal__mark { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); }
+.eal__text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.eal__titleline { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.eal__title { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.eal__sub { overflow: hidden; font-size: var(--fs-sm); color: var(--text-tertiary); text-overflow: ellipsis; white-space: nowrap; }
+.bb__dpanel.eal .eal__row1 > .bx-btn { flex: none; }
+
+/* The pop-up, as the Second factor panel (remember-units.css `.bb-mfa.is-laid`) without its ground (owner, 4 Dec 2026:
+   "we don't need the background"): each section a heading over plain ticks with no rules between them and what a tick needs indented under it. Room
+   between everything (owner, 4 Dec 2026: "remove all the icons and borders … breathing space … a little hierarchy"). */
+.eal__pop { display: grid; gap: var(--space-9); }
+.eal__pop .eal__lede { margin: 0 0 calc(var(--space-6) - var(--space-9)); font-size: var(--fs-sm); color: var(--text-secondary); }
+.eal__sec { display: grid; gap: var(--space-6); }
+.eal__sec h3 { margin: 0; font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.eal__sechead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.eal__list { display: grid; gap: var(--space-6); }
+.eal__row { display: grid; gap: var(--space-4); }
+.eal__pop .bx-checkrow { padding: 0; row-gap: 2px; }
+.eal__pop .bx-checkrow__label { font-weight: var(--fw-regular); }
+/* Room between list items, compact inside one (owner, 4 Dec 2026: "a little breathing space for each list item"). */
+/* The hint sits under the label, not under the tick. */
+.eal__pop .bx-checkrow__hint { grid-column: 2; }
+/* What a ticked recipient needs: indented to its label, no guide line (owner, 4 Dec 2026: "line no need"). */
+.eal__nest { display: grid; gap: var(--space-4); padding-left: calc(16px + var(--space-3)); }
+.eal__field { display: grid; gap: var(--space-3); }
+.eal__hint { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.eal__problem { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-negative-fg); }
+.eal__moretitle { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); }
+.eal__label { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+
+.eal__foot { display: flex; align-items: center; gap: var(--space-3); width: 100%; }
+.eal__foot__end { display: inline-flex; gap: var(--space-3); margin-left: auto; }

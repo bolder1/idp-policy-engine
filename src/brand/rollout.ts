@@ -1023,6 +1023,34 @@ export const ROLLOUT = {
    *  picked beside the name, with the dev team's app and Google / Apple checks (4 Dec, owner: "dropdown for both").
    *  Design only. device-health-v2.ts, screens/device-health-v2-checks.tsx. */
   deviceHealthV2: ['design'],
+  /** Method switches say their state beside them: Allow / Deny on the admin's Authentication methods, Active / Inactive
+   *  on the person's own Setup 2FA (4 Dec, owner: "for admin its allow deny, and for end users means active inactive").
+   *  All three lines (4 Dec, owner: "add it to … 3 roles"). toggle-words.ts, kit.tsx Toggle `words`, screens/AuthMethods.tsx, screens/user-config.tsx. */
+  toggleWords: ALL,
+  /** The note under a zone or device condition (Trusted device, Device health, Network zone) at 14px in the body
+   *  colour, not the 12px grey helper line (4 Dec, owner: "adjust the font size for trust device info. make it bigger
+   *  and readable"). All three lines (4 Dec, owner: "add it to … 3 roles"). screens/checked-first-mark.tsx `READABLE`, checked-first.css `.cfn.is-readable`. */
+  noteReadable: ALL,
+  /** "Step-up MFA method" on a Trusted device profile is named "Registration and step-up MFA method", and its tip leads
+   *  with the two cases it is asked in: a new device's registration and a medium risk device (4 Dec, owner: "rename to
+   *  registrations and step up … for both registered and medium risk"). The Trusted device peek reads the same name.
+   *  All three lines (4 Dec, owner: "add it to … 3 roles"). device-step-up.ts `STEP_UP_FIELD`. */
+  stepUpRename: ALL,
+  /** Ticking Force MFA while Remember MFA Verification is on asks first: "Turn off “Remember MFA”?", Cancel / Enable
+   *  Force MFA, the owner's words (4 Dec, owner: "add this here specifically … a popup"). All three lines (4 Dec, owner: "add it to … 3 roles").
+   *  screens/board/WhatEditor.tsx `MfaConsole`, `FORCE_CONFIRM`. */
+  forceMfaConfirm: ALL,
+  /** Email alerts on every Then, from a pop-up with the live console's "Email Alerts and Custom Error Message" fields in
+   *  its order (to, when, and the deny message on a deny rule), in place of the note. One setup for the policy that
+   *  every rule follows, the first rule saved sets it, and a rule can keep its own (4 Dec, owner: "add a button with a
+   *  card and on click open a popup … first rule … flow through other rules … then they can change in each level").
+   *  All three lines (4 Dec, owner: "add it to … 3 roles"). email-alerts.ts, screens/board/email-alerts-card.tsx, email-alerts-scope.ts. */
+  emailAlerts: ALL,
+  /** Add existing policy, trimmed: no application name under the title and no "lands" strip, and the shared-policy
+   *  and names-another-application notes said inside the policy card, so the card comes first and the rules after
+   *  it (4 Dec, owner: "no need … these two can merge inside the policy card"). All three lines (4 Dec, owner: "add it to … 3 roles").
+   *  screens/AddExistingPolicy.tsx `TRIM`, sign-in-tests/PeekViews.tsx `Hero` notes. */
+  addExistingTrim: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

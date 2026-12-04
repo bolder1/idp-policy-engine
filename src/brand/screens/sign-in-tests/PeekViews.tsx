@@ -112,7 +112,7 @@ export interface HeroFact {
 }
 
 /** The overview card at the top of every page: the mark, the name and its standing, the facts, and a strip at its foot. */
-export function Hero({ target, kicker, name, badge, facts, strip, nameAttrs }: { target: InspectTarget; kicker: string; name: string; badge?: ReactNode; facts: HeroFact[]; strip?: ReactNode; nameAttrs?: Record<string, string | number | boolean> }) {
+export function Hero({ target, kicker, name, badge, facts, strip, notes, nameAttrs }: { target: InspectTarget; kicker: string; name: string; badge?: ReactNode; facts: HeroFact[]; strip?: ReactNode; /** Lines said under the name, inside the card (Add existing policy, rollout `addExistingTrim`). */ notes?: ReactNode; nameAttrs?: Record<string, string | number | boolean> }) {
   return (
     <section className="insp__hero" aria-label={`${kicker}: ${name}`}>
       <div className="insp__herohead">
@@ -125,6 +125,7 @@ export function Hero({ target, kicker, name, badge, facts, strip, nameAttrs }: {
         </div>
         {badge}
       </div>
+      {notes}
       {facts.length > 0 && (
         <dl className="insp__herogrid">
           {facts.map((f) => (

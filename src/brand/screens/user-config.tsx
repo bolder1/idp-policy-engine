@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { ArrowUpRight, Check, Copy, Monitor, QrCode, Settings, ShieldCheck, Smartphone, X } from 'lucide-react'
 
 import { Badge, Button, IconButton, TipDot, Toggle } from '../kit'
+import { USER_WORDS } from '../toggle-words'
 import { Picker } from '../picker'
 import { useBrand } from '../store'
 import { SHEET_FIXES, type AuthMethod } from '../methods'
@@ -259,7 +260,7 @@ export function UserMethodCard({
           {fromProfile ? (
             ready ? (
               <div className="bm8__ctlrow">
-                <Toggle checked={isActive} onChange={onActivate} label={`Use ${m.name}`} />
+                <Toggle checked={isActive} onChange={onActivate} label={`Use ${m.name}`} words={USER_WORDS} />
               </div>
             ) : (
               <span className="bmu__hint">Not on your profile</span>
@@ -269,7 +270,7 @@ export function UserMethodCard({
               {!nothingToSetUp && !adminIssued && (
                 <IconButton icon={Settings} size="sm" tone="ghost" label={`Edit ${m.name}`} onClick={() => onOpen(!open)} />
               )}
-              <Toggle checked={isActive} onChange={onActivate} label={`Use ${m.name}`} />
+              <Toggle checked={isActive} onChange={onActivate} label={`Use ${m.name}`} words={USER_WORDS} />
             </div>
           ) : adminIssued ? (
             <span className="bmu__hint">{shape.note}</span>

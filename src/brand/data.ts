@@ -8,6 +8,8 @@
    match wins, and a pinned default rule catches the rest.
    --------------------------------------------------------------------------- */
 
+/* Type only, as email-alerts.ts imports from here: no module cycle at run time. */
+import type { EmailAlerts } from './email-alerts'
 /* Type only, as saved-sign-ins.ts imports from here: no module cycle at run time. */
 import type { DraftCheck } from './draft-checks'
 import type { AppSetup } from './app-setup'
@@ -890,6 +892,9 @@ export interface Rule {
      a rule's Then … sent based on the result"). Replaces the four `denyAlert*` fields on Design: policy-email.ts reads
      them as this shape until the first edit, then clears them. ABSENT means no email. */
   email?: RuleEmail
+  /* Email alerts set from the rule's pop-up (rollout `emailAlerts`, 4 Dec 2026): the console's card, the policy's
+     default copied here or this rule's own (`custom`). email-alerts.ts reads it. ABSENT means the policy's. */
+  emailAlerts?: EmailAlerts
   /* Temporary access (docs/specs/DENIAL-NEXT.md, P0 item 3): a rule granted to one person until a date, with who gave it and
      why. Once the sign-in's date is after `until` the rule is switched off by itself — nobody has to remember to remove it.
      ABSENT on every ordinary rule. */
@@ -1068,6 +1073,10 @@ export interface Policy {
      the fact that it exists. Every ordered list needs a terminal, and an engine
      that falls off the end of one has to do something. */
   fallback?: Rule
+  /** Email alerts for the whole policy (rollout `emailAlerts`, email-alerts.ts), set from the builder's ⋯ or from a
+      rule while it is not set up yet. Saved straight onto the policy, as its other settings are; a rule can keep its
+      own (`Rule.emailAlerts`). Absent: not set up. */
+  emailAlerts?: EmailAlerts
   status: PolicyStatus
   lastModified: string
   modifiedBy: string

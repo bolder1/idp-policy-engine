@@ -1185,3 +1185,12 @@ button.apol__gdstrip:hover { background: var(--int-ghost-bg-hover); }
 .bapr__confirm.is-card { align-items: center; gap: var(--space-3); }
 .bapr__confirm.is-card p { margin: 0; }
 .bapr__confirm.is-card .bapr__keeps { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-sunken); border-radius: var(--radius-lg); font-size: var(--fs-sm); color: var(--text-secondary); }
+
+/* Add existing policy (rollout `addExistingTrim`): what adding it means, two quiet lines inside the policy card under
+   its name, in place of the note and callout above the card. The colour is on the mark only. */
+.bapp__heronotes { display: grid; gap: var(--space-2); margin: 0; padding: 0 var(--space-5) var(--space-4); list-style: none; }
+.bapp__heronotes li { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); }
+.bapp__heronotes li svg { flex: none; margin-top: 2px; }
+.bapp__heronotes li.is-info svg { color: var(--fb-info-fg); }
+.bapp__heronotes li.is-notice svg { color: var(--fb-notice-fg); }
+.bapp__heronotes b { font-weight: var(--fw-semibold); color: var(--text-primary); }

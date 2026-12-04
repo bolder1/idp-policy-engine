@@ -311,7 +311,10 @@ export function PolicyPage({
   diffShown = true,
   rulesOf,
   rulesAside,
+  heroNotes,
 }: {
+  /** Lines said inside the overview card, under its name (Add existing policy, rollout `addExistingTrim`). */
+  heroNotes?: ReactNode
   /** The rules the canvas draws in place of the stored ones: the saved draft's, while the Policy details drawer's
    *  Draft / Live switch is on Draft (rollout.ts `drawerDraftRules`). The card above keeps the live policy. */
   rulesOf?: Pick<Policy, 'rules' | 'fallback'>
@@ -373,6 +376,7 @@ export function PolicyPage({
         kicker={policy.isSystem ? 'Default policy' : 'Policy'}
         name={policy.name}
         badge={heroStatus ? <StatusPill status={policy.status} /> : undefined}
+        notes={heroNotes}
         facts={policyFacts(policy, { apps, groups, users }, onEdit && !preview ? () => onEdit({ kind: 'policy', policyId: policy.id }) : undefined)}
         strip={
           !plan ? undefined : depends ? (

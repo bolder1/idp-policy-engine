@@ -89,6 +89,9 @@ import { boardTourSeen } from '../../tour/board-tour'
 import { ChangeState, DraftTag, useLeaveGuard } from '../../leave-guard'
 import { DRAFT_TAG } from '../../draft-tag'
 import { shows } from '../../rollout'
+import { EMAIL_ALERTS_START, asPolicy, type EmailAlerts } from '../../email-alerts'
+import { EmailAlertsPopup } from './email-alerts-card'
+import type { EmailAlertsScope } from './email-alerts-scope'
 /* A refused save's reason in the rule panel as a small card (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
 const GAP_CARDS: boolean = shows('gapCards')
 
@@ -126,6 +129,8 @@ const PUBLISHED_LEFT: boolean = shows('publishedLeft')
 /* While the open rule has unsaved changes, Save draft and Activate policy are off, with the reason on hover (rollout.ts
    `ruleFirst`; owner, 28 Nov 2026: "deactivate this until the user saves the rule"). */
 const RULE_FIRST: boolean = shows('ruleFirst')
+/* Email alerts for the whole policy, from the ⋯ and each rule's card (rollout `emailAlerts`, email-alerts.ts). */
+const EMAIL_ALERTS: boolean = shows('emailAlerts')
 const RULE_FIRST_REASON = 'Save the rule first, then save a draft or activate the policy'
 /* Simple's Show active version opens a pop-up, or that same panel when the bar's "Open in" says Panel (who-place.ts,
    rollout.ts `liveInPanel`; owner, 28 Nov 2026: "in popup mode move all to popups"). */
@@ -1018,6 +1023,8 @@ export function BoardBuilder({
   const pagesAllowed = boardPagesAllowed(features.policyTesting, features.breakInTest, draft)
   const experience = useExperience()
   const [rollAsk, setRollAsk] = useState(false)
+  /* The policy's Email alerts pop-up, opened from the bar's ⋯ (rollout `emailAlerts`). */
+  const [alertsOpen, setAlertsOpen] = useState(false)
   const contactSupport = () => store.showToast('Contact support: this flow is planned next')
   /* A migrated draft has never decided a sign-in, so it has no past sign-ins to show (owner, 17 Nov 2026). */
   const views = checkViews({ policyTesting: features.policyTesting, breakIn: pagesAllowed.breakIn }).filter((v) => !(movedDraft && experience !== 'yesterday' && v === 'past'))
@@ -2069,6 +2076,14 @@ export function BoardBuilder({
   }
   /* A hand edit marks the default as the admin's, so it never turns for them (default-flip.ts `adminFallback`). */
   const patchFallback = (p: Partial<Rule>) => commitDraft({ ...draft, fallback: adminFallback(draft.fallback, p) })
+  /* Email alerts for the whole policy: a setting of the policy, saved straight onto it as its name is, not a rule
+     edit (owner, 4 Dec 2026: "as is common in general settings"). */
+  const saveAlerts = (alerts: EmailAlerts) => {
+    const latest = store.policyById(saved.id) ?? saved
+    store.savePolicy({ ...latest, emailAlerts: asPolicy(alerts) })
+    store.showToast('Email alerts saved')
+  }
+  const alertsScope: EmailAlertsScope | undefined = EMAIL_ALERTS && !post ? { policy: saved.emailAlerts, savePolicy: saveAlerts } : undefined
   /* The note's Allow instead: the policy stays open, and that is now the admin's choice. */
   const allowInstead = () => {
     const allow = withFlip(draft, 'to-allow').fallback
@@ -3045,6 +3060,7 @@ export function BoardBuilder({
             onCopyRules={BAR_COPY_RULES && copyOffered && !publishedOnScreen ? () => openPicker('policy') : undefined}
             onRollBack={experience === 'today' && !!saved?.movedFrom?.length && saved.status === 'active' ? () => setRollAsk(true) : undefined}
             onContactSupport={experience === 'today' && !!saved?.movedFrom?.length && saved.status !== 'draft' ? contactSupport : undefined}
+            onEmailAlerts={alertsScope ? () => setAlertsOpen(true) : undefined}
             publish={
               movedLocked ? (
                 <PublishMoved
@@ -3122,6 +3138,17 @@ export function BoardBuilder({
           />
         )}
       </>
+    )}
+    {alertsOpen && alertsScope && (
+      <EmailAlertsPopup
+        mode="policy"
+        start={saved.emailAlerts ?? EMAIL_ALERTS_START}
+        onClose={() => setAlertsOpen(false)}
+        onSave={(alerts) => {
+          saveAlerts(alerts)
+          setAlertsOpen(false)
+        }}
+      />
     )}
     {saved && (
       <Confirm
@@ -3587,6 +3614,7 @@ export function BoardBuilder({
           diagnostics={selAt >= 0 ? diagnostics.filter((d) => d.ruleIndex === selAt) : []}
           onPatchRule={patchRule}
           onPatchFallback={patchFallback}
+          emailAlerts={alertsScope}
           onRemoved={offerUndo}
           saveLeads={ruleSaveLeads}
           /* The panel's own save — the bar's act, at the foot of the form,

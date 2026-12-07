@@ -122,6 +122,8 @@ const SINGLE_LIBRARY_PICK: boolean = shows('singleLibraryPick') && !LIBRARY_EQUA
 /* External hook and ML risk score are left out of the menu for now (rollout `hideHookAndMl`; owner, 28 Nov 2026:
    "hide these two as of now"). A rule that already holds one still reads and runs. */
 const HIDE_HOOK_AND_ML: boolean = shows('hideHookAndMl')
+/* Every field of a condition row at 14px (rollout `conditionType14`). */
+const EVEN_TYPE: boolean = shows('conditionType14')
 const OP_EQUALS: boolean = shows('opEquals')
 /* The one custom attribute, named for what it is (rollout `customAttrPlain`; owner, 2 Dec 2026). */
 const CUSTOM_ATTR_PLAIN: boolean = shows('customAttrPlain')
@@ -651,7 +653,7 @@ export function ConditionPopover({
     <div className="cp__stackline">
     {/* Three rows, top to bottom, in the order they depend on each other:
        what is checked, how it is compared, what it is compared against. */}
-    <div ref={rowRef} className={`cp__stack ${unset ? 'is-unset' : ''}`}>
+    <div ref={rowRef} className={`cp__stack${EVEN_TYPE ? ' is-even' : ''} ${unset ? 'is-unset' : ''}`}>
       {/* All three on ONE line: what is checked, how, and against what.
 
           This has been two shapes and both were wrong for the panel. Three
@@ -1213,7 +1215,7 @@ export function ConditionDraft({
   return (
     <>
       <div className="cp__stackline">
-      <div ref={rowRef} className="cp__stack is-draft" role="group" aria-label={label}>
+      <div ref={rowRef} className={`cp__stack is-draft${EVEN_TYPE ? ' is-even' : ''}`} role="group" aria-label={label}>
         <div className="cp__stackrow">
           <Field
             ref={whatRef}

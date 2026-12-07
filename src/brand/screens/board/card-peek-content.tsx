@@ -9,7 +9,7 @@ import { riskOf, riskWords } from '../../risk-level'
 import { normaliseWho } from '../../rule-who'
 import { daysWords, hoursWords, scheduleGroups, zoneWords } from '../../schedule'
 import { useBrand } from '../../store'
-import { Badge } from '../../kit'
+import { Badge, Note } from '../../kit'
 import { FirstRows, FirstSetting } from '../checked-first-mark'
 import { profileKindLabel, profileKindOf } from '../../condition-trim'
 import { equalsKind, opWord } from '../library-equals'
@@ -23,6 +23,17 @@ import { rememberLabel } from '../../remember'
    What a card peek says (card-peek.tsx, rollout `cardPeeks`): the thing behind a chip, at a glance and no more. A
    heading naming what it is, then the facts as short rows. Read only; the rule's panel is where anything changes.
    -------------------------------------------------------------------------- */
+
+/* The Trusted device card, short (rollout `trustedPeekNote`). */
+const TRUSTED_NOTE: boolean = shows('trustedPeekNote')
+
+/** The step-up's cases as short sentences: "…: a new device is asked for MFA, and a high risk device is denied." →
+ *  "A new device is asked for MFA. A high risk device is denied." */
+const sentences = (brief: string): string[] =>
+  (brief.includes(': ') ? brief.slice(brief.indexOf(': ') + 2) : brief)
+    .replace(/\.$/, '')
+    .split(/, and |, (?=a )/)
+    .map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`)
 
 /** How many entries a list shows before it says how many more. */
 const LIST = 5
@@ -266,6 +277,34 @@ export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) 
         })}
       </>
     )
+
+  if (t.valueKind === 'fingerprint' && TRUSTED_NOTE) {
+    /* One heading, one quiet line, one Note: what the profile is, then what happens before this rule. The checks
+       themselves are the profile's page, not the hover (owner, 7 Dec 2026). */
+    const ps = vals.map((id) => fingerprints.find((x) => x.id === id))
+    const one = ps.length === 1 ? ps[0] : undefined
+    const check = checkedFirst(c, { zones, fingerprints })
+    const level = one ? riskOf(c, vals[0]) : undefined
+    return (
+      <>
+        <Head kicker={`${name} ${op}`} title={vals.length === 1 ? (one?.name ?? 'Deleted profile') : `${vals.length} device profiles`} />
+        {one && (
+          <p className="bpeek__line">
+            {reachLabel(one.reach)} · {one.enabled.length} {one.enabled.length === 1 ? 'check' : 'checks'}
+            {level && ` · ${riskWords(level)}`}
+          </p>
+        )}
+        {vals.length > 1 && <p className="bpeek__line">{ps.map((p) => p?.name ?? 'Deleted profile').join(', ')}</p>}
+        {check && !check.quiet && (
+          <Note title="Before this rule" as="h4" className="bpeek__note">
+            {sentences(check.brief).map((x) => (
+              <span key={x} className="bpeek__noteline">{x}</span>
+            ))}
+          </Note>
+        )}
+      </>
+    )
+  }
 
   if (t.valueKind === 'fingerprint')
     return (

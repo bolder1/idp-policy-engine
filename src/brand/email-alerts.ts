@@ -1,4 +1,5 @@
 import { DENY_ALERT_EVENTS, type DenyAlertEvent, type Rule } from './data'
+import { ALERTS_SPLIT, isChallengeEvent } from './step-up-alerts'
 
 /* -----------------------------------------------------------------------------
    Email alerts (rollout `emailAlerts`; owner, 4 Dec 2026): the live console's "Email Alerts and Custom Error Message"
@@ -55,7 +56,11 @@ export const asPolicy = (next: EmailAlerts): EmailAlerts => withoutCustom(next)
 export const asCustom = (next: EmailAlerts): EmailAlerts => ({ ...withoutCustom(next), custom: true })
 
 /** The events that can send: the device-count one goes to end users only, so it counts only while they get alerts. */
-export const eventsFor = (a: Pick<EmailAlerts, 'endUsers'>): DenyAlertEvent[] => DENY_ALERT_EVENTS.filter((e) => !e.endUsers || a.endUsers).map((e) => e.id)
+/** The events this pop-up asks: all five, or without the three challenge ones once they live on the Trusted device
+ *  profile (step-up-alerts.ts `ALERTS_SPLIT`). */
+export const POLICY_EVENTS = DENY_ALERT_EVENTS.filter((e) => !ALERTS_SPLIT || !isChallengeEvent(e.id))
+
+export const eventsFor = (a: Pick<EmailAlerts, 'endUsers'>): DenyAlertEvent[] => POLICY_EVENTS.filter((e) => !e.endUsers || a.endUsers).map((e) => e.id)
 
 /** The card's one line: who, then how many events. */
 export function alertsLine(a: EmailAlerts): string {

@@ -3,7 +3,8 @@ import { showcaseTenant } from '../fixtures'
 import { envOf } from '../screens/tenant-resolver'
 import { signInActivity, type ActivityRow } from '../screens/sign-in-tests/activity'
 import { SAMPLE_DAY } from '../screens/monitor-sample'
-import { recentMix } from './sources'
+import { policyFacts, recentMix } from './sources'
+import type { Policy } from '../data'
 
 const t = showcaseTenant()
 const week = [...signInActivity(t.policies, envOf(t), SAMPLE_DAY, t.apps)].sort((a, b) => b.date.localeCompare(a.date) || b.when.localeCompare(a.when))
@@ -38,5 +39,40 @@ describe('recentMix (Recent sign-ins on the dashboard)', () => {
     const allowed = week.filter((r) => r.result === 'allowed')
     expect(recentMix(allowed).slice(0, 4).every((r) => r.result === 'allowed')).toBe(true)
     expect(recentMix([])).toEqual([])
+  })
+})
+
+describe('policyFacts (Apps without a sign-in policy and Policy coverage)', () => {
+  const policy = (id: string, appIds: string[], status: Policy['status'], movedFrom?: string[]) =>
+    ({ id, type: 'App Access', isSystem: false, appIds, status, movedFrom }) as unknown as Policy
+  const policies = [
+    policy('p-live', ['a-live'], 'active'),
+    policy('p-moved', ['a-moved'], 'draft', ['old-1']),
+    policy('p-draft', ['a-draft'], 'draft'),
+  ]
+  const apps = [{ id: 'a-live' }, { id: 'a-moved' }, { id: 'a-draft' }, { id: 'a-none' }]
+  const ids = (list: readonly { id: string }[]) => list.map((a) => a.id)
+
+  it('leaves out an app its old policy still decides (appsWithoutCount)', () => {
+    const f = policyFacts(policies, apps, true)
+    expect(ids(f.onOld)).toEqual(['a-moved'])
+    expect(ids(f.gaps)).toEqual(['a-none', 'a-draft'])
+  })
+
+  it('counts the list as coverage counts Policy not active plus No policy', () => {
+    const f = policyFacts(policies, apps, true)
+    expect(f.gaps).toHaveLength(f.waiting.length - f.onOld.length + f.bare.length)
+  })
+
+  it('keeps every app with no active policy where the old policy is not set apart', () => {
+    const f = policyFacts(policies, apps, false)
+    expect(f.onOld).toEqual([])
+    expect(ids(f.gaps)).toEqual(['a-none', 'a-moved', 'a-draft'])
+  })
+
+  it('stops calling an app a gap once its moved draft is active, or a second policy is', () => {
+    const live = policyFacts([...policies, policy('p-more', ['a-moved'], 'active')], apps, true)
+    expect(ids(live.onOld)).toEqual([])
+    expect(ids(live.gaps)).toEqual(['a-none', 'a-draft'])
   })
 })

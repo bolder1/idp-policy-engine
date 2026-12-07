@@ -37,6 +37,7 @@ import { TemplateIcon } from '../template-icon'
 import { PageHead } from '../Shell'
 import { Coverage } from './Coverage'
 import { AppsPeek } from './apps-peek'
+import { PolicyHoverPeek } from './policy-hover-peek'
 import { Badge, Button, Confirm, Modal, RowMenu, SearchBox, StatusPill, Tabs, Tip, type MenuItem } from '../kit'
 import { LibraryRows, ViewSwitch, type LibRow } from './library-view'
 import type { LibView, ViewOption } from './library-view-state'
@@ -1712,6 +1713,9 @@ function PolicyMarks({ policy }: { policy: Policy }) {
   )
 }
 
+/* The name's quick look (rollout `policyHoverPeek`). */
+const HOVER_PEEK: boolean = shows('policyHoverPeek')
+
 function PolicyRow({
   policy,
   gauntlet,
@@ -1788,9 +1792,18 @@ function PolicyRow({
           <span className="blist__tile bpol__tile" aria-hidden>
             <ShieldCheck size={18} strokeWidth={1.8} />
           </span>
-          <button type="button" className="btable__link" onClick={onOpen} title={NAME_FIT ? policy.name : undefined}>
-            {policy.name}
-          </button>
+          {HOVER_PEEK ? (
+            /* A quick look after a moment's rest; the click still opens it (rollout `policyHoverPeek`). */
+            <PolicyHoverPeek policy={policy}>
+              <button type="button" className="btable__link" onClick={onOpen}>
+                {policy.name}
+              </button>
+            </PolicyHoverPeek>
+          ) : (
+            <button type="button" className="btable__link" onClick={onOpen} title={NAME_FIT ? policy.name : undefined}>
+              {policy.name}
+            </button>
+          )}
           <PolicyMarks policy={policy} />
           {/* Migrated or made here: the two act differently (Roll back), so the list says which (owner, 17 Nov 2026). */}
           {migrated && !review && <Badge tone="neutral">Migrated</Badge>}

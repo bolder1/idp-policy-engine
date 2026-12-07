@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type PointerEvent } from 'react'
 import { Check, LayoutGrid } from 'lucide-react'
 import { Chip } from '../kit'
 import { CATEGORIES, WIDGETS, WIDGET_IDS, type Category, type WidgetId } from './model'
@@ -12,18 +12,29 @@ import { A11Y } from './a11y'
 import { LivePicture } from './pictures-live'
 import { shows } from '../rollout'
 import { NO_GLOBAL_DEFAULT } from '../no-global-default'
+import { WidgetPanel } from './WidgetPanel'
 
 /* The widget itself as its picture (rollout.ts dashboardPictures). Design only. */
 const PICTURES = shows('dashboardPictures')
+/* Beside the board rather than over it (rollout.ts widgetPanel, WidgetPanel.tsx). Design only. */
+const PANEL = shows('widgetPanel')
+/* A card in the panel can be carried onto the board and let go where it should go (rollout.ts panelDrag). Design only. */
+const DRAG = PANEL && shows('panelDrag')
 /* With no Global Default (Design), an app no active policy covers is blocked, not open (dashboardOneStory). */
 const BLOCKED_GAPS = shows('dashboardOneStory') && NO_GLOBAL_DEFAULT
 /* An app still on its old policy is not blocked, so the blurb names only what is true of every gap (oldPoliciesDecide). */
 const OLD_DECIDES = shows('oldPoliciesDecide')
+/* The list leaves out an app its old policy decides, so the blurb says what every listed app shares (appsWithoutCount). */
+const GAP_COUNT = OLD_DECIDES && shows('appsWithoutCount')
 
 /* Where Check access is withheld (Dev handoff, rollout.ts activityAndChecks), Quick actions doesn't promise it. */
 const blurbOf = (w: WidgetId): string =>
   HIDE_CHECKS && w === 'shortcuts'
     ? 'New policy, add an app, add a user'
+    : GAP_COUNT && w === 'apps-without'
+      ? 'Apps with no policy deciding their sign-ins'
+    : GAP_COUNT && w === 'coverage'
+      ? 'Apps with an active policy, their old policy, a policy that is not active, or none'
     : OLD_DECIDES && w === 'apps-without'
       ? 'Apps with no active policy of their own'
       : BLOCKED_GAPS && w === 'apps-without'
@@ -58,6 +69,7 @@ export function Library({
   onAdd,
   onRemove,
   onClose,
+  onPick,
   row = null,
   theme,
 }: {
@@ -68,8 +80,11 @@ export function Library({
   onAdd: (w: WidgetId) => void
   onRemove: (w: WidgetId) => void
   onClose: () => void
-  /** Opened from a row's Add here: only what fits that row and is not on the dashboard yet. */
-  row?: { label: string; fits: (w: WidgetId) => boolean } | null
+  /** A card pressed for carrying onto the board (panelDrag): `landed` is called once it is let go on a place. */
+  onPick?: (w: WidgetId, e: PointerEvent<HTMLElement>, landed: () => void) => void
+  /** Opened from a row's Add here, or a spot that starts a row (boardSpots): only what fits there and is not on the
+      dashboard yet. `title`, `by` and `none` replace the row's own words. */
+  row?: { label: string; fits: (w: WidgetId) => boolean; title?: string; by?: string; none?: string } | null
   /** The board's theme, so a picture's data is in the colours it will have on the board (dashboardPolish). */
   theme?: ThemeId
 }) {
@@ -79,9 +94,18 @@ export function Library({
   /* The first shelf as the popup opens and the rest once it has landed: forty cards drawn at once took a frame of
      their own, in the middle of the popup's rise. A search or a chip shows everything it finds at once. */
   const [landed, setLanded] = useState(false)
+  /* What was added since it opened, which says Added rather than On the dashboard (widgetPanel). */
+  const [fresh, setFresh] = useState<ReadonlySet<WidgetId>>(new Set())
+  const addFresh = (w: WidgetId) => {
+    if (PANEL) setFresh((f) => new Set(f).add(w))
+    onAdd(w)
+  }
+  /* Carried onto the board, a card says Added only once it lands: let go anywhere else, nothing was added. */
+  const pick = DRAG && onPick ? (w: WidgetId, e: PointerEvent<HTMLElement>) => onPick(w, e, () => setFresh((f) => new Set(f).add(w))) : undefined
   useEffect(() => {
     if (!open) {
       setLanded(false)
+      setFresh(new Set())
       return
     }
     const t = window.setTimeout(() => setLanded(true), 320)
@@ -112,8 +136,10 @@ export function Library({
 
   const shelves: { value: Shelf; label: string }[] = [{ value: 'all', label: 'All widgets' }, ...CATEGORIES, ...(row ? [] : [{ value: 'on' as const, label: 'On this dashboard' }])]
 
-  return (
-    <Market open={open} title={row ? `Add to ${row.label}` : 'Add widgets'} by={row ? 'Widgets that fit this row' : A11Y ? undefined : 'Pick what this dashboard shows'} icon={LayoutGrid} query={q} onQuery={setQ} placeholder="Search widgets" onClose={onClose}>
+  const title = row ? (row.title ?? `Add to ${row.label}`) : 'Add widgets'
+  const by = row ? (row.by ?? 'Widgets that fit this row') : undefined
+  const body = (
+    <>
       <div className="bmarket__chips" role="group" aria-label="Widgets by need">
         {shelves.map((s) => (
           <Chip key={s.value} active={shelf === s.value} onClick={() => setShelf(s.value)}>
@@ -126,23 +152,63 @@ export function Library({
           <h3 className="bgal__section">{s.label}</h3>
           <div className="bgal__grid">
             {s.widgets.map((w) => (
-              <WidgetCard key={`${s.key}${w}`} widget={w} on={has(w)} theme={theme} onAdd={onAdd} onRemove={onRemove} />
+              <WidgetCard key={`${s.key}${w}`} widget={w} on={has(w)} fresh={fresh.has(w)} theme={theme} onAdd={addFresh} onRemove={onRemove} onPick={pick} />
             ))}
           </div>
         </section>
       ))}
       {sections.length === 0 && (
-        <p className="bdash-market__none">{shelf === 'on' && !words ? 'Nothing on this dashboard yet' : row && !words ? 'Nothing else fits this row' : `No widget matches “${q.trim()}”`}</p>
+        <p className="bdash-market__none">{shelf === 'on' && !words ? 'Nothing on this dashboard yet' : row && !words ? (row.none ?? 'Nothing else fits this row') : `No widget matches “${q.trim()}”`}</p>
       )}
+    </>
+  )
+  return PANEL ? (
+    <WidgetPanel open={open} title={title} by={by} query={q} onQuery={setQ} placeholder="Search widgets" onClose={onClose}>
+      {body}
+    </WidgetPanel>
+  ) : (
+    <Market open={open} title={title} by={by ?? (A11Y ? undefined : 'Pick what this dashboard shows')} icon={LayoutGrid} query={q} onQuery={setQ} placeholder="Search widgets" onClose={onClose}>
+      {body}
     </Market>
   )
 }
 
-function WidgetCard({ widget, on, theme, onAdd, onRemove }: { widget: WidgetId; on: boolean; theme?: ThemeId; onAdd: (w: WidgetId) => void; onRemove: (w: WidgetId) => void }) {
+function WidgetCard({
+  widget,
+  on,
+  fresh = false,
+  theme,
+  onAdd,
+  onRemove,
+  onPick,
+}: {
+  widget: WidgetId
+  on: boolean
+  /** Added since the library opened (widgetPanel). */
+  fresh?: boolean
+  theme?: ThemeId
+  onAdd: (w: WidgetId) => void
+  onRemove: (w: WidgetId) => void
+  /** Pressed anywhere but its button: carry it onto the board (panelDrag). Only while it is not on the dashboard. */
+  onPick?: (w: WidgetId, e: PointerEvent<HTMLElement>) => void
+}) {
   const m = WIDGETS[widget]
   const need = CATEGORIES.find((c) => c.value === m.category)?.label ?? ''
+  const carry = onPick && !on
   return (
-    <article className={`bgcard bdash-wcard is-cat-${HUE[m.category]}`}>
+    <article
+      className={`bgcard bdash-wcard is-cat-${HUE[m.category]}${carry ? ' is-carry' : ''}`}
+      onPointerDown={
+        carry
+          ? (e) => {
+              if ((e.target as HTMLElement).closest('button, a, input')) return
+              /* No text selection or focus from the press: what follows is a drag. */
+              e.preventDefault()
+              onPick(widget, e)
+            }
+          : undefined
+      }
+    >
       <span className="bgcard__cat">{need}</span>
       <div className="bgcard__in">
         {PICTURES ? (
@@ -165,7 +231,7 @@ function WidgetCard({ widget, on, theme, onAdd, onRemove }: { widget: WidgetId; 
             {on && (
               <span className="bgcard__done">
                 <Check size={14} strokeWidth={2.2} aria-hidden />
-                On the dashboard
+                {fresh ? 'Added' : 'On the dashboard'}
               </span>
             )}
             <button
@@ -174,7 +240,7 @@ function WidgetCard({ widget, on, theme, onAdd, onRemove }: { widget: WidgetId; 
               aria-label={on ? `Remove ${m.name} from the dashboard` : `Add ${m.name} to the dashboard`}
               onClick={() => (on ? onRemove(widget) : onAdd(widget))}
             >
-              {on ? 'Remove' : 'Add to dashboard'}
+              {on ? 'Remove' : PANEL ? 'Add' : 'Add to dashboard'}
             </button>
           </div>
         </div>

@@ -3,7 +3,8 @@ import { ArrowLeft, CircleHelp, LayoutGrid, Store, Trash2 } from 'lucide-react'
 import { Button, Chip, IconButton, RowMenu } from '../kit'
 import { shows } from '../rollout'
 import { allCells, fromSpecs } from './layout'
-import { LayoutPreview } from './LayoutPreview'
+import { LayoutArt } from './layout-art'
+import { FullPreview, LayoutPreview } from './LayoutPreview'
 import { Market } from './Market'
 import { MiniRows } from './mini'
 import { NEEDS, ROLES, WIDGETS, roleOf, type DashTemplate, type LayoutRole, type TemplateNeed } from './model'
@@ -14,6 +15,10 @@ import { withoutWithheld } from './withheld'
 
 /* Layouts by use case, each with its own picture and a preview before it is used (rollout.ts dashboardUseCases). */
 const USE = shows('dashboardUseCases')
+/* The preview on the whole window, the board at its own size (rollout.ts layoutPreviewFull). */
+const FULL = USE && shows('layoutPreviewFull')
+/* A card's picture is an illustration of the layout's job, not its first screen scaled down (rollout.ts layoutArt). */
+const ART = USE && shows('layoutArt')
 
 /* -----------------------------------------------------------------------------
    Layouts: where a dashboard starts, as a gallery like the template store
@@ -89,8 +94,11 @@ export function Gallery({
   const last = useRef<GalleryMode>('layout')
   if (mode) last.current = mode
   const w = WORDS[mode ?? last.current]
+  /* The preview inside the popup; on the whole window (FULL) the popup keeps its list under it. */
+  const inside = USE && !FULL && preview
 
   return (
+    <>
     <Market
       open={mode !== null}
       title={w.title}
@@ -102,8 +110,9 @@ export function Gallery({
       closeLabel={w.close}
       onClose={onClose}
       onBack={() => setPreview(null)}
+      covered={FULL && !!preview}
       detail={
-        USE && preview ? (
+        inside ? (
           <div className="bdetail__head">
             <IconButton icon={ArrowLeft} label="Back to layouts" onClick={() => setPreview(null)} />
             <div className="bdetail__words">
@@ -116,7 +125,7 @@ export function Gallery({
         ) : undefined
       }
     >
-      {USE && preview ? (
+      {inside ? (
         <section className={`bdetail bdash-ldetail is-cat-${hueOf(preview)}`} aria-label={preview.name}>
           {preview.answers && preview.answers.length > 0 && (
             <ul className="bdash-answers" aria-label="What it answers">
@@ -167,6 +176,10 @@ export function Gallery({
       </>
       )}
     </Market>
+    {FULL && (
+      <FullPreview t={preview} hue={preview ? hueOf(preview) : 'neutral'} theme={theme} go={w.go} by={(mode ?? last.current) === 'new' ? '' : w.by} onBack={() => setPreview(null)} onUse={onUse} />
+    )}
+    </>
   )
 }
 
@@ -201,14 +214,27 @@ function LayoutCard({ t, go, onUse, onRemove }: { t: DashTemplate; go: string; o
 }
 
 /* A use case's card (dashboardUseCases): its picture is the layout's first screen with its own widgets, and its one
-   button opens the preview, as a template's card in the store does. */
+   button opens the preview, as a template's card in the store does. With layoutArt the picture is the layout's own
+   illustration (layout-art.tsx), which plays once while the card is pointed at or has focus, then holds. */
 function UseCaseCard({ t, theme, onPreview, onRemove }: { t: DashTemplate; theme?: ThemeId; onPreview: (t: DashTemplate) => void; onRemove?: (t: DashTemplate) => void }) {
   const need = t.own ? 'Yours' : (SECTIONS.find((n) => n.value === sectionOf(t))?.label ?? '')
   const rows = useMemo(() => withoutWithheld(fromSpecs(t.rows)), [t])
+  const [hot, setHot] = useState(false)
   return (
-    <article className={`bgcard bdash-lcard is-cat-${hueOf(t)}`}>
+    <article
+      className={`bgcard bdash-lcard is-cat-${hueOf(t)}${ART ? ' is-art' : ''}`}
+      onPointerEnter={ART ? () => setHot(true) : undefined}
+      onPointerLeave={ART ? () => setHot(false) : undefined}
+      onFocus={ART ? () => setHot(true) : undefined}
+      onBlur={ART ? (e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setHot(false) : undefined}
+    >
       <span className="bgcard__cat">{need}</span>
       <div className="bgcard__in">
+        {ART ? (
+          <div className="bgcard__canvas is-picture">
+            <LayoutArt id={t.own ? 'own' : t.id} hot={hot} />
+          </div>
+        ) : (
         <div className="bgcard__canvas is-live">
           {rows.length > 0 ? (
             <LayoutPicture rows={rows} theme={theme} />
@@ -218,6 +244,7 @@ function UseCaseCard({ t, theme, onPreview, onRemove }: { t: DashTemplate; theme
             </span>
           )}
         </div>
+        )}
         <div className="bgcard__body">
           <div className="bgcard__head">
             <h3 className="bgcard__h" title={t.name}>

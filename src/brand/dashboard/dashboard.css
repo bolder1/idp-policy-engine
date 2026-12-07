@@ -1892,6 +1892,21 @@ button.bdw-bar__row:hover .bdw-bar {
   gap: var(--space-3);
   min-height: 24px;
 }
+/* rollout.ts checkLastSignIn: the person's last sign-in to the app, under the run, as Sign-in activity lists it. */
+.bdw-check__last {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.bdw-check__said {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+}
 .bdw-cells {
   display: grid;
   flex: 1;
@@ -3816,6 +3831,211 @@ button.bdw-bar__row:hover .bdw-bar {
   font-size: var(--fs-base);
 }
 
+/* ---- The preview on the whole window (rollout.ts layoutPreviewFull) ---------------------------------------------------
+   The page's own grey with a white bar across the top that stays put; under it the layout at the board's own width,
+   scrolling. The bar holds Back, the name with the store's amber Preview chip, and the one button. */
+.bdash-full {
+  --tpl: var(--text-secondary);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-page);
+  outline: none;
+}
+.bdash-full.is-cat-quick {
+  --tpl: var(--tpl-quick);
+}
+.bdash-full.is-cat-device {
+  --tpl: var(--tpl-device);
+}
+.bdash-full.is-cat-risk {
+  --tpl: var(--tpl-risk);
+}
+.bdash-full.is-cat-compliance {
+  --tpl: var(--tpl-compliance);
+}
+.bdash-full.is-cat-reuse {
+  --tpl: var(--start-reuse);
+}
+.bdash-full__bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-9);
+  background: var(--surface-raised);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+  box-shadow: var(--el-low);
+}
+.bdash-full__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.bdash-full__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.bdash-full__name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bdash-full__chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 24px;
+  padding: 0 var(--space-4);
+  border: var(--bw-thin) solid color-mix(in srgb, var(--fb-notice-fg) 28%, var(--fb-notice-bg));
+  border-radius: var(--radius-pill);
+  background: var(--fb-notice-bg);
+  color: var(--fb-notice-fg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.bdash-full__blurb {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bdash-full__go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+}
+.bdash-full__by {
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+}
+.bdash-full__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-8) var(--space-9) var(--space-11);
+}
+.bdash-full__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  margin: 0 auto;
+}
+.bdash-full__answers {
+  padding: 0;
+}
+.bdash-full__board {
+  position: relative;
+}
+@media (max-width: 900px) {
+  .bdash-full__by {
+    display: none;
+  }
+}
+
+/* ---- Add widgets beside the board (rollout.ts widgetPanel) -------------------------------------------------------------
+   The panel stands on the right under the top bar, left of the page's scrollbar (WidgetPanel.tsx reads both edges), and
+   the page makes room for it so the board narrows beside it. 312px and a 24px gap (room for a row's slot, boardSpots)
+   leave a 1366px window's board, in Customize, 732px wide: still columns, not stacked (Board.tsx stacks under 720).
+   The store's cards, one to a line. */
+/* One width for the panel, the room the page makes for it, and where toasts land beside it. A variable only: it changes
+   nothing until one of the rules below reads it. */
+:root {
+  --bdash-panel-w: 312px;
+}
+/* Toasts land top right (shell.css .bshell__toast), where the panel stands: while it is open they land beside it. */
+:root:has(.bdash-wpanel) .bshell__toast {
+  right: calc(var(--bdash-panel-w) + var(--space-9));
+}
+.bpage.bdash.has-panel {
+  padding-right: calc(var(--bdash-panel-w) + var(--space-8));
+}
+.bdash-wpanel {
+  position: fixed;
+  top: var(--nav-topbar-h);
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  width: var(--bdash-panel-w);
+  max-width: 100%;
+  border-left: var(--bw-thin) solid var(--border-subtle);
+  background: var(--surface-overlay);
+  box-shadow: var(--el-overlay);
+}
+.bdash-wpanel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5) var(--space-5) var(--space-6);
+}
+.bdash-wpanel__words {
+  min-width: 0;
+}
+.bdash-wpanel__words h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+.bdash-wpanel__words p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+}
+.bdash-wpanel__find {
+  padding: 0 var(--space-6) var(--space-5);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.bdash-wpanel__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--space-6) var(--space-9);
+}
+.bdash-wpanel .bmarket__chips {
+  margin: 0 0 var(--space-6);
+}
+.bdash-wpanel .bgal__grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  gap: var(--space-5);
+}
+.bdash-wpanel .bdash-market__shelf + .bdash-market__shelf {
+  margin-top: var(--space-8);
+}
+/* A card that can be carried onto the board (rollout.ts panelDrag): it grabs only while the board can take it, in
+   Customize and wide enough to drag on. Its button keeps its own pointer. */
+:root:has(.bdash-board.is-editing:not(.is-stacked)) .bdash-wpanel .bdash-wcard.is-carry {
+  cursor: grab;
+}
+/* Beside the panel the page is as narrow as a small window, so the dock folds as it does there and keeps to one line. */
+.bdash[data-polish].has-panel .bdash-dock__wide {
+  display: none;
+}
+.bdash[data-polish].has-panel .bdash-dock__more {
+  display: inline-flex;
+}
+
 /* ---- Live (rollout.ts dashboardAlive) ---------------------------------------------------------------------------------
    The switch rides the bar beside Range; a sign-in that has just arrived slides in at the head of Recent sign-ins with a
    blue wash that fades. Blue, not orange: it is news, not an action. */
@@ -4246,4 +4466,129 @@ button.bdw-bar__row:hover .bdw-bar {
   position: relative;
   height: 260px;
   background: var(--surface-sunken);
+}
+
+/* ---- Customize: where a widget can go (rollout.ts boardSpots) ------------------------------------------------------
+   Dashed and quiet, in the board's margins, so they never sit on a widget: a slot just past the end of a row with room
+   (pointing at it outlines the row it adds to), a + between two rows in the handles' column (pointing at it draws the
+   line where the new row starts), and a dashed row at the foot. Grey, then darker when pointed at: adding is not a
+   selection, so no blue, and the one orange button is Done. */
+.bdash-spot {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  border: var(--bw-default) dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+.bdash-spot:hover,
+.bdash-spot:focus-visible {
+  border-color: var(--text-tertiary);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+.bdash-spot:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+.bdash-spot.is-row {
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--space-2));
+  width: var(--space-6);
+}
+.bdash-band:has(> .bdash-spot.is-row:is(:hover, :focus-visible))::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: var(--bw-default) dashed var(--text-tertiary);
+  border-radius: calc(var(--radius-xl) + 6px);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.bdash-spot.is-foot {
+  top: 0;
+  right: 0;
+  left: 0;
+}
+.bdash-gap {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+  pointer-events: none;
+}
+.bdash-gap__add {
+  position: absolute;
+  top: -12px;
+  left: -38px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: var(--bw-default) dashed var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-page);
+  color: var(--text-tertiary);
+  pointer-events: auto;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+.bdash-gap__add:hover,
+.bdash-gap__add:focus-visible {
+  border-style: solid;
+  border-color: var(--text-tertiary);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+.bdash-gap__add:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+.bdash-gap__line {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  border-top: var(--bw-default) dashed var(--text-tertiary);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.bdash-gap__line span {
+  position: absolute;
+  top: -12px;
+  left: var(--space-5);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-page);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 22px;
+}
+.bdash-gap:has(.bdash-gap__add:is(:hover, :focus-visible)) .bdash-gap__line {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bdash-spot,
+  .bdash-gap__add,
+  .bdash-gap__line {
+    transition: none;
+  }
 }

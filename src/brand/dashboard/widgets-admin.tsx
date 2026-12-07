@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import {
   AppWindow,
   ArrowRight,
@@ -37,7 +37,15 @@ import { BarChart, CategoryBar, Meter, Tracker, WaveChart, type Part, type Serie
 import { RAMP, figureCaption, fmt, pct, useMigrationOpen } from './format'
 import { viewOf } from './model'
 import { ADMIN_ACTIVITY, CONNECTIONS, DORMANT, LICENSE, REQUESTS, SYNCS, agoWord, answer, registrations, useAnswered } from './seed'
-import { NOW, personAt, pickAt, timeAxis, useActivity, usePolicyFacts } from './sources'
+import { NOW, ONE_STORY, personAt, pickAt, timeAxis, useActivity, usePolicyFacts, wholeRowsOf } from './sources'
+import { lastSignInOf } from './week'
+import { shows } from '../rollout'
+import { CANT_TELL } from '../decision-words'
+import { DENY_REASON_WORD } from '../screens/testing/deny-reason'
+import { TestingSessionContext } from '../screens/testing/session-state'
+import { formOf } from '../screens/testing/sign-in-form'
+import { checkAccessFrom } from '../screens/guarded-moves'
+import type { ActivityRow } from '../screens/sign-in-tests/activity'
 import { HIDE_CHECKS } from '../tester'
 import { useTile } from './tile-context'
 import { BarList, Clear, Count, Fit, Head, Legend, Mark, More, Row, Table } from './widget-kit'
@@ -47,6 +55,10 @@ import { BarList, Clear, Count, Fit, Head, Legend, Mark, More, Row, Table } from
    what changed, which rules do the work, who is waiting, and how the
    tenant's connections and limits stand.
    -------------------------------------------------------------------------- */
+
+/* rollout.ts checkLastSignIn: Check access's Run also says the person's last sign-in to the app this week, and its
+   link opens Check access on it. Design only. */
+const LAST_SIGN_IN = ONE_STORY && shows('checkLastSignIn')
 
 /* ---- policies ---------------------------------------------------------------- */
 
@@ -149,13 +161,21 @@ export function CheckAccess() {
   const env = useSimEnv()
   const [person, setPerson] = useState<string | null>(store.users[0]?.id ?? null)
   const [app, setApp] = useState<string | null>(store.apps[0]?.id ?? null)
-  const [result, setResult] = useState<{ for: string; r: TenantResolution } | null>(null)
+  /* Read, not required: a widget drawn as a picture outside the console has no session, and keeps the plain link. */
+  const session = useContext(TestingSessionContext)
+  const [result, setResult] = useState<{ for: string; r: TenantResolution; last: ActivityRow | null } | null>(null)
   const key = `${person}|${app}`
   const run = () => {
     if (!person || !app) return
-    setResult({ for: key, r: resolveSignIn(store.policies, { appId: app, personId: person }, env) })
+    /* checkLastSignIn: what their last sign-in got is read when Run is pressed, like the check (only Run runs). */
+    setResult({ for: key, r: resolveSignIn(store.policies, { appId: app, personId: person }, env), last: LAST_SIGN_IN ? lastSignInOf(wholeRowsOf(store), person, app) : null })
   }
   const r = result?.r
+  const last = result && result.for === key ? result.last : null
+  const open = () => {
+    if (last && session) checkAccessFrom(store, () => session.load(formOf(last.facts, store.zones)))
+    else store.go({ name: 'sign-in-tests' })
+  }
   return (
     <>
       <Head caption="What a sign-in gets" />
@@ -181,8 +201,21 @@ export function CheckAccess() {
             )}
           </span>
         </div>
+        {last && (
+          <div className="bdw-check__last">
+            <span className="bdw-quiet">
+              Last sign-in · {last.when} · {last.from}
+            </span>
+            <span className="bdw-check__said">
+              <Badge tone={last.result === 'allowed' ? 'positive' : last.result === 'blocked' ? 'negative' : 'neutral'}>
+                {last.result === 'allowed' ? 'Allowed' : last.result === 'blocked' ? 'Blocked' : CANT_TELL}
+              </Badge>
+              <span>{last.reason ? DENY_REASON_WORD[last.reason] : (last.policyName ?? 'No policy')}</span>
+            </span>
+          </div>
+        )}
       </div>
-      {!HIDE_CHECKS && <More onClick={() => store.go({ name: 'sign-in-tests' })}>Access checks</More>}
+      {!HIDE_CHECKS && <More onClick={open}>Access checks</More>}
     </>
   )
 }

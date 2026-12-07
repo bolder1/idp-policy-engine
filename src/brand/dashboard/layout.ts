@@ -591,6 +591,13 @@ export function addToRow(rows: readonly Row[], rowId: string, widget: WidgetId):
   return next ? { rows: rows.map((x, i) => (i === r ? next : x)), id: cell.id } : null
 }
 
+/** A widget in a row of its own, before the row `before` or, with null, at the end: a spot between two rows or at the
+    board's foot (rollout.ts boardSpots). */
+export function addAsRow(rows: readonly Row[], before: string | null, widget: WidgetId): { rows: Row[]; id: string } {
+  const cell: Cell = { id: newId('w'), widget, weight: 1 }
+  return { rows: place(rows, cell, { at: 'row', before }) ?? [...rows], id: cell.id }
+}
+
 /** The widgets that would fit a row, of those given. */
 export const fitsRow = (rows: readonly Row[], rowId: string, widgets: readonly WidgetId[]): WidgetId[] => widgets.filter((w) => addToRow(rows, rowId, w) !== null)
 

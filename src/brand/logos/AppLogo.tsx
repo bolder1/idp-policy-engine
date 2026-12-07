@@ -1,9 +1,14 @@
 import { useState } from 'react'
-import { AppWindow } from 'lucide-react'
+import { AppWindow, LayoutGrid } from 'lucide-react'
 
 import { RESOLVED_LOGOS } from './manifest.generated'
 import { LOGO_SOURCES } from './sources'
 import { proposedOnly } from '../console/proposed-only'
+import { shows } from '../rollout'
+
+/** The generic application mark: four squares (rollout `appMarkGrid`), elsewhere the window. Used by the logo's own
+ *  fallback and by any line that says "applications" with no logo to show. */
+export const GenericAppIcon = shows('appMarkGrid') ? LayoutGrid : AppWindow
 
 /* Marks drawn in dark ink on a clear ground, which vanish on the console in dark (26 Nov 2026, rollout.ts darkSweep):
    measured from public/logos, more than a quarter of their opaque pixels under 22% lightness and no tile of their own.
@@ -116,7 +121,7 @@ export function AppLogo({
      in a column of both. */
   return (
     <span className="applogo applogo--generic" style={box} title={label} aria-hidden>
-      <AppWindow size={Math.round(size * 0.62)} strokeWidth={1.7} />
+      <GenericAppIcon size={Math.round(size * 0.62)} strokeWidth={1.7} />
     </span>
   )
 }

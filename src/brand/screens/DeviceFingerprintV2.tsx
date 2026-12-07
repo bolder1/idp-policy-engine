@@ -1728,6 +1728,7 @@ function BasicDetailsForm({
           registrationMfa={profile.registrationMfa}
           registrationMfaMethod={profile.registrationMfaMethod}
           stepUp={profile.stepUp}
+          stepUpAlerts={profile.stepUpAlerts}
           onChange={onChange}
         />
       </section>

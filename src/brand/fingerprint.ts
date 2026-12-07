@@ -36,6 +36,7 @@
    -------------------------------------------------------------------------- */
 
 import { nameTaken } from './data'
+import type { ChallengeEvent } from './step-up-alerts'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUp } from './device-step-up'
 import { AUTH_METHODS } from './methods'
 import { allOf, type CondState } from './predicate'
@@ -1239,6 +1240,8 @@ export interface FingerprintProfile {
   registrationMfaMethod?: string
   /** Trusted device only: what a Medium / High risk device must do (rollout.ts `deviceStepUp`). Absent is the defaults. */
   stepUp?: StepUp
+  /** Trusted device only: the challenge alerts it sends (rollout.ts `alertsSplit`). Absent is all three. */
+  stepUpAlerts?: ChallengeEvent[]
   /* Whether anybody has answered these questions yet.
 
      Not derivable from the values: every field above has a working default, so

@@ -92,3 +92,6 @@
 .bpz__pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .bpz__rest,
 .bpz__none { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-tertiary); }
+
+/* Rollout `trustedPeekNote`: the step-up as one Note under the heading, a sentence a line. */
+.bpeek__note .bpeek__noteline { display: block; }

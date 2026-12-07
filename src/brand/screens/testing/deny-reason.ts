@@ -1,4 +1,4 @@
-import { FALLBACK_NAME, type Rule } from '../../data'
+import { FALLBACK_NAME, type AccessDecision, type Rule } from '../../data'
 import { leaves } from '../../predicate'
 import { hasWho } from '../../rule-who'
 
@@ -52,4 +52,33 @@ export function denyReasonOfRule(rule: Partial<Pick<Rule, 'name' | 'when' | 'who
   const named = rule.when ? leaves(rule.when).find((c) => OF_CONDITION[c.typeId]) : undefined
   if (named) return OF_CONDITION[named.typeId]
   return hasWho(rule.who) ? 'group' : 'rule'
+}
+
+/** The reason a condition of this type names when it fails, or null when it names none of them. */
+export const reasonOfCondition = (typeId: string): DenyReason | null => OF_CONDITION[typeId] ?? null
+
+/** A rule a refused sign-in walked past on its way to Nothing else matched, as `nearestMiss` reads it. */
+export interface PassedRule {
+  /** Its THEN. A rule that denies is never the one the person missed. */
+  decision: AccessDecision
+  /** Switched off: passed without a question. */
+  off: boolean
+  /** No who, or a who that holds this person. */
+  forThem: boolean
+  /** Its failing conditions in its own order (the closest card's), each as the reason it names: null when none. */
+  failed: readonly (DenyReason | null)[]
+}
+
+/**
+ * Why a sign-in that fell to Nothing else matched was refused, said as what it missed (rollout.ts nearestMiss).
+ * Of the rules that would have let this person in and are for them, the one they came closest to (fewest failing
+ * conditions, the earlier on a tie, as the walk met them) names its first failing condition. When every such rule is
+ * for other people, `group`. No rule that lets anyone in, or a miss no reason names, keeps `default-deny`. PURE.
+ */
+export function nearestMiss(rules: readonly PassedRule[]): DenyReason {
+  const open = rules.filter((r) => !r.off && r.decision !== 'deny')
+  const mine = open.filter((r) => r.forThem && r.failed.length > 0)
+  if (mine.length === 0) return open.length > 0 && open.every((r) => !r.forThem) ? 'group' : 'default-deny'
+  const nearest = mine.reduce((best, r) => (r.failed.length < best.failed.length ? r : best))
+  return nearest.failed.find((f) => f !== null) ?? 'default-deny'
 }

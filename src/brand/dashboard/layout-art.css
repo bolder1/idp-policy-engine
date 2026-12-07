@@ -1,0 +1,135 @@
+/* A layout card's picture (layout-art.tsx). Tokens only, light mode, 12px at the smallest. Every rule is scoped to
+   .lart, so the sheet loads for every line without touching anything else. Colour comes from the card's shelf
+   (`--tpl`, `--tpl-wash-2`, set on `.bgcard.is-cat-*` in create.css), with a blue fallback outside a card. */
+
+.lart {
+  --lart-ink: var(--tpl, var(--fb-info-dot));
+  --lart-soft: var(--tpl-wash-2, var(--fb-info-bg));
+  display: inline-block;
+  flex: none;
+  width: 240px;
+  height: 132px;
+  line-height: 0;
+}
+.lart__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- Words ---- */
+.lart__t {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  fill: var(--text-secondary);
+}
+.lart__t.is-strong { fill: var(--text-primary); font-weight: var(--fw-semibold); }
+.lart__t.is-big { fill: var(--text-primary); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); }
+.lart__t.is-ink { fill: var(--lart-ink); font-weight: var(--fw-semibold); }
+.lart__t.is-good { fill: var(--fb-positive-fg); font-weight: var(--fw-semibold); }
+
+/* ---- Surfaces ---- */
+.lart__base { fill: var(--surface-raised); stroke: var(--border-subtle); stroke-width: 1; }
+.lart__shade { fill: var(--lart-soft); }
+.lart__soft { fill: var(--lart-soft); }
+rect.lart__base, rect.lart__shade { rx: var(--radius-lg); }
+.lart__ghost {
+  fill: var(--surface-raised);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  rx: var(--radius-lg);
+}
+.lart__slot {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+.lart__row { fill: var(--lart-soft); stroke: var(--lart-ink); stroke-width: 1; rx: var(--radius-sm); }
+.lart__fix { fill: var(--fb-positive-bg); stroke: var(--fb-positive-border); stroke-width: 1; rx: var(--radius-md); }
+.lart__hub { fill: var(--lart-ink); rx: var(--radius-lg); }
+.lart__wash { fill: var(--lart-soft); }
+
+/* ---- Lines ---- */
+.lart__ink-s,
+.lart__track,
+.lart__ln,
+.lart__ring,
+.lart__lead,
+.lart__arrow,
+.lart__wire,
+.lart__skel,
+.lart__hand,
+.lart__lens,
+.lart__rule,
+.lart__plus,
+.lart__hub-glyph,
+.lart__badge-tick,
+.lart__pulse,
+.lart__open { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.lart__ink-s { stroke: var(--lart-ink); stroke-width: 2; }
+.lart__ink-f { fill: var(--lart-ink); }
+.lart__track { stroke: var(--lart-soft); stroke-width: 9; }
+.lart__ring { stroke: var(--border-default); stroke-width: 1; }
+.lart__arrow { stroke: var(--text-tertiary); stroke-width: 2; }
+.lart__wire { stroke: var(--border-strong); stroke-width: 1.5; }
+.lart__skel { stroke: var(--border-default); stroke-width: 6; }
+.lart__hand { stroke: var(--lart-ink); stroke-width: 2.5; }
+.lart__hand.is-short { stroke: var(--text-primary); }
+.lart__lens { stroke: var(--text-tertiary); stroke-width: 1.75; }
+.lart__rule { stroke: var(--border-subtle); stroke-width: 1; }
+.lart__plus { stroke: var(--surface-raised); stroke-width: 2.25; }
+.lart__hub-glyph { stroke: var(--surface-raised); stroke-width: 2; }
+.lart__open { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 3; }
+
+/* Widths last, so a width class beats the line's own. */
+.lart__w15 { stroke-width: 1.5; }
+.lart__w18 { stroke-width: 1.8; }
+.lart__w2 { stroke-width: 2; }
+.lart__w25 { stroke-width: 2.5; }
+.lart__w6 { stroke-width: 6; }
+.lart__w8 { stroke-width: 8; }
+.lart__w9 { stroke-width: 9; }
+
+/* ---- Shields, badges, the stamp ---- */
+.lart__shield { fill: var(--lart-soft); stroke: var(--lart-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.lart__shield.is-big { stroke-width: 2; }
+.lart__badge { fill: var(--fb-positive-dot); }
+.lart__badge-tick { stroke: var(--surface-raised); stroke-width: 2; }
+.lart__stamp { fill: var(--surface-raised); stroke: var(--lart-ink); stroke-width: 2; }
+.lart__stamp.is-inner { fill: none; stroke-width: 1; stroke-dasharray: 2 3; }
+
+/* ---- Sign-ins: allowed, MFA, blocked ---- */
+.lart__ln { stroke-width: 2; }
+.lart__ln.is-good { stroke: var(--fb-positive-dot); }
+.lart__ln.is-info { stroke: var(--fb-info-dot); }
+.lart__ln.is-bad { stroke: var(--fb-negative-dot); }
+.lart__area.is-good { fill: color-mix(in srgb, var(--fb-positive-dot) 16%, var(--surface-raised)); }
+.lart__area.is-info { fill: color-mix(in srgb, var(--fb-info-dot) 18%, var(--surface-raised)); }
+.lart__area.is-bad { fill: color-mix(in srgb, var(--fb-negative-dot) 20%, var(--surface-raised)); }
+
+/* ---- The radar ---- */
+.lart__sweep { fill: color-mix(in srgb, var(--lart-ink) 16%, transparent); }
+.lart__quiet { fill: var(--text-tertiary); }
+.lart__dot.is-bad { fill: var(--fb-negative-dot); }
+.lart__dot.is-notice { fill: var(--fb-notice-dot); }
+.lart__lead { stroke-width: 1.25; stroke-dasharray: 3 3; }
+.lart__lead.is-bad { stroke: var(--fb-negative-dot); }
+.lart__lead.is-notice { stroke: var(--fb-notice-dot); }
+.lart__pulse { stroke-width: 1.5; }
+.lart__pulse.is-bad { stroke: var(--fb-negative-dot); }
+.lart__pulse.is-ink { stroke: var(--lart-ink); }
+
+/* ---- Pills: the console's one family ---- */
+.lart__chip rect { rx: var(--radius-pill); stroke-width: 1; }
+.lart__chip .lart__t { font-weight: var(--fw-medium); }
+.lart__chip.is-good rect { fill: var(--fb-positive-bg); stroke: var(--fb-positive-border); }
+.lart__chip.is-good .lart__t { fill: var(--fb-positive-fg); }
+.lart__chip.is-bad rect { fill: var(--fb-negative-bg); stroke: var(--fb-negative-border); }
+.lart__chip.is-bad .lart__t { fill: var(--fb-negative-fg); }
+.lart__chip.is-notice rect { fill: var(--fb-notice-bg); stroke: var(--fb-notice-border); }
+.lart__chip.is-notice .lart__t { fill: var(--fb-notice-fg); }
+.lart__chip.is-info rect { fill: var(--fb-info-bg); stroke: var(--fb-info-border); }
+.lart__chip.is-info .lart__t { fill: var(--fb-info-fg); }
+.lart__chip.is-ink rect { fill: var(--lart-soft); stroke: none; }
+.lart__chip.is-ink .lart__t { fill: var(--text-primary); }
+.lart__chip.is-plain rect { fill: var(--surface-raised); stroke: var(--border-default); }

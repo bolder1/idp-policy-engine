@@ -312,9 +312,12 @@ export function PolicyPage({
   rulesOf,
   rulesAside,
   heroNotes,
+  heroStrip,
 }: {
   /** Lines said inside the overview card, under its name (Add existing policy, rollout `addExistingTrim`). */
   heroNotes?: ReactNode
+  /** The card's foot strip while no run is shown (Add existing policy, rollout `heroNotesStrip`). */
+  heroStrip?: ReactNode
   /** The rules the canvas draws in place of the stored ones: the saved draft's, while the Policy details drawer's
    *  Draft / Live switch is on Draft (rollout.ts `drawerDraftRules`). The card above keeps the live policy. */
   rulesOf?: Pick<Policy, 'rules' | 'fallback'>
@@ -379,7 +382,7 @@ export function PolicyPage({
         notes={heroNotes}
         facts={policyFacts(policy, { apps, groups, users }, onEdit && !preview ? () => onEdit({ kind: 'policy', policyId: policy.id }) : undefined)}
         strip={
-          !plan ? undefined : depends ? (
+          !plan ? heroStrip : depends ? (
             <Verdict tone="notice" icon={CircleHelp} title="Depends" line={dependsLine(waitingOn(list), plan.outcome.view.needs)} onPreview={onPreview} />
           ) : decided && by ? (
             <Verdict tone={DECISION_TONE[by.decision]} icon={DECISION_MARK[by.decision]} title="Decided this sign-in" line={`${by.n === null ? by.name : `Rule ${by.n} · ${by.name}`} · ${DECISION_WORDS[by.decision]}`} onPreview={onPreview} />

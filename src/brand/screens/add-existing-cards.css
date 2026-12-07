@@ -48,3 +48,18 @@
 .bpk:hover .bpk__go { color: var(--text-primary); }
 
 .bpk-list { display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* Plain cards (rollout `pickCardsPlain`): the Policies list's shield on a grey square on every card, and the applications line
+   underlined dotted where it lists more on hover. */
+.bpk__art.is-policy {
+  justify-content: center;
+  width: var(--space-9);
+  height: var(--space-9);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.bpk__apps { color: var(--text-link); font-weight: var(--fw-medium); }
+/* The count is the Policies tab's applications trigger (apps-peek.tsx), kept to the meta line's size. */
+.bpk__peek { display: inline-flex; }
+.bpk__peek .btable__app--label { padding: 0 var(--space-2); margin: 0 calc(-1 * var(--space-2)); font-size: inherit; color: var(--text-primary); }

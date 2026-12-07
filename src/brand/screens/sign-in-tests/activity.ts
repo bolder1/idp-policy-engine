@@ -1,13 +1,13 @@
-import { FALLBACK_NAME, enforces, type AccessDecision, type App, type Audience, type Policy } from '../../data'
+import { FALLBACK_NAME, enforces, type AccessDecision, type App, type Audience, type Policy, type Rule } from '../../data'
 import { shows } from '../../rollout'
 import { SPARE_APPS } from '../../spare-apps'
 import { DECISION_WORDS } from '../../decision-words'
 import { ownerOf } from '../app-policies'
-import { DENY_REASON_WORD, denyReasonOfRule, type DenyReason } from '../testing/deny-reason'
+import { DENY_REASON_WORD, denyReasonOfRule, nearestMiss, reasonOfCondition, type DenyReason, type PassedRule } from '../testing/deny-reason'
 import { DEVICE_PRESETS, presetOf } from '../testing/device-presets'
 import { appsWithSignIns, pastReport, type PastReport } from '../testing/test-dock'
 import type { SignInDevice } from '../sign-in-facts'
-import type { SignInFacts, SimEnv } from '../simulate'
+import type { PolicyTrace, RuleTrace, SignInFacts, SimEnv } from '../simulate'
 
 /* -----------------------------------------------------------------------------
    Sign-in activity (the design repo's "investigate a failed sign-in"): the
@@ -82,6 +82,29 @@ export function onOldPolicy(appId: string, policies: readonly Pick<Policy, 'type
   return mine.some((p) => (p.movedFrom?.length ?? 0) > 0 && p.status === 'draft') && !mine.some((p) => enforces(p) || p.status === 'monitor')
 }
 
+/* rollout.ts nearestMiss: a refusal by Nothing else matched names what the person missed. Design only. */
+const NEAREST: boolean = shows('nearestMiss')
+
+/** Why a refused sign-in was refused: the deny rule that matched, else (nearestMiss) what the person missed. */
+function refusalReason(rule: Rule | undefined, policy: Policy | undefined, trace: PolicyTrace | null): DenyReason {
+  if (rule) return denyReasonOfRule(rule)
+  if (!NEAREST || !policy || !trace || trace.outOfAudience) return denyReasonOfRule({ name: FALLBACK_NAME })
+  if (trace.blacklist) return 'zone'
+  return nearestMiss(trace.steps.map((s) => passedOf(policy.rules[s.index], s)))
+}
+
+/** A traced rule as `nearestMiss` reads it: only the card that came closest says what failed. */
+function passedOf(rule: Rule, s: RuleTrace): PassedRule {
+  const card = s.card !== null ? rule.when.cards[s.card] : undefined
+  const onCard = card ? new Set(card.conditions.map((c) => c.id)) : null
+  return {
+    decision: rule.decision,
+    off: s.kind === 'off',
+    forThem: s.who === 'none' || s.who === 'in',
+    failed: s.conditions.filter((c) => c.status === 'fail' && (!onCard || onCard.has(c.conditionId))).map((c) => reasonOfCondition(c.typeId)),
+  }
+}
+
 /** The week's sign-ins on `apps` (less any added this session), newest first within each application. */
 export function signInActivity(policies: readonly Policy[], env: SimEnv, today: Date, apps: readonly Pick<App, 'id' | 'name' | 'addedAt'>[]): ActivityRow[] {
   const rows: ActivityRow[] = []
@@ -107,7 +130,7 @@ export function signInActivity(policies: readonly Policy[], env: SimEnv, today: 
         decision: decided ? res.decision : null,
         policyName: res.decidedBy?.policyName ?? null,
         ruleLine,
-        reason: blocked ? denyReasonOfRule(rule ?? { name: FALLBACK_NAME }) : null,
+        reason: blocked ? refusalReason(rule, policy, res.trace) : null,
         policyId: res.decidedBy?.policyId ?? null,
         ruleKey: decided ? (rule?.id ?? 'fallback') : null,
         weight: r.weight,

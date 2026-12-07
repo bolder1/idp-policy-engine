@@ -43,6 +43,8 @@ Not extended: the decorative canvas options (Circuit, Bento, Deck and the rest).
 
 `DenyReason` is a closed list derived by the evaluator from the failing check or finding: `zone`, `device`, `risk`, `time`, `group`, `default-deny`, `rule`. `no-method` and `account-off` wait until the evaluator reads that state. A lookup maps each existing finding kind and break-in group onto a reason. It is never typed by an admin. Plain-word wording lives in one file so `ui-copy.test.ts` can check it.
 
+**Nearest miss (Design only, 3 Dec 2026, rollout `nearestMiss`).** A refusal by Nothing else matched used to say `default-deny` every time, so a tenant whose policies only list who gets in reads one reason at 100%. On Design it names what the person missed. Of the rules that would let them in (not Deny, not switched off) and are for them, the one they came closest to has the fewest failing conditions on its closest card, the earlier on a tie. Its first failing condition names the reason. When every such rule is for other people, the reason is `group`. No policy, no rule that lets anyone in, or a miss no reason names keeps `default-deny`. Sign-in activity (from the resolver's trace) and Check access's Why (from the run) read it with one function, `nearestMiss` in `testing/deny-reason.ts`.
+
 ### Deny message
 
 `denyMessage` keeps working unchanged. Two optional fields are added to the rule: `denyAction` (a next step, chosen per reason or custom) and `denyContact` (defaults to the tenant's). The preview is What they see, ending on the real deny page: the message, the next step and the contact (the tenant's by default, `TENANT_DENY_CONTACT`). No reason and no reference: those are admin only.

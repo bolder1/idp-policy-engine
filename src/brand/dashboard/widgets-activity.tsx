@@ -6,6 +6,7 @@ import { Face } from '../faces'
 import { AppLogo } from '../logos/AppLogo'
 import { daysLeft } from '../migrate/legacy'
 import { useBrand } from '../store'
+import { enforces } from '../data'
 import { DENY_REASON_WORD } from '../screens/testing/deny-reason'
 import { appearanceNow } from '../appearance'
 import { hourLabel, inWeekOrder } from '../region-time'
@@ -43,19 +44,28 @@ import {
   type ChannelId,
   type SeriesKey,
 } from './seed'
-import { ALIVE, FILTER, NOW, ONE_STORY, personAt, pickAt, recentMix, timeAxis, useActivity, usePolicyFacts, useSignIns, useWeek } from './sources'
+import { ALIVE, FILTER, NOW, ONE_STORY, personAt, pickAt, recentMix, timeAxis, useActivity, usePolicyFacts, useSignIns, useWeek, wholeWeekOf } from './sources'
 import { isFiltered, passes, setBoardFilter, useBoardFilter, type BoardFilter } from './filter'
 import { useLive } from './live'
-import { forRange, splitFor } from './week'
+import { forRange, loneReasonByApp, mostRefusedFirst, signalsFor, splitFor } from './week'
 import type { DenyReason } from '../screens/testing/deny-reason'
 import { onOldPolicy } from '../screens/sign-in-tests/activity'
 
 /* rollout.ts oldPoliciesDecide: an app still on its old policy says so. Design only. */
 const OLD_DECIDES = shows('oldPoliciesDecide')
 import { pickOf, useTile } from './tile-context'
-import { BarList, Clear, Count, Filter, Fit, Head, Legend, Mark, More, Row, Stat, Table, Trend } from './widget-kit'
+import { BarList, Clear, Count, Filter, Fit, Head, Legend, Mark, More, Row, Stat, Table, Trend, type BarItem } from './widget-kit'
 import { shows } from '../rollout'
 import { HIDE_CHECKS } from '../tester'
+
+/* rollout.ts appsWithoutOrder: Apps without a sign-in policy, the most refused first. Design only. */
+const REFUSED_FIRST = ONE_STORY && shows('appsWithoutOrder')
+/* rollout.ts appsWithoutOpen: an app with a policy not active yet says Open policy and opens it. Design only. */
+const OPEN_HELD = shows('appsWithoutOpen')
+/* rollout.ts blockedWhere: one reason behind every refusal is the caption, and the bars are the apps. Design only. */
+const BLOCKED_WHERE = ONE_STORY && shows('blockedWhere')
+/* rollout.ts dashboardSignals: Risk signals counts what the engine's week raised. Design only. */
+const SIGNALS = ONE_STORY && shows('dashboardSignals')
 
 /** The 22 Nov copy round (rollout.ts dashboardPolish). */
 const POLISH = shows('dashboardPolish')
@@ -210,9 +220,11 @@ export function Phishing() {
 export function Coverage() {
   const store = useBrand()
   const f = usePolicyFacts()
+  /* An app its old policy still decides is named apart, so No policy plus Policy not active is the apps-without count. */
   const parts: Part[] = [
     { key: 'on', label: 'Active policy', value: f.covered.size, color: RAMP[0] },
-    { key: 'wait', label: 'Policy not active', value: f.waiting.length, color: RAMP[2] },
+    ...(f.onOld.length ? [{ key: 'old', label: 'Old policy decides', value: f.onOld.length, color: RAMP[1] }] : []),
+    { key: 'wait', label: 'Policy not active', value: f.waiting.length - f.onOld.length, color: RAMP[2] },
     { key: 'none', label: 'No policy', value: f.bare.length, color: RAMP[4] },
   ]
   return (
@@ -230,7 +242,8 @@ export function AppsWithout() {
   const store = useBrand()
   const { preview } = useTile()
   const f = usePolicyFacts()
-  const gaps = [...f.bare, ...f.waiting]
+  /* appsWithoutOrder: the app costing the most refused sign-ins first, whatever the board is narrowed to. */
+  const gaps = REFUSED_FIRST ? mostRefusedFirst(f.gaps, wholeWeekOf(store)) : f.gaps
   return (
     <>
       <Head caption={gaps.length ? `${gaps.length} of ${store.apps.length} apps` : undefined} />
@@ -239,21 +252,29 @@ export function AppsWithout() {
           <Clear>Every app has an active policy</Clear>
         ) : (
           <Fit items={gaps} pitch={52}>
-            {(a) => (
-              <Row
-                key={a.id}
-                lead={<AppLogo appId={a.id} name={a.name} size={28} />}
-                title={a.name}
-                sub={OLD_DECIDES && onOldPolicy(a.id, store.policies) ? 'Old policy decides' : f.waiting.includes(a) ? 'Policy not active' : a.protocol}
-                trail={
-                  !preview && (
-                    <Button size="sm" variant="link" onClick={() => store.go({ name: 'application', appId: a.id, tab: 'policies' })}>
-                      Add policy
-                    </Button>
-                  )
-                }
-              />
-            )}
+            {(a) => {
+              /* appsWithoutOpen: an app whose policy is not active yet opens that policy in the builder, where Activate is. */
+              const held = OPEN_HELD && f.waiting.includes(a) ? f.mine.find((p) => p.appIds.includes(a.id) && !enforces(p)) : undefined
+              return (
+                <Row
+                  key={a.id}
+                  lead={<AppLogo appId={a.id} name={a.name} size={28} />}
+                  title={a.name}
+                  sub={OLD_DECIDES && onOldPolicy(a.id, store.policies) ? 'Old policy decides' : f.waiting.includes(a) ? 'Policy not active' : a.protocol}
+                  trail={
+                    !preview && (
+                      <Button
+                        size="sm"
+                        variant="link"
+                        onClick={() => store.go(held ? { name: 'board', policyId: held.id } : { name: 'application', appId: a.id, tab: 'policies' })}
+                      >
+                        {held ? 'Open policy' : 'Add policy'}
+                      </Button>
+                    )
+                  }
+                />
+              )
+            }}
           </Fit>
         )}
       </div>
@@ -513,10 +534,35 @@ export function Blocked() {
         ? () => store.go({ name: 'sign-in-activity', view: 'sign-ins', reason })
         : open
   const donut = viewOf(tile)?.id === 'donut'
-  const parts: Part[] = reasons.map((r, i) => ({ key: r.reason, label: DENY_REASON_WORD[r.reason], value: r.count, color: RAMP[i % RAMP.length] }))
+  /* blockedWhere: one reason behind every refusal is said once, as the caption; the bars say where they happened. */
+  const week = useWeek()
+  const facts = usePolicyFacts()
+  const lone = BLOCKED_WHERE ? loneReasonByApp(week, t.blocked) : null
+  const openApp = (id: string, name: string) =>
+    FILTER ? () => setBoardFilter({ kind: 'app', key: id, label: name }) : () => store.go({ name: 'sign-in-activity', view: 'sign-ins', appId: id })
+  const parts: Part[] = lone
+    ? lone.apps.map((a, i) => ({ key: a.key, label: a.label, value: a.count, color: RAMP[i % RAMP.length] }))
+    : reasons.map((r, i) => ({ key: r.reason, label: DENY_REASON_WORD[r.reason], value: r.count, color: RAMP[i % RAMP.length] }))
+  const items: BarItem[] = lone
+    ? lone.apps.map((a) => ({
+        key: a.key,
+        label: a.label,
+        value: a.count,
+        lead: <AppLogo appId={a.key} name={a.label} size={18} />,
+        hint: facts.covered.has(a.key) ? undefined : 'No active policy',
+        onClick: preview || (HIDE_CHECKS && !FILTER) ? undefined : openApp(a.key, a.label),
+        on: FILTER ? isFiltered(filter, 'app', a.key) : undefined,
+      }))
+    : parts.map((p) => ({
+        key: p.key,
+        label: p.label,
+        value: p.value,
+        onClick: preview || (HIDE_CHECKS && !FILTER) ? undefined : openOn(p.key as DenyReason),
+        on: FILTER ? isFiltered(filter, 'reason', p.key) : undefined,
+      }))
   return (
     <>
-      <Head caption={rangeCaption(range, 'Reasons')} />
+      <Head caption={lone ? DENY_REASON_WORD[lone.reason] : rangeCaption(range, 'Reasons')} />
       {parts.length === 0 ? (
         <div className="bdw-body">
           <Clear>No sign-in was blocked</Clear>
@@ -528,16 +574,7 @@ export function Blocked() {
         </div>
       ) : (
         <div className="bdw-body">
-          <BarList
-            tone="bad"
-            items={parts.map((p) => ({
-              key: p.key,
-              label: p.label,
-              value: p.value,
-              onClick: preview || (HIDE_CHECKS && !FILTER) ? undefined : openOn(p.key as DenyReason),
-              on: FILTER ? isFiltered(filter, 'reason', p.key) : undefined,
-            }))}
-          />
+          <BarList tone="bad" items={items} />
         </div>
       )}
       {!HIDE_CHECKS && <More onClick={open}>Sign-in activity</More>}
@@ -712,12 +749,19 @@ export function Locations() {
 export function RiskSignals() {
   const { range } = useTile()
   const { t } = useSignIns(range)
-  const counts = split(Math.round((t.mfa + t.blocked) * 0.6), RISK_SIGNALS.map((r) => r.share))
+  const week = useWeek()
+  /* dashboardSignals: what the week's sign-ins raised, the places from Where sign-ins come from's own split. */
+  const items: BarItem[] = SIGNALS
+    ? signalsFor(week, t.all).map((s) => ({ key: s.key, label: s.label, value: s.count }))
+    : (() => {
+        const counts = split(Math.round((t.mfa + t.blocked) * 0.6), RISK_SIGNALS.map((r) => r.share))
+        return RISK_SIGNALS.map((r, i) => ({ key: r.name, label: r.name, value: counts[i] }))
+      })()
   return (
     <>
       <Head caption={rangeCaption(range, 'Raised')} />
       <div className="bdw-body">
-        <BarList items={RISK_SIGNALS.map((r, i) => ({ key: r.name, label: r.name, value: counts[i] }))} />
+        <BarList items={items} />
       </div>
     </>
   )

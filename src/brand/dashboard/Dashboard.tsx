@@ -22,7 +22,7 @@ import { ThemePicker } from './ThemeMenus'
 import { DASHBOARD_THEMES } from './phase'
 import { useMigrationOpen } from './format'
 import { BoardLoading, useBoardLoading } from './widget-state'
-import { addToRow, addWidget, allCells, arrange, findCell, fromSpecs, hasWidget, removeCell, removeRow, type ArrangeMode, type Cell, type Row } from './layout'
+import { addAsRow, addToRow, addWidget, allCells, arrange, findCell, fromSpecs, hasWidget, removeCell, removeRow, type ArrangeMode, type Cell, type Row } from './layout'
 import { withoutWithheld } from './withheld'
 import { setLive, useLive } from './live'
 import { ALIVE, FILTER, weekRowsOf } from './sources'
@@ -95,7 +95,14 @@ const POLISH = shows('dashboardPolish')
 const WALL = shows('dashboardWall')
 const SHARE = shows('dashboardShare')
 const REPORT = shows('dashboardReport')
+/* Add widgets beside the board, which makes room for it (rollout.ts widgetPanel, WidgetPanel.tsx). Design only. */
+const PANEL = shows('widgetPanel')
+/* A panel card carried onto the board lands where it is let go (rollout.ts panelDrag, Library.tsx, Board.tsx). */
+const DRAG = PANEL && shows('panelDrag')
 type Snap = { rows: Row[]; theme: ThemeId }
+/** Where the library was opened from: a row's Add here (what is added joins that row), or a spot between two rows or at
+    the board's foot (it starts a row of its own there; rollout.ts boardSpots). */
+type Slot = { kind: 'row'; id: string; label: string } | { kind: 'new-row'; before: string | null; label: string }
 
 /* On Design the widgets' sections are topics (model.ts CATEGORIES), so grouping by them says topic, not need. */
 const ARRANGED: Record<ArrangeMode, string> = { tidy: 'Tidied up', type: 'Arranged by type', need: POLISH ? 'Arranged by topic' : 'Arranged by need' }
@@ -128,8 +135,8 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   const [said, setSaid] = useState('')
   /* The widget just added or moved, which wears a New or Moved tag in Customize until the next change (tags.ts). */
   const [mark, setMark] = useState<Mark | null>(null)
-  /* The row whose Add here opened the library: what is added goes there (Board.tsx). */
-  const [slot, setSlot] = useState<{ id: string; label: string } | null>(null)
+  /* The row whose Add here opened the library, or the spot that did: what is added goes there (Board.tsx). */
+  const [slot, setSlot] = useState<Slot | null>(null)
   const boardRef = useRef<BoardHandle>(null)
   const page = useRef<HTMLDivElement>(null)
 
@@ -208,8 +215,10 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
 
   /* Sounds are made ready at a quiet moment after the press that opened Customize or the library, so the first toast does
      not stall the glide it arrives with (sound.ts primeSound). */
+  /* Opened with no slot, the library adds anywhere: a slot is set after this, by the row or the spot that opened it. */
   const openLibrary = () => {
     primeSound()
+    setSlot(null)
     setLibrary(true)
   }
   const enter = (withLibrary = false) => {
@@ -225,6 +234,11 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
     setEditing(false)
     setMark(null)
     entered.current = null
+    /* Done puts the panel away with Customize: it stands beside the board, so Done is in reach while it is open. */
+    if (PANEL) {
+      setLibrary(false)
+      setSlot(null)
+    }
   }
   /* Preferences → Dashboard's Customize dashboard: the page asked for Customize before this board mounted. Read after
      each render and spent once, so it opens Customize exactly as the bar's own button does. */
@@ -278,21 +292,37 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   /* The widget last added from the library, brought into view when the library closes. */
   const added = useRef<string | null>(null)
   const add = (w: WidgetId) => {
-    const into = slot ? addToRow(rows, slot.id, w) : null
+    const into = slot?.kind === 'row' ? addToRow(rows, slot.id, w) : slot?.kind === 'new-row' ? addAsRow(rows, slot.before, w) : null
     const r = into ?? addWidget(rows, w)
     commit(r.rows, `${WIDGETS[w].name} added`)
     setMark({ id: r.id, kind: 'new' })
     added.current = r.id
+    /* Beside the board, the widget is brought into view as it lands, not when the library closes. */
+    if (PANEL) bringIntoView(r.id)
     store.showToast(`${WIDGETS[w].name} added`, { label: 'Undo', run: undo })
     /* One widget per Add here: the library closes and the board shows where it went. */
     if (slot) closeLibrary()
   }
+  /* Carried in from the panel and let go on a place (panelDrag): it lands there, said and marked as Add does. It is in
+     view already, where it was let go. Read through a ref: the board calls it when the drag ends, renders later. */
+  const land = (next: Row[], id: string, w: WidgetId) => {
+    commit(next, `${WIDGETS[w].name} added`)
+    setMark({ id, kind: 'new' })
+    store.showToast(`${WIDGETS[w].name} added`, { label: 'Undo', run: undo })
+    if (slot) closeLibrary()
+  }
+  const landing = useRef(land)
+  landing.current = land
+  /* After the commit has drawn it: the tile is on the page on the next tick. Centred, not nearest: at the window's foot
+     it would sit under Customize's dock. */
+  const bringIntoView = (id: string) =>
+    window.setTimeout(() => page.current?.querySelector(`[data-cell="${id}"]`)?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }), 60)
   const closeLibrary = () => {
     setLibrary(false)
     setSlot(null)
     const id = added.current
     added.current = null
-    if (id) window.setTimeout(() => page.current?.querySelector(`[data-cell="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 220)
+    if (id && !PANEL) window.setTimeout(() => page.current?.querySelector(`[data-cell="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 220)
   }
   const patch = (id: string, p: Partial<Pick<Cell, 'view' | 'pick'>>) => {
     const at = findCell(rows, id)
@@ -522,7 +552,7 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   )
 
   return (
-    <div className="bpage bdash bdash-vars" ref={page} data-look={night ? 'dark' : undefined} data-polish={POLISH ? '' : undefined} {...A11Y_ATTR} style={{ ['--dash-brand' as string]: prefs.brand }}>
+    <div className={`bpage bdash bdash-vars${PANEL && library ? ' has-panel' : ''}`} ref={page} data-look={night ? 'dark' : undefined} data-polish={POLISH ? '' : undefined} {...A11Y_ATTR} style={{ ['--dash-brand' as string]: prefs.brand }}>
       <PageHead title="Dashboard" caption="Your tenant at a glance." preview={switches} />
 
       <div className="bdash-tabs">
@@ -548,7 +578,8 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
             art={NEW_EMPTY_ART && <DashboardArt />} icon={LayoutDashboard}
             title="This dashboard is empty"
             action={
-              <Button variant="brand" icon={Plus} onClick={openLibrary}>
+              /* Beside the board (widgetPanel), adding is customizing: Customize opens with it, for Undo and Done. */
+              <Button variant="brand" icon={Plus} onClick={PANEL ? () => enter(true) : openLibrary}>
                 Add widgets
               </Button>
             }
@@ -577,8 +608,12 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
             onSay={setSaid}
             mark={mark}
             onAddHere={(r, i) => {
-              setSlot({ id: r.id, label: `row ${i + 1}` })
               openLibrary()
+              setSlot({ kind: 'row', id: r.id, label: `row ${i + 1}` })
+            }}
+            onAddRow={(before, i) => {
+              openLibrary()
+              setSlot({ kind: 'new-row', before: before?.id ?? null, label: before ? `Between rows ${i} and ${i + 1}` : 'At the end' })
             }}
             onBoard={onBoard}
           />
@@ -691,7 +726,17 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
         onAdd={add}
         onRemove={removeWidget}
         onClose={closeLibrary}
-        row={slot ? { label: slot.label, fits: (w) => addToRow(rows, slot.id, w) !== null } : null}
+        onPick={DRAG ? (w, e, landed) => boardRef.current?.startNew(w, e, (next, id) => {
+          landing.current(next, id, w)
+          landed()
+        }) : undefined}
+        row={
+          slot?.kind === 'row'
+            ? { label: slot.label, fits: (w) => addToRow(rows, slot.id, w) !== null }
+            : slot?.kind === 'new-row'
+              ? { label: slot.label, title: 'Add a row', by: slot.label, none: 'Every widget is on the dashboard', fits: () => true }
+              : null
+        }
         theme={DASHBOARD_THEMES ? theme : 'mono'}
       />
 

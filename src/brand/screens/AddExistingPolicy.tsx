@@ -26,6 +26,10 @@ import { shows } from '../rollout'
 const CARDS: boolean = shows('addExistingCards')
 /* No app name under the title, no "lands" strip, and the two notes inside the policy card (rollout.ts `addExistingTrim`). */
 const TRIM: boolean = shows('addExistingTrim')
+/* The slider's content in a centred popup (rollout `pickerPopup`). */
+const PICK_POPUP: boolean = shows('pickerPopup')
+/* The notes as the card's foot strip (rollout `heroNotesStrip`); elsewhere two lines under its name. */
+const HERO_STRIP: boolean = shows('heroNotesStrip')
 
 /* -----------------------------------------------------------------------------
    Add existing policy, from an application's Policies tab.
@@ -344,8 +348,9 @@ export function AddExistingPolicy({
 
   /* TRIM: what adding it means, said inside the policy card under its name rather than as boxes above it. */
   const alsoOn = picked && kind === 'also' && !(replacing && REPLACE_MAKES_DRAFT) ? appsOf(picked, store.apps) : []
+  const hasNotes = TRIM && !!picked && (alsoOn.length > 0 || !!named)
   const heroNotes =
-    TRIM && picked && (alsoOn.length > 0 || named) ? (
+    hasNotes && !HERO_STRIP ? (
       <ul className="bapp__heronotes">
         {alsoOn.length > 0 && (
           <li className="is-info">
@@ -365,11 +370,40 @@ export function AddExistingPolicy({
         )}
       </ul>
     ) : undefined
+  const heroStrip =
+    hasNotes && HERO_STRIP ? (
+      <div className="bapp__herostrip">
+        {/* The card's own strip, at its foot, as a run's verdict is (InspectPanel `Verdict`): each a mark, a title and
+            one line (owner, 4 Dec 2026: "use the card in a better way"). */}
+        {alsoOn.length > 0 && (
+          <div className="insp__verdict is-neutral">
+            <span className="insp__verdictmark" aria-hidden>
+              <Info size={15} strokeWidth={2.2} />
+            </span>
+            <span className="insp__verdicttext">
+              <b>Shared with {alsoOn.map((a) => a.name).join(', ')}</b>
+              <span>Edits apply to every application it is on.</span>
+            </span>
+          </div>
+        )}
+        {named && (
+          <div className="insp__verdict is-notice">
+            <span className="insp__verdictmark" aria-hidden>
+              <TriangleAlert size={15} strokeWidth={2.2} />
+            </span>
+            <span className="insp__verdicttext">
+              <b>Names {named.name}</b>
+              <span>In its name or a deny message.</span>
+            </span>
+          </div>
+        )}
+      </div>
+    ) : undefined
 
   /* The policy's page, as the preview under the pick: the overview card, then the rules in order, read only. */
   const preview = picked && (
     <div className="insp__page" key={picked.id}>
-      <PolicyPage policyId={picked.id} focus={undefined} plan={null} onOpenOne={() => {}} canvas preview heroNotes={heroNotes} />
+      <PolicyPage policyId={picked.id} focus={undefined} plan={null} onOpenOne={() => {}} canvas preview heroNotes={heroNotes} heroStrip={heroStrip} />
     </div>
   )
 
@@ -561,6 +595,15 @@ export function AddExistingPolicy({
       </Modal>
     )
   }
+
+  const caption = replacing ? `On ${app.name}, in place of ${replacing.name}` : TRIM ? undefined : app.name
+  if (PICK_POPUP)
+    return (
+      <Modal open={open} onClose={onClose} title={replacing ? 'Replace policy' : 'Add existing policy'} width={760} footer={footer}>
+        {caption && <p className="bapp__popcap">{caption}</p>}
+        {body}
+      </Modal>
+    )
 
   return (
     <Drawer

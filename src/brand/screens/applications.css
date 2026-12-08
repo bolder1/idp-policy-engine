@@ -1194,3 +1194,9 @@ button.apol__gdstrip:hover { background: var(--int-ghost-bg-hover); }
 .bapp__heronotes li.is-info svg { color: var(--fb-info-fg); }
 .bapp__heronotes li.is-notice svg { color: var(--fb-notice-fg); }
 .bapp__heronotes b { font-weight: var(--fw-semibold); color: var(--text-primary); }
+/* Rollout `heroNotesStrip`: the same notes at the policy card's foot as the card's own strip (InspectPanel `Verdict`). */
+.bapp__herostrip { display: grid; }
+.bapp__herostrip > .insp__verdict + .insp__verdict { border-top-width: 0; }
+
+/* Rollout `pickerPopup`: the slider's caption, as the popup's first line. */
+.bapp__popcap { margin: 0 0 var(--space-5); font-size: var(--fs-sm); color: var(--text-secondary); }

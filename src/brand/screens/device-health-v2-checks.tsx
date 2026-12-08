@@ -1,10 +1,12 @@
-import { Apple, Laptop, Monitor, Smartphone } from 'lucide-react'
-import type { Brand } from '../logos/BrandMark'
-import { Badge } from '../kit'
+import { useId } from 'react'
+import { Apple, BadgeCheck, Bug, Check, CornerDownRight, Fingerprint, KeyRound, Laptop, Lock, Monitor, MonitorSmartphone, PackageCheck, ScanFace, ShieldOff, Smartphone, type LucideIcon } from 'lucide-react'
+import { BrandMark, type Brand } from '../logos/BrandMark'
+import { Picker } from '../picker'
+import { Badge, TipMark } from '../kit'
 import type { AttrConfigValue, ProfileMode } from '../fingerprint'
-import { HEALTH_OSES, healthChecksFor, savedRows, type HealthOs } from '../device-health-v2'
-import { LIST_COLUMNS, type Choice } from './device-profile-choices'
-import { ChoiceTiles, VersionFloorNote } from './device-profile-parts'
+import { HEALTH_OKTA_WORDS, HEALTH_OSES, healthChecksFor, savedRows, type HealthAttr, type HealthOs, type HealthSource } from '../device-health-v2'
+import { LIST_COLUMNS, checkName, versionError, type Choice } from './device-profile-choices'
+import { AttrControl, ChoiceTiles, VersionFloorNote } from './device-profile-parts'
 import { InlineRow } from './device-profile-wizard'
 import './device-health-v2.css'
 
@@ -41,12 +43,210 @@ const osChoices = (): Choice<HealthOs>[] =>
     }
   })
 
+/* A dropdown, each option the OS's mark and name and nothing under it (owner, 8 Dec 2026:
+   "Make it a dropdown with no subheading"). Design only (rollout.ts `deviceHealthOkta`). */
+const OS_DROPDOWN = HEALTH_OKTA_WORDS
+
 /** The operating system, beside the name on the Profile step. */
 export function OsPick({ value, onPick }: { value: HealthOs; onPick: (os: HealthOs) => void }) {
-  return <ChoiceTiles legend="Operating system" options={osChoices()} value={value} onPick={onPick} />
+  if (!OS_DROPDOWN) return <ChoiceTiles legend="Operating system" options={osChoices()} value={value} onPick={onPick} />
+  return (
+    <div className="bfp2__field dh2__os">
+      <span>Operating system</span>
+      <Picker
+        label="Operating system"
+        size="md"
+        width="fill"
+        value={value}
+        options={HEALTH_OSES.map((o) => ({ value: o.id, label: o.label, art: <BrandMark brand={OS_BRAND[o.id]} size={16} /> }))}
+        onChange={(v) => onPick(v as HealthOs)}
+      />
+    </div>
+  )
 }
 
-export function HealthV2Checks({
+/* --- The checks as one list (owner, 8 Dec 2026: "very unbalanced and bland … add some colours, some icons or
+   logos"). Design only (rollout.ts `deviceHealthOkta`).
+
+   One bordered list with three fixed tracks, so every row lines up whatever its name's length: the check (its
+   icon in a tinted tile, the tick, the name), who reports it (the real marks: the miniOrange app, Google,
+   Apple), and the requirement at the row end. A row with nothing to set leaves its end empty, inside the box.
+   The tile takes its family's colour while the check is ticked and goes grey when it is not; the tick itself
+   stays the kit's blue. Families: tampering (amber), unlocking (blue), the OS (its own mark), attestation by
+   Google or Apple (green). ------------------------------------------------------------------------------- */
+
+type Family = 'tamper' | 'unlock' | 'os' | 'attest'
+
+const CHECK_LOOK: Record<string, { icon: LucideIcon; family: Family }> = {
+  block_root: { icon: ShieldOff, family: 'tamper' },
+  block_jailbreak: { icon: ShieldOff, family: 'tamper' },
+  block_emulator: { icon: MonitorSmartphone, family: 'tamper' },
+  block_simulator: { icon: MonitorSmartphone, family: 'tamper' },
+  block_debugger_attached: { icon: Bug, family: 'tamper' },
+  require_screen_lock: { icon: Lock, family: 'unlock' },
+  require_biometrics_enrolled: { icon: Fingerprint, family: 'unlock' },
+  min_os_version: { icon: Smartphone, family: 'os' },
+  require_hardware_keystore: { icon: KeyRound, family: 'attest' },
+  android_integrity_level: { icon: BadgeCheck, family: 'attest' },
+  require_play_recognized_app: { icon: PackageCheck, family: 'attest' },
+  require_app_attest: { icon: PackageCheck, family: 'attest' },
+}
+
+function CheckTile({ attr, os }: { attr: HealthAttr; os: HealthOs }) {
+  const look = CHECK_LOOK[attr.dbName] ?? { icon: BadgeCheck, family: 'attest' as const }
+  /* Face ID is a face on an iPhone. */
+  const Ico = os === 'ios' && attr.dbName === 'require_biometrics_enrolled' ? ScanFace : look.icon
+  return (
+    <span className={`dh3__tile is-${look.family}`} aria-hidden>
+      {look.family === 'os' ? <BrandMark brand={OS_BRAND[os]} size={16} /> : <Ico size={16} strokeWidth={1.8} />}
+    </span>
+  )
+}
+
+/* Google's "G", in its own colours, as the OS marks keep theirs. */
+function GoogleMark() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden focusable="false">
+      <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.57-5.17 3.57-8.81Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.92l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.26v3.1A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.26a12 12 0 0 0 0 10.76l4.01-3.1Z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.35.61 4.6 1.8l3.44-3.44A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.26 6.62l4.01 3.1C6.22 6.88 8.87 4.77 12 4.77Z" />
+    </svg>
+  )
+}
+
+const SOURCE_MARKS: Record<HealthSource, ('app' | 'google' | 'apple')[]> = {
+  App: ['app'],
+  Google: ['google'],
+  Apple: ['apple'],
+  'App / Google': ['app', 'google'],
+}
+
+function SourceCell({ source }: { source: HealthSource }) {
+  return (
+    <span className="dh3__src">
+      <span className="dh3__srcmarks" aria-hidden>
+        {SOURCE_MARKS[source].map((m) =>
+          m === 'app' ? (
+            <BrandMark key={m} brand="miniorange" size={14} />
+          ) : m === 'google' ? (
+            <GoogleMark key={m} />
+          ) : (
+            <BrandMark key={m} brand="apple" size={14} />
+          ),
+        )}
+      </span>
+      {source}
+    </span>
+  )
+}
+
+function CheckRow({
+  attr,
+  os,
+  on,
+  config,
+  onToggle,
+  onConfig,
+}: {
+  attr: HealthAttr
+  os: HealthOs
+  on: boolean
+  config: Record<string, AttrConfigValue>
+  onToggle: () => void
+  onConfig: (id: string, v: AttrConfigValue) => void
+}) {
+  const descId = useId()
+  const name = checkName(attr, config)
+  const error = on ? versionError(attr, config) : null
+  return (
+    <li className={`dh3__row${on ? ' is-on' : ''}${attr.parent ? ' is-child' : ''}`}>
+      <span className="dh3__check">
+        {attr.parent && <CornerDownRight className="dh3__elbow" size={14} strokeWidth={1.8} aria-hidden />}
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={on}
+          aria-describedby={descId}
+          className={`dh3__tick${on ? ' is-on' : ''}`}
+          onClick={onToggle}
+        >
+          <span className="bx-tick" aria-hidden>
+            <Check size={11} strokeWidth={3.2} />
+          </span>
+          <CheckTile attr={attr} os={os} />
+          <span className="dh3__name">{name}</span>
+        </button>
+        <TipMark text={attr.purpose} />
+        <span id={descId} hidden>
+          {attr.purpose}
+        </span>
+      </span>
+      <SourceCell source={attr.source} />
+      <span className="dh3__req">
+        {attr.config && (
+          <span className={on ? undefined : 'dh3__off'}>
+            <AttrControl attr={attr} values={config} onChange={onConfig} />
+          </span>
+        )}
+        {error && <span className="bfp2__fielderror">{error}</span>}
+      </span>
+    </li>
+  )
+}
+
+function HealthCheckTable({
+  os,
+  picked,
+  config,
+  onToggle,
+  onConfig,
+}: {
+  os: HealthOs
+  picked: string[]
+  config: Record<string, AttrConfigValue>
+  onToggle: (id: string) => void
+  onConfig: (id: string, v: AttrConfigValue) => void
+}) {
+  const checks = healthChecksFor(os)
+  return (
+    <div className="dh3">
+      <ul className="dh3__list">
+        <li className="dh3__row dh3__head" aria-hidden>
+          <span>{LIST_COLUMNS.os.left}</span>
+          <span>Reported by</span>
+          <span>{LIST_COLUMNS.os.right}</span>
+        </li>
+        {checks
+          .filter((a) => !a.parent || picked.includes(a.parent))
+          .map((a) => (
+            <CheckRow
+              key={a.id}
+              attr={a}
+              os={os}
+              on={picked.includes(a.id)}
+              config={config}
+              onToggle={() => onToggle(a.id)}
+              onConfig={onConfig}
+            />
+          ))}
+      </ul>
+    </div>
+  )
+}
+
+export function HealthV2Checks(props: {
+  os: HealthOs
+  picked: string[]
+  config: Record<string, AttrConfigValue>
+  /** Ticks or unticks one check, against the latest ticks. */
+  onToggle: (id: string) => void
+  onConfig: (id: string, v: AttrConfigValue) => void
+}) {
+  return HEALTH_OKTA_WORDS ? <HealthCheckTable {...props} /> : <HealthV2ChecksStable {...props} />
+}
+
+function HealthV2ChecksStable({
   os,
   picked,
   config,
@@ -70,7 +270,8 @@ export function HealthV2Checks({
           <span className="bdpw__colhead__left">{LIST_COLUMNS.os.left}</span>
           <span className="bdpw__colhead__right">
             {LIST_COLUMNS.os.right}
-            {checks.some((a) => a.config?.kind === 'version') && <VersionFloorNote />}
+            {/* Okta's "OS version must be at least" says the floor on the row itself. */}
+            {!HEALTH_OKTA_WORDS && checks.some((a) => a.config?.kind === 'version') && <VersionFloorNote />}
           </span>
         </li>
         {checks

@@ -53,6 +53,8 @@ import { DenyScreenCard } from '../email/DenyScreen'
 
 /* Deny shows its message box and nothing more (rollout `denyMessageOnly`). */
 const DENY_MESSAGE_ONLY: boolean = shows('denyMessageOnly')
+/* The box starts with the default message in it (rollout `denyDefaultFilled`). */
+const DENY_FILLED: boolean = shows('denyDefaultFilled')
 
 /* THEN'S SETUPS, EACH UNDER ITS OWN HEAD (rollout `thenSetups`; owner, 1 Dec 2026, on the Deny message box: "redesign
    this part similarly to how we have the email … segregate all three. The factor can be segregated, the deny message
@@ -1431,7 +1433,20 @@ function DenyAlerts({ rule, onPatch, at }: { rule: Rule; onPatch: (p: Partial<Ru
 function DenyMessageCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
   const denyExtras = useShows('denyExtras')
   const id = useId()
-  const value = rule.denyMessage ?? ''
+  /* Filled: the box holds what is sent, the default until edited. The draft is local so it can be emptied while
+     typing; the rule stores nothing for an empty box or the default itself. */
+  const [draft, setDraft] = useState(rule.denyMessage ?? DEFAULT_DENY_MESSAGE)
+  const [draftOf, setDraftOf] = useState(rule.id)
+  if (draftOf !== rule.id) {
+    setDraftOf(rule.id)
+    setDraft(rule.denyMessage ?? DEFAULT_DENY_MESSAGE)
+  }
+  const value = DENY_FILLED ? draft : (rule.denyMessage ?? '')
+  const isDefault = !rule.denyMessage
+  const write = (v: string) => {
+    if (DENY_FILLED) setDraft(v)
+    onPatch({ denyMessage: v.trim() === '' || (DENY_FILLED && v.trim() === DEFAULT_DENY_MESSAGE) ? undefined : v })
+  }
   return (
     <section className={`bb__dpanel${THEN_SETUPS ? ADDON_CLASS : ''}`} aria-labelledby={`${id}-title`}>
       <header className="bb__dpanel__head">
@@ -1447,18 +1462,29 @@ function DenyMessageCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<R
         </span>
       </header>
       <div className="bb__dpanel__body">
-        <p className="bb__denyhelp" id={`${id}-help`}>
-          What the user sees when this rule refuses them. <b>Default:</b> {DEFAULT_DENY_MESSAGE}
-        </p>
+        {!DENY_FILLED && (
+          <p className="bb__denyhelp" id={`${id}-help`}>
+            What the user sees when this rule refuses them. <b>Default:</b> {DEFAULT_DENY_MESSAGE}
+          </p>
+        )}
         <textarea
           id={id}
           rows={3}
           maxLength={DENY_MESSAGE_MAX}
           value={value}
-          placeholder="Leave empty to use the default"
+          placeholder={DENY_FILLED ? DEFAULT_DENY_MESSAGE : 'Leave empty to use the default'}
           aria-describedby={`${id}-help ${id}-count`}
-          onChange={(e) => onPatch({ denyMessage: e.target.value.trim() === '' ? undefined : e.target.value })}
+          onChange={(e) => write(e.target.value)}
         />
+        {/* The default needs no line under it (owner, 7 Dec 2026: "can remove"); an edited message keeps the way back. */}
+        {DENY_FILLED && !isDefault && (
+          <p className="bb__denyhelp bb__denynote" id={`${id}-help`}>
+            Your message.{' '}
+            <button type="button" className="bb__denysuggest" onClick={() => write(DEFAULT_DENY_MESSAGE)}>
+              Use the default
+            </button>
+          </p>
+        )}
         {DENIAL_REASONS && denyExtras && !DENY_MESSAGE_ONLY && (
           <>
             <label className="bb__thenlabel" htmlFor={`${id}-action`}>

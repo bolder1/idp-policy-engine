@@ -35,3 +35,33 @@
 
 .eal__foot { display: flex; align-items: center; gap: var(--space-3); width: 100%; }
 .eal__foot__end { display: inline-flex; gap: var(--space-3); margin-left: auto; }
+
+/* A row with a tag (rollout `alertsSplit`): the tick and its words, then the tag right after them. */
+.eal__row.is-tagged { display: flex; align-items: center; gap: var(--space-4); }
+.eal__row.is-tagged > .bx-checkrow { width: auto; }
+
+/* Recipients as cards (rollout `recipientCards`): one a row, the Second factor panel's card (remember-units.css
+   `.bb-mfa__card`). The head is the checkbox; a picked card opens its options under the head, lined up with its name.
+   Picked is the slate accent, never orange. */
+/* Two cards side by side (owner, 7 Dec 2026: "make this 2 card in a row, revert the design"): the tile's look, mark and
+   tick on top, then the name and who it reaches; a picked card's options inside it, under that. */
+.eal__who { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-5); }
+.eal__whocard { min-width: 0; border: 1px solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-raised); transition: border-color var(--dur-fast) var(--ease-standard); }
+.eal__whocard:hover { border-color: var(--border-strong); }
+/* `is-picked`, not `is-on`: kit.css ticks every `.bx-tick` under an `.is-on`, which would tick the options inside the
+   card too. Only the head carries `is-on`. */
+.eal__whocard.is-picked { border-color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent-strong) inset; }
+.eal__whohead { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'ico tick' 'text text'; align-items: start; row-gap: var(--space-5); column-gap: var(--space-4); width: 100%; padding: var(--space-6); border: 0; border-radius: var(--radius-md); background: none; font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.eal__whohead:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); }
+.eal__whoico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); }
+.eal__whocard.is-picked .eal__whoico { background: var(--accent-strong); color: var(--surface-raised); }
+.eal__whohead > .eal__whoico { grid-area: ico; }
+.eal__whohead > .bx-tick { grid-area: tick; }
+.eal__whotext { grid-area: text; display: grid; gap: var(--space-1); min-width: 0; }
+.eal__whoname { font-size: var(--fs-base); font-weight: var(--fw-semibold); }
+.eal__whoreach { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.eal__whomore { display: grid; gap: var(--space-3); }
+@media (max-width: 720px) { .eal__who { grid-template-columns: minmax(0, 1fr); } }
+
+/* The policy line as a Note at the bottom, with room above the footer (rollout `emailAlertsNote`). */
+.eal__pop .eal__note { margin: var(--space-2) 0 var(--space-4); }

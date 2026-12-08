@@ -97,8 +97,11 @@ const WHO: { value: Who; label: string; icon: typeof UserRound }[] = [
   { value: 'both', label: 'Both', icon: Users },
 ]
 
+/* Phase one: Email alerts on a Deny rule only (rollout `emailDenyOnly`). */
+const EMAIL_DENY_ONLY: boolean = shows('emailDenyOnly')
+
 export function EmailOnThen(props: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
-  if (EMAIL_ALERTS) return <EmailAlertsCard {...props} />
+  if (EMAIL_ALERTS) return EMAIL_DENY_ONLY && props.rule.decision !== 'deny' ? null : <EmailAlertsCard {...props} />
   if (EMAIL_NOTE_ONLY) {
     return (
       <section className="bb__dpanel pem-then is-note" aria-label="Email notification">

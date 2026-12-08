@@ -190,6 +190,19 @@ describe('the live preview', () => {
     expect(shape(last)).toEqual(shape(direct))
     expect(findCell(last, cell.id)?.r).toBe(last.length - 1)
   })
+  it('serves a widget carried in from the panel, which the board as it was does not hold', () => {
+    /* panelDragLive: the preview places the new widget under the id it will land with. */
+    const w = WIDGET_IDS.find((x) => !allCells(rows).some((c) => c.widget === x))!
+    const id = 'carried'
+    const first = rows[2]
+    const view = place(rows, { id, widget: w, weight: 1 }, { at: 'row', before: first.id })!
+    const own = view[2]
+    expect(findCell(view, id)?.r).toBe(2)
+    expect(findCell(rows, id)).toBeNull()
+    expect(resolveTarget({ at: 'column', row: own.id, before: null }, view, rows, id)).toBe('keep')
+    expect(resolveTarget({ at: 'row', before: own.id }, view, rows, id)).toEqual({ at: 'row', before: first.id })
+    expect(resolveTarget({ at: 'row', before: first.id }, view, rows, id)).toEqual({ at: 'row', before: first.id })
+  })
 })
 
 describe('adding a widget', () => {

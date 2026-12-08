@@ -34,6 +34,7 @@ import {
   type Roster,
 } from '../fingerprint'
 import { LOCKED_SIGNALS, REGISTRATION_MFA, SIGNALS_STEP } from './device-profile-phase'
+import type { ChallengeEvent } from '../step-up-alerts'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUp } from '../device-step-up'
 import { checkLine } from './profile-aside'
 import { defaultHealthPicks, healthOsLabel, liveHealthPicks, type HealthOs } from '../device-health-v2'
@@ -111,6 +112,8 @@ export interface WizardState {
   registrationMfaMethod?: string
   /** Trusted device: the step-up (rollout.ts `deviceStepUp`). Absent is the defaults. */
   stepUp?: StepUp
+  /** Trusted device: the challenge alerts (rollout.ts `alertsSplit`). Absent is all three. */
+  stepUpAlerts?: ChallengeEvent[]
   /** Device health only, V1. */
   remediation: Remediation
   /** Device health v2 only: the one operating system. Absent on Stable. */
@@ -234,6 +237,7 @@ export function draftOf(s: WizardState): FingerprintProfile {
     /* A trusted device keeps an admin's pick only; the user's active method is the absence of one. */
     ...(s.mode === 'device' && s.registrationMfa === 'pick' ? { registrationMfa: 'pick' as const, registrationMfaMethod: s.registrationMfaMethod } : {}),
     ...(DEVICE_STEP_UP && s.mode === 'device' && s.stepUp ? { stepUp: s.stepUp } : {}),
+    ...(s.mode === 'device' && s.stepUpAlerts ? { stepUpAlerts: s.stepUpAlerts } : {}),
     restrictionSet: asksReach(s.mode),
     /* Only a health profile that shows instructions stores one, so every other draft is the profile it always was. */
     ...(s.mode === 'os' && s.remediation.show ? { remediation: s.remediation } : {}),

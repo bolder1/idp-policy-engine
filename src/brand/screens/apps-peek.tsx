@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Pencil } from 'lucide-react'
 
@@ -77,7 +77,11 @@ export function AppsPeek({
   apps,
   policyName,
   onEdit,
+  label,
 }: {
+  /** What the trigger shows in place of the logos, such as the count alone (Add existing policy's pick cards,
+   *  rollout `pickCardsPlain`). The panel is the same. */
+  label?: ReactNode
   /** The policy's applications, already resolved. Never empty. The empty cell is the caller's. */
   apps: App[]
   policyName: string
@@ -330,13 +334,13 @@ export function AppsPeek({
       <button
         ref={anchor}
         type="button"
-        className={`btable__app btable__app--peek ${open ? 'is-open' : ''}`}
+        className={`btable__app btable__app--peek${label !== undefined ? ' btable__app--label' : ''} ${open ? 'is-open' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         /* One application reads as its name, which is already the button's
            text. A stack has no text, so it is named. */
-        aria-label={apps.length === 1 ? undefined : `${count}: ${stackName(apps)}`}
+        aria-label={apps.length === 1 && label === undefined ? undefined : `${count}: ${stackName(apps)}`}
         onClick={() => show(0)}
         onFocus={onTriggerFocus}
         onBlur={onBlurAny}
@@ -344,7 +348,9 @@ export function AppsPeek({
         onPointerEnter={onEnter}
         onPointerLeave={onLeave}
       >
-        {apps.length === 1 ? (
+        {label !== undefined ? (
+          label
+        ) : apps.length === 1 ? (
           /* A single application keeps its name. A lone logo with nothing
              beside it is a square to identify, and most of this tenant's
              applications are internal systems whose mark is the generic one. */

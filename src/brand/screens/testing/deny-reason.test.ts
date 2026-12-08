@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FALLBACK_NAME, card, cond, when, type Rule } from '../../data'
-import { DENY_ACTION_SUGGESTION, DENY_REASON_WORD, denyReasonOfRule, denyRef, type DenyReason } from './deny-reason'
+import { DENY_ACTION_SUGGESTION, DENY_REASON_WORD, denyReasonOfRule, denyRef, nearestMiss, reasonOfCondition, type DenyReason, type PassedRule } from './deny-reason'
 
 const rule = (over: Partial<Rule>): Partial<Pick<Rule, 'name' | 'when' | 'who'>> => ({ name: 'A rule', ...over })
 
@@ -30,5 +30,45 @@ describe('denial reasons', () => {
       expect(DENY_ACTION_SUGGESTION[r]).not.toMatch(/log ?in|\bAI\b|assistant/i)
       expect(DENY_REASON_WORD[r]).not.toMatch(/log ?in|\bAI\b|assistant/i)
     }
+  })
+})
+
+describe('nearestMiss (a refusal by Nothing else matched, rollout.ts nearestMiss)', () => {
+  const passed = (p: Partial<PassedRule>): PassedRule => ({ decision: '1fa', off: false, forThem: true, failed: [], ...p })
+
+  it('names the first failing condition of the one rule meant for them', () => {
+    expect(nearestMiss([passed({ failed: ['device'] })])).toBe('device')
+    expect(nearestMiss([passed({ failed: ['zone', 'device'] })])).toBe('zone')
+  })
+
+  it('takes the rule they came closest to, the earlier on a tie', () => {
+    const office = passed({ failed: ['zone', 'device'] })
+    const remote = passed({ failed: ['device'] })
+    expect(nearestMiss([office, remote])).toBe('device')
+    expect(nearestMiss([passed({ failed: ['time'] }), passed({ failed: ['zone'] })])).toBe('time')
+  })
+
+  it('never names a rule that denies, is switched off, or is for other people', () => {
+    const rules = [passed({ decision: 'deny', failed: ['risk'] }), passed({ off: true, failed: ['time'] }), passed({ forThem: false, failed: ['zone'] }), passed({ failed: ['zone', 'device'] })]
+    expect(nearestMiss(rules)).toBe('zone')
+  })
+
+  it('says group when every rule that lets people in is for other people', () => {
+    expect(nearestMiss([passed({ forThem: false, failed: [] }), passed({ forThem: false, failed: ['device'] })])).toBe('group')
+  })
+
+  it('keeps default-deny with no rule that lets anyone in, or a miss no reason names', () => {
+    expect(nearestMiss([])).toBe('default-deny')
+    expect(nearestMiss([passed({ decision: 'deny', failed: ['zone'] })])).toBe('default-deny')
+    expect(nearestMiss([passed({ failed: [null] })])).toBe('default-deny')
+    expect(nearestMiss([passed({ failed: [null, 'time'] })])).toBe('time')
+  })
+
+  it('reads a failing condition by its type', () => {
+    expect(reasonOfCondition('zone')).toBe('zone')
+    expect(reasonOfCondition('fingerprint')).toBe('device')
+    expect(reasonOfCondition('device-risk')).toBe('risk')
+    expect(reasonOfCondition('schedule')).toBe('time')
+    expect(reasonOfCondition('label')).toBeNull()
   })
 })

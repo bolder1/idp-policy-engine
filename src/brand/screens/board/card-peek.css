@@ -101,3 +101,5 @@
 
 /* Design only (`peekCheckLogos`): a brand's logo keeps its own colours; a monochrome one (Apple) takes the text colour. */
 .bpeek__ico.is-brand { color: var(--text-primary); }
+/* Rollout `trustedPeekNote`: the step-up as one Note under the heading, a sentence a line. */
+.bpeek__note .bpeek__noteline { display: block; }

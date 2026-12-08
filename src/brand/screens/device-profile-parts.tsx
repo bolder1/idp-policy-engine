@@ -2,6 +2,8 @@ import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type 
 import { shows } from '../rollout'
 import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA, ROSTER_SAMPLE, ROSTER_SAMPLE_CSV } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
+import { ALERTS_SPLIT, PROFILE_ALERT_EVENTS, stepUpAlertsOf, type ChallengeEvent } from '../step-up-alerts'
+import { DENY_ALERT_EVENTS } from '../data'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, STEP_UP_TIP_SHOWN, stepUpOf, type StepUp } from '../device-step-up'
 import {
   Activity,
@@ -28,7 +30,7 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { Badge, Button, IconButton, MenuButton, Note, NumberStepper, SearchBox, Tip, TipDot, TipMark } from '../kit'
+import { Badge, Button, CheckRow, IconButton, MenuButton, Note, NumberStepper, SearchBox, Tip, TipDot, TipMark } from '../kit'
 import { AgentPrerequisites } from './agent-download'
 import { TierPick } from '../tier-pick'
 import { Picker } from '../picker'
@@ -1736,6 +1738,7 @@ export function EnrolmentFields({
   registrationMfa = 'active',
   registrationMfaMethod,
   stepUp,
+  stepUpAlerts,
   onChange,
 }: {
   /* The chosen signals, and the only reason this form reads them: whether a
@@ -1757,6 +1760,8 @@ export function EnrolmentFields({
   registrationMfaMethod?: string
   /** Trusted device: what a Medium / High risk device must do (rollout `deviceStepUp`). Absent is the defaults. */
   stepUp?: StepUp
+  /** Trusted device: the challenge alerts it sends (rollout `alertsSplit`). Absent is all three. */
+  stepUpAlerts?: ChallengeEvent[]
   onChange: (p: {
     registration?: Registration
     autoRegister?: boolean
@@ -1766,6 +1771,7 @@ export function EnrolmentFields({
     registrationMfa?: RegistrationMfa
     registrationMfaMethod?: string
     stepUp?: StepUp
+    stepUpAlerts?: ChallengeEvent[]
   }) => void
 }) {
   const rosterPossible = mode === 'device' && reach === 'agent'
@@ -1938,6 +1944,25 @@ export function EnrolmentFields({
               onChange(v === ACTIVE_MFA ? { registrationMfa: 'active', registrationMfaMethod: undefined } : { registrationMfa: 'pick', registrationMfaMethod: v })
             }
           />
+        </EnrolField>
+      )}
+
+      {/* The challenge alerts, under the method that asks the challenge (rollout `alertsSplit`, owner 4 Dec 2026). */}
+      {ALERTS_SPLIT && REGISTRATION_MFA && mode === 'device' && (
+        <EnrolField label="Send email alerts when">
+          <div className="bfp2__alerts">
+            {PROFILE_ALERT_EVENTS.map((e) => {
+              const on = stepUpAlertsOf({ stepUpAlerts })
+              return (
+                <CheckRow
+                  key={e}
+                  label={DENY_ALERT_EVENTS.find((x) => x.id === e)?.label ?? e}
+                  checked={on.includes(e)}
+                  onChange={(v) => onChange({ stepUpAlerts: PROFILE_ALERT_EVENTS.filter((x) => (x === e ? v : on.includes(x))) })}
+                />
+              )
+            })}
+          </div>
         </EnrolField>
       )}
 

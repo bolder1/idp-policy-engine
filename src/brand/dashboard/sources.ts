@@ -4,7 +4,7 @@ import { shows } from '../rollout'
 import { useBrand } from '../store'
 import { SAMPLE_DAY } from '../screens/monitor-sample'
 import { simEnvOf, useSimEnv } from '../screens/sim-env'
-import { signInActivity, type ActivityRow } from '../screens/sign-in-tests/activity'
+import { onOldPolicy, signInActivity, type ActivityRow } from '../screens/sign-in-tests/activity'
 import { bucketLabel, tickLabel } from './format'
 import type { Range } from './model'
 import { previousSeries, signInSeries, totals, type SignInPoint, type Totals } from './seed'
@@ -105,27 +105,45 @@ export function timeAxis(points: readonly { at: Date }[], range: Range): { label
 /** The tenant's own sign-in policies: not the system default, not one still being named. */
 export const signInPolicies = (policies: readonly Policy[]) => policies.filter((p) => p.type === 'App Access' && !p.isSystem && !p.provisional)
 
+/** An app whose only new policy is a moved draft is decided by its old one, so it is no gap (rollout.ts appsWithoutCount). */
+const OLD_APART = shows('appsWithoutCount') && shows('oldPoliciesDecide')
+
+export function policyFacts<A extends { id: string }>(policies: readonly Policy[], apps: readonly A[], oldApart = OLD_APART) {
+  const mine = signInPolicies(policies)
+  const live = mine.filter(enforces)
+  const covered = new Set(live.flatMap((p) => p.appIds))
+  const pending = new Set(mine.filter((p) => !enforces(p)).flatMap((p) => p.appIds))
+  /** Apps with a policy, none of it active yet. */
+  const waiting = apps.filter((a) => !covered.has(a.id) && pending.has(a.id))
+  /** Apps with no policy of their own at all. */
+  const bare = apps.filter((a) => !covered.has(a.id) && !pending.has(a.id))
+  /** Of those waiting, the apps their old policy still decides. Empty unless appsWithoutCount. */
+  const onOld = oldApart ? waiting.filter((a) => onOldPolicy(a.id, policies)) : []
+  return {
+    mine,
+    live,
+    drafts: mine.filter((p) => p.status === 'draft'),
+    inactive: mine.filter((p) => p.status === 'inactive'),
+    watching: mine.filter((p) => p.status === 'monitor'),
+    covered,
+    waiting,
+    bare,
+    onOld,
+    /** Apps no policy decides: none at all, or none active with no old policy behind it. */
+    gaps: [...bare, ...waiting.filter((a) => !onOld.includes(a))],
+  }
+}
+
 export function usePolicyFacts() {
   const store = useBrand()
-  return useMemo(() => {
-    const mine = signInPolicies(store.policies)
-    const live = mine.filter(enforces)
-    const covered = new Set(live.flatMap((p) => p.appIds))
-    const pending = new Set(mine.filter((p) => !enforces(p)).flatMap((p) => p.appIds))
-    return {
-      mine,
-      live,
-      drafts: mine.filter((p) => p.status === 'draft'),
-      inactive: mine.filter((p) => p.status === 'inactive'),
-      watching: mine.filter((p) => p.status === 'monitor'),
-      covered,
-      /** Apps with a policy, none of it active yet. */
-      waiting: store.apps.filter((a) => !covered.has(a.id) && pending.has(a.id)),
-      /** Apps with no policy of their own at all. */
-      bare: store.apps.filter((a) => !covered.has(a.id) && !pending.has(a.id)),
-    }
-  }, [store.policies, store.apps])
+  return useMemo(() => policyFacts(store.policies, store.apps), [store.policies, store.apps])
 }
+
+/** The engine's whole week, never narrowed by the board's filter: an order that should not move as the board narrows. */
+export const wholeWeekOf = (store: Brand): EngineWeek => engineWeek(store).week
+
+/** The engine's modelled sign-ins, whole (not narrowed by the board's filter), newest first: Sign-in activity's rows. */
+export const wholeRowsOf = (store: Brand): readonly ActivityRow[] => engineWeek(store).rows
 
 /** The engine's week as rows, read fresh on each beat of Live (live.ts). Not a hook. */
 export const weekRowsOf = (store: Brand): ActivityRow[] => engineWeek(store).rows

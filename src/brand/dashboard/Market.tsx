@@ -31,6 +31,7 @@ export function Market({
   onClose,
   detail,
   onBack,
+  covered = false,
   children,
 }: {
   open: boolean
@@ -48,12 +49,15 @@ export function Market({
   detail?: ReactNode
   /** Escape while a preview is open goes back to the list rather than closing the popup. */
   onBack?: () => void
+  /** Something is open over the popup (layoutPreviewFull: the full-window preview): the popup stays where it was, but
+      its Escape is the cover's and nothing in it can be reached. */
+  covered?: boolean
   children: ReactNode
 }) {
   const still = useReducedMotion() === true
   const sheet = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
-  close.current = detail && onBack ? onBack : onClose
+  close.current = covered ? () => {} : detail && onBack ? onBack : onClose
 
   /* Focus comes into the sheet as it opens and goes back where it was as it closes; Escape closes it. */
   useEffect(() => {
@@ -100,6 +104,7 @@ export function Market({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: still ? 0 : 0.16 }}
+          inert={covered}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose()
           }}

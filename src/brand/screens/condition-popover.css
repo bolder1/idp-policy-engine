@@ -962,3 +962,13 @@
 /* "Equals" with its = mark (opEquals; owner, 3 Dec 2026: "with icon please"). */
 .cp__fld .cp__opeq { display: inline-flex; align-items: center; gap: var(--space-2); }
 .cp__fld .cp__opeq svg { flex: none; color: var(--text-secondary); }
+
+/* Rollout `conditionType14`: one size for every field of a condition row, 14px, as a row with a Checked first note
+   already had (checked-first.css). The attribute's segment keeps that row's width so the larger name fits. */
+.cp__stack.is-even .cp__fld,
+.cp__stack.is-even .cp__fld .cp__fldtext,
+.cp__stack.is-even .cp__fld .cp__fldlead,
+.cp__stack.is-even .cp__fld .cp__opeq,
+.cp__stack.is-even .cp__fldph,
+.cp__stack.is-even .cp__fldinput { font-size: var(--fs-base); }
+.cp__stack.is-even .cp__stackrow > .cp__fld.is-what { flex-basis: 168px; }

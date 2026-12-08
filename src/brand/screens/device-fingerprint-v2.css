@@ -1785,3 +1785,7 @@
 .bfp2__chosen.is-builder .bfp2__brow__val,
 .bfp2__chosen.is-builder .bfp2__brow__rest { flex: 1 1 0; }
 .bfp2__chosen.is-builder .bfp2__chosenname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The Trusted device profile's challenge alerts (rollout `alertsSplit`): plain ticks, room between them. */
+.bfp2__alerts { display: grid; gap: var(--space-4); }
+.bfp2__alerts .bx-checkrow { padding: 0; }
+.bfp2__alerts .bx-checkrow__label { font-weight: var(--fw-regular); }

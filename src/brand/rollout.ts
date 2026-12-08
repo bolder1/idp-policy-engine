@@ -828,8 +828,9 @@ export const ROLLOUT = {
    *  is on more than one application: the same card, with the applications as logos, saying a change reaches all of
    *  them. The tab only said "and 1 more" in the start node (1 Dec, owner: "here we can showcase the shared policy
    *  easily because of view-only mode … the sticky note that can be added here"). board/PolicyNotice.tsx
-   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
-  sharedNoteOnApp: ALL,
+   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Moved to every line on 2 Dec; back to Design only on 8 Dec (owner:
+   *  "hide it on the app page too", after the builder canvas's note, `sharedNoteOnCanvas`). */
+  sharedNoteOnApp: ['design'],
   /** Discard is back in the builder's bar while a policy is being edited, beside Save draft. It was kept out of
    *  "View and edit" since 24 Nov; a saved draft then had no way to be thrown away from the bar (1 Dec, owner: "add a
    *  discard button, we had one before, add that"). Unsaved edits are rolled back with Undo; a saved draft asks its
@@ -887,84 +888,151 @@ export const ROLLOUT = {
   /** The Dashboard's sign-in widgets read the engine's modelled week, the one Sign-in activity lists, weighted up to a
    *  week's volume: every total, reason, app, place and person on the board matches the page one click away, a
    *  blocked reason opens the page filtered by it, and the page says the week's weighted totals beside its sample
-   *  (2 Dec, owner: "Board follows the engine"). dashboard/week.ts, sources.ts `useSignIns`. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardOneStory: ['design', 'handoff'],
+   *  (2 Dec, owner: "Board follows the engine"). dashboard/week.ts, sources.ts `useSignIns`. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardOneStory: ALL,
   /** Add widgets' pictures are the widget itself, whole, on a quiet canvas, in its own colours and numbers, lifting a
    *  little on hover (2 Dec, owner: "for the widget, I need better illustrations"; the layered first round was "very
-   *  busy … something is hidden"). dashboard/pictures-live.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardPictures: ['design', 'handoff'],
+   *  busy … something is hidden"). dashboard/pictures-live.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardPictures: ALL,
   /** Layouts by use case, each with its own picture built from real widget faces, and a preview before a layout
    *  replaces the board (2 Dec, owner: "better templates in terms of their use cases … their own"; "the SVGs … look
-   *  very nested and very flat"). dashboard/templates.ts `USE_CASES`, Gallery.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardUseCases: ['design', 'handoff'],
+   *  very nested and very flat"). dashboard/templates.ts `USE_CASES`, Gallery.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardUseCases: ALL,
   /** The board arrives widget by widget, charts draw as they come into view, and a Live switch lets new sign-ins
    *  arrive while it is on (2 Dec, owner: "more alive … more animation, more interaction"). Dashboard.tsx, live.ts.
-   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardAlive: ['design', 'handoff'],
+   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardAlive: ALL,
   /** Customize: two widgets are easy to put in one row. Over a widget alone in its row, its left half drops beside it on
    *  the left and its right half on the right (thin bands top and bottom still stack); in a row of several, the sides
    *  are wider. A row's menu gains Join with the row below (2 Dec, owner: "whenever I try to add something, both take up
    *  two full rows … I wanted to combine into one, but I cannot … it goes up or down"). Board.tsx, layout.ts joinRows.
-   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardCombine: ['design', 'handoff'],
+   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardCombine: ALL,
   /** While the move runs, an app whose only new policy is a moved draft is still decided by its old policy (the
    *  countdown's promise), so the new engine's modelled week leaves its sign-ins out: Sign-in activity and the Dashboard
    *  say the sign-ins the new policies decide. The spare apps, "apps which are not used" (spare-apps.ts), have no
    *  sign-ins until a policy takes one. Any other app with no policy is still Blocked (noGlobalDefault). Apps
    *  without a sign-in policy says "Old policy decides" on those apps (3 Dec, owner: "Yes, start" on the demo story:
    *  the board read 92% blocked because every moved draft blocked its app). sign-in-tests/activity.ts onOldPolicy.
-   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  oldPoliciesDecide: ['design', 'handoff'],
+   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  oldPoliciesDecide: ALL,
   /** Each modelled sign-in stands for as many of the week's as that kind of sign-in really makes: one from the office on
    *  a managed device is common, one from a Tor exit at 02:40 is rare, and someone outside an application's audience
    *  seldom tries it. The engine's decisions are unchanged; only how much of the week each one is. Sign-in activity, the
    *  Dashboard, an application's Policies tab and Past sign-ins all read these weights, so they still agree (3 Dec,
-   *  owner: "Yes, weight it"). testing/test-dock.ts realWeight. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  weightedWeek: ['design', 'handoff'],
+   *  owner: "Yes, weight it"). testing/test-dock.ts realWeight. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  weightedWeek: ALL,
   /** Dashboard round 2 (3 Dec, owner: "Yes, Round 2"; "more useful functions"). Press an app, a country, a reason or a
    *  person on the board and every widget that reads the week narrows to it; a chip in the bar clears it. dashboard/
-   *  filter.ts. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardFilter: ['design', 'handoff'],
+   *  filter.ts. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardFilter: ALL,
   /** A ⋯ in each widget's head, shown on hover or focus: Expand (the widget large, in a dialog) and Download CSV where
-   *  it has rows to give. dashboard/widget-csv.ts. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardTileMenu: ['design', 'handoff'],
-  /** Policy changes as thin marks on Sign-ins over time; the readout names the change at its moment. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardMarkers: ['design', 'handoff'],
+   *  it has rows to give. dashboard/widget-csv.ts. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardTileMenu: ALL,
+  /** Policy changes as thin marks on Sign-ins over time; the readout names the change at its moment. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardMarkers: ALL,
   /** Four more widgets in the library: Identity score with its top fixes, Attack detections, Locked-out users and
-   *  Sign-ins on a map. dashboard/widgets-more.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardMoreWidgets: ['design', 'handoff'],
+   *  Sign-ins on a map. dashboard/widgets-more.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardMoreWidgets: ALL,
   /** Dashboard round 3 (3 Dec, owner: "Yes, Round 3"). Wall mode, from a dashboard's ⋮: the board on the whole window,
    *  Live on, a strip that hides when the mouse rests, a slow scroll when the board is taller than the window, and an
-   *  optional turn through every dashboard. dashboard/Wall.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardWall: ['design', 'handoff'],
+   *  optional turn through every dashboard. dashboard/Wall.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardWall: ALL,
   /** Share, from a dashboard's ⋮: people from the directory, each Can view or Can edit. dashboard/ShareDialog.tsx.
-   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardShare: ['design', 'handoff'],
+   *  Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardShare: ALL,
   /** Email report, from a dashboard's ⋮: who gets it, how often, when and as what, beside a preview of the email
-   *  with the dashboard's own first screen. dashboard/ReportDialog.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardReport: ['design', 'handoff'],
+   *  with the dashboard's own first screen. dashboard/ReportDialog.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardReport: ALL,
   /** A visit with no Dashboard of its own yet opens on the New one, not Classic: the version shown outside the team
    *  is the one people meet first (3 Dec, owner: "Yes, start" on the demo-readiness pass). A pick already made is
-   *  kept. dashboard/model.ts defaultPrefs. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardNewFirst: ['design', 'handoff'],
+   *  kept. dashboard/model.ts defaultPrefs. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardNewFirst: ALL,
   /** The round 2 widgets lead somewhere (3 Dec, owner: "Yes, build them"): an attack opens the refusals it matches in
    *  Sign-in activity (or Authentication methods, for MFA fatigue), a locked-out person opens the user list searched
    *  to them, and each Identity score fix opens the screen that fixes it (the moved drafts, the first app with no
-   *  policy, Authentication methods). dashboard/widgets-more.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). */
-  dashboardDrills: ['design', 'handoff'],
+   *  policy, Authentication methods). dashboard/widgets-more.tsx. Design and Dev handoff on the owner’s word (3 Dec, "Yes, widen all"). Every line on the owner's word (7 Dec push). */
+  dashboardDrills: ALL,
+  /** Apps without a sign-in policy lists only the apps nothing decides: an app whose only new policy is a moved draft
+   *  is left out, its old policy still deciding (oldPoliciesDecide), and Policy coverage names those apart as "Old
+   *  policy decides". The list's count is then coverage's Policy not active plus No policy, where it read 57 against
+   *  coverage's 6 (3 Dec, owner: "Yes, fix it"). dashboard/sources.ts policyFacts. Design only. */
+  appsWithoutCount: ['design'],
+  /** Apps without a sign-in policy lists the apps whose sign-ins were refused most first, then the rest in their old
+   *  order. Workday, the one app behind the week's refusals, was 7th, under the fold, after four apps nobody signs in
+   *  to (3 Dec, his "keep building"). dashboard/widgets-activity.tsx `AppsWithout`. Design only. */
+  appsWithoutOrder: ['design'],
+  /** Apps without a sign-in policy: an app whose policy is not active yet says Open policy and opens that policy in
+   *  the builder, where Activate policy is. Add policy took it to the app's Policies tab, though it had one (3 Dec, his
+   *  "keep building"). dashboard/widgets-activity.tsx `AppsWithout`. Design only. */
+  appsWithoutOpen: ['design'],
+  /** Why sign-ins were blocked, when every refusal has one reason: the reason is said once, as the caption, and the
+   *  bars say where the refusals happened, by app, most first, "No active policy" beside an app none decides. One bar
+   *  at 100% said nothing new and repeated the Blocked sign-ins total. A bar narrows the board to its app; Download
+   *  CSV gives the same rows (3 Dec, his "keep building"). dashboard/week.ts `refusedByApp`, widgets-activity.tsx
+   *  `Blocked`, widget-csv.ts. Design only. */
+  blockedWhere: ['design'],
+  /** A refusal by Nothing else matched names what the person missed, not "No rule let this person in": of the rules
+   *  that would have let them in and were for them, the one they came closest to (fewest failing conditions on its
+   *  closest card, the earlier on a tie) names its first failing condition, so "Device does not meet the requirement"
+   *  where only a corporate device was let in. Only rules for other people says "This group is not allowed". No policy,
+   *  or no rule that lets anyone in, keeps "No rule let this person in". A zone blacklist refusal says the network or
+   *  place. Sign-in activity, the Dashboard and Check access's Why read it alike (3 Dec, owner: "Yes, try it", against
+   *  DENIAL-REASONS.md's default-deny). testing/deny-reason.ts `nearestMiss`, sign-in-tests/activity.ts,
+   *  sign-in-tests/deny-reason.ts. Design only. */
+  nearestMiss: ['design'],
+  /** Risk signals counts the engine's week, not a share of a made-up total: the signals the modelled sign-ins raised,
+   *  read off their own facts (an unregistered device, a country that is not the tenant's, an anonymiser, a time outside
+   *  working hours). The place signals add up from the same split Where sign-ins come from and the map show, so
+   *  "Anonymous network" says one number on Threat watch. Impossible travel goes: no single sign-in shows it. week.ts
+   *  `signalsOf` / `signalsFor`, widgets-activity.tsx `RiskSignals`, widget-csv.ts (3 Dec, his "keep building").
+   *  Design only. */
+  dashboardSignals: ['design'],
+  /** The Dashboard's Check access widget answers Help desk's "Why can this person not sign in?": Run also says the
+   *  person's last sign-in to the app this week as Sign-in activity lists it (its result, the reason it was refused,
+   *  when and from where), and the widget's Access checks link opens Check access on that sign-in, where Why says the
+   *  same reason. A run with only a person and an app mostly says "Depends". Run still runs it, nothing on a pick.
+   *  week.ts `lastSignInOf`, sources.ts `wholeRowsOf`, widgets-admin.tsx `CheckAccess` (3 Dec, his "keep building").
+   *  Design only. */
+  checkLastSignIn: ['design'],
+  /** A layout card's picture is a simple animated illustration of that layout's own job, one per layout, rather than
+   *  the layout's first screen scaled down (3 Dec, owner: "looks very much content, can't see anything"; he picked one
+   *  per layout). It plays when the card is pointed at or focused. dashboard/layout-art.tsx, Gallery.tsx. Design only. */
+  layoutArt: ['design'],
+  /** A layout's preview fills the window: the board drawn at the size it will have, scrolling, under a sticky bar with
+   *  Back and the one button that uses it (3 Dec, owner: "a full preview with scroll"). The gallery stays open under it,
+   *  so Back lands where you were. LayoutPreview.tsx `FullPreview`, Gallery.tsx, Market.tsx `covered`. Design only. */
+  layoutPreviewFull: ['design'],
+  /** Add widgets is a panel on the right with the board beside it, not a popup over it (3 Dec, owner: "the whole popup
+   *  stays so can't see any"; he picked side panel, board visible). Add puts the widget on the board at once,
+   *  highlighted and scrolled to, and its card says Added. WidgetPanel.tsx, Dashboard.tsx. Design only. */
+  widgetPanel: ['design'],
+  /** In Customize the board shows where a widget can go: a dashed slot at the end of a row with room, "Add a row here"
+   *  between rows, and a dashed "Add a widget" at the foot. Pressing one opens Add widgets for that spot, and what is
+   *  added lands there (3 Dec, owner: all three). Board.tsx, Dashboard.tsx. Design only. */
+  boardSpots: ['design'],
+  /** A widget card in the Add widgets panel can be dragged onto the board and let go where it should go: a line shows
+   *  the place, letting go over the panel or off the board puts it back, and what lands is marked New with Undo (3 Dec,
+   *  owner picked "Drag from the panel"). Add stays for the keyboard. Library.tsx, Board.tsx `startNew`. Design only. */
+  panelDrag: ['design'],
+  /** A widget carried in from the Add widgets panel makes room live, as moving a widget does: once the pointer rests on
+   *  a place the board opens a slot there and the widgets beside it move aside, and letting go lands it in that slot. Over
+   *  the panel or off the board the board goes back as it was (4 Dec, owner: "Yes, add it"). Board.tsx `carry`. Design
+   *  only. */
+  panelDragLive: ['design'],
   /** The simple email's body in the console's plain controls, in the grey panel Second factor settings uses: "Send to"
    *  as two ticks, then one line per recipient with the subject and a Preview link. It replaces the two icon cards and
-   *  the inbox rows with avatars (2 Dec, owner: "feels very AI generic"). board/email-on-then.tsx `EMAIL_PLAIN`. */
-  emailPlain: ['design'],
+   *  the inbox rows with avatars (2 Dec, owner: "feels very AI generic"). board/email-on-then.tsx `EMAIL_PLAIN`. Every line on the owner's word (7 Dec push). */
+  emailPlain: ALL,
   /** Remember MFA Verification and Force MFA as one choice of three radios (Neither / Remember / Force) in place of
    *  two switches that could look like both can be on (2 Dec, owner: "the user may think both can be done together").
-   *  The console's headings stay word for word. board/WhatEditor.tsx `MFA_ONE_CHOICE`. */
-  mfaOneChoice: ['design'],
+   *  The console's headings stay word for word. board/WhatEditor.tsx `MFA_ONE_CHOICE`. Every line on the owner's word (7 Dec push). */
+  mfaOneChoice: ALL,
   /** A refused save's reason in the rule panel as a small card: white, a red edge and mark, the reason as its heading
    *  and, for Who and Then, one line on what the rule needs (2 Dec, owner, of the bare red lines: "add a good card …
    *  a little color … the user didn't get it properly"). No red fill (2 Dec ruling, gapsLoud). board/BoardBuilder.tsx
-   *  `is-gap-cards`, WhoEditor.tsx, WhatEditor.tsx `GAP_CARDS`, rule-gaps.css. */
-  gapCards: ['design'],
+   *  `is-gap-cards`, WhoEditor.tsx, WhatEditor.tsx `GAP_CARDS`, rule-gaps.css. Every line on the owner's word (7 Dec push). */
+  gapCards: ALL,
   /** Zones list: "From old policy" as a quiet caption with a history mark, not a grey chip that reads like the
    *  Networks / Locations values beside it (3 Dec, owner: "it's actually the same as the networks and locations").
    *  ZonesFinal.tsx `ZONE_OLD_TAG`, zones-final.css `.bz7__old`. */
@@ -1013,16 +1081,22 @@ export const ROLLOUT = {
    *  owner: "Open Settings there"). Shell.tsx `SETTINGS_SCREEN`. */
   settingsEveryLine: ALL,
   /** Policy health splits its drafts: the admin's own unfinished drafts, and the policies moved from the old system
-   *  that are not active yet, where the old policy still decides (3 Dec, owner: "Do 1, 2, 3, 5"). Design only.
+   *  that are not active yet, where the old policy still decides (3 Dec, owner: "Do 1, 2, 3, 5"). Every line on the owner's word (7 Dec push).
    *  dashboard/widgets-activity.tsx `Health`. */
-  healthMovedDrafts: ['design'],
+  healthMovedDrafts: ALL,
   /** Needs attention: two or three lines worked out from the tenant, each with its own Fix, at the top of the
-   *  Overview board (3 Dec, owner: "Do 1, 2, 3, 5"). Design only. dashboard/attention.tsx. */
-  dashboardAttention: ['design'],
+   *  Overview board (3 Dec, owner: "Do 1, 2, 3, 5"). Every line on the owner's word (7 Dec push). dashboard/attention.tsx. */
+  dashboardAttention: ALL,
   /** Device health v2: a Stable / v2 dropdown on the Device profiles head; v2 is one operating system per device health,
    *  picked beside the name, with the dev team's app and Google / Apple checks (4 Dec, owner: "dropdown for both").
-   *  Design only. device-health-v2.ts, screens/device-health-v2-checks.tsx. */
-  deviceHealthV2: ['design'],
+   *  Every line on the owner's word (7 Dec push). device-health-v2.ts, screens/device-health-v2-checks.tsx. */
+  deviceHealthV2: ALL,
+  /** Device health v2 in Okta's words: the operating system as a dropdown with no line under each option, and the
+   *  checks named with Okta's own requirement sentences from its Admin Console ("Device must not be rooted", "Screen lock
+   *  must be enabled", "OS version must be at least"), each `?` saying when access is denied (8 Dec, owner: "Make it a
+   *  dropdown with no subheading", "Rename the attributes with context, check Okta how they did", "go through Okta …
+   *  replace the attributes"). device-health-v2.ts `HEALTH_OKTA_WORDS`, screens/device-health-v2-checks.tsx `OsPick`. */
+  deviceHealthOkta: ['design'],
   /** Method switches say their state beside them: Allow / Deny on the admin's Authentication methods, Active / Inactive
    *  on the person's own Setup 2FA (4 Dec, owner: "for admin its allow deny, and for end users means active inactive").
    *  All three lines (4 Dec, owner: "add it to … 3 roles"). toggle-words.ts, kit.tsx Toggle `words`, screens/AuthMethods.tsx, screens/user-config.tsx. */
@@ -1270,6 +1344,54 @@ export const ROLLOUT = {
    *  `.bpeek__row.is-valued`, device-profile-parts.tsx `AttrControl`, device-fingerprint-v2.css `.bfp2__ge`. Design
    *  only until he checks. */
   profileValues: ['design'],
+  /** The Trusted device chip's hover card as a heading, one quiet line and one Note on what runs before the rule, in
+   *  place of the checks list and the Checked first block (owner, 7 Dec 2026: "lot of text, no hierarchy … this can be
+   *  a note only"). Every line on the owner's word (7 Dec push). */
+  trustedPeekNote: ALL,
+  /** The three challenge alerts (completed and registered, completed but not registered, failed) move from the policy's
+   *  Email alerts pop-up to the Trusted device profile, under its step-up method; the pop-up keeps the sign-in from an
+   *  unknown place, tagged as an open question, and the device-count one (4 Dec, owner: "these three options can go
+   *  inside the trusted device profile under the step-up part … add a tag … to ask an open question"). Every line on the owner's word (7 Dec push).
+   *  step-up-alerts.ts, screens/device-profile-parts.tsx, screens/board/email-alerts-card.tsx. */
+  alertsSplit: ALL,
+  /** Add existing policy's cards, plain: the policy mark on every card in place of the application logos (one call per
+   *  logo would load the API), and one line, its applications, the full list on hover (4 Dec, owner: "replace all the
+   *  logos with the default policy logo … only applications … on hover … the list of applications"). Every line on the owner's word (7 Dec push).
+   *  screens/add-existing-cards.tsx `PLAIN`. */
+  pickCardsPlain: ALL,
+  /** Email alerts' recipients as three cards side by side, each with its mark, name and who it reaches, the Second
+   *  factor panel's card; what a picked one needs opens under the row (4 Dec, owner: "utilize the space well, add icon,
+   *  make the card bigger"). Every line on the owner's word (7 Dec push). screens/board/email-alerts-card.tsx `RECIPIENT_CARDS`. */
+  recipientCards: ALL,
+  /** Add existing policy: what adding it means as the policy card's foot strip, a mark, a title and one line each, in
+   *  place of the two lines under its name (owner, 4 Dec 2026: "use the card in a better way"). Every line on the owner's word (7 Dec push). */
+  heroNotesStrip: ALL,
+  /** The generic application mark, wherever an application has no logo of its own: four squares in place of the
+   *  window (owner, 4 Dec 2026: "a 4 square type of common application logo … wherever we don't have logo"). Every line on the owner's word (7 Dec push). */
+  appMarkGrid: ALL,
+  /** Add existing policy and Replace policy as a centred popup over the application page, not a slider (owner, 7 Dec
+   *  2026: "use a popup instead of slider"). The list, the preview and the buttons are the slider's. Every line on the owner's word (7 Dec push). */
+  pickerPopup: ALL,
+  /** Email alerts only on a Deny rule's Then for phase one; Allow and MFA get it later (owner, 7 Dec 2026: "in phase
+   *  one we don't have email for allow, only for deny, so hide it"). Every line on the owner's word (7 Dec push). */
+  emailDenyOnly: ALL,
+  /** The Policies list: resting on a policy's name a moment opens a quick look at it, its status, applications and rules
+   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Design only (owner, 8 Dec: "remove that from dev and tester keep it in design only"). */
+  policyHoverPeek: ['design'],
+  /** Every field of a condition row in one size, 14px, whether or not the row has a Checked first note (owner, 7 Dec
+   *  2026: "two types of font size … 14 is good for all … all the selects in a condition should feel the same"). Every line on the owner's word (7 Dec push). */
+  conditionType14: ALL,
+  /** The Deny message box starts with the default message in it, and one line under it says so (owner, 7 Dec 2026:
+   *  "don't make the message box empty … so the user knows that, by default, we already have one deny message"). Every line on the owner's word (7 Dec push). */
+  denyDefaultFilled: ALL,
+  /** The Email alerts card says Configured in a green pill once the policy sends alerts (owner, 7 Dec 2026). Every line on the owner's word (7 Dec push). */
+  emailAlertsPill: ALL,
+  /** The pop-up's policy line is a kit Note at its bottom, above the footer (owner, 7 Dec 2026: "make this a prominent
+   *  note"; "move it to the bottom of the card above footer"). Every line on the owner's word (7 Dec push). */
+  emailAlertsNote: ALL,
+  /** The purple Shared policy note on the builder canvas, for a policy on more than one application: Design only
+   *  (owner, 8 Dec 2026: "hide it from developers and tester, they don't want that"). board/PolicyNotice.tsx. */
+  sharedNoteOnCanvas: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

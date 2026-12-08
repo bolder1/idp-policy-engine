@@ -3,6 +3,7 @@ import { WIDGETS, WIDGET_IDS, type WidgetId } from './catalog'
 import {
   COLS,
   GAP,
+  addAsRow,
   addWidget,
   allCells,
   arrange,
@@ -146,6 +147,14 @@ describe('placing and moving widgets', () => {
     expect(shape(next)[1]).toBe('8:ch 4:bl+n')
     expect(next[1].height).toBeGreaterThanOrEqual(WIDGETS.blocked.minH + WIDGETS.mfa.minH + GAP)
     whole(next)
+  })
+  it('adds a widget as a row of its own where a spot says: between two rows, or at the foot', () => {
+    const between = addAsRow(board(), 'r3', 'heatmap')
+    expect(between.rows.map((r) => r.columns.flatMap((c) => c.cells.map((x) => x.id)).join(','))).toEqual(['s1,s2,s3,s4', 'ch,bl', between.id, 'tb'])
+    whole(between.rows)
+    const foot = addAsRow(board(), null, 'heatmap')
+    expect(foot.rows.at(-1)?.columns[0].cells[0].id).toBe(foot.id)
+    expect(foot.rows).toHaveLength(4)
   })
   it('starts a row of its own between two rows', () => {
     const next = place(board(), cell('n', 'heatmap'), { at: 'row', before: 'r3' })!

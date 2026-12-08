@@ -24,10 +24,12 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('the rulings of 1 Dec, each wired behind its own entry', () => {
   it('reaches every line where the owner moved it on 2 Dec, and stays on Design where he did not', () => {
-    const moved = ['discardInEdit', 'cardsEvenWidth', 'stepUpTip', 'guardGeneric', 'statusPillGap', 'draftNoteGeneral', 'sharedNoteOnApp', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const
+    const moved = ['discardInEdit', 'cardsEvenWidth', 'stepUpTip', 'guardGeneric', 'statusPillGap', 'draftNoteGeneral', 'oneOverlay', 'replaceAsSlider', 'addAndActivate', 'profileKindIcons', 'contactSupport'] as const
     for (const change of moved) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
     /* The Design rail's own lock, the review mix he did not pick, and the bar's held look he was not asked about. */
     expect(ROLLOUT.designRailLock).toEqual(['design'])
+    /* The app page's Shared policy note went back to Design only on 8 Dec (owner). */
+    expect(ROLLOUT.sharedNoteOnApp).toEqual(['design'])
     for (const change of ['reviewMixSeed', 'stoppedKeepsLook'] as const) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
   })
 

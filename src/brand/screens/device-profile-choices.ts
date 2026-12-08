@@ -1,5 +1,6 @@
 import { MonitorCheck } from 'lucide-react'
 import { AGENT_REACH } from './device-profile-phase'
+import { HEALTH_OKTA_WORDS } from '../device-health-v2'
 import type { Brand } from '../logos/BrandMark'
 import { Fingerprint, Globe, type LucideIcon, Microchip, Smartphone } from 'lucide-react'
 
@@ -107,6 +108,8 @@ export function versionError(attr: Attribute, values: Record<string, AttrConfigV
 export function checkName(attr: Attribute, values: Record<string, AttrConfigValue>): string {
   const c = attr.config
   if (c?.kind !== 'version') return attr.name
+  /* Okta's "OS version must be at least" is the whole name; the row's value says the release (device-health-v2.ts). */
+  if (HEALTH_OKTA_WORDS && 'dbName' in attr) return attr.name
   const raw = values[attr.id]
   const op = isRuleValue(raw) ? raw.op : c.value.op
   return op === 'gte' ? c.platform : attr.name

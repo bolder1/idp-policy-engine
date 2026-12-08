@@ -76,8 +76,9 @@ import { A11Y } from './a11y'
    -------------------------------------------------------------------------- */
 
 export interface BoardHandle {
-  /** A widget picked up outside the board: carry it to the board. */
-  startNew: (widget: WidgetId, e: PointerEvent<HTMLElement>) => void
+  /** A widget picked up outside the board: carry it to the board. `onLand`, if given, takes the rows it landed in and
+      its id in place of `onCommit`, so whoever picked it up says it was added (panelDrag). */
+  startNew: (widget: WidgetId, e: PointerEvent<HTMLElement>, onLand?: (next: Row[], id: string) => void) => void
 }
 
 type Rect = { left: number; top: number; width: number; height: number }
@@ -99,6 +100,17 @@ const POLISH = shows('dashboardPolish')
 /* 2 Dec (rollout.ts dashboardCombine): two widgets are easy to put in one row: a lone widget's halves are its sides, and
    a row can join the row below. */
 const COMBINE = shows('dashboardCombine')
+/* Where a widget can go, shown in Customize (rollout.ts boardSpots; owner, 3 Dec 2026): a dashed slot at the end of a
+   row with room (in place of the handle's small +), a + between two rows, and a dashed row at the board's foot. */
+const SPOTS = LIVE && POLISH && shows('boardSpots')
+/* A widget carried in from the Add widgets panel (rollout.ts panelDrag; owner, 3 Dec 2026): over the panel or well off the
+   board there is no place, so letting go there puts it back rather than landing at the end of the row beside it. */
+const PANEL_DRAG = shows('panelDrag')
+/* And makes room live, as a widget moved on the board does (rollout.ts panelDragLive; owner, 4 Dec 2026): the preview
+   holds the new widget as a slot under its own id, so the move's own preview, places and landing serve it too. */
+const NEW_LIVE = LIVE && PANEL_DRAG && shows('panelDragLive')
+/** The foot spot's height: a short row, plainly not a widget. */
+const FOOT_H = 64
 /* 25 Nov (rollout.ts dashboardA11y): a stacked board in Customize keeps each row's menu, so moving and removing a row
    need no width. Only dragging and sizing wait for a wider window. */
 const NARROW_MENU = A11Y && POLISH
@@ -138,6 +150,8 @@ interface Dock {
   waitKey: string | null
   wait: number
   stop: () => void
+  /** A new widget's landing, said by whoever picked it up (BoardHandle.startNew). */
+  land?: (next: Row[], id: string) => void
 }
 
 /** A bar's drag: what it moves and where it started. */
@@ -260,6 +274,7 @@ export function Board({
   onSay,
   mark = null,
   onAddHere,
+  onAddRow,
   onBoard,
 }: {
   ref?: Ref<BoardHandle>
@@ -278,6 +293,9 @@ export function Board({
   mark?: Mark | null
   /** A row's Add here: open the library for what fits that row. */
   onAddHere?: (row: Row, index: number) => void
+  /** A spot between two rows (before `before`, at `index`) or at the foot (null): open the library for a row of its own
+      there (boardSpots). */
+  onAddRow?: (before: Row | null, index: number) => void
   /** Widgets already on the dashboard, which a row's Add here does not offer. */
   onBoard?: (w: WidgetId) => boolean
   onRemove: (c: Cell) => void
@@ -597,13 +615,14 @@ export function Board({
     const px = x - hb.left
     const py = y - hb.top
     /* A widget is found a place on the board as it is drawn (a preview, if one shows); a row on the board as it was. */
-    const now = d.kind === 'cell' ? d.view.rows : d.rows
-    const g = d.kind === 'cell' ? d.view.geo : d.geo
+    const viewed = d.kind === 'cell' || (d.kind === 'new' && NEW_LIVE)
+    const now = viewed ? d.view.rows : d.rows
+    const g = viewed ? d.view.geo : d.geo
     const pinned = live.current.pinnedRow
     const floor = pinned && now[0]?.id === pinned ? 1 : 0
 
     /** The place said against the board as it was before the drag; 'keep' over the widget's own slot. */
-    const said = (t: Target): Target | 'keep' => (d.kind === 'cell' && d.view.rows !== d.rows ? resolveTarget(t, d.view.rows, d.rows, d.id) : t)
+    const said = (t: Target): Target | 'keep' => (viewed && d.view.rows !== d.rows ? resolveTarget(t, d.view.rows, d.rows, d.id) : t)
     const valid = (t: Target): boolean => {
       const o = said(t)
       if (o === 'keep') return false
@@ -726,6 +745,12 @@ export function Board({
       setPhase('settling')
       return
     }
+    /* A widget carried in lands in the slot the preview opened for it, under the id the slot had. */
+    if (keep && NEW_LIVE && d.kind === 'new' && d.widget && d.view.rows !== d.rows && d.shownKey) {
+      if (d.land) d.land(d.view.rows, d.id)
+      else live.current.onCommit(d.view.rows, `${WIDGETS[d.widget].name} added`)
+      return
+    }
     if (keep && out) {
       if (d.kind === 'row' && out.rowTo !== undefined) {
         live.current.onCommit(moveRow(now, now.findIndex((r) => r.id === d.id), out.rowTo), 'Row moved')
@@ -740,7 +765,8 @@ export function Board({
       } else if (d.kind === 'new' && out.target && d.widget) {
         const id = newId('w')
         const next = place(now, { id, widget: d.widget, weight: 1 }, out.target)
-        if (next) live.current.onCommit(next, `${WIDGETS[d.widget].name} added`)
+        if (next && d.land) d.land(next, id)
+        else if (next) live.current.onCommit(next, `${WIDGETS[d.widget].name} added`)
       }
     }
     setLift(null)
@@ -750,14 +776,17 @@ export function Board({
       · over its own slot in the preview, nothing changes;
       · carried off the board, the board shows itself as it was, and letting go puts the widget back;
       · resting on a place for DWELL_MS, the board makes room there;
-      · over a place it cannot go, the room already made stays, and the tip says why not. */
+      · over a place it cannot go, the room already made stays, and the tip says why not.
+      A widget carried in from the Add widgets panel goes through the same frames (NEW_LIVE): its slot appears where room
+      is made, and the panel counts as off the board. */
   const carry = (d: Dock, x: number, y: number) => {
     const host = board.current
     if (!host) return
     const hb = host.getBoundingClientRect()
     const px = x - hb.left
     const py = y - hb.top
-    const off = px < -OUTSIDE || px > hb.width + OUTSIDE || py < -OUTSIDE || py > hb.height + OUTSIDE
+    /* A widget carried in from the panel is off the board over the panel too, which sits within OUTSIDE of its edge. */
+    const off = d.kind === 'new' ? offBoard(x, y) : px < -OUTSIDE || px > hb.width + OUTSIDE || py < -OUTSIDE || py > hb.height + OUTSIDE
     const toOrigin = () => {
       window.clearTimeout(d.wait)
       d.waitKey = null
@@ -768,10 +797,17 @@ export function Board({
       setPreview(null)
       setPhase('carrying')
     }
+    /* A widget carried in and let go on the line before the board has made room lands where the line says (a flick), as
+       it did before the preview. A moved widget let go then goes back to its place, which reads as put back. */
+    const flick = (drop: Drop | null) => {
+      if (d.kind === 'new' && !d.shownKey) d.drop = drop
+    }
     if (off) {
       toOrigin()
+      flick(null)
       showDrop(null)
-      showTip(x, y, 'Let go to put it back')
+      if (d.kind === 'new') showTip(0, 0, null)
+      else showTip(x, y, 'Let go to put it back')
       return
     }
     const slot = d.view.geo.cells[d.id]
@@ -787,6 +823,7 @@ export function Board({
     if (!found?.target) {
       window.clearTimeout(d.wait)
       d.waitKey = null
+      flick(null)
       showDrop(null)
       showTip(x, y, d.why)
       return
@@ -799,13 +836,15 @@ export function Board({
     }
     /* The line says where it would go while the board waits to be sure. */
     showDrop(found)
+    flick(found)
     if (key === d.waitKey) return
     window.clearTimeout(d.wait)
     d.waitKey = key
     const target = found.target
     d.wait = window.setTimeout(() => {
       if (session.current !== d || d.waitKey !== key) return
-      const next = moveCell(d.rows, d.id, target)
+      /* A moved widget leaves its place; one carried in is not on the board as it was, so it is only placed. */
+      const next = d.kind === 'new' ? (d.widget ? place(d.rows, { id: d.id, widget: d.widget, weight: 1 }, target) : null) : moveCell(d.rows, d.id, target)
       d.waitKey = null
       if (!next) return
       const { width, stacked: narrow } = live.current
@@ -816,6 +855,16 @@ export function Board({
       setPreview(next)
       setPhase('previewing')
     }, DWELL_MS)
+  }
+
+  /** A point with no place on the board for a new widget: over the Add widgets panel, or more than OUTSIDE from the board. */
+  const offBoard = (x: number, y: number): boolean => {
+    const host = board.current
+    if (!host) return true
+    const panel = document.querySelector('.bdash-wpanel')?.getBoundingClientRect()
+    if (panel && x >= panel.left && x <= panel.right && y >= panel.top && y <= panel.bottom) return true
+    const hb = host.getBoundingClientRect()
+    return x < hb.left - OUTSIDE || x > hb.right + OUTSIDE || y < hb.top - OUTSIDE || y > hb.bottom + OUTSIDE
   }
 
   const begin = (kind: Dock['kind'], id: string, e: PointerEvent<HTMLElement>, grab: { x: number; y: number }, widget?: WidgetId) => {
@@ -870,7 +919,13 @@ export function Board({
         if (session.current !== d) return
         if (kind === 'cell' && liftEl.current) liftEl.current.style.transform = `translate(${x - d.grabX}px, ${y - d.grabY}px)`
         if (kind === 'new' && chipEl.current) chipEl.current.style.transform = `translate(${x}px, ${y}px)`
-        if (kind === 'cell' && LIVE) return carry(d, x, y)
+        if ((kind === 'cell' && LIVE) || (kind === 'new' && NEW_LIVE)) return carry(d, x, y)
+        if (kind === 'new' && PANEL_DRAG && offBoard(x, y)) {
+          d.drop = null
+          showDrop(null)
+          showTip(0, 0, null)
+          return
+        }
         d.why = null
         d.drop = hit(x, y, d)
         showDrop(d.drop)
@@ -900,9 +955,13 @@ export function Board({
   }
 
   useImperativeHandle(ref, () => ({
-    startNew: (widget, e) => {
+    startNew: (widget, e, onLand) => {
       if (e.button !== 0) return
-      begin('new', `new-${widget}`, e, { x: 0, y: 0 }, widget)
+      /* Only where a widget can be dropped: Customize, on a board wide enough to drag on. */
+      if (PANEL_DRAG && (!editing || stacked)) return
+      /* The id it will land under: a live preview draws its slot under it, and what lands keeps it (NEW_LIVE). */
+      begin('new', newId('w'), e, { x: 0, y: 0 }, widget)
+      if (session.current) session.current.land = onLand
     },
   }))
 
@@ -1045,16 +1104,19 @@ export function Board({
     const free = WIDGET_IDS.filter((w) => offered(w) && !onBoard?.(w))
     return new Set(rows.filter((r) => r.id !== pinnedRow && fitsRow(rows, r.id, free).length > 0).map((r) => r.id))
   }, [edit, rows, pinnedRow, onAddHere, onBoard])
+  /* The spots between rows and at the foot: in Customize, while nothing is carried or sized (boardSpots). */
+  const spots = SPOTS && edit && !sizing && !dock && !!onAddRow
+  const foot = SPOTS && edit && !!onAddRow
   const movingRow = dock?.kind === 'row' ? dock.id : null
   const stateOf = (cell: Cell, row: string): 'rest' | 'slot' | 'hidden' | 'dim' =>
-    settle === cell.id ? 'hidden' : dock?.kind === 'cell' && dock.id === cell.id ? 'slot' : movingRow === row ? 'dim' : 'rest'
+    settle === cell.id ? 'hidden' : dock && dock.kind !== 'row' && dock.id === cell.id ? 'slot' : movingRow === row ? 'dim' : 'rest'
 
   return (
     <div
       className={`bdash-board${editing ? ' is-editing' : ''}${stacked ? ' is-stacked' : ''}${sizing ? ` is-sizing is-sizing-${sizing}` : ''}${dock ? ' is-docking' : ''}`}
       ref={setBoard}
       data-drag={phase}
-      style={{ height: geo.height + (edit ? GAP : 0) }}
+      style={{ height: geo.height + (edit ? GAP : 0) + (foot ? FOOT_H + GAP : 0) }}
     >
       {/* Each row's grip, in the margin beside it; pointing at it outlines the row it moves. Not while a bar is held:
           nothing else is pressed then, and the grips would be drawn again on every frame. */}
@@ -1108,8 +1170,14 @@ export function Board({
               }}
             />
           )
-          /* Add here: a widget straight into this row, from the widgets that fit it (owner, 20 Nov 2026). */
-          const addHere = roomy.has(row.id) && !dock && (
+          /* Add here: a widget straight into this row, from the widgets that fit it (owner, 20 Nov 2026). With boardSpots it
+             is the dashed slot at the row's end instead. */
+          const slot = SPOTS && roomy.has(row.id) && !dock && (
+            <button type="button" className="bdash-spot is-row" data-chrome aria-label={`Add a widget to row ${ri + 1}`} title="Add a widget to this row" onClick={() => onAddHere?.(row, ri)}>
+              <Plus size={14} strokeWidth={2.4} aria-hidden />
+            </button>
+          )
+          const addHere = !SPOTS && roomy.has(row.id) && !dock && (
             <button type="button" className="bdash-row__add" data-chrome aria-label={`Add a widget to row ${ri + 1}`} title="Add a widget to this row" onClick={() => onAddHere?.(row, ri)}>
               <Plus size={14} strokeWidth={2.4} aria-hidden />
             </button>
@@ -1136,9 +1204,41 @@ export function Board({
                   {addHere}
                 </>
               )}
+              {slot}
             </div>
           )
         })}
+
+      {/* Between two rows: a + in the margin; pointing at it draws the line where the new row will start (boardSpots). */}
+      {spots &&
+        geo.rows.slice(1).map((rb, i) => {
+          const before = shown[i + 1]
+          const above = geo.rows[i]
+          const y = Math.round((above.y + above.h + rb.y) / 2)
+          return (
+            <div key={`gap-${before.id}`} className="bdash-gap" style={{ transform: `translateY(${y}px)` }}>
+              <button type="button" className="bdash-gap__add" data-chrome aria-label={`Add a row between rows ${i + 1} and ${i + 2}`} onClick={() => onAddRow?.(before, i + 1)}>
+                <Plus size={14} strokeWidth={2.4} aria-hidden />
+              </button>
+              <span className="bdash-gap__line" aria-hidden>
+                <span>Add a row here</span>
+              </span>
+            </div>
+          )
+        })}
+      {/* The board's foot: a dashed row that adds a widget as the last row (boardSpots). */}
+      {foot && (
+        <button
+          type="button"
+          className="bdash-spot is-foot"
+          data-chrome
+          style={{ transform: `translateY(${geo.height + GAP}px)`, height: FOOT_H }}
+          onClick={() => onAddRow?.(null, shown.length)}
+        >
+          <Plus size={16} strokeWidth={2.2} aria-hidden />
+          Add a widget
+        </button>
+      )}
 
       {/* Too narrow to arrange: the board shows one widget under another, and says why nothing can be moved (owner, 20 Nov
           2026: "if something can't move, let the user know"). */}

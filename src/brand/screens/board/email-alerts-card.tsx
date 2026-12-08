@@ -1,8 +1,10 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Mail } from 'lucide-react'
-import { Badge, Button, CheckRow, Modal } from '../../kit'
+import { Check, Mail, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { shows } from '../../rollout'
+import { Badge, Button, CheckRow, Modal, Note } from '../../kit'
 import { DENY_ALERT_EVENTS, type DenyAlertEvent, type Rule } from '../../data'
-import { EMAIL_ALERTS_START, MAX_ADDRESSES, eventsFor, alertsLine, alertsOf, alertsProblem, asCustom, asPolicy, type EmailAlerts } from '../../email-alerts'
+import { ALERTS_SPLIT } from '../../step-up-alerts'
+import { EMAIL_ALERTS_START, MAX_ADDRESSES, POLICY_EVENTS, eventsFor, alertsLine, alertsOf, alertsProblem, asCustom, asPolicy, type EmailAlerts } from '../../email-alerts'
 import { badAddresses, splitAddresses } from '../../policy-email'
 import { useEmailAlertsScope } from './email-alerts-scope'
 import './email-alerts.css'
@@ -29,6 +31,21 @@ const TO_LABEL = {
   moreAdmins: 'Additional administrators',
 } as const
 
+/* The recipients as cards (rollout `recipientCards`): mark, name, and who it reaches. */
+const RECIPIENT_CARDS: boolean = shows('recipientCards')
+const STATUS_PILL: boolean = shows('emailAlertsPill')
+const LEDE_NOTE: boolean = shows('emailAlertsNote')
+/* Two cards (owner, 7 Dec 2026: "can combine both"): Administrators holds the tenant's administrators and, ticked
+   under it, more addresses; End users the person signing in. */
+const WHO: Record<'admin' | 'endUsers', { icon: LucideIcon; name: string; reach: string }> = {
+  admin: { icon: ShieldCheck, name: 'Administrators', reach: 'Tenant administrators' },
+  endUsers: { icon: Users, name: 'End users', reach: 'The person signing in' },
+}
+
+/* Two cards only (owner, 7 Dec 2026: "go with the two card option and remove the dropdown"); yesterday's three
+   tiles and the Send email alerts when list went with the Layout switch. */
+type Layout = 'rows'
+
 const POLICY_LINE = 'Set for the whole policy. Every rule sends these alerts unless it has its own.'
 
 export function EmailAlertsCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Partial<Rule>) => void }) {
@@ -54,7 +71,12 @@ export function EmailAlertsCard({ rule, onPatch }: { rule: Rule; onPatch: (p: Pa
             <span className="eal__title" id={`${id}-t`}>
               Email alerts
             </span>
-            {now && <Badge tone={custom ? 'info' : 'neutral'}>{custom ? 'This rule only' : 'Policy setting'}</Badge>}
+            {now &&
+              (STATUS_PILL && !custom ? (
+                <Badge tone="positive">Configured</Badge>
+              ) : (
+                <Badge tone={custom ? 'info' : 'neutral'}>{custom ? 'This rule only' : 'Policy setting'}</Badge>
+              ))}
           </span>
           <span className="eal__sub" title={now ? line : undefined}>
             {now ? alertsLine(now) : line}
@@ -109,19 +131,38 @@ export function EmailAlertsPopup({
   const [a, setA] = useState<EmailAlerts>(start)
   const [typed, setTyped] = useState(start.addresses.join(', '))
   const [tried, setTried] = useState(false)
+  const layout: Layout | null = RECIPIENT_CARDS ? 'rows' : null
   const id = useId()
 
   const addresses = splitAddresses(typed)
   /* What is saved holds only what can send: no addresses without Additional administrators, no device-count event without end users. */
-  const next: EmailAlerts = { ...a, altEmail: a.endUsers && a.altEmail, addresses: a.moreAdmins ? addresses : [], on: a.on.filter((e) => eventsFor(a).includes(e)) }
-  const problem = alertsProblem(next, a.moreAdmins ? badAddresses(addresses) : [])
+  const more = a.moreAdmins && (layout !== 'rows' || a.admin)
+  const next: EmailAlerts = { ...a, altEmail: a.endUsers && a.altEmail, moreAdmins: more, addresses: more ? addresses : [], on: a.on.filter((e) => eventsFor(a).includes(e)) }
+  const problem = alertsProblem(next, more ? badAddresses(addresses) : [])
   const set = (p: Partial<EmailAlerts>) => setA((x) => ({ ...x, ...p }))
   const tick = (e: DenyAlertEvent, on: boolean) => set({ on: on ? DENY_ALERT_EVENTS.map((x) => x.id).filter((x) => x === e || a.on.includes(x)) : a.on.filter((x) => x !== e) })
   const save = (to: 'policy' | 'rule') => {
     setTried(true)
     if (!problem) onSave(next, to)
   }
-  const allOn = DENY_ALERT_EVENTS.every((e) => (e.endUsers && !a.endUsers) || a.on.includes(e.id))
+  const allOn = POLICY_EVENTS.every((e) => (e.endUsers && !a.endUsers) || a.on.includes(e.id))
+  /* The addresses, under Additional administrators. */
+  const addressField = (
+    <label className="eal__field">
+                  <span className="eal__moretitle">Email addresses</span>
+                  <input
+                    className="bb__input"
+                    type="text"
+                    inputMode="email"
+                    placeholder="Enter email address"
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    aria-invalid={tried && !!problem}
+                    autoFocus
+                  />
+                  <span className="eal__hint">Up to {MAX_ADDRESSES}, separated by commas.</span>
+                </label>
+  )
   const row = (key: keyof typeof TO_LABEL) => <CheckRow label={TO_LABEL[key]} checked={a[key]} onChange={(v) => set({ [key]: v })} />
   /* A recipient: a tick, as the Second factor panel's; what it needs opens under it on a guide line (owner, 4 Dec
      2026: "whatever we did for the second factor, utilize the same"). */
@@ -170,9 +211,50 @@ export function EmailAlertsPopup({
       }
     >
       <div className="eal__pop">
-        <p className="eal__lede">{POLICY_LINE}</p>
+        {!LEDE_NOTE && <p className="eal__lede">{POLICY_LINE}</p>}
         <section className="eal__sec" aria-labelledby={`${id}-to`}>
-          <h3 id={`${id}-to`}>Send email alerts to</h3>
+          <div className="eal__sechead">
+            <h3 id={`${id}-to`}>Send email alerts to</h3>
+          </div>
+          {layout === 'rows' ? (
+            <>
+              {/* Two cards side by side; a picked card's options under them (owner, 7 Dec 2026: "one row at a time …
+                  inside admin the additional admin option, and for the end user the end user options"; the device-count
+                  alert moved in with End users, so there is no "when" section). The head is the card's checkbox; the
+                  options sit under it, so no control is inside another. */}
+              <div className="eal__who">
+                {(['admin', 'endUsers'] as const).map((k) => {
+                  const W = WHO[k]
+                  return (
+                    <div key={k} className={`eal__whocard${a[k] ? ' is-picked' : ''}`}>
+                      <button type="button" role="checkbox" aria-checked={a[k]} className={`eal__whohead${a[k] ? ' is-on' : ''}`} onClick={() => set({ [k]: !a[k] })}>
+                        <span className="eal__whoico" aria-hidden="true">
+                          <W.icon size={18} strokeWidth={1.8} />
+                        </span>
+                        <span className="eal__whotext">
+                          <b className="eal__whoname">{W.name}</b>
+                          <span className="eal__whoreach">{W.reach}</span>
+                        </span>
+                        <span className="bx-tick" aria-hidden="true">
+                          <Check size={11} strokeWidth={3.2} />
+                        </span>
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+              {/* A picked card's options, under the cards in their order (owner, 7 Dec 2026: "this should move out of the
+                  cards"). The device-count alert is the Trusted device profile's now (step-up-alerts.ts). */}
+              {a.admin && (
+                <div className="eal__whomore">
+                  {row('moreAdmins')}
+                  {a.moreAdmins && <div className="eal__nest">{addressField}</div>}
+                </div>
+              )}
+              {a.endUsers && <div className="eal__whomore">{row('altEmail')}</div>}
+            </>
+          ) : (
+            <>
           {/* One card a recipient, stacked; what a picked one needs opens inside it (owner, 4 Dec 2026: "one row and
               things inside the row itself"). */}
           <div className="eal__list">
@@ -180,35 +262,30 @@ export function EmailAlertsPopup({
             {card('endUsers', row('altEmail'))}
             {card(
               'moreAdmins',
-              <label className="eal__field">
-                <span className="eal__moretitle">Email addresses</span>
-                <input
-                  className="bb__input"
-                  type="text"
-                  inputMode="email"
-                  placeholder="Enter email address"
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                  aria-invalid={tried && !!problem}
-                  autoFocus
-                />
-                <span className="eal__hint">Up to {MAX_ADDRESSES}, separated by commas.</span>
-              </label>,
+              addressField,
             )}
           </div>
+            </>
+          )}
         </section>
 
+        {/* Hidden with the cards (owner, 7 Dec 2026: "can hide this"; "remove the send email alerts when part"). */}
+        {layout !== 'rows' && (
         <section className="eal__sec" aria-labelledby={`${id}-when`}>
           <div className="eal__sechead">
             <h3 id={`${id}-when`}>Send email alerts when</h3>
-            <Button size="sm" variant="link" onClick={() => set({ on: allOn ? [] : eventsFor(a) })}>
-              {allOn ? 'Clear all' : 'Select all'}
-            </Button>
+            {/* Two rows need no Select all. */}
+            {POLICY_EVENTS.length > 2 && (
+              <Button size="sm" variant="link" onClick={() => set({ on: allOn ? [] : eventsFor(a) })}>
+                {allOn ? 'Clear all' : 'Select all'}
+              </Button>
+            )}
           </div>
           <div className="eal__list">
-            {/* Every event stays in its place; the device-count one is sent to end users only, so it waits for End users. */}
-            {DENY_ALERT_EVENTS.map((e) => (
-              <div key={e.id} className="eal__row">
+            {/* Every event stays in its place; the device-count one is sent to end users only, so it waits for End users.
+                The challenge ones live on the Trusted device profile once split (`ALERTS_SPLIT`). */}
+            {POLICY_EVENTS.map((e) => (
+              <div key={e.id} className={ALERTS_SPLIT && e.id === 'unknown' ? 'eal__row is-tagged' : 'eal__row'}>
                 <CheckRow
                   label={e.label}
                   hint={e.endUsers ? (a.endUsers ? 'Only sends alert to users' : 'Needs End users') : undefined}
@@ -216,15 +293,23 @@ export function EmailAlertsPopup({
                   disabled={!!e.endUsers && !a.endUsers}
                   onChange={(v) => tick(e.id, v)}
                 />
+                {/* Still being decided with the team (owner, 4 Dec 2026: "add a tag … to ask an open question"). */}
+                {ALERTS_SPLIT && e.id === 'unknown' && <Badge tone="notice">Open question</Badge>}
               </div>
             ))}
           </div>
         </section>
+        )}
 
         {tried && problem && (
           <p className="eal__problem" role="alert">
             {problem}
           </p>
+        )}
+        {LEDE_NOTE && (
+          <Note title="Whole policy" as="h3" className="eal__note">
+            Every rule sends these alerts unless it has its own.
+          </Note>
         )}
       </div>
     </Modal>

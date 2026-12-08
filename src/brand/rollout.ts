@@ -828,8 +828,9 @@ export const ROLLOUT = {
    *  is on more than one application: the same card, with the applications as logos, saying a change reaches all of
    *  them. The tab only said "and 1 more" in the start node (1 Dec, owner: "here we can showcase the shared policy
    *  easily because of view-only mode … the sticky note that can be added here"). board/PolicyNotice.tsx
-   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Every line on the owner's word (2 Dec, his picks of what to move). */
-  sharedNoteOnApp: ALL,
+   *  `SharedPolicyNote`, screens/app-policy-view.tsx. Moved to every line on 2 Dec; back to Design only on 8 Dec (owner:
+   *  "hide it on the app page too", after the builder canvas's note, `sharedNoteOnCanvas`). */
+  sharedNoteOnApp: ['design'],
   /** Discard is back in the builder's bar while a policy is being edited, beside Save draft. It was kept out of
    *  "View and edit" since 24 Nov; a saved draft then had no way to be thrown away from the bar (1 Dec, owner: "add a
    *  discard button, we had one before, add that"). Unsaved edits are rolled back with Undo; a saved draft asks its

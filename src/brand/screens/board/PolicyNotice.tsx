@@ -17,6 +17,9 @@ import './sticky-kinds.css'
      note    blue     a plain note, the template preview's
    The unroll and the tilt stay Motion's; the pin drops in once the card is down. */
 const KINDS: boolean = shows('stickyKinds')
+/* The builder canvas's Shared policy note (rollout `sharedNoteOnCanvas`): Design only; Dev handoff and Tester don't
+   want it (owner, 8 Dec 2026). The app page's note (SharedPolicyNote) is not this. */
+const SHARED_ON_CANVAS: boolean = shows('sharedNoteOnCanvas')
 type Kind = 'shared' | 'copy' | 'issue' | 'note'
 const KIND_ICON: Record<Kind, LucideIcon> = { shared: Network, copy: Copy, issue: CircleAlert, note: NotebookPen }
 /** What kind of note, in the card's corner: a noun, as a label is. */
@@ -213,7 +216,7 @@ export function PolicyNotice({ policy, audience }: { policy: Policy; audience?: 
     )
   }
 
-  if (on.length > 1) {
+  if (on.length > 1 && SHARED_ON_CANVAS) {
     return (
       <Sticky id={policy.id} title="Shared policy" logos={on} kind="shared">
         {`A save reaches all of these applications, and ${whoText(audience)} on them.`}

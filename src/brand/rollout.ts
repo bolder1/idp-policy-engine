@@ -1150,8 +1150,8 @@ export const ROLLOUT = {
    *  one we don't have email for allow, only for deny, so hide it"). Every line on the owner's word (7 Dec push). */
   emailDenyOnly: ALL,
   /** The Policies list: resting on a policy's name a moment opens a quick look at it, its status, applications and rules
-   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Every line on the owner's word (7 Dec push). */
-  policyHoverPeek: ALL,
+   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Design only (owner, 8 Dec: "remove that from dev and tester keep it in design only"). */
+  policyHoverPeek: ['design'],
   /** Every field of a condition row in one size, 14px, whether or not the row has a Checked first note (owner, 7 Dec
    *  2026: "two types of font size … 14 is good for all … all the selects in a condition should feel the same"). Every line on the owner's word (7 Dec push). */
   conditionType14: ALL,
@@ -1163,6 +1163,9 @@ export const ROLLOUT = {
   /** The pop-up's policy line is a kit Note at its bottom, above the footer (owner, 7 Dec 2026: "make this a prominent
    *  note"; "move it to the bottom of the card above footer"). Every line on the owner's word (7 Dec push). */
   emailAlertsNote: ALL,
+  /** The purple Shared policy note on the builder canvas, for a policy on more than one application: Design only
+   *  (owner, 8 Dec 2026: "hide it from developers and tester, they don't want that"). board/PolicyNotice.tsx. */
+  sharedNoteOnCanvas: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

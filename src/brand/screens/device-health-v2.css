@@ -32,3 +32,65 @@
 /* An OS tile's real logo keeps its own colours; Apple's monochrome mark takes the name's ink, not the selected blue. */
 .bfp2__answerico.is-brand,
 .bfp2__answer.is-on .bfp2__answerico.is-brand { color: var(--text-primary); }
+
+/* The OS dropdown on the Checks step, with room before the checks under it. */
+.dh2__os { margin-bottom: var(--space-5); max-width: 320px; }
+
+/* --- The checks as one list (rollout.ts `deviceHealthOkta`, Design only). Scoped to `.dh3`. --- */
+.dh3__list {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.dh3__row {
+  display: grid; align-items: center;
+  grid-template-columns: minmax(0, 1fr) 132px 220px;
+  column-gap: var(--space-4);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.dh3__row:last-child { border-bottom: 0; }
+.dh3__head {
+  min-height: 36px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary);
+}
+.dh3__check { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.dh3__tick {
+  display: flex; align-items: center; gap: var(--space-3); min-width: 0;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--text-primary); text-align: left;
+}
+.dh3__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dh3__row:not(.is-on) .dh3__name { color: var(--text-secondary); }
+
+/* The tile: its family's tint while ticked, grey while not. */
+.dh3__tile {
+  flex: none; display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: var(--radius-md);
+  background: var(--tint-slate-bg); color: var(--tint-slate-fg);
+}
+.dh3__row.is-on .dh3__tile.is-tamper { background: var(--tint-amber-bg); color: var(--tint-amber-fg); }
+.dh3__row.is-on .dh3__tile.is-unlock { background: var(--tint-blue-bg); color: var(--tint-blue-fg); }
+.dh3__row.is-on .dh3__tile.is-attest { background: var(--tint-green-bg); color: var(--tint-green-fg); }
+.dh3__row.is-on .dh3__tile.is-os { background: var(--tint-teal-bg); color: var(--text-primary); }
+.dh3__row:not(.is-on) .dh3__tile.is-os svg { filter: grayscale(1); opacity: 0.6; }
+
+/* A check under another: the elbow, then the same row. */
+.dh3__row.is-child { background: var(--surface-sunken); }
+.dh3__elbow { flex: none; color: var(--text-tertiary); margin-left: var(--space-2); }
+
+.dh3__src {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-size: var(--fs-sm); color: var(--text-secondary);
+}
+.dh3__srcmarks { display: inline-flex; align-items: center; gap: var(--space-1); }
+.dh3__srcmarks img, .dh3__srcmarks svg { display: block; }
+.dh3__req { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.dh3__req .bx-picker { width: 100%; }
+.dh3__off { opacity: 0.5; pointer-events: none; }
+.dh3__req > span:first-child { display: block; }
+.dh3__req .bx-picker, .dh3__req .bx-picker__trigger { width: 100%; justify-content: space-between; }
+.dh3__req .bfp2__expr { display: flex; width: 100%; }

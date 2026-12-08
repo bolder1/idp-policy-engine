@@ -14,6 +14,7 @@
    fingerprint.ts reads this catalogue, so a value import back would be a cycle.
    -------------------------------------------------------------------------- */
 import type { AttrConfigValue, AttrRuleValue, Attribute } from './fingerprint'
+import { shows } from './rollout'
 
 export type HealthOs = 'android' | 'ios' | 'windows' | 'macos'
 
@@ -107,7 +108,7 @@ const choice = (
 
 const INTEGRITY = 'android:android_integrity_level'
 
-export const HEALTH_V2_ATTRIBUTES: HealthAttr[] = [
+const CATALOGUE: HealthAttr[] = [
   /* --- Android ---------------------------------------------------------------- */
   flag('android', 'block_root', 'Not rooted', 'Fails if the app detects that the phone is rooted.'),
   flag('android', 'block_emulator', 'Not an emulator', 'Fails if the app is running on an emulator instead of a real phone.'),
@@ -203,6 +204,46 @@ export const HEALTH_V2_ATTRIBUTES: HealthAttr[] = [
 ]
 
 /** The checks one OS offers, in the form's order. */
+/* Okta's words (owner, 8 Dec 2026: "Rename the attributes with context, check Okta how they did",
+   then "go through Okta, find all the attribute names here and add inside ours, replace the attributes").
+   Read from Okta's own Admin Console (Security > Device Assurance Policies, the Android policy's
+   edit form, 8 Dec): each setting is a tick whose label says the requirement in a sentence:
+   "Device must not be rooted", "Screen lock must be enabled", "Biometrics must be enabled",
+   "Device supports hardware-backed keys", "OS version" with "Must be at least …". Okta's policy list
+   shows the same sentences. Ours are the same sentences; a check Okta has no row for (emulator,
+   simulator, debugger, app recognition, App Attest) is written the same way. iOS words are from
+   Okta's help page (Jailbreak; Lock screen). The `?` says when access is denied.
+   Design only (rollout.ts `deviceHealthOkta`). */
+export const HEALTH_OKTA_WORDS = shows('deviceHealthOkta')
+
+const OS_AT_LEAST = 'OS version must be at least'
+const NO_DEBUGGER = 'App must not have a debugger attached'
+
+const OKTA: Record<string, [name: string, purpose: string]> = {
+  'android:block_root': ['Device must not be rooted', 'Denies access on rooted devices.'],
+  'android:block_emulator': ['Device must not be an emulator', 'Denies access when the app runs on an emulator, not a real device.'],
+  'android:block_debugger_attached': [NO_DEBUGGER, 'Denies access while a debugger is attached to the app.'],
+  'android:require_screen_lock': ['Screen lock must be enabled', 'Denies access unless the device has a PIN, pattern or password.'],
+  'android:require_biometrics_enrolled': ['Biometrics must be enabled', 'Denies access unless a fingerprint or face is enrolled.'],
+  'android:min_os_version': [OS_AT_LEAST, 'Denies access below this Android version. Uses the version Google verifies when available.'],
+  'android:require_hardware_keystore': ['Device supports hardware-backed keys', 'Denies access unless the device keeps its keys in secure hardware at this level or higher.'],
+  'android:android_integrity_level': ['Device integrity level must be at least', 'Denies access unless Google Play Integrity rates the device at this level or higher. Emulators never pass.'],
+  'android:require_play_recognized_app': ['App must be recognized by Google Play', 'Denies access unless Google Play recognizes this copy of the app as the one it distributed.'],
+  'ios:block_jailbreak': ['Device must not be jailbroken', 'Denies access on jailbroken devices.'],
+  'ios:block_simulator': ['Device must not be a simulator', 'Denies access when the app runs on the iOS simulator, not a real device.'],
+  'ios:block_debugger_attached': [NO_DEBUGGER, 'Denies access while a debugger is attached to the app.'],
+  'ios:require_screen_lock': ['Screen lock must be enabled', 'Denies access unless the device has a passcode.'],
+  'ios:require_biometrics_enrolled': ['Biometrics must be enabled', 'Denies access unless Face ID or Touch ID is set up.'],
+  'ios:min_os_version': [OS_AT_LEAST, 'Denies access below this iOS version.'],
+  'ios:require_app_attest': ['App must pass Apple App Attest', 'Denies access unless Apple App Attest confirms a genuine copy of the app on a genuine Apple device.'],
+  'windows:min_os_version': [OS_AT_LEAST, 'Denies access below this Windows version.'],
+  'macos:min_os_version': [OS_AT_LEAST, 'Denies access below this macOS version.'],
+}
+
+export const HEALTH_V2_ATTRIBUTES: HealthAttr[] = HEALTH_OKTA_WORDS
+  ? CATALOGUE.map((a) => (OKTA[a.id] ? { ...a, name: OKTA[a.id][0], purpose: OKTA[a.id][1] } : a))
+  : CATALOGUE
+
 export const healthChecksFor = (os: HealthOs): HealthAttr[] => HEALTH_V2_ATTRIBUTES.filter((a) => a.os === os)
 
 export const healthAttr = (id: string): HealthAttr | undefined => HEALTH_V2_ATTRIBUTES.find((a) => a.id === id)

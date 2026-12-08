@@ -30,7 +30,7 @@ import { useShows } from './board/builder-version'
 import { CharCount } from '../CharCount'
 import { RemediationForm } from './device-profile-remediation'
 import { HealthV2Checks, OsPick, SavedRows } from './device-health-v2-checks'
-import type { HealthOs } from '../device-health-v2'
+import { HEALTH_OKTA_WORDS, type HealthOs } from '../device-health-v2'
 import { LIST_COLUMNS, checkName, deviceGroupsOf, inDeviceGroup, kindChoices, reachChoices, versionError, type DeviceGroup } from './device-profile-choices'
 import {
   AgentBanner,
@@ -281,7 +281,7 @@ export function DeviceProfileWizard({
             </label>
             <ChoiceTiles legend="Profile type" options={kindChoices()} value={s.mode} onPick={pickMode} />
             {/* v2: the operating system beside the name, so the name can say which (dev team, 4 Dec 2026). */}
-            {s.os && s.mode === 'os' && <OsPick value={s.os} onPick={(os: HealthOs) => update((cur) => withOs(cur, os))} />}
+            {s.os && s.mode === 'os' && !HEALTH_OKTA_WORDS && <OsPick value={s.os} onPick={(os: HealthOs) => update((cur) => withOs(cur, os))} />}
           </div>
         </section>
       )
@@ -364,6 +364,11 @@ export function DeviceProfileWizard({
               }
             />
           </header>
+          {/* The OS on the Checks step, over the checks it decides (owner, 8 Dec 2026: "can we move this in 2nd step?").
+              Design only (rollout.ts `deviceHealthOkta`). */}
+          {s.os && s.mode === 'os' && HEALTH_OKTA_WORDS && (
+            <OsPick value={s.os} onPick={(os: HealthOs) => update((cur) => withOs(cur, os))} />
+          )}
           {s.os && s.mode === 'os' ? (
             <HealthV2Checks
               os={s.os}

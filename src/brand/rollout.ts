@@ -1091,6 +1091,12 @@ export const ROLLOUT = {
    *  picked beside the name, with the dev team's app and Google / Apple checks (4 Dec, owner: "dropdown for both").
    *  Every line on the owner's word (7 Dec push). device-health-v2.ts, screens/device-health-v2-checks.tsx. */
   deviceHealthV2: ALL,
+  /** Device health v2 in Okta's words: the operating system as a dropdown with no line under each option, and the
+   *  checks named with Okta's own requirement sentences from its Admin Console ("Device must not be rooted", "Screen lock
+   *  must be enabled", "OS version must be at least"), each `?` saying when access is denied (8 Dec, owner: "Make it a
+   *  dropdown with no subheading", "Rename the attributes with context, check Okta how they did", "go through Okta …
+   *  replace the attributes"). device-health-v2.ts `HEALTH_OKTA_WORDS`, screens/device-health-v2-checks.tsx `OsPick`. */
+  deviceHealthOkta: ['design'],
   /** Method switches say their state beside them: Allow / Deny on the admin's Authentication methods, Active / Inactive
    *  on the person's own Setup 2FA (4 Dec, owner: "for admin its allow deny, and for end users means active inactive").
    *  All three lines (4 Dec, owner: "add it to … 3 roles"). toggle-words.ts, kit.tsx Toggle `words`, screens/AuthMethods.tsx, screens/user-config.tsx. */

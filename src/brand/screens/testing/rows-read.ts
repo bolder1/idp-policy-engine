@@ -1,4 +1,8 @@
-import { zoneScopeOf, type Policy, type Rule, type Zone } from '../../data'
+import { CHECK_TRUTH } from '../../check-truth'
+import { kindFrom, type ProfileKind } from '../../condition-trim'
+import { CUSTOM_ATTR_KEYS, USER_ATTR_KEYS, zoneScopeOf, type Policy, type Rule, type Zone } from '../../data'
+import { healthAttr } from '../../device-health-v2'
+import { DEVICE_STEP_UP } from '../../device-step-up'
 import type { FingerprintProfile } from '../../fingerprint'
 import { leaves } from '../../predicate'
 
@@ -18,6 +22,8 @@ import { leaves } from '../../predicate'
      temporary access    When: the date a grant ends on
      device profile      Device, and the detail rows the profile checks
      device risk score   Device risk score
+     trusted device      Device risk score too, under CHECK_TRUTH: its step-up
+                         reads the score before the rule's own Then
 
    A temporary access grant (temp-access.ts) has no condition, but it reads
    the sign-in's date: past its end date the rule is off (data.ts
@@ -69,7 +75,40 @@ export interface RowsRead {
   /** A rule on this application carries temporary access (temp-access.ts): the When row's date is what ends it, so it is
       said beside the hour (sign-in-sentence.ts). Absent is none. */
   grant?: boolean
+  /** The attributes a rule on this application reads (user and custom), in the If menu's order: Email, Username, then
+      the tenant's own. Absent is none. */
+  attrs?: readonly AttrRead[]
+  /** The kinds of Device profile those rules name (condition-trim.ts): what the Device row is called. Absent is none. */
+  kinds?: ReadonlySet<ProfileKind>
 }
+
+/** One attribute a rule reads: its condition type and its key. */
+export interface AttrRead {
+  typeId: 'user-attr' | 'custom-attr'
+  key: string
+}
+
+/* The If menu's attribute order: the user attributes in the catalogue's order, then the tenant's own. A key the
+   catalogue does not list goes last, in the order it was met. */
+const ATTR_ORDER: readonly string[] = [...USER_ATTR_KEYS, ...CUSTOM_ATTR_KEYS]
+const attrRank = (a: AttrRead): number => {
+  const i = ATTR_ORDER.indexOf(a.key)
+  return (a.typeId === 'custom-attr' ? 1000 : 0) + (i < 0 ? 500 : i)
+}
+const sameAttr = (a: AttrRead, b: AttrRead): boolean => a.typeId === b.typeId && a.key === b.key
+function orderAttrs(list: readonly AttrRead[]): AttrRead[] {
+  const out: AttrRead[] = []
+  for (const a of list) if (!out.some((b) => sameAttr(a, b))) out.push(a)
+  return out.map((a, i) => ({ a, i })).sort((x, y) => attrRank(x.a) - attrRank(y.a) || x.i - y.i).map((x) => x.a)
+}
+
+/* What the trimmed If menu offers (condition-trim.ts, 1 Dec 2026): Email, Username and the one custom attribute. The
+   Sign-in simulator page states them whatever the rules read, as it states every other row. */
+const MENU_ATTRS: readonly AttrRead[] = [
+  { typeId: 'user-attr', key: 'email' },
+  { typeId: 'user-attr', key: 'username' },
+  { typeId: 'custom-attr', key: 'clearance' },
+]
 
 /** The tenant objects the rows are read against: which zones draw a range, and what each profile checks. */
 export interface RowsLibrary {
@@ -97,10 +136,32 @@ export function rulesOn(policies: readonly Policy[]): Rule[] {
   return policies.flatMap((p) => [...p.rules, ...(p.fallback ? [p.fallback] : [])]).filter((r) => r.enabled)
 }
 
+/* The truth fixes (check-truth.ts, spec 5.6), read once. A Trusted device
+   profile runs its step-up on the device's risk before the rule's own Then
+   (simulate.ts `decisionOf`), so a rule naming one reads the score: without
+   the row, `forRun` dropped the score and the step-up ran on no score at all.
+   The profile's mode is the test, as `stepUpProfile` (device-step-up.ts)
+   finds it — `stepUpOf` answers for any profile. */
+const STEP_UP_READS_RISK: boolean = CHECK_TRUTH && DEVICE_STEP_UP
+
+/* A v2 device health's checks (device-health-v2.ts), by the dev's
+   `attribute_name`: the detail row each one reads, as fingerprint.ts grades
+   them under CHECK_TRUTH. The checks no sign-in states (fingerprint.ts
+   `V2_NOT_MODELLED`) ask for nothing. */
+const V2_ROWS: ReadonlyMap<string, DeviceRowId> = new Map<string, DeviceRowId>([
+  ['min_os_version', 'os-version'],
+  ['block_root', 'integrity'],
+  ['block_jailbreak', 'integrity'],
+  ['block_emulator', 'integrity'],
+  ['block_simulator', 'integrity'],
+  ['require_screen_lock', 'screen-lock'],
+])
+
 /* What a device profile's checks need stated. Every check reads the platform
    first — an OS floor constrains the platform it names, and the handset rows
-   are not asked of a laptop — so a profile always brings Platform with it. */
-function deviceRowsOf(p: FingerprintProfile): DeviceRowId[] {
+   are not asked of a laptop — so a profile always brings Platform with it.
+   A v2 device health brings it too: its first check is the OS itself. */
+export function deviceRowsOf(p: FingerprintProfile): DeviceRowId[] {
   if (p.mode === 'device') {
     return [
       'platform',
@@ -118,6 +179,11 @@ function deviceRowsOf(p: FingerprintProfile): DeviceRowId[] {
     else if (id === 'screen-lock') rows.push('screen-lock')
     else if (id === 'mo-authenticator') rows.push('authenticator')
     else if (id === 'mo-agent') rows.push('agent')
+    else if (CHECK_TRUTH && p.os) {
+      const a = healthAttr(id)
+      const row = a?.os === p.os ? V2_ROWS.get(a.dbName) : undefined
+      if (row) rows.push(row)
+    }
   }
   return rows
 }
@@ -126,6 +192,8 @@ export function rowsRead(policies: readonly Policy[], draft: Policy | null, appI
   const rows = new Set<RowId>()
   const device = new Set<DeviceRowId>()
   let grant = false
+  const attrs: AttrRead[] = []
+  const kinds = new Set<ProfileKind>()
   for (const r of rulesOn(policiesOn(policies, appId, draft))) {
     if (r.tempAccess) {
       rows.add('when')
@@ -158,17 +226,32 @@ export function rowsRead(policies: readonly Policy[], draft: Policy | null, appI
         case 'device-risk':
           rows.add('risk')
           break
-        case 'fingerprint':
+        case 'user-attr':
+        case 'custom-attr':
+          if (c.key) attrs.push({ typeId: c.typeId, key: c.key })
+          break
+        case 'fingerprint': {
           rows.add('device')
+          const kind = kindFrom(c, (id) => lib.fingerprints.find((x) => x.id === id)?.mode)
+          if (kind) kinds.add(kind)
           for (const id of c.values) {
             const p = lib.fingerprints.find((x) => x.id === id)
             for (const row of p ? deviceRowsOf(p) : DEVICE_ROWS) device.add(row)
+            if (STEP_UP_READS_RISK && p?.mode === 'device') rows.add('risk')
           }
           break
+        }
       }
     }
   }
-  return { rows, device: new Set(DEVICE_ROWS.filter((d) => device.has(d))), ...(grant ? { grant } : {}) }
+  const read = orderAttrs(attrs)
+  return {
+    rows,
+    device: new Set(DEVICE_ROWS.filter((d) => device.has(d))),
+    ...(grant ? { grant } : {}),
+    ...(read.length > 0 ? { attrs: read } : {}),
+    ...(kinds.size > 0 ? { kinds } : {}),
+  }
 }
 
 /* Policy testing's rows: all of them, and every device detail, but Distance
@@ -178,5 +261,12 @@ export function pageRows(read: RowsRead): RowsRead {
   const rows = new Set<RowId>(['place', 'when', 'device', 'risk'])
   if (read.rows.has('distance')) rows.add('distance')
   if (read.rows.has('time-track')) rows.add('time-track')
-  return { rows, device: new Set(DEVICE_ROWS), ...(read.grant ? { grant: true } : {}) }
+  const attrs = orderAttrs([...MENU_ATTRS, ...(read.attrs ?? [])])
+  return {
+    rows,
+    device: new Set(DEVICE_ROWS),
+    ...(read.grant ? { grant: true } : {}),
+    ...(attrs.length > 0 ? { attrs } : {}),
+    kinds: new Set<ProfileKind>(['health', 'trusted']),
+  }
 }

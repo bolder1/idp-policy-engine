@@ -2,7 +2,7 @@
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
-import { ACCESS_CHECK } from './screens/sign-in-tests/names'
+import { ACCESS_CHECK, ACCESS_CHECKS, SIMULATOR } from './screens/sign-in-tests/names'
 
 import decisionWordsSrc from './decision-words.ts?raw'
 import proposedNavSrc from './console/proposed-nav.ts?raw'
@@ -95,6 +95,8 @@ import appCatalogSrc from './screens/app-catalog.ts?raw'
 import appPageModelSrc from './screens/app-page-model.ts?raw'
 import postSignInSrc from './post-sign-in.ts?raw'
 import policiesPageSrc from './screens/Policies.tsx?raw'
+import flipAccessSrc from './screens/FlipAccess.tsx?raw'
+import flipAccessModelSrc from './screens/flip-access.ts?raw'
 /* Check access's merged Policy card (20 Oct 2026, phase.ts ONE_POLICY_CARD): sign-in-tests/layouts/* is not globbed, so
    its two new files are named. */
 import classic2OneModelSrc from './screens/sign-in-tests/layouts/classic2-one-model.ts?raw'
@@ -105,6 +107,40 @@ import boardRunSrc from './screens/sign-in-tests/layouts/board-run.tsx?raw'
 import boardRunModelSrc from './screens/sign-in-tests/layouts/board-run-model.ts?raw'
 import checkVersionSrc from './screens/sign-in-tests/check-version.ts?raw'
 import checkVersionSwitchSrc from './screens/sign-in-tests/CheckVersionSwitch.tsx?raw'
+/* Check access in three phases (5 Dec 2026, check-phase.ts, Design only): its switches, the phase views and their
+   tracks, the example sign-ins, Aruna's door, This week, Everyone's list and the truth fix's flag. sign-in-tests/ is
+   not globbed, so each file is named. */
+import answerStripSrc from './screens/sign-in-tests/views/AnswerStrip.tsx?raw'
+import arunaDoorSrc from './screens/sign-in-tests/views/ArunaDoor.tsx?raw'
+import basicsViewSrc from './screens/sign-in-tests/views/BasicsView.tsx?raw'
+import briefViewSrc from './screens/sign-in-tests/views/BriefView.tsx?raw'
+import caseShelfSrc from './screens/sign-in-tests/views/CaseShelf.tsx?raw'
+import caseGlyphsSrc from './screens/sign-in-tests/views/case-glyphs.tsx?raw'
+import devicesViewSrc from './screens/sign-in-tests/views/DevicesView.tsx?raw'
+import everyoneViewSrc from './screens/sign-in-tests/views/EveryoneView.tsx?raw'
+import lensSwitchSrc from './screens/sign-in-tests/views/LensSwitch.tsx?raw'
+import phaseViewsSrc from './screens/sign-in-tests/views/phase-views.ts?raw'
+import pillMorphSrc from './screens/sign-in-tests/views/PillMorph.tsx?raw'
+import thisSignInSrc from './screens/sign-in-tests/views/ThisSignIn.tsx?raw'
+import viewTypesSrc from './screens/sign-in-tests/views/types.ts?raw'
+import phaseViewSwitchSrc from './screens/sign-in-tests/views/ViewSwitch.tsx?raw'
+import weekViewSrc from './screens/sign-in-tests/views/WeekView.tsx?raw'
+import whatIfStripSrc from './screens/sign-in-tests/views/WhatIfStrip.tsx?raw'
+import zonesViewSrc from './screens/sign-in-tests/views/ZonesView.tsx?raw'
+import distanceTrackSrc from './screens/sign-in-tests/views/tracks/DistanceTrack.tsx?raw'
+import osFloorTrackSrc from './screens/sign-in-tests/views/tracks/OsFloorTrack.tsx?raw'
+import riskTrackSrc from './screens/sign-in-tests/views/tracks/RiskTrack.tsx?raw'
+import checkCasesSrc from './screens/sign-in-tests/check-cases.ts?raw'
+import checkFixtureSrc from './screens/sign-in-tests/check-fixture.ts?raw'
+import checkPhaseSrc from './screens/sign-in-tests/check-phase.ts?raw'
+import checkViewSrc from './screens/sign-in-tests/check-view.ts?raw'
+import phaseSwitchSrc from './screens/sign-in-tests/PhaseSwitch.tsx?raw'
+import noticedSrc from './screens/sign-in-tests/noticed.ts?raw'
+import weekSrc from './screens/sign-in-tests/week.ts?raw'
+import whoListSrc from './screens/sign-in-tests/WhoList.tsx?raw'
+import whoGetsInSrc from './screens/sign-in-tests/who-gets-in.ts?raw'
+import jarvisGreetingSrc from './screens/sign-in-tests/layouts/jarvis-greeting.ts?raw'
+import checkTruthSrc from './check-truth.ts?raw'
 import { CONDITION_CATALOGUE, scenarios, templates } from './data'
 import { TYPED_DECK } from './screens/gauntlet'
 
@@ -217,6 +253,39 @@ const NAMED: Record<string, string> = {
   './screens/sign-in-tests/layouts/board-run-model.ts': boardRunModelSrc,
   './screens/sign-in-tests/check-version.ts': checkVersionSrc,
   './screens/sign-in-tests/CheckVersionSwitch.tsx': checkVersionSwitchSrc,
+  /* Check access in three phases (5 Dec 2026): the switches, the phase views and their tracks, the example sign-ins,
+     Aruna's door, This week, Everyone's list, and the truth fix's flag. */
+  './screens/sign-in-tests/views/AnswerStrip.tsx': answerStripSrc,
+  './screens/sign-in-tests/views/ArunaDoor.tsx': arunaDoorSrc,
+  './screens/sign-in-tests/views/BasicsView.tsx': basicsViewSrc,
+  './screens/sign-in-tests/views/BriefView.tsx': briefViewSrc,
+  './screens/sign-in-tests/views/CaseShelf.tsx': caseShelfSrc,
+  './screens/sign-in-tests/views/case-glyphs.tsx': caseGlyphsSrc,
+  './screens/sign-in-tests/views/DevicesView.tsx': devicesViewSrc,
+  './screens/sign-in-tests/views/EveryoneView.tsx': everyoneViewSrc,
+  './screens/sign-in-tests/views/LensSwitch.tsx': lensSwitchSrc,
+  './screens/sign-in-tests/views/phase-views.ts': phaseViewsSrc,
+  './screens/sign-in-tests/views/PillMorph.tsx': pillMorphSrc,
+  './screens/sign-in-tests/views/ThisSignIn.tsx': thisSignInSrc,
+  './screens/sign-in-tests/views/types.ts': viewTypesSrc,
+  './screens/sign-in-tests/views/ViewSwitch.tsx': phaseViewSwitchSrc,
+  './screens/sign-in-tests/views/WeekView.tsx': weekViewSrc,
+  './screens/sign-in-tests/views/WhatIfStrip.tsx': whatIfStripSrc,
+  './screens/sign-in-tests/views/ZonesView.tsx': zonesViewSrc,
+  './screens/sign-in-tests/views/tracks/DistanceTrack.tsx': distanceTrackSrc,
+  './screens/sign-in-tests/views/tracks/OsFloorTrack.tsx': osFloorTrackSrc,
+  './screens/sign-in-tests/views/tracks/RiskTrack.tsx': riskTrackSrc,
+  './screens/sign-in-tests/check-cases.ts': checkCasesSrc,
+  './screens/sign-in-tests/check-fixture.ts': checkFixtureSrc,
+  './screens/sign-in-tests/check-phase.ts': checkPhaseSrc,
+  './screens/sign-in-tests/check-view.ts': checkViewSrc,
+  './screens/sign-in-tests/PhaseSwitch.tsx': phaseSwitchSrc,
+  './screens/sign-in-tests/noticed.ts': noticedSrc,
+  './screens/sign-in-tests/week.ts': weekSrc,
+  './screens/sign-in-tests/WhoList.tsx': whoListSrc,
+  './screens/sign-in-tests/who-gets-in.ts': whoGetsInSrc,
+  './screens/sign-in-tests/layouts/jarvis-greeting.ts': jarvisGreetingSrc,
+  './check-truth.ts': checkTruthSrc,
 }
 
 /** Every piece of text a file could put on screen. */
@@ -298,8 +367,9 @@ describe('the testing surfaces', () => {
   it('reach the board by Check access', () => {
     expect(offences(boardBarSrc, 'BoardBar.tsx')).toEqual([])
     expect(uiStrings(boardBarSrc, 'BoardBar.tsx')).not.toContain('Try a sign-in')
-    expect(boardBarSrc).toContain('{ACCESS_CHECK}')
-    expect(boardBarSrc).toContain('`${ACCESS_CHECK} (T)`')
+    /* BUILDER_CHECK is ACCESS_CHECK off the Design line, and "Test sign-in" on it (testSignIn, 7 Dec 2026). */
+    expect(boardBarSrc).toContain('{BUILDER_CHECK}')
+    expect(boardBarSrc).toContain('`${BUILDER_CHECK} (T)`')
     expect(ACCESS_CHECK).toBe('Check access')
   })
 
@@ -485,6 +555,9 @@ describe('sign-in, not login', () => {
       'post-sign-in.ts': postSignInSrc,
       'AppPostSignIn.tsx': APP_POST_SIGN_IN['./screens/AppPostSignIn.tsx'] ?? '',
       'Policies.tsx': policiesPageSrc,
+      /* Flip access, the Policies page's Access view (rollout `flipAccess`, 7 Dec 2026). */
+      'FlipAccess.tsx': flipAccessSrc,
+      'flip-access.ts': flipAccessModelSrc,
     }
     for (const [file, src] of Object.entries(POST)) {
       expect(uiStrings(src, file).length, file).toBeGreaterThan(10)
@@ -514,5 +587,52 @@ describe('sign-in, not login', () => {
   it('names every Break-in card and fix in sign-ins', () => {
     const shown = TYPED_DECK.flatMap((c) => [c.name, c.story, c.why, ...(c.fix ? [c.fix.name, c.fix.why] : [])])
     expect(shown.filter((s) => LOGIN.test(s) || /\blogs back in\b/i.test(s))).toEqual([])
+  })
+})
+
+/* SIMULATOR (owner, 6 Dec 2026: "a dedicated name called simulator"). The page is called Simulator on Design, and the
+   name is said only through names.ts, so one constant moves it. Two catalogue names keep the word with its device
+   meaning, an iOS emulator: the risk signal "iOS Simulator" and the device check "Not a simulator". The house ban on
+   "simulator" in the device run's text stays (device-truth.test.ts), and BANNED above is unchanged. */
+describe('the Simulator name', () => {
+  const CATALOGUE = ['iOS Simulator', 'Not a simulator']
+  const SOURCES = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.d.ts'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  })
+  const NAMES = './screens/sign-in-tests/names.ts'
+  /** A string that says the product's name somewhere other than inside a catalogue name. */
+  /** The capitalised name, or a door to the page in any case ("Open simulator"); lowercase prose about the engine's
+   *  own simulator ("this simulator can construct") is another meaning and passes. */
+  const DOOR = /\b(?:open(?: in)?|back to|go to)\s+(?:the\s+)?simulator\b/i
+  const saysName = (s: string) => {
+    const t = CATALOGUE.reduce((r, c) => r.split(c).join(''), s)
+    return /Simulator/.test(t) || DOOR.test(t)
+  }
+
+  it('is pinned, and the page keeps Access checks with no line', () => {
+    expect(SIMULATOR).toBe('Simulator')
+    expect(ACCESS_CHECKS).toBe('Access checks')
+    expect(ACCESS_CHECK).toBe('Check access')
+  })
+
+  it('lets the catalogue names through and catches the product name', () => {
+    expect(saysName('iOS Simulator')).toBe(false)
+    expect(saysName('Not a simulator')).toBe(false)
+    expect(saysName('Open Simulator')).toBe(true)
+    expect(saysName('Back to Simulator')).toBe(true)
+    expect(saysName('Open in simulator')).toBe(true)
+    expect(saysName('every situation this simulator can construct')).toBe(false)
+  })
+
+  it('is said only through names.ts', () => {
+    /* A glob that matched nothing, or missed the catalogue, would make the next check vacuous. */
+    expect(Object.keys(SOURCES)).toEqual(expect.arrayContaining(['./risk-signals.ts', './device-health-v2.ts', NAMES, '../main.tsx']))
+    /* Only a file whose text holds the word can say it; parsing the rest would only cost time. */
+    const said = Object.entries(SOURCES)
+      .filter(([file, src]) => file !== NAMES && /simulator/i.test(src))
+      .flatMap(([file, src]) => uiStrings(src, file).filter(saysName).map((s) => `${file}: ${s}`))
+    expect(said).toEqual([])
   })
 })

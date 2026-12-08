@@ -170,6 +170,8 @@ export interface ArunaAskProps {
   theme: "jarvis" | "jarvis-light";
   /** The bar's leading mark: her presence at its smallest (jarvis1-presence.tsx CopilotMark). */
   lead: ReactNode;
+  /** Access checks' lens switch (spec 5 Dec, 2.3), right after the lead: first in her dock. */
+  lenses?: ReactNode;
   /** This run's divider ("Run 2 · Maya Iyer → AWS Console") and, once landed, its receipt. */
   runNote: { divider: string; receipt: string | null };
   /** Before Voice on the bar (the stage's light / dark switch, when the page's Mode button does not hold it). */
@@ -197,6 +199,7 @@ export function ArunaAsk({
   narrator,
   theme,
   lead,
+  lenses,
   runNote,
   trailing,
   onAnswer,
@@ -683,6 +686,12 @@ export function ArunaAsk({
         >
           <div className="ad__field jv1-ask__field">
             {lead}
+            {lenses && (
+              <>
+                {lenses}
+                <span className="ad-sep" aria-hidden />
+              </>
+            )}
             {speaking ? (
               <div
                 className="ad__voice jv1-ask__said"
@@ -765,23 +774,28 @@ export function ArunaAsk({
               )}
               Questions
             </button>
-            <span className="ad-sep" aria-hidden />
+            {(trailing || !narrator.silent) && (
+              <span className="ad-sep" aria-hidden />
+            )}
             {trailing}
             {/* Voice on / off: one key for every view (idp.check-voice), the word on the button and its state in
-                the speaker and aria-pressed — the shared MuteToggle's tooltip is what covered the bar. */}
-            <button
-              type="button"
-              className={`jv1-ask__btn${narrator.muted ? "" : " is-on"}`}
-              aria-pressed={!narrator.muted}
-              onClick={() => narrator.setMuted(!narrator.muted)}
-            >
-              {narrator.muted ? (
-                <VolumeX size={14} strokeWidth={2} aria-hidden />
-              ) : (
-                <Volume2 size={14} strokeWidth={2} aria-hidden />
-              )}
-              Voice
-            </button>
+                the speaker and aria-pressed — the shared MuteToggle's tooltip is what covered the bar. A silent
+                narrator (Access checks, 5 Dec) has no voice to turn on, so no button. */}
+            {!narrator.silent && (
+              <button
+                type="button"
+                className={`jv1-ask__btn${narrator.muted ? "" : " is-on"}`}
+                aria-pressed={!narrator.muted}
+                onClick={() => narrator.setMuted(!narrator.muted)}
+              >
+                {narrator.muted ? (
+                  <VolumeX size={14} strokeWidth={2} aria-hidden />
+                ) : (
+                  <Volume2 size={14} strokeWidth={2} aria-hidden />
+                )}
+                Voice
+              </button>
+            )}
           </div>
         </div>
       </div>

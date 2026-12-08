@@ -1,4 +1,5 @@
 import { motion, useIsPresent } from 'motion/react'
+import { PANEL_GRIP } from './panel-grip'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -45,6 +46,8 @@ import { Face } from '../../faces'
 import { AppLogo } from '../../logos/AppLogo'
 import { WhatTheySee } from '../testing/WhatTheySee'
 import type { SignInScreens } from '../testing/screens-of'
+import type { SignInFacts } from '../sign-in-facts'
+import type { FormField, SignInForm } from '../testing/sign-in-form'
 import './inspect.css'
 
 /* -----------------------------------------------------------------------------
@@ -96,6 +99,11 @@ export interface InspectPanelProps {
   see?: SeeRun | null
   /** A name pressed inside the page: that thing's page takes this one's place (one page, no way back; 6 Oct 2026). */
   onOpen?: (t: InspectTarget) => void
+  /** The ran sign-in's facts, for This sign-in at the top of a zone's or a device profile's page (spec 5 Dec, 4.6);
+   *  absent or null, no This sign-in. */
+  facts?: SignInFacts | null
+  /** Runs a change from This sign-in: its Run press only, never a preview. Absent, no This sign-in. */
+  onRunWith?: (patch: Partial<SignInForm>, field: FormField) => void
 }
 
 /** What the panel's bar says it is showing. */
@@ -109,7 +117,7 @@ function kindOf(t: InspectTarget): string {
 const whoOf = (see: SeeRun, users: readonly { id: string; name: string }[]): string =>
   see.group ? `Anyone in ${see.group}` : (users.find((u) => u.id === see.personId)?.name ?? 'Choose a person')
 
-export function InspectPanel({ target, plan, reduced, wide, onToggleWidth, onClose, onEdit, see = null, onOpen }: InspectPanelProps) {
+export function InspectPanel({ target, plan, reduced, wide, onToggleWidth, onClose, onEdit, see = null, onOpen, facts = null, onRunWith }: InspectPanelProps) {
   const present = useIsPresent()
   const lib = useBrand()
   const { policies, zones, fingerprints, hooks, riskProfiles, users, apps, showToast } = lib
@@ -169,13 +177,19 @@ export function InspectPanel({ target, plan, reduced, wide, onToggleWidth, onClo
           {page.kind === 'see' ? SEE_TITLE : `${kindOf(page)} details`}
           <span className="u-sr-only">: {name}</span>
         </h2>
-        <button type="button" className="bb__act" aria-label="Copy this view" title="Copy" onClick={copy}>
-          <Copy size={14} strokeWidth={2} />
-        </button>
-        <span className="bb__inspbar__sep" aria-hidden />
-        <button type="button" className="bb__act" aria-label={wide ? 'Narrow the panel' : 'Widen the panel'} title={wide ? 'Narrow' : 'Widen'} onClick={onToggleWidth}>
-          {wide ? <ChevronsRightLeft size={14} strokeWidth={2} /> : <ChevronsLeftRight size={14} strokeWidth={2} />}
-        </button>
+        {!PANEL_GRIP && (
+          <>
+            <button type="button" className="bb__act" aria-label="Copy this view" title="Copy" onClick={copy}>
+              <Copy size={14} strokeWidth={2} />
+            </button>
+            <span className="bb__inspbar__sep" aria-hidden />
+          </>
+        )}
+        {!PANEL_GRIP && (
+          <button type="button" className="bb__act" aria-label={wide ? 'Narrow the panel' : 'Widen the panel'} title={wide ? 'Narrow' : 'Widen'} onClick={onToggleWidth}>
+            {wide ? <ChevronsRightLeft size={14} strokeWidth={2} /> : <ChevronsLeftRight size={14} strokeWidth={2} />}
+          </button>
+        )}
         <button type="button" className="bb__act" aria-label="Close the panel" title="Close" onClick={onClose}>
           <X size={15} strokeWidth={2} />
         </button>
@@ -185,7 +199,7 @@ export function InspectPanel({ target, plan, reduced, wide, onToggleWidth, onClo
         {page.kind === 'see' ? (
           <SeePage see={see} plan={plan} onOpen={onOpen} />
         ) : isPeek(page) ? (
-          <PeekPage target={page} plan={plan} />
+          <PeekPage target={page} plan={plan} facts={facts} onRunWith={onRunWith} reduced={reduced} />
         ) : (
           <PolicyPage policyId={page.policyId} focus={target.kind === 'rule' ? target.ruleId : undefined} plan={plan} onEdit={onEdit} onOpenOne={setOpenOne} onPreview={preview} />
         )}
@@ -193,7 +207,9 @@ export function InspectPanel({ target, plan, reduced, wide, onToggleWidth, onClo
 
       {out && (
         <div className="bb__inspfoot insp__foot">
-          <Button variant="secondary" size="sm" iconRight={ArrowUpRight} onClick={edit}>
+          {/* The panel's main act, said as one (owner, 7 Dec 2026: "this can be treated as a coloured button, cause this is
+              the main button"): the view's one orange once a run has landed, since the form and its Run have left the slot. */}
+          <Button variant={PANEL_GRIP ? 'brand' : 'secondary'} size="sm" iconRight={ArrowUpRight} onClick={edit}>
             {out}
           </Button>
         </div>

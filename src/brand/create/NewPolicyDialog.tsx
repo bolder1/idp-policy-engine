@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { CharCount } from '../CharCount'
 import { CHAR_COUNTS } from '../char-limits'
 import { nameTaken, type NewPolicyStart } from '../data'
-import { Button, Modal } from '../kit'
+import { Button, Modal, Note } from '../kit'
 import { useBrand } from '../store'
 
 /* -----------------------------------------------------------------------------
@@ -28,6 +28,8 @@ export interface NewPolicyAsk {
   ways?: boolean
   /** Rules the policy starts with: a template's, from the Templates page. */
   rules?: NewPolicyStart['rules']
+  /** A Note over the name, saying what was filled in and from where: the Access cell's application and group. */
+  note?: { title: string; body: ReactNode }
 }
 
 export function NewPolicyDialog({ open, ask, onClose }: { open: boolean; ask: NewPolicyAsk; onClose: () => void }) {
@@ -86,6 +88,11 @@ export function NewPolicyDialog({ open, ask, onClose }: { open: boolean; ask: Ne
       }
     >
       <div className="bnp">
+        {ask.note && (
+          <Note title={ask.note.title} as="h3">
+            {ask.note.body}
+          </Note>
+        )}
         <div className="bname2__field">
           {/* The counter rides on the label row, so appearing at character 40 moves nothing. */}
           <span className="bname2__labelrow">

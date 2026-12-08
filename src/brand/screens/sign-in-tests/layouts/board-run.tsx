@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 
 import { Tip } from '../../../kit'
 import { Board, type BoardRunGroup, type BoardRunView } from '../../board/Board'
+import { PeekInspectCtx } from '../../board/peek-inspect'
 import type { RunCard } from '../../board/RuleCard'
+import { CHECK_PHASES } from '../check-phase'
 import { RUN_ID_PREFIX, RUN_STOPS, RUN_STOP_AWAY, runKeyStop, type RunFold } from './board-run-fold'
-import { RUN_NOT_MATCHED, groupsFormed, lanePart, runCards, runLane, runLink, type RunCardModel, type RunGroup, type RunLinkKind, type RunMark, type RunWord } from './board-run-model'
-import { Classic2Card, Mark, type ChainWhy } from './classic2-chain'
+import { RUN_NOT_MATCHED, groupsFormed, lanePart, refusalShown, refusalView, runCards, runLane, runLink, standInCards, standInShown, type RunCardModel, type RunGroup, type RunLinkKind, type RunMark, type RunWord } from './board-run-model'
+import { Classic2Card, Mark, StandInPolicyCard, WhyUnder, type ChainWhy } from './classic2-chain'
 import { signInSentence, type CardKey } from './classic2-model'
 import type { ChainRun } from './classic2-run'
 import { Resolve } from './shared/run-text'
@@ -281,6 +283,20 @@ export function BoardRunChain({ run, data, fold, animate, snap, motion: moving, 
   const sentence = signInSentence(data.who, data.appName ?? plan.appName)
   /* The connector into the policy's head: taken once it is found. */
   const headLink = policyOn ? ink('taken') : ''
+  /* Refused before any rule (CHECK_TRUTH): the refusal's own card under the policy's head, ahead of its cards, from the
+     step the engine reads it — the outcome card's piece in its deny state, its head the refusal's; no body, no press. */
+  const refusal = refusalView(plan)
+  const refusalOn = !!refusal && refusalShown(plan, p)
+  /* The outcome piece is followed while the run plays (`data-follow`). The refusal is, until the outcome card is out:
+     then the camera moves on to it, never held on the first match in the page. */
+  const refusalRun = outOn ? { ...run, running: false } : run
+  /* No policy covers the person (CHECK_TRUTH): the stand-in decides, and it is never a policy to draw, so there is no
+     decider and no Board. The application's own policy stands in the head's place once the stand-in decides, then the
+     Deny under it, its line the run's own (board-run-model.ts `standInCards`). */
+  const standIn = standInCards(plan, data.who)
+  /* The page's inspector, for a zone named in a card's peek: Design only (CHECK_PHASES), and only where there is one. */
+  const onInspect = run.onInspect
+  const zoneInspect = useMemo(() => (CHECK_PHASES && onInspect ? (id: string) => onInspect({ kind: 'zone', id }) : null), [onInspect])
   return (
     <div
       className={`bbr is-out-${data.outcome.tone}`}
@@ -300,7 +316,58 @@ export function BoardRunChain({ run, data, fold, animate, snap, motion: moving, 
           {/* The policy as ONE piece, as the builder draws it (Board's own doctrine: nothing flies in card by card). */}
           <motion.div key={`policy-${run.runKey}`} className="bbr__policy" initial={play ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={play ? ARRIVE : { duration: 0 }}>
             <Classic2Card card="policy" canvas motion={moving} run={run} data={data} open={headOpen} onFold={() => fold.toggleHead()} snap={snap} animate={animate} lit={lit === 'policy'} why={why} order={0} />
-            <BoardOfRun policy={decider} view={view} fold={fold} onPress={press} litRow={litRow} resolve={data.resolve} />
+            {refusalOn && refusal && (
+              <>
+                <div className={`bb__link is-bare ${ink('taken')}`} style={{ '--rl-c2-link-i': 2 } as CSSProperties} aria-hidden />
+                <motion.div className="bbr__refusal" initial={play ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={play ? ARRIVE : { duration: 0 }}>
+                  <Classic2Card card="outcome" canvas motion={moving} run={refusalRun} data={{ ...data, outcome: refusal, one: null }} open={false} onFold={noop} snap={snap} animate={false} order={0} />
+                </motion.div>
+              </>
+            )}
+            {/* A zone's peek opens the zone in the page's inspector (CHECK_PHASES): Focus's own panel, as the chain's
+                Uses row and its refusal's Details open it (classic2-chain.tsx `InspectCtx`). */}
+            <PeekInspectCtx.Provider value={zoneInspect}>
+              <BoardOfRun policy={decider} view={view} fold={fold} onPress={press} litRow={litRow} resolve={data.resolve} />
+            </PeekInspectCtx.Provider>
+          </motion.div>
+        </>
+      )}
+      {standIn && standIn.policy && standInShown(plan, p) && (
+        <>
+          <div className={`bb__link is-bare ${ink('taken')}`} style={{ '--rl-c2-link-i': 1 } as CSSProperties} aria-hidden />
+          <motion.div key={`policy-${run.runKey}`} className="bbr__policy" initial={play ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={play ? ARRIVE : { duration: 0 }}>
+            <StandInPolicyCard
+              policy={standIn.policy}
+              run={run}
+              done={data.done}
+              animate={animate}
+              motion={moving}
+              snap={snap}
+              under={why && data.done ? <WhyUnder why={why} /> : undefined}
+              lit={lit === 'policy'}
+            />
+          </motion.div>
+        </>
+      )}
+      {standIn && outOn && (
+        <>
+          <div className={`bb__link is-bare ${ink('taken')}`} style={{ '--rl-c2-link-i': 2 } as CSSProperties} aria-hidden />
+          <motion.div className="bbr__out is-standin" initial={play ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={play ? { duration: 0.2, delay: 0.12, ease: EASE_OUT } : { duration: 0 }}>
+            <Classic2Card
+              card="outcome"
+              canvas
+              motion={moving}
+              run={run}
+              data={data}
+              open={outcomeBody && fold.open('outcome')}
+              onFold={() => press('outcome')}
+              snap={snap}
+              animate={animate}
+              lit={lit === 'outcome'}
+              order={0}
+              outcomeMeta={standIn.meta}
+              outcomeActs={landed ? see : undefined}
+            />
           </motion.div>
         </>
       )}
@@ -418,8 +485,10 @@ function LineMark({ mark, pop }: { mark: RunMark; pop: boolean }) {
 /* --- The groups' heads -------------------------------------------------------------------------------------------- */
 
 /* The rules never reached, on the connector under the card that decided: ONE quiet label, a disclosure — "⌄ Not
-   reached · rules 3–6 and Nothing else matched"; opened, "⌃ Not reached". The label is the connector's sibling, never
-   inside it (a hovered `.bb__link` takes the brand in board.css). Before the walk is over, no label and no height. */
+   reached · rules 3–6 and Nothing else matched" (under check truth the rows listed, "⌄ Not reached · Rules 3–6 · Last
+   rule", or a refusal's "⌄ Not reached · denied before any rule": board-run-model.ts `tailLabel`); opened, "⌃ Not
+   reached". The label is the connector's sibling, never inside it (a hovered `.bb__link` takes the brand in board.css).
+   Before the walk is over, no label and no height. */
 function TailEdge({ group, open, formed, link, btnId, bodyId, onPress }: { group: RunGroup; open: boolean; formed: boolean; link: string; btnId: string; bodyId: string; onPress: () => void }) {
   return (
     <div className={`bb__runslot bbr__edge${formed ? ' is-label' : ''}`}>

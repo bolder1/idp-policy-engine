@@ -1,8 +1,73 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import { DECISION_WORDS } from '../../../decision-words'
+import { lookUpAddress } from '../../geo-fixture'
 import { stepLabel, type SignInScreens } from '../../testing/screens-of'
+import { CHECK_PHASES } from '../check-phase'
 import type { Via } from '../conflicts'
-import { activeNode, policyPhase, type EngineRule, type EngineRun } from '../engine-run'
+import { activeNode, blacklistWords, policyPhase, type EngineRule, type EngineRun } from '../engine-run'
 import { traceResult } from '../journey'
+
+/* -----------------------------------------------------------------------------
+   WHAT THE LENSES SAY (Tree, Depth, Directions; check-truth.ts CHECK_TRUTH, 5 Dec 2026). Written once here, read by
+   the three lens canvases, so they agree with the brief and the cards:
+
+     refusalOf / truthRun   a zone's deny list refused the sign-in before any rule (plan.blacklist): the outcome says
+                            engine-run's blacklistWords, and every numbered rule is Not reached — the rules never
+                            decided, so none says "No match" and nothing says "Nothing else matched"
+     addressSaid            a stated address is never printed: its looked-up place, else "A stated address"
+   Off the flag each returns what it was given.
+   -------------------------------------------------------------------------- */
+
+/** The least zoom a run stage may take (RunStage). A lens of Access checks (CHECK_PHASES; it draws no zoom buttons)
+ *  takes 1, so 12 px text never draws smaller: a world wider or taller than the view pans instead (round 2, 5 Dec: at
+ *  1024 the lenses fit down to 0.5, and their words drew at 6 px). Every other stage keeps `otherwise`, the dock's least. */
+export function leastZoom(zoomButtons: boolean, otherwise: number): number {
+  return CHECK_PHASES && !zoomButtons ? 1 : otherwise
+}
+
+/** The zoom a stage's Fit takes for a world of `w` × `h` in a room of `roomW` × `roomH` (unzoomed px): as large as
+ *  fits, never past `max` (1 by default) or `most`, never under `least`; to the hundredth. */
+export function fitZoom(roomW: number, roomH: number, w: number, h: number, o: { max?: number; least: number; most: number }): number {
+  const z = Math.min(o.max ?? 1, roomW / w, roomH / h)
+  return Math.round(Math.min(o.most, Math.max(o.least, z)) * 100) / 100
+}
+
+/** The refusal's words when a zone's deny list refused the sign-in before any rule (CHECK_TRUTH), else null. */
+export function refusalOf(plan: Pick<EngineRun, 'blacklist'>): { name: string; detail: string } | null {
+  return CHECK_TRUTH && plan.blacklist ? blacklistWords(plan.blacklist.zoneName) : null
+}
+
+const truthCache = new WeakMap<EngineRun, EngineRun>()
+/** The run as the lenses draw it: on a refusal (refusalOf), every numbered rule Not reached, arriving with the row that
+ *  refused. The same plan back when there is no refusal; one object per plan, so effects keyed on it do not re-run. */
+export function truthRun(plan: EngineRun): EngineRun {
+  if (!refusalOf(plan)) return plan
+  const hit = truthCache.get(plan)
+  if (hit) return hit
+  const land = plan.landing !== null ? plan.rules[plan.landing] : undefined
+  const at = land ? land.startAt : -1
+  const next: EngineRun = {
+    ...plan,
+    rules: plan.rules.map((r) =>
+      r.index === null
+        ? r
+        : { ...r, state: 'not-reached', visited: false, checks: [], checked: 0, failing: null, compactAt: null, miss: '', markAt: [], checkAt: [], startAt: at, endAt: at },
+    ),
+  }
+  truthCache.set(plan, next)
+  return next
+}
+
+/** A sign-in's "from" words with a stated address in them (CHECK_TRUTH): the address gives way to its looked-up place,
+ *  else "A stated address", so no lens prints an IP. A part said twice is said once. */
+export function addressSaid(text: string, address: string): string {
+  const a = address.trim()
+  if (!CHECK_TRUTH || !a || !text.includes(a)) return text
+  const loc = lookUpAddress(a)?.location
+  const place = loc ? (loc.city ?? loc.country ?? null) : null
+  const parts = text.split(' · ').map((x) => (x === a ? (place ?? 'A stated address') : x.split(a).join(place ?? 'a stated address')))
+  return parts.filter((x, i) => parts.indexOf(x) === i).join(' · ')
+}
 
 /* -----------------------------------------------------------------------------
    Directions (DirectionsLayout.tsx): the run as turn-by-turn directions, the
@@ -73,7 +138,8 @@ export function reasonWords(reason: string, first: string): string {
 }
 
 /** The rule as a road sign: "Rule 2 · Engineers on a compliant device", the last row by its name. */
-export const ruleTitle = (r: Pick<EngineRule, 'index' | 'name'>): string => (r.index === null ? 'Nothing else matched' : `Rule ${r.index + 1} · ${r.name}`)
+export const ruleTitle = (r: Pick<EngineRule, 'index' | 'name'> & { detail?: string }): string =>
+  r.index === null ? (CHECK_TRUTH && r.detail ? r.name : 'Nothing else matched') : `Rule ${r.index + 1} · ${r.name}`
 export const ruleShort = (r: Pick<EngineRule, 'index'>): string => (r.index === null ? 'Last rule' : `Rule ${r.index + 1}`)
 
 /** Where a rule stands at step `s`, as the directions say it. */
@@ -138,6 +204,8 @@ export interface DirContext {
   /** Later policies that also cover them, by id: true for a conflict. */
   also: ReadonlyMap<string, { name: string; conflict: boolean }>
   screens: readonly SignInScreens[]
+  /** Drawn as a lens of Access checks (CHECK_PHASES): the answer is said once, by Arrive, and no count is repeated. */
+  lens?: boolean
 }
 
 /** Every step of the directions reached at step `s`, then Arrive. */
@@ -146,6 +214,8 @@ export function directionsOf(plan: EngineRun, s: number, ctx: DirContext): DirSt
   const live = landed ? null : activeNode(plan, s)
   const out: DirStep[] = []
   const appName = plan.appName || 'the application'
+  const lens = CHECK_PHASES && !!ctx.lens
+  const refused = refusalOf(plan)
 
   out.push({ key: 'start', kind: 'start', node: 'sign-in', at: 0, title: `Start · ${ctx.person}`, sub: ctx.startSub, dist: '', tone: 'plain', icon: 'start' })
   if (plan.empty) return out
@@ -160,7 +230,7 @@ export function directionsOf(plan: EngineRun, s: number, ctx: DirContext): DirSt
       kind: 'head',
       node: 'which',
       at: headAt,
-      title: `Head into ${appName}’s ${plural(n, 'policy', 'policies')}`,
+      title: lens ? `Head into ${appName}` : `Head into ${appName}’s ${plural(n, 'policy', 'policies')}`,
       sub: `The first that covers ${ctx.first} applies`,
       dist: '',
       tone: 'plain',
@@ -242,14 +312,16 @@ export function directionsOf(plan: EngineRun, s: number, ctx: DirContext): DirSt
       at: r.startAt,
       title: ruleTitle(r),
       rule: i,
-      dist: r.index !== null && r.state !== 'off' ? plural(r.checked, 'check', 'checks') : '',
+      dist: !lens && r.index !== null && r.state !== 'off' ? plural(r.checked, 'check', 'checks') : '',
     }
     if (g === 'reading' || (live === r.node && g === 'waiting')) {
       out.push({ ...base, sub: 'Checking…', tone: 'plain', icon: 'turn' })
     } else if (g === 'open') {
       const deny = r.decision === 'deny'
       const words = r.index === null ? 'No rule above matched' : passedWords(r) || 'Every check passes'
-      out.push({ ...base, sub: `${deny ? 'Matches, then Deny' : 'Turn in'} · ${words}`, tone: deny || (isLanding && outTone === 'bad') ? 'bad' : 'ok', icon: deny ? 'deny' : 'turn' })
+      /* A refusal by a zone's deny list: the row that refused says when, never that rules matched or did not. */
+      const sub = refused && r.index === null ? (r.detail ?? refused.detail) : `${deny ? 'Matches, then Deny' : 'Turn in'} · ${words}`
+      out.push({ ...base, sub, tone: deny || (isLanding && outTone === 'bad') ? 'bad' : 'ok', icon: deny ? 'deny' : 'turn' })
     } else if (g === 'closed') {
       out.push({ ...base, sub: `No entry · ${missWords(r)}`, tone: 'bad', icon: 'noentry' })
     } else if (g === 'unknown') {
@@ -288,7 +360,7 @@ export function directionsOf(plan: EngineRun, s: number, ctx: DirContext): DirSt
       kind: 'arrive',
       node: 'outcome',
       at: arriveAt,
-      title: dec === 'deny' ? 'Arrive · refused' : dec === '2fa' ? 'Arrive · signed in with 2FA' : 'Arrive · signed in on 1 factor',
+      title: dec === 'deny' ? (refused ? `Arrive · refused by ${plan.blacklist?.zoneName}` : 'Arrive · refused') : dec === '2fa' ? 'Arrive · signed in with 2FA' : 'Arrive · signed in on 1 factor',
       sub: dec === 'deny' ? (asked.deny ? `“${asked.deny}”` : DECISION_WORDS.deny) : asked.factors.join(', then ') || DECISION_WORDS[dec],
       dist: '',
       tone: dec === 'deny' ? 'bad' : 'ok',

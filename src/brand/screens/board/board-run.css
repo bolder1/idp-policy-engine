@@ -55,7 +55,15 @@
 .bbr .bbr__pill { display: flex; justify-content: center; min-width: 0; }
 .bbr .bbr__pill > .rl-c2__node { flex: none; }
 .bbr .bbr__policy,
+.bbr .bbr__refusal,
 .bbr .bbr__out { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+/* Refused before any rule (check truth, board-run.tsx): the outcome card's own piece in its deny state, ahead of the
+   policy's cards. It decided, so it keeps the deciding card's edge (`--bbr-edge`, the deny tone's border); it has no
+   body and no press, so no pointer. */
+.bbr .bbr__refusal > .bb__card.rl-c2__card.is-terminal.rl-c2__out.is-deny { border-color: var(--bbr-edge); cursor: default; }
+/* No policy covers the person (check truth, board-run.tsx `standInCards`): no rule decided, so the Deny under the
+   application's policy is the card that decided, and keeps that card's edge. */
+.bbr .bbr__out.is-standin > .bb__card.rl-c2__card.is-terminal.rl-c2__out.is-deny { border-color: var(--bbr-edge); }
 
 /* --- Board's canvas, in the flow ---------------------------------------------------------------------------------- */
 
@@ -427,3 +435,18 @@
   .bbr .bbr__groupbtn { border: var(--bw-thin) solid ButtonText; }
   .bbr .bbr__groupbtn:focus-visible { outline: var(--bw-thick) solid Highlight; }
 }
+
+/* --- Run canvas, Design only (rollout.ts `runMissingBadge`; owner, 8 Dec 2026): a rule that matched in part but checks
+   something the test left out says so at its head, in the Not matched pill's family — neutral, its mark in the notice
+   ink. Only drawn when the flag is on (the class is never set otherwise). --- */
+.bbr .bcr.is-graphite .bcr__nr.is-pill.is-missing { pointer-events: auto; cursor: default; font-size: var(--fs-sm); color: var(--text-secondary); }
+.bbr .bcr.is-graphite .bcr__nr.is-pill.is-missing > svg { color: var(--fb-notice-fg); }
+
+/* --- Run canvas, Design only (rollout.ts `runWhoClear`; owner, 8 Dec 2026): the who row's pill says the person by
+   name ("Maya Iyer is in Engineering"); the rule's own audience summary ("2 groups") stays, quieter. --- */
+.bbr .bcr.is-graphite .bb__ifwho:has(> .bcr__mk.is-whoclear) .bb__ifwho__count { font-weight: var(--fw-regular); color: var(--text-secondary); }
+
+/* The who line: the names carry the weight, the words around them are regular (owner, 8 Dec 2026: "make the user and
+   the group name bolder than the rest… no icons"). */
+.bbr .bcr__mk.is-whoclear .bcr__val { font-weight: var(--fw-regular); }
+.bbr .bcr__mk.is-whoclear .bcr__whoname { font-weight: var(--fw-semibold); color: var(--text-primary); white-space: nowrap; }

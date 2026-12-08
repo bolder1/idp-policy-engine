@@ -30,6 +30,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { CHECK_TRUTH } from '../../../check-truth'
 import { conditionType, fallbackRule, type Rule } from '../../../data'
 import { DecisionBadge } from '../../../decision-badge'
 import { DECISION_WORDS } from '../../../decision-words'
@@ -47,6 +48,7 @@ import {
   CARDS,
   ROW_CARD,
   ROW_START,
+  decidedByOnce,
   factRows,
   lockWindow,
   metaWords,
@@ -67,7 +69,7 @@ import {
 } from './classic2-model'
 import { GlideCtx, useGlide, type Glide } from './classic2-glide'
 import { OneFoot, OneHeadLine, OneReason } from './classic2-one'
-import { oneRowBadge, oneRowWord, type OneCard } from './classic2-one-model'
+import { ONE_KICKER, oneRowBadge, oneRowWord, type OneCard } from './classic2-one-model'
 import type { ChainFold, ChainRun } from './classic2-run'
 import { IdentityChips, type ChipFold } from './shared/IdentityChips'
 import { Resolve } from './shared/run-text'
@@ -208,6 +210,10 @@ export interface Classic2ChainProps {
   litRow?: string | null
   /** The run's motion (phase.ts RUN_MOTION): the lock, the words resolving and sharpening, the outcome's landing. */
   motion?: boolean
+  /** The rule is said once, on its own card: the outcome says no "Decided by Rule 1" and no "· Rule 1" (Basics alone). */
+  ruleOnce?: boolean
+  /** The beat between two cards that arrive at the same step, in seconds (default STAGGER_S). Basics deals them slower. */
+  stagger?: number
 }
 
 /* What the run's motion asks of the cards inside the chain (phase.ts RUN_MOTION, 20 Oct 2026), read where it is drawn
@@ -225,11 +231,11 @@ const LINK_IN = { duration: 0.2, ease: EASE_OUT }
 /* The chain: the first node, then each card on screen after its connector — top to bottom, or left to right — arriving
    as the run reaches it. Across, the row keeps a place for every card the run will draw from the start, so the nodes
    already there never move as the next arrives; the places are its grid's tracks (`--rl-c2-tracks`). */
-export function Classic2Chain({ run, data, fold, animate, snap, orientation = 'vertical', start, signInCard = true, glide = null, links = true, topRow = false, lit = null, chainRef, zoom, why = null, onePolicy = false, litRow = null, motion: runMotion = false }: Classic2ChainProps) {
+export function Classic2Chain({ run, data, fold, animate, snap, orientation = 'vertical', start, signInCard = true, glide = null, links = true, topRow = false, lit = null, chainRef, zoom, why = null, onePolicy = false, litRow = null, motion: runMotion = false, ruleOnce = false, stagger = STAGGER_S }: Classic2ChainProps) {
   const told = useMemo<ChainMotion>(() => ({ motion: runMotion }), [runMotion])
   const { at, shown } = data
   /* Two cards that arrive at the same step (a Replay finds the policy at once) come in a beat apart, top to bottom. */
-  const delayOf = (k: CardKey) => (animate ? shown.filter((j) => j !== k && at[j] === at[k] && shown.indexOf(j) < shown.indexOf(k)).length * STAGGER_S : 0)
+  const delayOf = (k: CardKey) => (animate ? shown.filter((j) => j !== k && at[j] === at[k] && shown.indexOf(j) < shown.indexOf(k)).length * stagger : 0)
   /* Each node's place in the glide's order: the first node leads, then the cards as the chain reads them. */
   const cards = (signInCard ? CARDS : CARDS.filter((k) => k !== 'sign-in')).filter((k) => !onePolicy || k !== 'rule')
   const orderOf = (k: CardKey) => cards.indexOf(k) + 1
@@ -245,7 +251,7 @@ export function Classic2Chain({ run, data, fold, animate, snap, orientation = 'v
       {(k !== 'sign-in' || signInCard) && (
         <>
           <Link order={orderOf(k)} shown={links} ink={ink} tone={data.outcome.tone} />
-          <Classic2Card card={k} run={run} data={data} open={fold.open[k]} onFold={() => fold.fold(k)} snap={snap} animate={animate} topRow={topRow} lit={lit === k} order={orderOf(k)} why={k === 'policy' ? why : null} litRow={litRow} />
+          <Classic2Card card={k} run={run} data={data} open={fold.open[k]} onFold={() => fold.fold(k)} snap={snap} animate={animate} topRow={topRow} lit={lit === k} order={orderOf(k)} ruleOnce={ruleOnce} why={k === 'policy' ? why : null} litRow={litRow} />
         </>
       )}
     </motion.div>
@@ -359,6 +365,13 @@ export interface Classic2CardProps {
   motion?: boolean
   /** (The outcome, Check access v3) buttons in its head: What they see's Preview, once the run has landed. */
   outcomeActs?: ReactNode
+  /** (The outcome, Check access v3) its head's line, where the page says it (no policy covers the person: the run's own
+      line, board-run-model.ts `standInCards`). Undefined, the merged card's or its own. */
+  outcomeMeta?: HeadMeta | null
+  /** (The outcome) the rule is said once, on its own card (Basics, round 1 of 5 Dec): no "Decided by Rule 1", and the
+      decided by row names the policy alone. (The rule) a zone's refusal is said once too, by its head: no rule list
+      under it (round 2 of 5 Dec). */
+  ruleOnce?: boolean
 }
 
 /** The outcome before it is told: no decision, no tone, nothing to open. */
@@ -378,7 +391,7 @@ export function Classic2Card(props: Classic2CardProps) {
 const MOTION_ON: ChainMotion = { motion: true }
 const MOTION_OFF: ChainMotion = { motion: false }
 
-function ChainCard({ card, run, data, open, onFold, snap, animate, topRow = false, lit = false, onPress, ruleAt, passed, deciding = false, opens: canOpen = true, order = 0, why = null, litRow = null, canvas = false, outcomeActs }: Classic2CardProps) {
+function ChainCard({ card, run, data, open, onFold, snap, animate, topRow = false, lit = false, onPress, ruleAt, passed, deciding = false, opens: canOpen = true, order = 0, why = null, litRow = null, canvas = false, outcomeActs, outcomeMeta, ruleOnce = false }: Classic2CardProps) {
   const { plan, running, onOpenRule, onOpenPolicy } = run
   const { decider, done, outcome } = data
   const pressed = { lit, onPress, order }
@@ -440,6 +453,7 @@ function ChainCard({ card, run, data, open, onFold, snap, animate, topRow = fals
         onOpen={canOpen && done && decider ? (ruleId) => onOpenRule(decider.id, ruleId) : undefined}
         inspects={!!run.onInspect}
         onDetails={done && decider && run.onInspect ? (ruleId) => onOpenRule(decider.id, ruleId) : undefined}
+        headOnly={ruleOnce}
         {...pressed}
       />
       </InspectCtx.Provider>
@@ -455,10 +469,11 @@ function ChainCard({ card, run, data, open, onFold, snap, animate, topRow = fals
       follow={running}
       onOpen={done && opens ? () => (opens.ruleId ? onOpenRule(opens.policyId, opens.ruleId) : onOpenPolicy(opens.policyId)) : undefined}
       inspects={!!run.onInspect}
-      meta={deciding ? undefined : data.one?.outcomeMeta}
+      meta={deciding ? undefined : outcomeMeta !== undefined ? outcomeMeta : data.one?.outcomeMeta}
       animate={animate}
       canvas={canvas}
       acts={canvas ? outcomeActs : undefined}
+      ruleOnce={ruleOnce}
       {...pressed}
     />
   )
@@ -974,8 +989,9 @@ export function ChipSwitch({ chips, onPick, lit = false, refit = '' }: { chips: 
    order the engine asks them. */
 /* The way to the why, under a card's head, folded or not (owner, 6 Oct 2026: "move it to the folded card", then "move
    Review conflict here — anything policy related should be in this card only"): on the Policies card, in line with
-   its title — an unseen copy of the tile holds its column — and a press on it is the link's, never the card's fold. */
-function WhyUnder({ why }: { why: ChainWhy }) {
+   its title — an unseen copy of the tile holds its column — and a press on it is the link's, never the card's fold.
+   Exported for v3's stand-in policy card (board-run.tsx), the one other card in the policy's place. */
+export function WhyUnder({ why }: { why: ChainWhy }) {
   return (
     <div className="rl-c2__under rl-c2__whyunder" onClick={(e) => e.stopPropagation()}>
       <span className="bb__idx rl-c2__idx rl-c2__whyspace" aria-hidden />
@@ -1201,6 +1217,76 @@ function policyHead(one: OneBody, c: OneCard, appName: string, telling: boolean)
   return { act, lines }
 }
 
+/* CHECK ACCESS V3, NO POLICY COVERS THE PERSON (CHECK_TRUTH, round 1 of 5 Dec): the stand-in decides
+   (no-global-default.ts), and it is never a policy to draw or open. So the canvas draws the application's own policy
+   that doesn't cover them in the policy head's place — "Policy", its name, "Doesn't cover Ravi Menon" (classic2-model.ts
+   `standInPolicy`, the words Basics' Policies card says) — and its Details once the run is done: ▣ into the page's
+   inspector, ↗ to its own canvas where there is none. The v3 head's own card, `bare`; the way to the why under it is
+   the caller's (`under`, board-run.tsx), so the chain keeps one `WhyUnder` of its own. */
+export function StandInPolicyCard({
+  policy,
+  run,
+  done,
+  animate,
+  motion: moving,
+  snap,
+  under,
+  lit = false,
+}: {
+  policy: { id: string; name: string; words: string }
+  run: RunLayoutProps
+  /** The run has stopped: its Details are pressable. */
+  done: boolean
+  animate: boolean
+  /** The run's motion (RUN_MOTION): the glyph pops into the tile and the name sharpens in as it arrives. */
+  motion: boolean
+  snap: boolean
+  /** Under the head: the way to the why, once the run is done (board-run.tsx). */
+  under?: ReactNode
+  lit?: boolean
+}) {
+  const telling = animate && moving
+  const inspects = !!run.onInspect
+  const act = done ? (
+    <button
+      type="button"
+      className="bb__act rl-c2__policydetails"
+      aria-label={inspects ? `Details of ${policy.name}` : `Open ${policy.name}`}
+      title={inspects ? 'Details' : 'Open in its policy'}
+      onClick={() => run.onOpenPolicy(policy.id)}
+    >
+      {inspects ? <PanelRight size={13} strokeWidth={2.2} /> : <ArrowUpRight size={13} strokeWidth={2.2} />}
+    </button>
+  ) : undefined
+  return (
+    <Card
+      card="policy"
+      bare
+      className={`rl-c2__head${telling ? ' is-telling' : ''}`}
+      lit={lit}
+      tile={
+        <span className="bb__idx rl-c2__idx" aria-hidden>
+          <Pop on={telling}>
+            <Layers size={14} strokeWidth={2.2} />
+          </Pop>
+        </span>
+      }
+      kicker={ONE_KICKER}
+      title={policy.name}
+      meta={<Meta meta={{ tone: 'plain', mark: null, text: policy.words }} />}
+      acts={act}
+      under={under}
+      open={false}
+      onFold={noop}
+      what="the policy"
+      fold={['Fold this card', 'Show the policy']}
+      snap={snap}
+      body={null}
+    />
+  )
+}
+const noop = () => {}
+
 /* The policies, read as a search while the engine looks for the one that applies (owner, 6 Oct 2026: "think of it
    as a search form for all the policies — add the four, then start running to see which one matches; take some time
    to select the policy"): a search box naming the application, a caret blinking in it; the policies on it arriving
@@ -1243,6 +1329,20 @@ function PolicySearch({ rows, appName, animate }: { rows: readonly (PolicyRow & 
 
 // --- 3. The rule that passed ------------------------------------------------------------------
 
+/* REFUSED BEFORE ANY RULE (CHECK_TRUTH, spec 14.2 item 3). A zone's deny list refused the sign-in (the run's
+   `blacklist`): the run lands on the policy's last row, but the zone refused it, not the default. So the rule card and
+   that row take the zone's own mark (the builder's, board/tones.ts), never the default's Asterisk, and the row opens
+   no body: the policy's fallback ("Nothing else matched … then Deny") is not what refused it, and nothing on the row
+   opens the default. Off CHECK_TRUTH a run has no `blacklist`, so every card is as it was. */
+const refusedFirst = (plan: Pick<RunLayoutProps['plan'], 'blacklist'>): boolean => CHECK_TRUTH && !!plan.blacklist
+
+/** The zone's mark, as the builder's condition list draws it. */
+function ZoneMark({ size }: { size: number }) {
+  const t = conditionType('zone')
+  const Icon = conditionIcon(t.id, t.group)
+  return <Icon size={size} strokeWidth={2.2} aria-hidden />
+}
+
 /* ONE rule, a card of its own on the chain, as the builder draws it — its
    number in the builder's tile, "Rule 2 of 3", its name, and what it came to
    ("✓ Matches · Then Allow on 1 factor"), ringed in its decision's colour
@@ -1271,6 +1371,7 @@ function PassedRuleCard({
   lit,
   onPress,
   order,
+  headOnly = false,
 }: {
   plan: RunLayoutProps['plan']
   at: number | null
@@ -1289,22 +1390,39 @@ function PassedRuleCard({
   inspects?: boolean
   /** A rule of the list pressed for its details (the page's panel). */
   onDetails?: (ruleId: string) => void
+  /** A zone's refusal is its head alone, no rule list under it (`ruleOnce`, Basics). */
+  headOnly?: boolean
 } & Pressed) {
   const r = i !== null ? (plan.rules[i] ?? null) : null
   const head = ruleHead(plan, i, s)
   const { terminal, n, state } = head
+  /* The last row is a zone's refusal (`refusedFirst`): the zone's mark, and no way into the default from here. It is no
+     rule and not the default, so its fold says what it opens, the policy's rules, in the policy card's words. */
+  const refused = terminal && refusedFirst(plan)
   const tone = r ? TONE[r.decision] : ''
-  const opens = onOpen && r ? () => onOpen(r.id) : undefined
+  const opens = onOpen && r && !refused ? () => onOpen(r.id) : undefined
+  /* Where the rule is said once (`headOnly`, Basics; round 2 of 5 Dec) the refusal's card is its head alone: no rule
+     list under it ("Rule 1 · Not reached" and a still row repeating the head). What stays is the zone's own Details,
+     where the page's panel can take it. Elsewhere the card is as it was. */
+  const inspect = useContext(InspectCtx)
+  const bare = refused && headOnly
+  const zone = bare ? (plan.blacklist ?? null) : null
 
   return (
     <Card
       card="rule"
-      className={`${tone ? `is-${tone}` : ''}${terminal ? ' is-terminal' : ''}${state === 'matched' ? ' is-matched' : ''}${state === 'reading' || state === 'waiting' ? ' is-reading' : ''}`}
+      /* A zone's refusal (`refusedFirst`, CHECK_TRUTH) decided the run: `is-refusal`, for the deny tone a view gives it
+         (basics.css), as Check access v3's refusal card has it. */
+      className={`${tone ? `is-${tone}` : ''}${terminal ? ' is-terminal' : ''}${refused ? ' is-refusal' : ''}${state === 'matched' ? ' is-matched' : ''}${state === 'reading' || state === 'waiting' ? ' is-reading' : ''}`}
       lit={lit}
       onPress={onPress}
       order={order}
       tile={
-        terminal ? (
+        refused ? (
+          <span className="bb__idx rl-c2__idx" aria-hidden>
+            <ZoneMark size={14} />
+          </span>
+        ) : terminal ? (
           <span className="bb__idx is-home rl-c2__idx" aria-hidden>
             <span>
               <Asterisk size={13} strokeWidth={2} />
@@ -1319,8 +1437,13 @@ function PassedRuleCard({
       kicker={head.kicker}
       title={head.title}
       meta={<Meta meta={head.meta} />}
+      bare={bare}
       acts={
-        /* Where the page's panel takes the names, no head icon: the canvas bar's Details and the names inside the cards
+        zone && inspects && inspect ? (
+          <button type="button" className="bb__act rl-c2__ruledetails" aria-label={`Details of ${zone.zoneName}`} title="Details" onClick={() => inspect({ kind: 'zone', id: zone.zoneId })}>
+            <PanelRight size={13} strokeWidth={2.2} />
+          </button>
+        ) : /* Where the page's panel takes the names, no head icon: the canvas bar's Details and the names inside the cards
            are the way in (owner, 6 Oct 2026). In the builder, the ↗ into the rule's own card stays. */
         opens &&
         !inspects && (
@@ -1331,8 +1454,8 @@ function PassedRuleCard({
       }
       open={open}
       onFold={onFold}
-      what={terminal ? 'what the default does' : n !== null ? `what rule ${n} checks` : 'the rule'}
-      fold={['Fold this rule', terminal ? 'Show what it does' : 'Show what it checks']}
+      what={refused ? 'the rules' : terminal ? 'what the default does' : n !== null ? `what rule ${n} checks` : 'the rule'}
+      fold={[refused ? 'Fold this card' : 'Fold this rule', refused ? 'Show the rules' : terminal ? 'Show what it does' : 'Show what it checks']}
       snap={snap}
       follow={follow}
       body={
@@ -1405,6 +1528,8 @@ function RuleList({
      joining a beat apart from the first of them, one check read in 480 ms. Once landed: a row's head previews its checks
      under a resting pointer, ↑ ↓ Home End walk the heads, and a row opened by hand pops its marks the first time. */
   const { motion: motionOn } = useContext(ChainMotionCtx)
+  /* The page's panel, for a zone's refusal: its Details open the zone that refused, not the default (`refusedFirst`). */
+  const inspect = useContext(InspectCtx)
   const rowMotion = motionOn && !!one
   const moving = animate && rowMotion
   const lock = moving ? lockWindow(plan) : null
@@ -1428,6 +1553,8 @@ function RuleList({
      `ruleRowState`): a rule the engine has not read is not on the card yet, and none says how it fared before it is read. */
   const listed = rulesWalked(plan, s)
   const walked = listed === plan.rules
+  /* A zone refused the sign-in before any rule (`refusedFirst`): its last row is the refusal, a still line with no body. */
+  const refused = refusedFirst(plan)
   const toggle = (id: string, now: boolean) => {
     if (rowMotion && !animate && !now && !handOpened.current.has(id)) {
       handOpened.current.add(id)
@@ -1448,7 +1575,7 @@ function RuleList({
     ? (e: KeyboardEvent<HTMLUListElement>) => {
         const t = e.target instanceof HTMLElement ? e.target : null
         if (!t?.classList.contains('rl-c2__rulehead')) return
-        const heads = [...e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > li .rl-c2__rulehead')]
+        const heads = [...e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > li button.rl-c2__rulehead')]
         const at = heads.indexOf(t as HTMLButtonElement)
         const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? heads.length - 1 : null
         if (to === null || at < 0) return
@@ -1461,10 +1588,13 @@ function RuleList({
     <ul className={`rl-c2__rules${one ? ' is-one' : ''}${rowMotion ? ' is-motion' : ''}`} aria-label="Rules in this policy" style={moving ? ({ '--rl-c2-step': '0.22s' } as CSSProperties) : undefined} onKeyDown={onKeys}>
       {listed.map((r, i) => {
         const terminal = r.index === null
-        const rule = terminal ? (fallback ?? fallbackRule(r.decision)) : (rules.find((x) => x.id === r.id) ?? null)
+        /* The zone's refusal: a still line, its words the run's ("Denied by …", "Before any rule"), never the fallback's body. */
+        const still = refused && terminal
+        const zone = still ? (plan.blacklist ?? null) : null
+        const rule = still ? null : terminal ? (fallback ?? fallbackRule(r.decision)) : (rules.find((x) => x.id === r.id) ?? null)
         /* A row an answer points at opens (merged card), unless the admin has opened or folded it by hand. */
         const lit = !!one && one.litRow === r.id
-        const open = manual.get(r.id) ?? (lit || r.id === current)
+        const open = !still && (manual.get(r.id) ?? (lit || r.id === current))
         const row = ruleRowState(r, s, walked)
         const ended = row.tone === 'off' && !!rule?.tempAccess && rule.enabled !== false
         const oneWord = one ? oneRowWord(r, row, walked, one.asGroup) : null
@@ -1484,6 +1614,29 @@ function RuleList({
         const said = moving && (row.tone !== 'not-reached' || !!oneWord?.also)
         const peeking = rowMotion && !animate && !open && !terminal && peek === r.id
         const preview = rowMotion && !animate && !open && !terminal
+        const words = (
+          <>
+            <span className="rl-c2__rulen">{still ? <ZoneMark size={12} /> : terminal ? <Asterisk size={12} strokeWidth={2.2} aria-hidden /> : (r.index ?? 0) + 1}</span>
+            <span className={`rl-c2__rulename${moving && row.tone === 'reading' ? ' is-told' : ''}`}>{r.name}</span>
+            <span className="rl-c2__rulestate">
+              {said ? (
+                <RowWords word={word} why={why} lead={oneWord && !oneWord.also ? oneWord.lead : null} miss={row.tone === 'no-match'} />
+              ) : (
+                <>
+                  {word}
+                  {why && ` · ${why}`}
+                </>
+              )}
+              <AnimatePresence>{peeking && rule && <CheckPeek key="peek" r={r} rule={rule} s={s} />}</AnimatePresence>
+            </span>
+            {badge && (
+              <>
+                <span className="u-sr-only">, then </span>
+                <DecisionBadge decision={badge.decision} muted={badge.muted} />
+              </>
+            )}
+          </>
+        )
         return (
           <motion.li
             key={r.id}
@@ -1493,6 +1646,13 @@ function RuleList({
             {...late}
           >
             <div className="rl-c2__rulerow">
+            {still ? (
+              <div className="rl-c2__rulehead is-still">
+                {words}
+                {/* The fold's track, held unseen, so the row's end lines up with the rows that open. */}
+                <ChevronDown size={13} strokeWidth={2} aria-hidden visibility="hidden" />
+              </div>
+            ) : (
             <button
               type="button"
               className="rl-c2__rulehead"
@@ -1508,33 +1668,21 @@ function RuleList({
                   }
                 : null)}
             >
-              <span className="rl-c2__rulen">{terminal ? <Asterisk size={12} strokeWidth={2.2} aria-hidden /> : (r.index ?? 0) + 1}</span>
-              <span className={`rl-c2__rulename${moving && row.tone === 'reading' ? ' is-told' : ''}`}>{r.name}</span>
-              <span className="rl-c2__rulestate">
-                {said ? (
-                  <RowWords word={word} why={why} lead={oneWord && !oneWord.also ? oneWord.lead : null} miss={row.tone === 'no-match'} />
-                ) : (
-                  <>
-                    {word}
-                    {why && ` · ${why}`}
-                  </>
-                )}
-                <AnimatePresence>{peeking && rule && <CheckPeek key="peek" r={r} rule={rule} s={s} />}</AnimatePresence>
-              </span>
-              {badge && (
-                <>
-                  <span className="u-sr-only">, then </span>
-                  <DecisionBadge decision={badge.decision} muted={badge.muted} />
-                </>
-              )}
+              {words}
               {open ? <ChevronUp size={13} strokeWidth={2} aria-hidden /> : <ChevronDown size={13} strokeWidth={2} aria-hidden />}
             </button>
-            {onDetails && (
+            )}
+            {zone && onDetails && inspect && (
+              <button type="button" className="bb__act rl-c2__ruledetails" aria-label={`Details of ${zone.zoneName}`} title="Details" onClick={() => inspect({ kind: 'zone', id: zone.zoneId })}>
+                <PanelRight size={13} strokeWidth={2.2} />
+              </button>
+            )}
+            {!still && onDetails && (
               <button type="button" className="bb__act rl-c2__ruledetails" aria-label={terminal ? 'Details of the last row' : `Details of rule ${(r.index ?? 0) + 1}`} title="Details" onClick={() => onDetails(r.id)}>
                 <PanelRight size={13} strokeWidth={2.2} />
               </button>
             )}
-            {!onDetails && one?.onOpenRow && (
+            {!still && !onDetails && one?.onOpenRow && (
               <button type="button" className="bb__act rl-c2__ruledetails" aria-label={terminal ? 'Open the default in its policy' : `Open rule ${(r.index ?? 0) + 1} in its policy`} title="Open in its policy" onClick={() => one.onOpenRow?.(r.id)}>
                 <ArrowUpRight size={13} strokeWidth={2.2} />
               </button>
@@ -1668,6 +1816,7 @@ function OutcomeCard({
   animate = false,
   canvas = false,
   acts,
+  ruleOnce = false,
   lit,
   onPress,
   order,
@@ -1679,6 +1828,8 @@ function OutcomeCard({
   snap: boolean
   follow: boolean
   onOpen?: () => void
+  /** The rule is said once, on its own card (`Classic2CardProps.ruleOnce`, Basics): no "Decided by Rule 1", the policy alone. */
+  ruleOnce?: boolean
   /** Decided by opens in the page's panel: its mark says Details. */
   inspects?: boolean
   /** The head's third line, where the page says it otherwise (the merged Policy card's run: what the person goes
@@ -1692,8 +1843,9 @@ function OutcomeCard({
   acts?: ReactNode
 } & Pressed) {
   const Icon = OUT_ICON[view.tone]
-  const head = outcomeHead(plan, view)
+  const head = outcomeHead(plan, view, { ruleOnce })
   const headMeta = meta === undefined ? head.meta : meta
+  const link = ruleOnce ? decidedByOnce(plan, view) : view.link
   const reason = DENIAL_REASONS ? denyReasonOf(plan) : null
   /* The answer landing (RUN_MOTION, 20 Oct 2026): its glyph pops into its tile, a light in its tone passes under its head
      once and is gone, the verdict comes in by its opacity alone — never blurred, never scrambled, readable at once — then
@@ -1828,7 +1980,7 @@ function OutcomeCard({
               </IfSub>
             </>
           )}
-          {view.link && (
+          {link && (
             <>
               <div className="bb__ifrow">
                 <IfKw>decided by</IfKw>
@@ -1836,16 +1988,16 @@ function OutcomeCard({
               <IfSub className="bb__ifaction">
                 {onOpen ? (
                   <button type="button" className="bb__titlebtn rl-c2__by" title={inspects ? 'Details' : 'Open in its policy'} onClick={onOpen}>
-                    <span>{view.link}</span>
+                    <span>{link}</span>
                     {inspects ? <PanelRight size={12} strokeWidth={2.2} aria-hidden /> : <ArrowUpRight size={12} strokeWidth={2.2} aria-hidden />}
                   </button>
                 ) : (
-                  <span className="rl-c2__by is-static">{view.link}</span>
+                  <span className="rl-c2__by is-static">{link}</span>
                 )}
               </IfSub>
             </>
           )}
-          {!view.decision && view.tone !== 'depends' && !view.link && (
+          {!view.decision && view.tone !== 'depends' && !link && (
             <div className="bb__ifrow">
               <span className="bb__ifkw is-blank">{metaWords(head.meta) || view.title}</span>
             </div>

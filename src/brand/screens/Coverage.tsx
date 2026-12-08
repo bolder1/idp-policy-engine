@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
-import { useMemo, useState } from 'react'
-import { AppWindow, Plus, Users } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { AppWindow, Plus, Users, ArrowLeftRight } from 'lucide-react'
 
 import { Button, DecisionChip } from '../kit'
 import { EmptyState } from '../empty'
@@ -11,6 +11,12 @@ import { whoPasses } from '../rule-who'
 import { useBrand } from '../store'
 import { AppsArt, GroupsArt } from '../empty-art'
 import { NEW_EMPTY_ART } from '../empty-art-phase'
+import { shows } from '../rollout'
+import { DECISION_WORDS } from '../decision-words'
+import { FilterTabs } from './page-bar'
+import { ownerOf } from './app-policies'
+import { ACCESS_CELLS, cellStory } from './access-cell'
+import { AccessCellPeek } from './access-cell-peek'
 
 /* -----------------------------------------------------------------------------
    Coverage.
@@ -125,7 +131,18 @@ function cellTitle(c: Cell | null) {
   return `${c.policy.name}: ${rules} can apply. Strictest: ${c.rule.name}.`
 }
 
-export function Coverage({ onNew }: {
+/* The cell's name for a screen reader under `accessCells`, where the press opens a peek instead of a title. */
+function cellLabel(c: Cell | null, app: string, group: string, owned: boolean) {
+  if (!c) return owned ? `${app}, ${group}: not covered. Show why.` : `${app}, ${group}: no policy. Create one.`
+  if (c.fallback) return `${app}, ${group}: default policy only. Show details.`
+  return `${app}, ${group}: ${DECISION_WORDS[c.decision]}. Show details.`
+}
+
+/* Apps as rows carry their logo too, as the app columns do (owner, 7 Dec 2026: "add the logos for each app here as well").
+   Design only, with the Access view (rollout `flipAccess`). */
+const ROW_LOGOS: boolean = shows('flipAccess')
+
+export function Coverage({ onNew, onCell, onNewFor }: {
   /* Opening the naming form is the LIST's job, not this grid's.
 
      An uncovered cell used to navigate to a create SCREEN, which no longer
@@ -133,10 +150,19 @@ export function Coverage({ onNew }: {
      the screen that renders both this and the button. Passed down rather than
      duplicated here, so there is one form and one place it is opened from. */
   onNew: () => void
+  /* Flip access's All applications (rollout `flipAccess`): a press opens that pair in By application instead of the
+     builder. Left out, a press does what it always did. */
+  onCell?: (appId: string, groupId: string) => void
+  /* Access cells (rollout `accessCells`): a `+` on an application with no policy starts one with that application and
+     group filled in. Left out, `+` opens the blank form as before. */
+  onNewFor?: (appId: string, groupId: string) => void
 }) {
   const store = useBrand()
   const [flipped, setFlipped] = useState(false)
   const [hover, setHover] = useState<{ a: number; g: number } | null>(null)
+  /* The pressed cell, by app and group id (so a flip or a filter keeps it pointing at the same pair), and its button. */
+  const [peek, setPeek] = useState<{ appId: string; groupId: string; el: HTMLElement; keyboard: boolean } | null>(null)
+  const closePeek = useCallback(() => setPeek(null), [])
 
   const grid = useMemo(() => {
     const rows = store.groups.map((g) => ({
@@ -156,17 +182,49 @@ export function Coverage({ onNew }: {
 
   const gaps = grid.total - grid.governed
 
+  /* The applications drawn, by their index in `store.apps` (the grid's columns). The Covered applications filter that
+     narrowed this went (owner, 7 Dec 2026: "covered application also bad, no use"). */
+  const appIdx = useMemo(() => store.apps.map((_, i) => i), [store.apps])
+
   // Apps across and groups down, or the transpose. Same data either way; which
   // one reads better depends on whether you are auditing an app or a team.
-  const colHeads = flipped ? store.groups.map((g) => g.name) : store.apps.map((a) => a.name)
-  const rowHeads = flipped ? store.apps : store.groups
+  const shownApps = appIdx.map((i) => store.apps[i])
+  const colHeads = flipped ? store.groups.map((g) => g.name) : shownApps.map((a) => a.name)
+  const rowHeads = flipped ? shownApps : store.groups
 
-  const cellAt = (r: number, c: number) => (flipped ? grid.rows[c].cells[r] : grid.rows[r].cells[c])
+  const appAt = (r: number, c: number) => appIdx[flipped ? r : c]
+  const groupAt = (r: number, c: number) => (flipped ? c : r)
+  const cellAt = (r: number, c: number) => grid.rows[groupAt(r, c)].cells[appAt(r, c)]
 
-  function open(cell: Cell | null) {
+  function open(cell: Cell | null, r: number, c: number, el: HTMLElement, keyboard = false) {
+    const app = store.apps[appAt(r, c)]
+    const group = store.groups[groupAt(r, c)]
+    if (onCell) {
+      onCell(app.id, group.id)
+      return
+    }
+    if (ACCESS_CELLS) {
+      /* A `+` on an application with no policy starts one at once, as the owner asked; anything else peeks. */
+      if (!cell && onNewFor && !ownerOf(app.id, store.policies)) {
+        setPeek(null)
+        onNewFor(app.id, group.id)
+        return
+      }
+      setPeek((p) => (p && p.appId === app.id && p.groupId === group.id ? null : { appId: app.id, groupId: group.id, el, keyboard }))
+      return
+    }
     if (cell) store.go({ name: 'board', policyId: cell.policy.id })
     else onNew()
   }
+
+  const peekStory = useMemo(() => {
+    if (!peek) return null
+    const ai = store.apps.findIndex((a) => a.id === peek.appId)
+    const gi = store.groups.findIndex((g) => g.id === peek.groupId)
+    if (ai < 0 || gi < 0) return null
+    const cell = grid.rows[gi].cells[ai]
+    return cellStory(store.apps[ai], store.groups[gi], cell?.policy ?? null, store.policies, store.users)
+  }, [peek, grid, store.apps, store.groups, store.policies, store.users])
 
   /* A grid needs both axes. With no applications or no groups there is no pair
      to show, and an empty table would read as a glitch. */
@@ -197,18 +255,51 @@ export function Coverage({ onNew }: {
         <Stat label="Uncovered pairs" value={gaps} warn={gaps > 0} />
       </div>
 
+      {ACCESS_CELLS && (
+        /* What runs down the side, said in words (owner, 7 Dec 2026, of the corner's Flip button: "don't like the flip
+           option"). Same data either way; groups down for auditing a team, applications down for auditing an app. */
+        <div className="bcov__tools">
+          <FilterTabs
+            label="Rows"
+            value={flipped ? 'apps' : 'groups'}
+            options={[
+              { value: 'groups', label: 'Groups as rows' },
+              { value: 'apps', label: 'Applications as rows' },
+            ]}
+            onChange={(v) => {
+              setPeek(null)
+              setFlipped(v === 'apps')
+            }}
+          />
+        </div>
+      )}
+
       <div className="bcov__wrap">
-        <table className="bcov" style={{ ['--cols' as string]: colHeads.length }}>
+        <table className={`bcov${ROW_LOGOS ? ' is-centred' : ''}${ACCESS_CELLS ? ' has-cells' : ''}`} style={{ ['--cols' as string]: colHeads.length }}>
           <thead>
             <tr>
-              <th className="bcov__corner">
-                <span>{flipped ? 'Apps' : 'Groups'}</span>
-                <em>{flipped ? 'Groups' : 'Apps'}</em>
+              <th className={`bcov__corner${ROW_LOGOS ? ' has-flip' : ''}`}>
+                {/* Under `accessCells` the corner names the rows alone; the switch above the table turns them. */}
+                {ACCESS_CELLS ? (
+                  <span>{flipped ? 'Applications' : 'Groups'}</span>
+                ) : (
+                  <>
+                    <span>{flipped ? 'Apps' : 'Groups'}</span>
+                    <em>{flipped ? 'Groups' : 'Apps'}</em>
+                  </>
+                )}
+                {/* Where the two axes meet (owner, 7 Dec 2026: "very easy to miss" at the foot): Flip axes, as a button. */}
+                {ROW_LOGOS && !ACCESS_CELLS && (
+                  <button type="button" className="bcov__flipbtn" title="Flip axes" aria-label="Flip axes" onClick={() => setFlipped((f) => !f)}>
+                    <ArrowLeftRight size={13} strokeWidth={2} aria-hidden />
+                    Flip
+                  </button>
+                )}
               </th>
               {colHeads.map((name, i) => (
                 <th key={name} className={`bcov__colhead ${hover?.a === i ? 'is-hot' : ''}`}>
                   <span>
-                    {!flipped && <AppLogo appId={store.apps[i].id} name={name} size={16} />}
+                    {!flipped && <AppLogo appId={shownApps[i].id} name={name} size={16} />}
                     {name}
                   </span>
                 </th>
@@ -219,21 +310,35 @@ export function Coverage({ onNew }: {
             {rowHeads.map((row, r) => (
               <tr key={row.id}>
                 <th className={`bcov__rowhead ${hover?.g === r ? 'is-hot' : ''}`}>
-                  <span>{row.name}</span>
+                  {ROW_LOGOS && flipped ? (
+                    <span className="bcov__rowapp">
+                      <AppLogo appId={row.id} name={row.name} size={16} />
+                      {row.name}
+                    </span>
+                  ) : (
+                    <span>{row.name}</span>
+                  )}
                   {'memberCount' in row && <em>{row.memberCount.toLocaleString()} people</em>}
                 </th>
                 {colHeads.map((_, c) => {
                   const cell = cellAt(r, c)
+                  const app = store.apps[appAt(r, c)]
+                  const group = store.groups[groupAt(r, c)]
+                  const peeked = !!peek && peek.appId === app.id && peek.groupId === group.id
+                  const label = ACCESS_CELLS ? cellLabel(cell, app.name, group.name, !!ownerOf(app.id, store.policies)) : cellTitle(cell)
                   return (
-                    <td key={c}>
+                    <td key={c} className={hover && (hover.g === r || hover.a === c) ? 'is-cross' : undefined}>
                       <button
                         type="button"
-                        className={`bcov__cell ${!cell ? 'is-empty' : cell.fallback ? 'is-fallback' : ''}`}
+                        className={`bcov__cell ${!cell ? 'is-empty' : cell.fallback ? 'is-fallback' : ''}${peeked ? ' is-peeked' : ''}`}
                         onMouseEnter={() => setHover({ a: c, g: r })}
                         onMouseLeave={() => setHover(null)}
-                        onClick={() => open(cell)}
-                        title={cellTitle(cell)}
-                        aria-label={cellTitle(cell)}
+                        /* `detail` is 0 for a click made with Enter or Space. */
+                        onClick={(e) => open(cell, r, c, e.currentTarget, e.detail === 0)}
+                        title={ACCESS_CELLS ? undefined : cellTitle(cell)}
+                        aria-label={label}
+                        aria-haspopup={ACCESS_CELLS && (cell || onNewFor === undefined || ownerOf(app.id, store.policies)) ? 'dialog' : undefined}
+                        aria-expanded={ACCESS_CELLS ? peeked : undefined}
                       >
                         {!cell ? (
                           <Plus size={14} strokeWidth={2} aria-hidden />
@@ -254,11 +359,21 @@ export function Coverage({ onNew }: {
 
       <div className="bcov__foot">
         <div className="bcov__legend">
-          <span>
-            <DecisionChip decision="1fa" size="sm" />
-            <DecisionChip decision="2fa" size="sm" />
-            <DecisionChip decision="deny" size="sm" />
-          </span>
+          {ACCESS_CELLS ? (
+            /* Worded: the cell's short chip, then what it means (rollout `accessCells`). */
+            (['1fa', '2fa', 'deny'] as const).map((d) => (
+              <span key={d}>
+                <DecisionChip decision={d} size="sm" />
+                {DECISION_WORDS[d]}
+              </span>
+            ))
+          ) : (
+            <span>
+              <DecisionChip decision="1fa" size="sm" />
+              <DecisionChip decision="2fa" size="sm" />
+              <DecisionChip decision="deny" size="sm" />
+            </span>
+          )}
           <span>
             <span className="bcov__tag">Default</span>
             Default policy only
@@ -274,9 +389,30 @@ export function Coverage({ onNew }: {
         </p>
       </div>
 
-      <button type="button" className="bcov__flip" onClick={() => setFlipped((f) => !f)}>
-        Flip axes
-      </button>
+      {!ROW_LOGOS && (
+        <button type="button" className="bcov__flip" onClick={() => setFlipped((f) => !f)}>
+          Flip axes
+        </button>
+      )}
+
+      {peek && peekStory && (
+        <AccessCellPeek
+          key={`${peek.appId}:${peek.groupId}`}
+          story={peekStory}
+          anchor={peek.el}
+          onClose={closePeek}
+          focusIn={peek.keyboard}
+          onOpenPolicy={(policyId, rule) => {
+            setPeek(null)
+            store.go({ name: 'board', policyId, ...(rule ? { rule } : {}) })
+          }}
+          onCreate={() => {
+            setPeek(null)
+            if (onNewFor) onNewFor(peek.appId, peek.groupId)
+            else onNew()
+          }}
+        />
+      )}
     </motion.div>
   )
 }

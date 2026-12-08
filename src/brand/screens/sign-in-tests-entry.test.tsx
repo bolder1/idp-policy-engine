@@ -149,7 +149,8 @@ describe('Sign-in tests — the way back', () => {
   })
 
   it('both go to the Policies list', () => {
-    expect(boardBarSrc).toMatch(/export function BoardBarPlain[\s\S]*?const back = \(\) => store\.go\(\{ name: 'policies' \}\)[\s\S]*?className="bbtop__back" aria-label="Back to policies" onClick=\{back\}[\s\S]*?className="bbtop__crumb" onClick=\{back\}/)
+    /* A page may hold the way out (`onBack`: the slim simulator asks first, 7 Dec 2026); without one, both go straight. */
+    expect(boardBarSrc).toMatch(/export function BoardBarPlain[\s\S]*?const back = onBack \?\? \(\(\) => store\.go\(\{ name: 'policies' \}\)\)[\s\S]*?className="bbtop__back" aria-label="Back to policies" onClick=\{back\}[\s\S]*?className="bbtop__crumb" onClick=\{back\}/)
   })
 
   it('is drawn by the builder’s own bar rules, in tokens', () => {

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { showcaseTenant } from '../../../fixtures'
 import { BrandProvider } from '../../../store'
@@ -421,5 +421,41 @@ describe('the pins the canvas keeps', () => {
     expect(src).toContain('<BoardRunChain')
     expect(src.match(/<Classic2Chain\b/g)?.length).toBe(1)
     expect(src.match(/key="chain"/g)?.length).toBe(1)
+  })
+
+  it('keys the stand-in\'s Deny edge inside the run\'s region, by tokens', () => {
+    expect(code).toMatch(/\.bbr \.bbr__out\.is-standin > \.bb__card\.rl-c2__card\.is-terminal\.rl-c2__out\.is-deny \{ border-color: var\(--bbr-edge\); \}/)
+  })
+})
+
+/* --- Check truth (the Design line; round 1 of 5 Dec): the folded tail lists its rows -------------------------------- */
+
+describe('the folded tail on the Design line (check truth)', { timeout: 60_000 }, () => {
+  /** The tail's disclosure, from its id to its body's. */
+  const tailBtn = (bbr: string) => bbr.slice(bbr.indexOf(' id="run-bbr-tail-btn"'), bbr.indexOf(' id="run-bbr-tail-body"'))
+
+  it('Maya Iyer on AWS: "Not reached · Rules 3–6 · Last rule", never "… and Nothing else matched"; off it, as it was', async () => {
+    expect(words(tailBtn(regionOf(draw(MAYA))))).toContain('Not reached · rules 3–6 and Nothing else matched')
+    vi.resetModules()
+    vi.doMock('../../../lines', async (o) => ({ ...(await o<typeof import('../../../lines')>()), LINE: 'design' }))
+    const { CHECK_TRUTH } = await import('../../../check-truth')
+    const { default: Layout } = await import('./Focus2Layout')
+    const { BrandProvider: Brand } = await import('../../../store')
+    const { TestingSessionProvider: Session } = await import('../../testing/session')
+    const { CheckVersionOverride: Version } = await import('../check-version')
+    expect(CHECK_TRUTH).toBe(true)
+    const html = renderToStaticMarkup(
+      <Version.Provider value="v3">
+        <Brand>
+          <Session>
+            <Layout {...MAYA} />
+          </Session>
+        </Brand>
+      </Version.Provider>,
+    )
+    const btn = words(tailBtn(regionOf(html)))
+    expect(btn).toContain('Not reached · Rules 3–6 · Last rule')
+    expect(btn).not.toContain('Nothing else matched')
+    vi.doUnmock('../../../lines')
   })
 })

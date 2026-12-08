@@ -7,13 +7,15 @@ import { Tip } from '../../../kit'
 import { useBrand } from '../../../store'
 import { useSimEnv } from '../../sim-env'
 import { sentenceTokens, tokenValue, type SentenceContext } from '../../testing/sign-in-sentence'
+import { tenantVariationsOf } from '../../testing/tenant-variations'
 import { audienceViaOf } from '../conflicts'
 import { activeNode } from '../engine-run'
 import { Spinner } from '../PolicyStack'
 import { Arrival } from './directions-arrival'
 import { DirectionsList } from './directions-list'
 import { RouteMap } from './directions-map'
-import { currentKey, directionsOf, firstName, landedAt, listHeight, toneOf, verdictWords, type DirStep } from './directions-model'
+import { CHECK_PHASES } from '../check-phase'
+import { addressSaid, currentKey, directionsOf, firstName, landedAt, listHeight, refusalOf, toneOf, truthRun, verdictWords, type DirStep } from './directions-model'
 import { useReroutes, type Reroute } from './directions-reroute'
 import { StageThemeToggle, useStageTheme } from './directions-theme'
 import { RunStage, type StageView } from './RunStage'
@@ -45,7 +47,10 @@ const LIST_W = 404
 const GAP = 24
 const ICON: Record<string, LucideIcon> = { '1fa': ShieldCheck, '2fa': KeyRound, deny: Ban }
 
-export default function DirectionsLayout(props: RunLayoutProps) {
+export default function DirectionsLayout(given: RunLayoutProps) {
+  /* On a refusal by a zone's deny list every numbered rule is Not reached (CHECK_TRUTH, directions-model truthRun). */
+  const truth = truthRun(given.plan)
+  const props = truth === given.plan ? given : { ...given, plan: truth }
   const { plan, s, running, animate, reduced, jumped, runKey, form, rows, asGroup, screens } = props
   const [theme] = useStageTheme()
   const brand = useBrand()
@@ -97,6 +102,8 @@ export default function DirectionsLayout(props: RunLayoutProps) {
     return sentenceTokens(rows)
       .filter((t) => t !== 'person' && t !== 'app')
       .map((t) => tokenValue(t, form, ctx))
+      /* A stated address is said as its place, never the IP (CHECK_TRUTH). */
+      .map((v) => (v.token === 'from' && !v.unset ? { ...v, text: addressSaid(v.text, form.address) } : v))
   }, [rows, form, users, apps, zones])
 
   /* How the policy taken covers them, and the later ones that also do. */
@@ -115,18 +122,28 @@ export default function DirectionsLayout(props: RunLayoutProps) {
   }, [plan.conflicts])
 
   const startSub = [groupNames.join(', '), ...facts.map((f) => (f.unset ? `${f.label}: not stated` : f.token === 'risk' ? `Risk score ${f.text}` : f.text))].filter(Boolean).join(' · ')
-  const steps = useMemo(() => directionsOf(plan, s, { person: personName, first, startSub, via, also, screens }), [plan, s, personName, first, startSub, via, also, screens])
+  /* As a lens (CHECK_PHASES): the answer is said once, by Arrive, and no count is repeated (directions-model). */
+  const lensWords = CHECK_PHASES && !!props.lenses
+  const steps = useMemo(() => directionsOf(plan, s, { person: personName, first, startSub, via, also, screens, lens: lensWords }), [plan, s, personName, first, startSub, via, also, screens, lensWords])
   const current = currentKey(steps, plan, s)
   /* The list's height once landed: the world holds it from the first frame. */
   const restH = useMemo(() => {
-    const last = directionsOf(plan, plan.steps.length - 1, { person: personName, first, startSub, via, also, screens })
+    const last = directionsOf(plan, plan.steps.length - 1, { person: personName, first, startSub, via, also, screens, lens: lensWords })
     const reroutes = !plan.empty && (rows.rows.has('place') || rows.rows.has('device') || rows.rows.has('risk') || (plan.asEachGroup?.rows.length ?? 0) > 2)
     return listHeight(last, reroutes, compact)
-  }, [plan, personName, first, startSub, via, also, screens, rows, compact])
+  }, [plan, personName, first, startSub, via, also, screens, rows, compact, lensWords])
   const tone = toneOf(plan)
   const takeWords = plan.decider?.isGlobalDefault ? 'The fallback for everyone' : via?.matches && via.say ? via.say : ''
 
-  const reroutes = useReroutes(props.form, rows, plan, landed && !running)
+  /* As a lens of Access checks (spec 5 Dec, 2.2): the reroutes are the tenant's own changes (its zones, profiles and
+     risk bands, testing/tenant-variations.ts) in place of the built-in ones; an empty list keeps the built-ins. */
+  const lens = !!props.lenses
+  const tenantPolicies = props.policies ?? brand.policies
+  const variations = useMemo(
+    () => (lens ? tenantVariationsOf(props.form, rows, tenantPolicies, { zones, fingerprints: brand.fingerprints }) : undefined),
+    [lens, props.form, rows, tenantPolicies, zones, brand.fingerprints],
+  )
+  const reroutes = useReroutes(props.form, rows, plan, landed && !running, undefined, variations)
 
   // --- Pressing: a step in the list, a junction or gate on the map ---
   const selectStep = useCallback(
@@ -251,17 +268,42 @@ export default function DirectionsLayout(props: RunLayoutProps) {
     return () => document.removeEventListener('keydown', onKey)
   }, [stepBy, clear, selKey, reroute])
 
+  /* As a lens it stays light and draws no light/dark toggle (spec 14.2 item 10, D12: light mode everywhere but Aruna),
+     whatever the shared stage key holds; Aruna leaves it dark. On its own page, the stage is the key's, as before. */
   return (
-    <div ref={rootRef} className="rl-directions-root" data-stage={theme}>
+    <div ref={rootRef} className={`rl-directions-root${lens ? ' is-lens' : ''}`} data-stage={lens ? 'light' : theme}>
       <div className="rl-directions__backdrop" aria-hidden />
       <RunStage
         ref={stage}
         reduced={reduced}
         className="rl-directions"
         label={`Sign-in run as directions: ${appName}`}
+        zoomButtons={!lens}
         dock={
           <>
-            <StageThemeToggle />
+            {/* As a lens: the lens switch first; no Previous step, Next step or step number (spec 5 Dec, 2.2). */}
+            {lens && (
+              <>
+                {props.lenses}
+                <span className="bb__float__sep" />
+              </>
+            )}
+            {!lens && <StageThemeToggle />}
+            {/* As a lens (CHECK_PHASES): a plain verb of steady width, no glyph, so the dock keeps its size between lenses. */}
+            {lensWords ? (
+              <button
+                type="button"
+                className="bb__densitybtn rl-directions__again"
+                disabled={!landed || running || reduced}
+                onClick={() => {
+                  clear()
+                  setReroute(null)
+                  setReplay((n) => n + 1)
+                }}
+              >
+                Run again
+              </button>
+            ) : (
             <Tip text="Drive it again" placement="top">
               <button
                 type="button"
@@ -277,26 +319,31 @@ export default function DirectionsLayout(props: RunLayoutProps) {
                 <Navigation size={14} strokeWidth={2} aria-hidden />
               </button>
             </Tip>
-            <span className="bb__float__sep" />
-            <Tip text="Previous step" placement="top">
-              <button type="button" className="bb__act" aria-label="Previous step" onClick={() => stepBy(-1)}>
-                <ChevronLeft size={15} strokeWidth={2} aria-hidden />
-              </button>
-            </Tip>
-            <span className="rl-directions__stepno" aria-live="polite">
-              {selKey ? `${steps.findIndex((x) => x.key === selKey) + 1} of ${steps.length}` : `${steps.length} steps`}
-            </span>
-            <Tip text="Next step" placement="top">
-              <button type="button" className="bb__act" aria-label="Next step" onClick={() => stepBy(1)}>
-                <ChevronRight size={15} strokeWidth={2} aria-hidden />
-              </button>
-            </Tip>
+            )}
+            {!lens && (
+              <>
+                <span className="bb__float__sep" />
+                <Tip text="Previous step" placement="top">
+                  <button type="button" className="bb__act" aria-label="Previous step" onClick={() => stepBy(-1)}>
+                    <ChevronLeft size={15} strokeWidth={2} aria-hidden />
+                  </button>
+                </Tip>
+                <span className="rl-directions__stepno" aria-live="polite">
+                  {selKey ? `${steps.findIndex((x) => x.key === selKey) + 1} of ${steps.length}` : `${steps.length} steps`}
+                </span>
+                <Tip text="Next step" placement="top">
+                  <button type="button" className="bb__act" aria-label="Next step" onClick={() => stepBy(1)}>
+                    <ChevronRight size={15} strokeWidth={2} aria-hidden />
+                  </button>
+                </Tip>
+              </>
+            )}
           </>
         }
       >
         <div ref={worldRef} key={runKey} className={`rl-directions__world${compact ? ' is-compact' : ''}`} style={{ width, minHeight: restH }}>
           <section className={`rl-directions__panel${selKey && cap ? ' is-capped' : ''}`} data-card style={{ width: LIST_W, maxHeight: selKey && cap ? cap : undefined }} aria-label="Directions">
-            <RouteHead plan={plan} landed={landed} tone={tone} personName={personName} personFace={asGroup ? null : (person?.name ?? null)} appId={app?.id ?? null} appName={appName} onPressPerson={props.onPressPerson} />
+            <RouteHead answer={!lensWords} plan={plan} landed={landed} tone={tone} personName={personName} personFace={asGroup ? null : (person?.name ?? null)} appId={app?.id ?? null} appName={appName} onPressPerson={props.onPressPerson} />
             <DirectionsList
               steps={steps}
               plan={plan}
@@ -375,6 +422,8 @@ function stepFor(steps: readonly DirStep[], plan: RunLayoutProps['plan'], node: 
 
 /* The top of the directions, the answer first: the verdict in its colour, who to what, the way to change the sign-in. */
 function RouteHead(p: {
+  /** Say the verdict and how it was decided at the top. False as a lens (CHECK_PHASES): Arrive says the answer, once. */
+  answer: boolean
   plan: RunLayoutProps['plan']
   landed: boolean
   tone: string
@@ -388,17 +437,18 @@ function RouteHead(p: {
   const decided = o.status === 'decided' && o.decision ? o.decision : null
   const Icon = decided ? ICON[decided] : Split
   const landing = p.plan.landing !== null ? p.plan.rules[p.plan.landing] : undefined
-  const where = landing && o.status !== 'depends' ? (landing.index === null ? 'nothing else matched' : `rule ${landing.index + 1}`) : ''
+  /* A refusal by a zone's deny list names the zone (CHECK_TRUTH): no rule decided it. */
+  const where = landing && o.status !== 'depends' ? (landing.index === null ? (refusalOf(p.plan) ? `${landing.name.charAt(0).toLowerCase()}${landing.name.slice(1)}` : 'nothing else matched') : `rule ${landing.index + 1}`) : ''
   return (
-    <header className={`rl-directions__head is-${p.landed ? p.tone : 'work'}`}>
-      <div className="rl-directions__headtop">
+    <header className={`rl-directions__head is-${p.landed ? p.tone : 'work'}${p.answer ? '' : ' is-trip'}`}>
+      {p.answer && <div className="rl-directions__headtop">
         <span className="rl-directions__headtile" aria-hidden>
           {p.landed ? <Icon size={18} strokeWidth={2.2} /> : <Spinner small />}
         </span>
         <span className="rl-directions__headword" aria-live="polite">
           {p.landed ? verdictWords(p.plan) : 'Finding the route'}
         </span>
-      </div>
+      </div>}
       <button type="button" className="rl-directions__trip" data-card onClick={p.onPressPerson} title="Change the sign-in">
         {p.personFace && <Face kind="user" name={p.personFace} size="sm" decorative />}
         <strong>{p.personName}</strong>
@@ -407,7 +457,7 @@ function RouteHead(p: {
         <strong>{p.appName}</strong>
         <Pencil className="rl-directions__tripedit" size={12} strokeWidth={2.2} aria-hidden />
       </button>
-      {p.landed && o.policyName && (
+      {p.answer && p.landed && o.policyName && (
         <p className="rl-directions__headvia">
           via {o.policyName}
           {where ? `, ${where}` : ''}

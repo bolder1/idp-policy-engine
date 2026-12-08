@@ -1,0 +1,89 @@
+/* The canvas tools (views/CanvasTools.tsx, rollout `simulatorSlim`, Design only): a small floating rail on the stage's
+   right edge, centred on its height. Scoped to its own classes: stylesheets load for every line. Tokens only. */
+
+.sim-tools {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  translate: 0 -50%;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+}
+
+.sim-tools__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-9);
+  height: var(--space-9);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sim-tools__btn:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.sim-tools__btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sim-tools__btn.is-on,
+.sim-tools__btn.is-on:hover { background: var(--blue-soft); color: var(--blue); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-tools__btn { transition: none; }
+}
+
+/* How the result is shown, in the page head (views/ShowToggles.tsx). A quiet group: the pressed ones in the selection
+   blue, a rule before Map. */
+.sim-show {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.sim-show__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-8);
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sim-show__btn:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.sim-show__btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sim-show__btn.is-on,
+.sim-show__btn.is-on:hover { background: var(--blue-soft); color: var(--blue); }
+
+.sim-show__div {
+  width: var(--bw-thin);
+  height: var(--space-6);
+  margin: 0 var(--space-1);
+  background: var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-show__btn { transition: none; }
+}

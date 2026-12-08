@@ -1,9 +1,12 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import { conditionType, FALLBACK_NAME, type AccessDecision } from '../../../data'
-import { DECISION_WORDS } from '../../../decision-words'
+import { CANT_TELL, DECISION_WORDS } from '../../../decision-words'
+import { isNoPolicy } from '../../../no-global-default'
+import { lookUpAddress } from '../../geo-fixture'
 import { stepLabel, type SignInScreens } from '../../testing/screens-of'
 import type { FormField } from '../../testing/sign-in-form'
 import type { Via } from '../conflicts'
-import { policyPhase, type EngineRun } from '../engine-run'
+import { blacklistWords, noPolicyWords, policyPhase, stepUpSaid, type EngineRun } from '../engine-run'
 import { traceResult, type TraceResult } from '../journey'
 import type { RowFact } from './shared/sign-in-row'
 
@@ -128,9 +131,12 @@ const ROW_WORD: Record<TraceResult, RuleRowState> = {
 
 /* A row's state at step `s`, read off the trace (journey.ts `traceResult`) — never the rule's final state, which is
    what made a row say "Matches" before the engine had read it. A rule never reached says so once the walk is over. */
-export function ruleRowState(r: Parameters<typeof traceResult>[0], s: number, walked: boolean): RuleRowState {
+export function ruleRowState(r: Parameters<typeof traceResult>[0] & Partial<Pick<EngineRun['rules'][number], 'detail'>>, s: number, walked: boolean): RuleRowState {
   if (r.state === 'not-reached') return walked ? ROW_WORD['not-reached'] : ROW_WORD.waiting
-  return ROW_WORD[traceResult(r, s, true)]
+  const row = ROW_WORD[traceResult(r, s, true)]
+  /* A zone's deny list refused it before any rule (CHECK_TRUTH): the row that landed says how — "Before any rule",
+     under its name "Denied by Corporate offices" — never "Matches". */
+  return CHECK_TRUTH && r.detail && row.tone === 'match' ? { ...row, word: r.detail } : row
 }
 
 /* What the sign-in showed on each row of a rule, once the engine has begun to read it (owner, 6 Oct 2026: "it should feel
@@ -246,9 +252,23 @@ export function factRows(facts: readonly RowFact[]): FactRow[] {
   return facts.flatMap((f) => {
     const cond = FACT_COND[f.field]
     if (!f.stated || !cond) return []
+    if (CHECK_TRUTH && f.field === 'address') return [{ field: f.field, attr: NETWORK_ATTR, op: 'is' as const, value: networkSaid(f.value), cond }]
     const value = f.field === 'risk' ? f.value.replace(/^Risk /, '') : f.value
     return [{ field: f.field, attr: FACT_ATTR[f.field] ?? conditionType(cond).label, op: 'is' as const, value, cond }]
   })
+}
+
+/* THE NETWORK, NEVER ITS ADDRESS (CHECK_TRUTH, round 2 of 5 Dec). The sign-in card read "Network zone is 203.0.113.66":
+   a zone's label over a raw address. Under CHECK_TRUTH the row is the form's own word, "Network", and a typed address
+   reads as where it comes from (the place a lookup names, as check-cases.ts `whereWord` says it), or "a stated address"
+   when no place is known. A preset ("Office network") is already words, and stays. */
+const NETWORK_ATTR = 'Network'
+const IP_ADDRESS = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f]*:[0-9a-f:.]+)(?:\/\d+)?$/i
+function networkSaid(value: string): string {
+  const v = value.trim()
+  if (!IP_ADDRESS.test(v)) return v
+  const at = lookUpAddress(v)?.location
+  return at?.city ?? at?.state ?? at?.country ?? 'a stated address'
 }
 
 // --- The policies ----------------------------------------------------------------------------
@@ -281,8 +301,33 @@ export const NOT_REACHED = 'Not reached'
    them once, and three rows of it was the name three times. */
 export const plainReason = (reason: string): string => (/ is not in (it|this policy)$/.test(reason) ? 'Not in this policy' : reason)
 
+/** A policy on the application that does not cover the person, by name (CHECK_TRUTH, 5 Dec): "Doesn't cover Ravi Menon". */
+export const doesntCover = (person: string): string => `Doesn't cover ${person}`
+
+/* A passed-over policy's words: under CHECK_TRUTH, one the person is not in says whom it doesn't cover; else
+   `plainReason`, as today. */
+const coverWords = (reason: string, person: string | undefined): string =>
+  CHECK_TRUTH && person && / is not in (it|this policy)$/.test(reason) ? doesntCover(person) : plainReason(reason)
+
+/** The application's own policy where no policy covers the person: its id, its name, and whom it doesn't cover. */
+export interface StandInPolicy {
+  id: string
+  name: string
+  /** "Doesn't cover Ravi Menon", or the engine's own reason for it. */
+  words: string
+}
+
+/* No policy covers the person (CHECK_TRUTH, the stand-in decides, no-global-default.ts): the stand-in is never a policy
+   to draw, so a card says the application's own policy instead — "AWS access" · "Doesn't cover Ravi Menon", as the
+   Policies card's line says it (`policyHead`). Null for any other run, or an application with no policy at all. */
+export function standInPolicy(plan: Pick<EngineRun, 'policies' | 'decider'>, who: string): StandInPolicy | null {
+  if (!CHECK_TRUTH || !plan.decider || !isNoPolicy(plan.decider.id)) return null
+  const first = plan.policies[0]
+  return first ? { id: first.policyId, name: first.name, words: coverWords(first.reason, who) || NOT_REACHED } : null
+}
+
 /** One line a policy, in the order the engine asks them, as they stand at step `s`. `via` is how the one that decides lets this person in (conflicts.ts `audienceViaOf`). */
-export function policyRows(plan: Pick<EngineRun, 'policies' | 'conflicts'>, s: number, via: Via | null = null): PolicyRow[] {
+export function policyRows(plan: Pick<EngineRun, 'policies' | 'conflicts'> & Partial<Pick<EngineRun, 'personName'>>, s: number, via: Via | null = null): PolicyRow[] {
   const also = new Map((plan.conflicts?.policies ?? []).map((c) => [c.policyId, c]))
   return plan.policies.map((p) => {
     const base = { id: p.policyId, order: p.order, name: p.name, conflict: false, via: '' }
@@ -295,7 +340,7 @@ export function policyRows(plan: Pick<EngineRun, 'policies' | 'conflicts'>, s: n
     const c = also.get(p.policyId)
     /* A group's policy before Everyone's is by design: covered, not a conflict. */
     if (c) return { ...base, standing: 'also', conflict: c.decisionDiffers && c.standing !== 'default-group-yields', words: ALSO_WORDS }
-    return { ...base, standing: 'other', words: plainReason(p.reason) || NOT_REACHED }
+    return { ...base, standing: 'other', words: coverWords(p.reason, plan.personName) || NOT_REACHED }
   })
 }
 
@@ -345,6 +390,9 @@ export function policySections(rows: readonly PolicyRow[]): PolicySection[] {
    decides, so no rule is read. */
 export function ruleShown(plan: Pick<EngineRun, 'rules' | 'landing' | 'decider'>, s: number, settled: boolean): number | null {
   if (!plan.decider || plan.rules.length === 0) return null
+  /* No policy covers the person (the stand-in decides, CHECK_TRUTH): no rule of theirs was read, so none is drawn —
+     never the stand-in's own last row as if it were a rule. */
+  if (CHECK_TRUTH && isNoPolicy(plan.decider.id)) return null
   if (settled && plan.landing !== null) return plan.landing
   let on: number | null = null
   plan.rules.forEach((r, i) => {
@@ -417,6 +465,9 @@ export interface OutcomeView {
   outcomes: { label: string; decision: AccessDecision }[]
   /** When it depends, what was not stated: "Device". */
   needs: string[]
+  /** A refusal before any rule, drawn as a card of its own ahead of the rules (Check access v3's first card,
+      board-run-model.ts `refusalView`, CHECK_TRUTH): the card's head is the refusal's (`refusalHead`), not the outcome's. */
+  refusal?: CardHead
 }
 
 const TONE_OF: Record<AccessDecision, OutcomeTone> = { '1fa': 'allow', '2fa': 'mfa', deny: 'deny' }
@@ -426,23 +477,30 @@ const TONE_OF: Record<AccessDecision, OutcomeTone> = { '1fa': 'allow', '2fa': 'm
    Nothing else matched — and the factors asked for, from the pages the person
    would get (screens-of.ts), or the Deny's message. When it depends: each
    answer it could be. No policy decides: what is missing, plainly. */
-export function outcomeView(plan: Pick<EngineRun, 'outcome' | 'landing' | 'rules'>, screens: readonly SignInScreens[]): OutcomeView {
+export function outcomeView(plan: Pick<EngineRun, 'outcome' | 'landing' | 'rules'> & Partial<Pick<EngineRun, 'blacklist'>>, screens: readonly SignInScreens[]): OutcomeView {
   const o = plan.outcome
   const none: OutcomeView = { tone: 'none', decision: null, title: o.view.line || 'No policy decides', by: '', link: '', open: null, factors: [], message: null, outcomes: [], needs: [] }
   if (o.status === 'decided' && o.decision) {
     const landing = plan.landing !== null ? (plan.rules[plan.landing] ?? null) : null
-    const rule = landing ? (landing.index !== null ? `Rule ${landing.index + 1}` : FALLBACK_NAME) : ''
+    /* A refusal before any rule names the zone that refused it, never the last row it never reached (CHECK_TRUTH). */
+    const refused = CHECK_TRUTH && !!plan.blacklist
+    const last = refused && plan.blacklist ? blacklistWords(plan.blacklist.zoneName).name : FALLBACK_NAME
+    const rule = landing ? (landing.index !== null ? `Rule ${landing.index + 1}` : last) : ''
     const steps = (screens.find((sc) => sc.decision === o.decision) ?? screens[0])?.steps ?? []
     const deny = steps.find((k) => k.kind === 'deny')
     const tone = TONE_OF[o.decision]
-    const link = o.policyName ? [o.policyName, rule].filter(Boolean).join(' · ') : ''
+    /* No policy covers the person (the stand-in decides, CHECK_TRUTH): nothing decided it by name, and the stand-in is
+       never opened (no-global-default.ts) — no "Decided by", no link. */
+    const standIn = CHECK_TRUTH && isNoPolicy(o.policyId)
+    const link = o.policyName && !standIn ? [o.policyName, rule].filter(Boolean).join(' · ') : ''
     return {
       tone,
       decision: o.decision,
       title: DECISION_WORDS[o.decision],
       by: link ? `Decided by ${link}` : '',
       link,
-      open: o.policyId && landing ? { policyId: o.policyId, ruleId: landing.id } : null,
+      /* A refusal opens its policy, never the last row it never reached. */
+      open: o.policyId && landing && !standIn ? { policyId: o.policyId, ruleId: refused ? null : landing.id } : null,
       factors: o.decision === 'deny' ? [] : steps.filter((k) => k.kind !== 'deny').map(stepLabel),
       message: o.decision === 'deny' && deny?.kind === 'deny' ? deny.message : null,
       outcomes: [],
@@ -450,7 +508,8 @@ export function outcomeView(plan: Pick<EngineRun, 'outcome' | 'landing' | 'rules
     }
   }
   if (o.status === 'depends') {
-    return { ...none, tone: 'depends', title: 'Depends', by: o.by, link: o.policyName ?? '', open: o.policyId ? { policyId: o.policyId, ruleId: null } : null, outcomes: o.view.outcomes, needs: o.view.needs }
+    /* Under CHECK_TRUTH it says Can't tell, as board-run's cards already do (`RUN_CANT_TELL`). */
+    return { ...none, tone: 'depends', title: CHECK_TRUTH ? CANT_TELL : 'Depends', by: o.by, link: o.policyName ?? '', open: o.policyId ? { policyId: o.policyId, ruleId: null } : null, outcomes: o.view.outcomes, needs: o.view.needs }
   }
   return none
 }
@@ -528,7 +587,7 @@ export const signInSentence = (who: string, app: string | null | undefined): str
    taking a sign-in none of the application's own policies covers: "No policy
    covers Maya Iyer", and plainly which one does. */
 export function policyHead(
-  plan: Pick<EngineRun, 'policies' | 'decider' | 'appName'>,
+  plan: Pick<EngineRun, 'policies' | 'decider' | 'appName'> & Partial<Pick<EngineRun, 'at'>>,
   s: number,
   who: string,
   via: Via | null = null,
@@ -537,6 +596,14 @@ export function policyHead(
   const covers = `No policy covers ${who}`
   if (!plan.decider) return { kind: 'none', kicker: 'Policies', title: covers, meta: { tone: 'plain', mark: null, text: 'No policy decides' } }
   if (row && policyPhase(row, s) !== 'settled') return { kind: 'finding', kicker: 'Policies', title: `On ${plan.appName}`, meta: { tone: 'work', mark: 'spin', text: 'Reading in order' } }
+  /* The stand-in decides (no-global-default.ts): no policy covers this person, and plainly which one doesn't — never
+     "Policy 1 of 1 applies" (CHECK_TRUTH). An application with no policy at all has no second line. */
+  if (CHECK_TRUTH && isNoPolicy(plan.decider.id)) {
+    if (plan.at && plan.at.decides >= 0 && s < plan.at.decides) return { kind: 'finding', kicker: 'Policies', title: `On ${plan.appName}`, meta: { tone: 'work', mark: 'spin', text: 'Reading in order' } }
+    const own = standInPolicy(plan, who)
+    const said = own ? `${own.name} · ${own.words}` : ''
+    return { kind: 'default', kicker: 'Policies', title: noPolicyWords(who, plan.appName), meta: said ? { tone: 'plain', mark: null, text: said } : null }
+  }
   if (plan.decider.isGlobalDefault) return { kind: 'default', kicker: 'Policies', title: covers, meta: { tone: 'plain', mark: null, text: `${plan.decider.name} applies` } }
   const by = viaWords(via)
   const of = `Policy ${row?.order ?? 1} of ${plan.policies.length} applies`
@@ -568,43 +635,95 @@ function ruleMeta(r: EngineRun['rules'][number], state: TraceResult): HeadMeta {
   }
 }
 
+/** The last row's kicker: "Last rule" (and Check access v3's folded tail names it so, board-run-model.ts `tailLabel`). */
+export const LAST_RULE = 'Last rule'
+
 /* The rule card 3 draws: "Rule 2 of 3" ("Last rule" for the last row), its
    name, and what it came to — "✓ Matches · Then Allow on 1 factor" in the
    answer's colour; the spinner while it is read; "✕ Not matched · Who" for a
    rule read and failed, on screen only while the engine moves past it. No
    policy decides: "No rule". */
-export function ruleHead(plan: Pick<EngineRun, 'rules'>, i: number | null, s: number): CardHead & { n: number | null; terminal: boolean; state: TraceResult | null } {
+export function ruleHead(plan: Pick<EngineRun, 'rules'> & Partial<Pick<EngineRun, 'landing' | 'outcome' | 'blacklist' | 'decider'>>, i: number | null, s: number): CardHead & { n: number | null; terminal: boolean; state: TraceResult | null } {
   const r = i !== null ? (plan.rules[i] ?? null) : null
+  /* No policy covers the person (the stand-in decides, CHECK_TRUTH): no rule, and the policy card above says why —
+     never "No policy decides" over an outcome that says Deny. */
+  if (!r && CHECK_TRUTH && isNoPolicy(plan.decider?.id)) return { kicker: 'Rules', title: 'No rule', meta: null, n: null, terminal: false, state: null }
   if (!r) return { kicker: 'Rules', title: 'No rule', meta: { tone: 'quiet', mark: 'dash', text: 'No policy decides' }, n: null, terminal: false, state: null }
   const terminal = r.index === null
   const n = r.index === null ? null : r.index + 1
   const count = plan.rules.filter((x) => x.index !== null).length
   const state = traceResult(r, s)
+  /* A zone's deny list refused it before any rule: the card that landed is the refusal, and says so (CHECK_TRUTH). */
+  const refusal = terminal ? refusalHead(plan) : null
+  if (refusal) return { ...refusal, meta: state === 'matched' ? refusal.meta : ruleMeta(r, state), n, terminal, state }
   return {
-    kicker: n === null ? 'Last rule' : `Rule ${n} of ${count}`,
+    kicker: n === null ? LAST_RULE : `Rule ${n} of ${count}`,
     title: terminal ? FALLBACK_NAME : r.name.trim() || 'Untitled rule',
-    meta: ruleMeta(r, state),
+    meta: stepUpMeta(plan, i, r, state) ?? ruleMeta(r, state),
     n,
     terminal,
     state,
   }
 }
 
+/** The kicker of a refusal before any rule: the zone whose deny list refused the sign-in. */
+export const REFUSAL_KICKER = 'Zone'
+
+/* A refusal before any rule, as a card's head (CHECK_TRUTH): "Zone" · "Denied by Corporate offices" · "✕ Before any
+   rule" — Classic v2's rule card and Check access v3's first card say it alike. Null for any other run. Never the
+   entry that matched: an address is never said. */
+export function refusalHead(plan: Partial<Pick<EngineRun, 'blacklist'>>): CardHead | null {
+  if (!CHECK_TRUTH || !plan.blacklist) return null
+  const w = blacklistWords(plan.blacklist.zoneName)
+  return { kicker: REFUSAL_KICKER, title: w.name, meta: { tone: 'bad', mark: 'cross', text: w.detail } }
+}
+
+/* The deciding rule of a step-up keeps the sign-in's score (CHECK_TRUTH, 5.6): "✓ Matches · Score 48 · Ask for MFA",
+   in place of "Then Allow on 1 factor" — the step, not the rule's own Then, is what the person got. */
+function stepUpMeta(plan: Partial<Pick<EngineRun, 'landing' | 'outcome'>>, i: number | null, r: EngineRun['rules'][number], state: TraceResult): HeadMeta | null {
+  const su = plan.outcome?.stepUp
+  if (!CHECK_TRUTH || !su || r.index === null || i === null || plan.landing !== i || state !== 'matched') return null
+  return { tone: 'decision', mark: 'check', text: `Matches · ${stepUpSaid(su.score, su.step)}` }
+}
+
+/* A fact's word inside a sentence: lower case, but an acronym stays ("IP address"), as the answer strip says it
+   (views/AnswerStrip.tsx). */
+const midSentence = (w: string): string => (/^[A-Z]{2}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1))
+
 /* The outcome: the decision in its colour, and which rule decided it —
    "Decided by Rule 2", "Decided by the last rule". When it depends, what was
-   not stated ("Device not stated"); its body has each answer it could be. */
-export function outcomeHead(plan: Pick<EngineRun, 'landing' | 'rules'>, view: OutcomeView): CardHead {
+   not stated ("Device not stated"); its body has each answer it could be.
+   Under CHECK_TRUTH a Depends says what it needs ("Needs place"), and a refusal
+   before any rule, or a sign-in no policy covers, says no "Decided by the last
+   rule": the card above names it.
+
+   `ruleOnce` (Basics, round 1 of 5 Dec): the rule card's kicker is the one place
+   the rule is said ("Rule 1 of 2", "Last rule", "Zone"), so the outcome says no
+   "Decided by" for the rule that decided. */
+export function outcomeHead(plan: Pick<EngineRun, 'landing' | 'rules'> & Partial<Pick<EngineRun, 'blacklist' | 'decider'>>, view: OutcomeView, o: { ruleOnce?: boolean } = {}): CardHead {
+  if (view.refusal) return view.refusal
   const landing = plan.landing !== null ? (plan.rules[plan.landing] ?? null) : null
   const plain = (text: string): HeadMeta | null => (text ? { tone: 'plain', mark: null, text } : null)
+  const named = CHECK_TRUTH && (!!plan.blacklist || isNoPolicy(plan.decider?.id))
   const by =
     view.tone === 'depends'
       ? view.needs.length > 0
-        ? `${view.needs.join(', ')} not stated`
+        ? CHECK_TRUTH
+          ? `Needs ${view.needs.map(midSentence).join(', ')}`
+          : `${view.needs.join(', ')} not stated`
         : view.link && `Decided by ${view.link}`
       : view.decision && landing
-        ? landing.index === null
-          ? 'Decided by the last rule'
-          : `Decided by Rule ${landing.index + 1}`
+        ? o.ruleOnce
+          ? ''
+          : landing.index === null
+            ? named
+              ? ''
+              : 'Decided by the last rule'
+            : `Decided by Rule ${landing.index + 1}`
         : view.link && `Decided by ${view.link}`
   return { kicker: 'Outcome', title: view.title, meta: plain(by) }
 }
+
+/* The outcome's decided by row where the rule is said once, on its own card (`ruleOnce`, Basics): the policy alone —
+   "HRMS access from corporate offices", never "… · Rule 1" or "… · Nothing else matched". */
+export const decidedByOnce = (plan: Pick<EngineRun, 'outcome'>, view: Pick<OutcomeView, 'link'>): string => (view.link && plan.outcome.policyName ? plan.outcome.policyName : view.link)

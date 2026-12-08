@@ -1,14 +1,16 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import type { Policy, Rule } from '../../../data'
 import { DECISION_WORDS } from '../../../decision-words'
+import { isNoPolicy } from '../../../no-global-default'
 import { leaves } from '../../../predicate'
 import { normaliseWho } from '../../../rule-who'
 import { isPristine } from '../../board/parts'
 import type { NameLookup } from '../../predicate-prose'
 import { LAST_ROW } from '../../testing/evidence'
-import type { CheckRow, EngineRule, EngineRun } from '../engine-run'
+import { stepUpSaid, type CheckRow, type EngineRule, type EngineRun } from '../engine-run'
 import { alsoMarks, ruleMarks, type RowMark, type RuleMarks } from '../journey'
 import { GRANT_ENDED } from '../temp-access'
-import { lockWindow, ruleRowState, viaWords, walkEnd } from './classic2-model'
+import { LAST_RULE, lockWindow, refusalHead, ruleRowState, standInPolicy, viaWords, walkEnd, type HeadMeta, type OutcomeView, type StandInPolicy } from './classic2-model'
 import { ONE_ALSO_RULE, cantTell, oneRowWord } from './classic2-one-model'
 
 /* -----------------------------------------------------------------------------
@@ -175,6 +177,13 @@ function ruleOf(policy: Pick<Policy, 'rules' | 'fallback'> | null, r: Pick<Engin
 /** A Depends: nothing decided, and a rule the engine says matched below one that could not be told is only possible. */
 const dependsOn = (plan: Pick<EngineRun, 'outcome'>): boolean => plan.outcome.status === 'depends'
 
+/** A blocked zone refused the sign-in before any rule (CHECK_TRUTH): no card of the policy's was reached, the last row included. */
+const refused = (plan: Partial<Pick<EngineRun, 'blacklist'>>): boolean => CHECK_TRUTH && !!plan.blacklist
+
+/** Where the rules never reached begin (a `plan.rules` index): the first card under a refusal, else the card after the one that decided; null for none. */
+const tailFrom = (plan: Pick<EngineRun, 'landing' | 'rules'> & Partial<Pick<EngineRun, 'blacklist'>>): number | null =>
+  refused(plan) ? 0 : plan.landing !== null && plan.landing < plan.rules.length - 1 ? plan.landing + 1 : null
+
 /* The card's standing at step `p`. A miss stays `reading` from the moment its failing check lands until the engine
    folds it (`compactAt`): the check that failed lights for that beat on the line, then the reason settles. */
 function stateOf(plan: Pick<EngineRun, 'outcome' | 'at' | 'steps'>, r: EngineRule, p: number, walked: boolean): RunState {
@@ -285,12 +294,24 @@ export function runCards(plan: EngineRun, policy: Pick<Policy, 'rules' | 'fallba
   const lock = opts.lock ? lockWindow(plan) : null
   const depends = dependsOn(plan)
   const note = walked ? conflictNote(plan) : null
-  return plan.rules.map((r, at) => {
+  const off = refused(plan)
+  return plan.rules.map((r, at): RunCardModel => {
     const rule = ruleOf(policy, r)
     const terminal = r.index === null
+    /* Refused before any rule (CHECK_TRUTH): the last row was never reached either. The engine lands there to keep the
+       decision, so it would read "Matches"; it waits, then says Not reached, and never decides, locks or leads the camera. */
+    if (off && terminal) {
+      const word: RunWord | null = walked ? { lead: RUN_NOT_REACHED, mark: null, tone: 'faint' } : null
+      return { id: boardIdOf(r), at, state: walked ? 'not-reached' : 'wait', word, marks: null, always: null, settled: false, decided: false, follow: false, lock: false, tip: null, note: null, describe: wordText(word) }
+    }
     const state = stateOf(plan, r, p, walked)
-    const word = wordOf(state, r, rule, walked, opts.asGroup, p)
     const decided = state === 'match' && !depends
+    /* A step-up's deciding card keeps the sign-in's score (CHECK_TRUTH, 5.6): "Matches · Score 48 · Ask for MFA". The step
+       is what the person got, so the screen reader's line says no "then" of the rule's own. */
+    const su = CHECK_TRUTH && decided ? plan.outcome.stepUp : undefined
+    const stepUp = su ? stepUpSaid(su.score, su.step) : ''
+    const said0 = wordOf(state, r, rule, walked, opts.asGroup, p)
+    const word = stepUp && said0 ? { ...said0, name: [said0.name, stepUp].filter(Boolean).join(' · ') } : said0
     const ids = rule && !terminal ? leaves(rule.when).map((k) => k.id) : []
     const also = state === 'also'
     const marks = also ? alsoMarks(r, ids) : rule && r.visited && !terminal ? ruleMarks(r, ids, p) : null
@@ -303,7 +324,7 @@ export function runCards(plan: EngineRun, policy: Pick<Policy, 'rules' | 'fallba
     const text = wordText(word)
     const said = text && tip ? `${text}: ${tip}` : text
     const mine = decided ? note : null
-    const describe = decided ? `${said}, then ${DECISION_WORDS[r.decision]}${mine ? `. ${mine}` : ''}` : said
+    const describe = decided ? `${said}${stepUp ? '' : `, then ${DECISION_WORDS[r.decision]}`}${mine ? `. ${mine}` : ''}` : said
     return { id: boardIdOf(r), at, state, word, marks, always, settled: also, decided, follow, lock: locking, tip, note: mine, describe }
   })
 }
@@ -363,6 +384,21 @@ export function tailWords(from: number, n: number): string {
   return `${RUN_NOT_REACHED} · rules ${from + 1}–${n - 1} and Nothing else matched`
 }
 
+/** A refusal's tail, after "Not reached": no rule was read at all. */
+export const RUN_DENIED_FIRST = 'denied before any rule'
+
+/* The folded tail's label as runGroups gives it. Under CHECK_TRUTH (round 1 of 5 Dec) the rows are listed, never joined
+   into a clause — "Not reached · Rule 3 · Last rule", "Not reached · Rules 3–5 · Last rule" — so the last row's name can
+   never read as a reason ("… and Nothing else matched"), and a refusal before any rule says so: "Not reached · denied
+   before any rule". Off, `tailWords` as it was. Every label starts with "Not reached", the opened label (TailEdge). */
+export function tailLabel(from: number, n: number, refusedRun = false): string {
+  if (!CHECK_TRUTH) return tailWords(from, n)
+  if (refusedRun) return `${RUN_NOT_REACHED} · ${RUN_DENIED_FIRST}`
+  if (from >= n - 1) return `${RUN_NOT_REACHED} · ${LAST_RULE}`
+  if (from === n - 2) return `${RUN_NOT_REACHED} · Rule ${from + 1} · ${LAST_RULE}`
+  return `${RUN_NOT_REACHED} · Rules ${from + 1}–${n - 1} · ${LAST_RULE}`
+}
+
 /* Joined as the engine joins a who it is outside of (engine-run.ts `whoFinding`): "A", "A or B", "A, B or C". */
 const orList = (names: readonly string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`)
 
@@ -406,6 +442,9 @@ function whoUnion(members: readonly EngineRule[], policy: Pick<Policy, 'rules' |
 export function runGroups(plan: EngineRun, policy: Pick<Policy, 'rules' | 'fallback'> | null, o: { person: string | null; resolve: NameLookup }): RunGroup[] {
   if (plan.empty || !plan.decider || plan.rules.length === 0) return []
   const n = plan.rules.length
+  /* Refused before any rule (CHECK_TRUTH): every card is never reached, Nothing else matched included — one tail from the
+     first, folded under the refusal's card. No rule was walked, so nothing stacks. */
+  if (refused(plan)) return [{ id: 'tail', kind: 'tail', from: 0, to: n - 1, words: tailLabel(0, n, true), open: RUN_NOT_REACHED }]
   const depends = dependsOn(plan)
   const groups: RunGroup[] = []
   const firstUnknown = depends ? plan.rules.findIndex((r) => r.state === 'unknown') : -1
@@ -438,7 +477,7 @@ export function runGroups(plan: EngineRun, policy: Pick<Policy, 'rules' | 'fallb
   }
   if (!depends && plan.landing !== null && plan.landing < n - 1) {
     const from = plan.landing + 1
-    groups.push({ id: 'tail', kind: 'tail', from, to: n - 1, words: tailWords(from, n), open: RUN_NOT_REACHED })
+    groups.push({ id: 'tail', kind: 'tail', from, to: n - 1, words: tailLabel(from, n), open: RUN_NOT_REACHED })
   }
   return groups
 }
@@ -453,8 +492,51 @@ export const groupsFormed = (plan: Pick<EngineRun, 'at' | 'steps'>, p: number): 
 export const groupOf = (groups: readonly RunGroup[], at: number): RunGroup | undefined => groups.find((g) => at >= g.from && at <= g.to)
 
 /** The rules never reached are folded (their tail formed and not opened): the deciding card's connector is the way on. */
-const tailFolded = (plan: EngineRun, p: number, tailOpen: boolean): boolean =>
-  !tailOpen && !dependsOn(plan) && plan.landing !== null && plan.landing < plan.rules.length - 1 && groupsFormed(plan, p)
+const tailFolded = (plan: EngineRun, p: number, tailOpen: boolean): boolean => !tailOpen && !dependsOn(plan) && tailFrom(plan) !== null && groupsFormed(plan, p)
+
+/* --- Check truth: a refusal before any rule ---------------------------------------------------------------------- */
+
+/**
+ * The refusal's own card, drawn ahead of the policy's cards (Check access v3, CHECK_TRUTH): the outcome card's piece in
+ * its deny state, its head the refusal's — "Zone" · "Denied by Corporate offices" · "✕ Before any rule" (classic2-model.ts
+ * `refusalHead`). No decision of its own (the outcome card below says Denied), so it draws no body. Null for any other run.
+ */
+export function refusalView(plan: Partial<Pick<EngineRun, 'blacklist'>>): OutcomeView | null {
+  const head = refusalHead(plan)
+  if (!head) return null
+  return { tone: 'deny', decision: null, title: head.title, by: '', link: '', open: null, factors: [], message: null, outcomes: [], needs: [], refusal: head }
+}
+
+/** The refusal's card is on the canvas at step `p`: from the step the engine reads it (the last row's start, where the run keeps it). */
+export function refusalShown(plan: Pick<EngineRun, 'landing' | 'rules'> & Partial<Pick<EngineRun, 'blacklist'>>, p: number): boolean {
+  if (!refused(plan) || plan.landing === null) return false
+  const at = plan.rules[plan.landing]?.startAt ?? -1
+  return at >= 0 && p >= at
+}
+
+/* --- Check truth: no policy covers the person --------------------------------------------------------------------- */
+
+/** What the canvas draws where the stand-in decides: the application's own policy (null where it has none), then the outcome's line. */
+export interface StandInCards {
+  policy: StandInPolicy | null
+  /** The outcome head's line: "No policy covers Ravi Menon on AWS Console". */
+  meta: HeadMeta
+}
+
+/**
+ * No policy covers the person (CHECK_TRUTH, the stand-in decides, no-global-default.ts): the stand-in has no card of
+ * its own and no rules to walk, so the canvas would hold the sign-in alone. It draws two cards instead: the
+ * application's own policy that doesn't cover them ("AWS access" · "Doesn't cover Ravi Menon", classic2-model.ts
+ * `standInPolicy`, as Basics' Policies card says it), then the Deny under it, its line the run's own ("No policy
+ * covers Ravi Menon on AWS Console"). Null for any other run.
+ */
+export function standInCards(plan: Pick<EngineRun, 'empty' | 'policies' | 'decider' | 'outcome'>, who: string): StandInCards | null {
+  if (plan.empty || !CHECK_TRUTH || !plan.decider || !isNoPolicy(plan.decider.id)) return null
+  return { policy: standInPolicy(plan, who), meta: { tone: 'plain', mark: null, text: plan.outcome.view.line } }
+}
+
+/** The application's policy is on the canvas at step `p`: once the stand-in decides (every policy asked has settled by then). */
+export const standInShown = (plan: Pick<EngineRun, 'at'>, p: number): boolean => plan.at.decides >= 0 && p >= plan.at.decides
 
 /* --- The connectors and the lane ---------------------------------------------------------------------------------- */
 
@@ -471,9 +553,12 @@ export function runLink(plan: EngineRun, slot: number, p: number, tailOpen = fal
   const end = walkEnd(plan)
   const walked = end >= 0 && p >= end
   if (tailFolded(plan, p, tailOpen)) {
-    if (slot === (plan.landing ?? -2) + 1) return 'taken'
+    if (slot === tailFrom(plan)) return 'taken'
     if (slot === n) return 'hidden'
   }
+  /* Refused before any rule (CHECK_TRUTH): none of the policy's connectors was taken, the outcome's own included; folded,
+     the tail's connector under the refusal is the way on (above). */
+  if (refused(plan)) return walked ? 'skip' : 'idle'
   if (slot < n) {
     const r = plan.rules[slot]
     const reached = r.startAt >= 0 && p >= r.startAt && r.state !== 'not-reached'

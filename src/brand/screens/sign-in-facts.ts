@@ -96,6 +96,9 @@ export interface SignInFacts {
   device?: SignInDevice
   /** 0–100, compared strictly, as the showcase bands need. */
   risk?: { score: number; source: FactSource }
+  /** Attribute values stated for the person, by the condition's key ("email", "username", "clearance"). A key not here
+      is the directory's: a user attribute reads the person, a custom attribute stays undecided. */
+  attributes?: Readonly<Record<string, string>>
 }
 
 /** The facts that would settle an undecided condition, by name. */

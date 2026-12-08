@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react'
 
+import { CHECK_TRUTH } from '../../../check-truth'
 import type { AccessDecision } from '../../../data'
 import { DECISION_WORDS } from '../../../decision-words'
-import type { CheckRow, EngineRule, EngineRun } from '../engine-run'
+import { isNoPolicy } from '../../../no-global-default'
+import { blacklistWords, noPolicyWords, type CheckRow, type EngineRule, type EngineRun } from '../engine-run'
 import type { Narrator } from './assistant/voice'
-import { checkPicks, decisiveOf, NB, splitBy, toneOf, type BriefInput, type BriefModel, type CiteId, type Glyph, type Part, type Seg, type Tone } from './brief-model'
+import { checkPicks, decisiveOf, deniesAddress, NB, PRONOUN, pronounOf, riskSegs, splitBy, stepUpBecause, stepUpBecauseWords, toneOf, type BriefInput, type BriefModel, type CiteId, type Glyph, type Part, type Pronoun, type PronounWords, type Seg, type Tone } from './brief-model'
 
 /* -----------------------------------------------------------------------------
    The brief's TEXT, in six versions (owner, 3 Oct 2026, BRIEF-TEXT-5: "give me
@@ -122,67 +124,9 @@ export interface TextProps {
 
 // --- Pronouns -------------------------------------------------------------------------------
 
-export type Pronoun = 'he' | 'she' | 'they'
-
-interface PronounWords {
-  /** "he" */
-  subj: string
-  /** "him" */
-  obj: string
-  /** "his" */
-  poss: string
-  /** "he’s" */
-  is: string
-}
-
-export const PRONOUN: Record<Pronoun, PronounWords> = {
-  he: { subj: 'he', obj: 'him', poss: 'his', is: 'he’s' },
-  she: { subj: 'she', obj: 'her', poss: 'her', is: 'she’s' },
-  they: { subj: 'they', obj: 'them', poss: 'their', is: 'they’re' },
-}
-
-/* The prototype's seed people (data.ts, showcase-seed.ts), by their name as
-   stored. A name not here — and Devon, Sam, Jaspreet — is "their". */
-const SEED: Record<string, Pronoun> = {
-  'Maya Iyer': 'she',
-  'Arun Patel': 'he',
-  'Priya Sharma': 'she',
-  'Ravi Menon': 'he',
-  'Aisha Khan': 'she',
-  'Kavya Menon': 'she',
-  'Neha Kapoor': 'she',
-  'James Whitfield': 'he',
-  'Rahul Verma': 'he',
-  'Emily Carter': 'she',
-  'Leo Fernandes': 'he',
-  'Ishita Banerjee': 'she',
-  'Marcus Bell': 'he',
-  'Tanmay Joshi': 'he',
-  'Rohan Kulkarni': 'he',
-  'Anita Desai': 'she',
-  'Thomas Byrne': 'he',
-  'Leena Iyer': 'she',
-  'Sofia Marchetti': 'she',
-  'Kenji Watanabe': 'he',
-  'Grace Oyelaran': 'she',
-  'Daniel Fischer': 'he',
-  'Mehak Garg': 'she',
-  'Vikram Nair': 'he',
-  'Helen Osei': 'she',
-  'Marco Silveira': 'he',
-  'Ivy Zhang': 'she',
-  'Peter Ahlgren': 'he',
-  'Nadia Haddad': 'she',
-  'Clara Boucher': 'she',
-  'Yusuf Demir': 'he',
-  'Bethany Cole': 'she',
-  'Omar Haddadi': 'he',
-}
-
-/** his / her / their, for a person by their name as stored; '' (a group's member) is "they". */
-export function pronounOf(name: string | null | undefined): Pronoun {
-  return (name && SEED[name.trim()]) || 'they'
-}
+/* The pronouns live in brief-model.ts, which this module reads (today's sentence says one too: "no policy covers him");
+   said here as well, so every version's words come from one place. */
+export { PRONOUN, pronounOf, type Pronoun } from './brief-model'
 
 // --- Motion ---------------------------------------------------------------------------------
 
@@ -422,6 +366,10 @@ function build(plan: EngineRun, inp: TextInput, brief: Pick<BriefModel, 'provenA
   const tone = toneOf(plan)
   const decided = o.status === 'decided' && o.decision ? o.decision : null
   const kind: TextKind = decided === 'deny' ? 'deny' : decided ? 'allow' : o.status === 'depends' ? 'depends' : 'none'
+  /* CHECK_TRUTH (5 Dec): a zone's deny list refused it before any rule (the zone, by name — never the address), or the
+     no-policy stand-in decides (its words, with the person and the application). */
+  const refusedBy = CHECK_TRUTH && plan.blacklist ? plan.blacklist.zoneName : null
+  const noPolicy = CHECK_TRUTH && !refusedBy && plan.decider && isNoPolicy(plan.decider.id) ? noPolicyWords(plan.personName ?? inp.person, plan.appName || inp.app) : null
 
   let k = 0
   const part = (text: string, at: number, extra: Partial<Part> = {}): Part => ({ key: `t${k++}`, text, at, ...extra })
@@ -499,6 +447,10 @@ function build(plan: EngineRun, inp: TextInput, brief: Pick<BriefModel, 'provenA
   let fact: Part[] = []
   let could: Part[] = []
   let ruleShort: Part[] = []
+  /* A step-up decided it (CHECK_TRUTH, round 1 of 5 Dec): the because is her device risk score past the rule's step,
+     never the profile check her device passed; the score itself stays on the rule card (numbers once). */
+  const stepped = stepUpBecause(plan)
+  const steppedWords = stepped ? stepUpBecauseWords(stepped, pr.poss) : ''
   if (land && kind === 'depends') {
     const unk = real.filter((r) => r.state === 'unknown')
     const nos = unk.length > 0 ? listNos(unk) : 'its rules'
@@ -509,10 +461,20 @@ function build(plan: EngineRun, inp: TextInput, brief: Pick<BriefModel, 'provenA
   } else if (land && land.index !== null) {
     rule = [part(ruleNo(land), atRule, { cite: 'rule', segs: marked(ruleNo(land), { kind: 'rule' }) }), part(' matches', atRule)]
     ruleShort = [part(ruleNo(land), atRule, { cite: 'rule', segs: marked(ruleNo(land), { kind: 'rule' }) })]
-    if (dCheck) {
+    if (stepped) {
+      fact = [part(steppedWords, atCheck, { ...(dCheck ? { cite: 'check' as const } : {}), segs: riskSegs(steppedWords, inp) })]
+    } else if (dCheck) {
       const w = factWords(dCheck, who)
       fact = [part(w, atCheck, { cite: 'check', segs: factSegs(w, dCheck) })]
     }
+  } else if (land && refusedBy) {
+    /* A zone's deny list refused it before any rule (CHECK_TRUTH): no rule was read. */
+    rule = [part(`${deniesAddress(refusedBy)} before any rule`, atRule, { cite: 'rule' })]
+    const name = blacklistWords(refusedBy).name
+    ruleShort = [part(name, atRule, { cite: 'rule', segs: marked(name, { kind: 'rule' }) })]
+  } else if (land && noPolicy) {
+    /* The stand-in decides (CHECK_TRUTH): no policy covers them — it has no rules to speak of. */
+    rule = [part(lowerFirst(noPolicy), atRule)]
   } else if (land) {
     const none = real.length === 0 ? 'it has no rules' : real.length === 1 ? 'its one rule doesn’t match' : `none of its ${real.length} rules match`
     rule = [part(none, atRule, { cite: 'rule' }), part(', so Nothing else matched decides', atRule)]
@@ -526,7 +488,7 @@ function build(plan: EngineRun, inp: TextInput, brief: Pick<BriefModel, 'provenA
   // --- The because ---
   const reason: Part[] = [...cover]
   if (rule.length > 0) {
-    if (reason.length > 0) reason.push(part(land && land.index === null && kind !== 'depends' && real.length > 0 ? ', but ' : ', and ', atRule))
+    if (reason.length > 0) reason.push(part(refusedBy || (land && land.index === null && kind !== 'depends' && real.length > 0) ? ', but ' : ', and ', atRule))
     reason.push(...rule)
   }
   if (fact.length > 0) reason.push(part(land && land.index === null ? ' — ' : ': ', atCheck), ...fact)
@@ -540,7 +502,9 @@ function build(plan: EngineRun, inp: TextInput, brief: Pick<BriefModel, 'provenA
   if (kind === 'allow' && decided) {
     reply = { word: part('Yes', atOut, { cite: 'outcome', answer: true, segs: marked('Yes', { kind: 'outcome', decision: decided }) }), rest: [{ ...outcome, key: `t${k++}`, answer: false, segs: undefined }] }
   } else if (kind === 'deny') {
-    reply = { word: part('No', atOut, { cite: 'outcome', answer: true, segs: marked('No', { kind: 'outcome', decision: 'deny' }) }), rest: [part('access is denied', atOut)] }
+    /* A step-up Deny says why in the reply as a refusal does: "No, her device risk score is past the rule’s Deny step". */
+    const rest = refusedBy ? `, ${deniesAddress(refusedBy)}` : noPolicy ? `, ${lowerFirst(noPolicy)}` : stepped ? `, ${steppedWords}` : 'access is denied'
+    reply = { word: part('No', atOut, { cite: 'outcome', answer: true, segs: marked('No', { kind: 'outcome', decision: 'deny' }) }), rest: [part(rest, atOut)] }
   } else if (kind === 'depends') {
     const on = needs.length > 0 ? `on the ${needs.join(' and the ')}` : 'on a fact not stated'
     reply = { word: part('It depends', atOut, { cite: 'outcome', answer: true, segs: marked('It depends', { kind: 'outcome', decision: 'depends' }) }), rest: [part(on, atOut)] }

@@ -1,11 +1,13 @@
-import { FALLBACK_NAME, memberGroupIds, zoneScopeOf, type AccessDecision, type Policy, type PolicyStatus, type Rule } from '../../data'
-import { DECISION_PHRASE, DECISION_WORDS, decisionsOr, factWords } from '../../decision-words'
+import { CHECK_TRUTH } from '../../check-truth'
+import { shows } from '../../rollout'
+import { FALLBACK_NAME, conditionName, memberGroupIds, zoneScopeOf, type AccessDecision, type Policy, type PolicyStatus, type Rule } from '../../data'
+import { CANT_TELL, DECISION_PHRASE, DECISION_WORDS, decisionsOr, factWords } from '../../decision-words'
 import { cardJoin, leaves, topJoin } from '../../predicate'
 import type { SavedSignIn } from '../../saved-sign-ins'
 import { incompleteLine, type DecisionView } from '../board/try-sign-in'
 import { NO_POLICY, NO_POLICY_LINE, isNoPolicy } from '../../no-global-default'
 import { normaliseWho } from '../../rule-who'
-import { personOf, type ConditionResult, type RuleTrace, type SignInFacts, type SimEnv } from '../simulate'
+import { personOf, userAttr, type ConditionResult, type RuleTrace, type SignInFacts, type SimEnv } from '../simulate'
 import { evaluatedList, tierOf, type StandingKind, type TenantResolution } from '../tenant-resolver'
 import { LAST_ROW, conditionLines, lineText, placeActual, whoLine, type EvidenceLine, type LineStatus } from '../testing/evidence'
 import { policiesOn, type RowsLibrary } from '../testing/rows-read'
@@ -204,6 +206,9 @@ export interface EngineRule {
      engine never read it — so its card can show which rows held. Only on a
      conflict. */
   alsoChecks?: CheckRow[]
+  /** The row's second line, where its name alone does not say it: "Before any rule" on a refusal by a zone's deny list
+      (CHECK_TRUTH, `blacklistWords`). Absent everywhere else. */
+  detail?: string
 }
 
 export interface EngineOutcome {
@@ -220,6 +225,9 @@ export interface EngineOutcome {
   by: string
   /** The board's outcome node takes this (TracePills.tsx `OutcomeNode`). */
   view: DecisionView
+  /** The step-up that decided (CHECK_TRUTH): its profile, the sign-in's risk score (null when none was stated) and the
+      profile's step, so the cards can say `stepUpSaid(score, step)` without reading `ruleLine`. Absent otherwise. */
+  stepUp?: { profile: string; score: number | null; step: string }
 }
 
 /*   fill       a saved sign-in shown in the card, for a beat
@@ -285,6 +293,12 @@ export interface EngineRun {
   conflicts?: SignInConflicts
   /** The answer as a member of each of the person's groups alone, and as the person (conflicts.ts `asEachGroup`): set once a policy decides, for a person in two or more groups. It adds no step. */
   asEachGroup?: GroupComparison
+  /** The person signing in, by name (CHECK_TRUTH, 5 Dec): the words that name them read it from the plan — "No policy
+      covers Ravi Menon on AWS Console". Absent off the flag and on an empty run. */
+  personName?: string
+  /** A zone's deny list refused the sign-in before any rule (CHECK_TRUTH, simulate.ts `blacklistOf`): which zone. Never
+      the entry that matched — an address is never said. Absent otherwise. */
+  blacklist?: { zoneId: string; zoneName: string }
 }
 
 export interface EngineInput {
@@ -391,7 +405,15 @@ interface Unit {
   status: LineStatus
   lines: EvidenceLine[]
   subs: SubCheck[]
+  /** Design only (ATTR_ROWS): an attribute condition, by the If menu's name for it ("Email", "Clearance"), and its key. */
+  attr?: { name: string; key: string }
 }
+
+/* Design only (rollout `signInConditions`, 7 Dec 2026): an attribute condition is its own row, named as the If menu names
+   it ("Email · priya@ext.com does not match"), where it was folded into the rule's Who and read "Who · not in Email …".
+   The value is the one the run read: the attribute the form stated, else the person's own. */
+const ATTR_ROWS: boolean = shows('signInConditions')
+const isAttr = (typeId: string): boolean => typeId === 'user-attr' || typeId === 'custom-attr'
 
 /* The sign-in's own value for a category, as the card states it: the origin's
    name rather than its address, the device preset rather than its facts. */
@@ -579,7 +601,14 @@ function checkRowsOf(
     const c = byId.get(r.conditionId)
     if (!c) continue
     const lines = conditionLines(r, c, facts, env)
-    units.push({ key: r.conditionId, req: conditionRequirement(c, names), status: r.status, lines, subs: subsOf(r, lines) })
+    units.push({
+      key: r.conditionId,
+      req: conditionRequirement(c, names),
+      status: r.status,
+      lines,
+      subs: subsOf(r, lines),
+      ...(ATTR_ROWS && isAttr(c.typeId) && c.key ? { attr: { name: conditionName(c), key: c.key } } : null),
+    })
   }
 
   const shortCircuit = allAnd(rule)
@@ -588,12 +617,17 @@ function checkRowsOf(
      passing. A rule of alternatives keeps one row per condition. */
   const groups: { category: PillCategory; units: Unit[] }[] = []
   for (const u of units) {
-    const g = shortCircuit ? groups.find((x) => x.category === u.req.category) : undefined
+    if (u.attr) {
+      groups.push({ category: 'other', units: [u] })
+      continue
+    }
+    const g = shortCircuit ? groups.find((x) => x.category === u.req.category && !x.units[0].attr) : undefined
     if (g) g.units.push(u)
     else groups.push({ category: u.req.category, units: [u] })
   }
 
   const rows = groups.map(({ category, units: us }): CheckRow => {
+    if (us[0].attr) return attrRow(us[0], us[0].attr, facts, env)
     const word = CATEGORY_WORD[category]
     const req = rowRequirement(category, us)
     const status = worst(us.map((u) => u.status))
@@ -630,6 +664,30 @@ function checkRowsOf(
   return { rows, shortCircuit }
 }
 
+/* One attribute condition as its own row (ATTR_ROWS): the value the run read for it, and whether it matched. The
+   person's own value reads "Maya Iyer, Finance" in the trace; the row says only the attribute. */
+function attrRow(u: Unit, attr: { name: string; key: string }, facts: SignInFacts, env: SimEnv): CheckRow {
+  const word = attr.name
+  const person = personOf(facts.personId, env)
+  const value = facts.attributes?.[attr.key]?.trim() || (person ? userAttr(person, attr.key) : null) || NOT_STATED_WORD
+  const verdict = u.status === 'pass' ? 'matches' : 'does not match'
+  const say = u.status === 'unknown' ? `${word} · ${value === NOT_STATED_WORD ? 'not stated' : `${value}, can't tell`}` : `${word} · ${value} ${verdict}`
+  const line = u.status === 'unknown' ? `${word} not stated` : `${value} ${verdict} ${u.req.text}`
+  return {
+    key: u.key,
+    category: 'other',
+    word,
+    requirement: u.req.text,
+    value,
+    status: u.status,
+    missing: u.status === 'unknown' ? 'attribute' : null,
+    subs: u.subs,
+    tip: u.lines.map((l) => (l.tip ? `${lineText(l)}\n${l.tip}` : lineText(l))).join('\n'),
+    say,
+    line,
+  }
+}
+
 /* How far the engine reads a rule, and what it settles to. The first failing
    row ends a rule of ANDs; otherwise every row is read, and the standing is
    the trace's own. */
@@ -658,7 +716,40 @@ function inEngineOrder<T extends { policyId: string }>(rows: readonly T[], polic
   return [...rows].sort((a, b) => (tier.get(a.policyId) ?? 3) - (tier.get(b.policyId) ?? 3) || (at.get(a.policyId) ?? 0) - (at.get(b.policyId) ?? 0))
 }
 
-function outcomeOfRun(res: TenantResolution, decider: Policy | null): EngineOutcome {
+/* -----------------------------------------------------------------------------
+   THE RUN SAYS WHAT REALLY HAPPENED (check-truth.ts CHECK_TRUTH, 5 Dec 2026).
+   Three sets of words, written once here and imported by every surface that
+   says them (Classic v2, Check access v3's cards, the brief, the explainer,
+   Aruna's answers), so no two can drift:
+
+     blacklistWords   a zone's deny list refused the sign-in before any rule:
+                      "Denied by Corporate offices" over "Before any rule" —
+                      never the address that matched
+     noPolicyWords    no policy covers the application for this person: "No
+                      policy covers Ravi Menon on AWS Console"
+     stepUpSaid       a step-up rule's line keeps the score: "Score 48 · Ask
+                      for MFA", "Risk · not stated · Ask for MFA" — never Low,
+                      Medium or High
+   -------------------------------------------------------------------------- */
+
+/** A refusal by a zone's deny list, before any rule: the landing row's name and its second line. Never the entry. */
+export function blacklistWords(zoneName: string): { name: string; detail: string } {
+  return { name: `Denied by ${zoneName}`, detail: 'Before any rule' }
+}
+
+/** No policy on the application covers this person (no-global-default.ts, the stand-in decides). */
+export function noPolicyWords(personName: string, appName: string): string {
+  return `No policy covers ${personName} on ${appName}`
+}
+
+/** A step-up's words: the sign-in's risk score and the profile's step. */
+export function stepUpSaid(score: number | null, step: string): string {
+  return score === null ? `Risk · not stated · ${step}` : `Score ${score} · ${step}`
+}
+
+/* `score` is the sign-in's own risk score (`facts.risk?.score`): StepUpResult carries none. `who` names the person and
+   the application for the no-policy words. Both are read only under CHECK_TRUTH. */
+function outcomeOfRun(res: TenantResolution, decider: Policy | null, score: number | null = null, who: { person: string; app: string } | null = null): EngineOutcome {
   const trace = res.trace
   const hit = trace?.hitIndex ?? null
   const hitRule = decider && hit !== null ? decider.rules[hit] : undefined
@@ -667,13 +758,18 @@ function outcomeOfRun(res: TenantResolution, decider: Policy | null): EngineOutc
   const su = trace?.stepUp
   const levelWord = (lv: string) => `${lv[0].toUpperCase()}${lv.slice(1)} risk`
   const ladderSaid = su
-    ? ` · ${su.profile} · ${levelWord(su.level)} · ${su.step}`
+    ? CHECK_TRUTH
+      ? ` · ${su.profile} · ${stepUpSaid(score, su.step)}`
+      : ` · ${su.profile} · ${levelWord(su.level)} · ${su.step}`
     : l
       ? ` · ${l.score === null ? 'No device risk score' : `Device risk ${l.score}`} · ${l.step}`
       : ''
-  const ruleLine = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} · ${hitRule.name}${ladderSaid}` : FALLBACK_NAME) : ''
+  /* A zone's deny list refused it before any rule: the refusal by name, never Nothing else matched. */
+  const refused = CHECK_TRUTH && trace?.blacklist ? blacklistWords(trace.blacklist.zoneName) : null
+  const refusedSaid = refused ? `${refused.name} · ${refused.detail}` : ''
+  const ruleLine = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} · ${hitRule.name}${ladderSaid}` : refused ? refusedSaid : FALLBACK_NAME) : ''
   /* The outcome says the rule as "Rule 2 — Compliant device, working remotely": its number, then its name. */
-  const ruleSaid = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} — ${hitRule.name}` : FALLBACK_NAME) : ''
+  const ruleSaid = res.status === 'decided' ? (hitRule && hit !== null ? `Rule ${hit + 1} — ${hitRule.name}` : refused ? refusedSaid : FALLBACK_NAME) : ''
   const needs = factWords((trace?.unknowns ?? []).flatMap((u) => u.missing))
   const policyName = res.decidedBy?.policyName ?? null
 
@@ -685,10 +781,12 @@ function outcomeOfRun(res: TenantResolution, decider: Policy | null): EngineOutc
     view = { ...NOTHING, line }
     why = line
   } else if (res.status === 'decided' && isNoPolicy(res.decidedBy?.policyId)) {
-    /* No policy covers the application: Blocked, and said so plainly (no-global-default.ts). */
-    view = { status: 'decided', decision: res.decision, line: NO_POLICY_LINE, outcomes: [], needs: [], watching: [] }
-    why = NO_POLICY_LINE
-    by = NO_POLICY_LINE
+    /* No policy covers the application: Blocked, and said so plainly (no-global-default.ts) — under CHECK_TRUTH, with
+       the person and the application named. */
+    const line = CHECK_TRUTH && who ? noPolicyWords(who.person, who.app) : NO_POLICY_LINE
+    view = { status: 'decided', decision: res.decision, line, outcomes: [], needs: [], watching: [] }
+    why = line
+    by = line
   } else if (res.status === 'decided') {
     view = { status: 'decided', decision: res.decision, line: `${policyName} · ${ruleLine}`, outcomes: [], needs: [], watching: differingWatch(res) }
     why = `Decided by ${policyName} · ${ruleLine}`
@@ -705,7 +803,8 @@ function outcomeOfRun(res: TenantResolution, decider: Policy | null): EngineOutc
     why = needs.length > 0 ? `Decided by ${policyName} · Needs: ${needs.join(', ')}` : `Decided by ${policyName}`
     by = policyName ? `Decided by ${policyName}` : ''
   }
-  return { status: res.status, decision: res.decision, possible: res.possible.map((o) => o.decision), policyId: res.decidedBy?.policyId ?? null, policyName, ruleLine, why, by, view }
+  const stepUp = CHECK_TRUTH && su && res.status === 'decided' ? { stepUp: { profile: su.profile, score, step: su.step } } : null
+  return { status: res.status, decision: res.decision, possible: res.possible.map((o) => o.decision), policyId: res.decidedBy?.policyId ?? null, policyName, ruleLine, why, by, view, ...stepUp }
 }
 
 /* What the person is asked for, or told — the outcome's one line under the
@@ -731,7 +830,8 @@ export function askOf(screens: readonly SignInScreens[], decision: AccessDecisio
 
 function answerText(o: EngineOutcome): string {
   if (o.status === 'decided' && o.decision) return DECISION_WORDS[o.decision]
-  if (o.status === 'depends') return 'Depends'
+  /* Under CHECK_TRUTH the run's last beat says Can't tell, as every other surface does (Depth's beat line reads it). */
+  if (o.status === 'depends') return CHECK_TRUTH ? CANT_TELL : 'Depends'
   return o.view.line || 'No policy decides'
 }
 
@@ -758,7 +858,7 @@ export function engineRun(input: EngineInput): EngineRun {
 
   /* No global default (no-global-default.ts): the stand-in decides an application no policy covers; it is in no list. */
   const decider = res.decidedBy ? (policies.find((p) => p.id === res.decidedBy?.policyId) ?? (isNoPolicy(res.decidedBy.policyId) ? NO_POLICY : null)) : null
-  const outcome = outcomeOfRun(res, decider)
+  const outcome = outcomeOfRun(res, decider, facts.risk?.score ?? null, person && appName ? { person: person.name, app: appName } : null)
   const steps: EngineStep[] = []
   const push = (s: EngineStep) => steps.push(s) - 1
   const at = { which: -1, found: -1, decides: -1, expand: -1, outcome: -1, done: -1 }
@@ -895,13 +995,16 @@ export function engineRun(input: EngineInput): EngineRun {
        definite reading — the walk the resolver's `hitIndex` is. When a rule
        above it could not be told, the answer Depends and the last row is only
        what happens if not: reached, but not a match. */
-    const lastDecision = outcomeOf(null, decider)
-    const lastBase = { id: LAST_ROW, node: ruleNode(LAST_ROW), index: null, name: FALLBACK_NAME, decision: lastDecision, checks: [], checked: 0, failing: null, shortCircuit: true, checkAt: [], ...fresh }
+    /* A zone's deny list refused the sign-in before any rule (CHECK_TRUTH): the row that landed says so by the zone's
+       name and denies — not the policy's own last row, which was never reached. */
+    const refused = CHECK_TRUTH && trace.blacklist ? blacklistWords(trace.blacklist.zoneName) : null
+    const lastDecision = refused ? 'deny' : outcomeOf(null, decider)
+    const lastBase = { id: LAST_ROW, node: ruleNode(LAST_ROW), index: null, name: refused ? refused.name : FALLBACK_NAME, decision: lastDecision, checks: [], checked: 0, failing: null, shortCircuit: true, checkAt: [], ...fresh, ...(refused ? { detail: refused.detail } : null) }
     if (trace.hitIndex === null && trace.lastRow !== null) {
       const possible = res.status === 'depends'
       const index = engRules.length
-      const startAt = push({ kind: 'rule', text: FALLBACK_NAME, rule: index })
-      const endAt = push({ kind: 'rule-end', text: possible ? `${FALLBACK_NAME} · if not` : `${FALLBACK_NAME} · ${DECISION_WORDS[lastDecision]}`, rule: index })
+      const startAt = push({ kind: 'rule', text: refused ? refused.name : FALLBACK_NAME, rule: index })
+      const endAt = push({ kind: 'rule-end', text: refused ? `${refused.name} · ${refused.detail}` : possible ? `${FALLBACK_NAME} · if not` : `${FALLBACK_NAME} · ${DECISION_WORDS[lastDecision]}`, rule: index })
       engRules.push({ ...lastBase, state: possible ? 'possible' : 'match', visited: true, startAt, endAt })
       landing = index
     } else {
@@ -966,6 +1069,8 @@ export function engineRun(input: EngineInput): EngineRun {
     summary,
     ...(conflicts ? { conflicts } : null),
     ...(perGroup ? { asEachGroup: perGroup } : null),
+    ...(CHECK_TRUTH && person ? { personName: person.name } : null),
+    ...(CHECK_TRUTH && trace?.blacklist ? { blacklist: { zoneId: trace.blacklist.zoneId, zoneName: trace.blacklist.zoneName } } : null),
   }
 }
 

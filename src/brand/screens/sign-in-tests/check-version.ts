@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react'
+import { CHECK_PHASES, VERSION_ON_PAGE } from './check-phase'
 
 import { BUILDER_CANVAS_CHECK, ONE_POLICY_CARD, OPEN_AT_ONCE, RUN_MOTION, VERSION_SWITCH } from './phase'
 
@@ -66,7 +67,7 @@ export function parseCheckVersion(raw: string | null | undefined): CheckVersion 
 
 /** The version this browser keeps; v3 with the switch off, with nothing stored, or with storage refused. */
 export function readCheckVersion(): CheckVersion {
-  if (!VERSION_SWITCH) return DEFAULT_CHECK_VERSION
+  if (!VERSION_SWITCH || (CHECK_PHASES && !VERSION_ON_PAGE)) return DEFAULT_CHECK_VERSION
   try {
     if (typeof window === 'undefined') return DEFAULT_CHECK_VERSION
     return parseCheckVersion(window.localStorage.getItem(CHECK_VERSION_KEY))

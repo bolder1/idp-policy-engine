@@ -68,6 +68,8 @@ import {
   wallPath,
   type Pt,
 } from './depth-geometry'
+import { CHECK_PHASES } from '../check-phase'
+import { addressSaid, refusalOf, truthRun } from './directions-model'
 import { RunStage, type StageView } from './RunStage'
 import type { RunLayoutProps } from './types'
 import './depth.css'
@@ -337,9 +339,14 @@ const Plate = memo(function Plate({ p, cy, thick, z, state, shown, lifted, movin
   )
 })
 
+/** The app chip's logo: the label's first column, where the order's 20 px square stands (depth.css). */
+const APP_CHIP_PX = 20
+
 /* A plate's label, beside it: the order, the name, and where it stands —
    flat, so it reads crisply at any tilt. A press pins its card; hover or
-   focus shows it. */
+   focus shows it. Handed the application (a lens's lone plate: one policy
+   decides each app, spec 5 Dec, 2.2), it is an app chip: the app's logo
+   where the order stood and its name, the policy's name on hover. */
 function PlateLabel({
   p,
   state,
@@ -349,6 +356,7 @@ function PlateLabel({
   pinned,
   compact,
   width,
+  app = null,
   onEnter,
   onLeave,
   onFocus,
@@ -363,6 +371,7 @@ function PlateLabel({
   pinned: boolean
   compact: boolean
   width: number
+  app?: { id: string; name: string } | null
   onEnter: (id: string) => void
   onLeave: (id: string) => void
   onFocus: (id: string) => void
@@ -373,6 +382,7 @@ function PlateLabel({
   const working = state === 'working' || state === 'found'
   const caught = state === 'caught' || state === 'out'
   const h = compact ? 24 : 38
+  const label = app ? (skel ? app.name : `${app.name}: ${p.name}`) : skel ? `Policy ${p.order}` : `Policy ${p.order}: ${p.name}`
   return (
     <button
       type="button"
@@ -381,7 +391,7 @@ function PlateLabel({
       data-card
       data-node={p.node}
       aria-expanded={pinned}
-      aria-label={skel ? `Policy ${p.order}` : `Policy ${p.order}: ${p.name}`}
+      aria-label={label}
       tabIndex={state === 'hidden' ? -1 : 0}
       onPointerEnter={() => onEnter(p.policyId)}
       onPointerLeave={() => onLeave(p.policyId)}
@@ -392,12 +402,18 @@ function PlateLabel({
       onBlur={() => onBlur(p.policyId)}
       onClick={() => onPress(p.policyId)}
     >
-      <span className="rl-depth__lnum" aria-hidden>
-        {p.order}
-      </span>
+      {app ? (
+        <span className="rl-depth__lapp" aria-hidden>
+          <AppLogo appId={app.id} name={app.name} size={APP_CHIP_PX} />
+        </span>
+      ) : (
+        <span className="rl-depth__lnum" aria-hidden>
+          {p.order}
+        </span>
+      )}
       <span className="rl-depth__ltext">
         <span className="rl-depth__lname" title={skel ? undefined : p.name}>
-          {skel ? <span className="tj-skel is-line" /> : p.name}
+          {skel ? <span className="tj-skel is-line" /> : app ? app.name : p.name}
         </span>
         {!compact && (sub || working) && (
           <span className="rl-depth__lsub">
@@ -462,6 +478,8 @@ function tileStateOf(result: TraceResult, r: EngineRule): TileState {
 function Ticker({ r, v, moving }: { r: EngineRule; v: number; moving: boolean }) {
   const settled = v >= r.endAt && r.endAt >= 0
   if (r.state === 'off') return <span className="rl-depth__tick is-off">Switched off</span>
+  /* A rule before the row that landed and never read: a refusal by a zone's deny list (CHECK_TRUTH, truthRun). */
+  if (r.state === 'not-reached') return <span className="rl-depth__tick is-off">Not reached</span>
   if (settled) {
     const m = missOf(r)
     const Icon = m.c ? CATEGORY_ICON[m.c.category] : Minus
@@ -761,7 +779,8 @@ function OutcomeCard({ props, tone, moving, seeOpen, onSee }: { props: RunLayout
   const Icon = decided ? DECISION_ICON[decided] : o.status === 'depends' ? Split : CircleHelp
   const word = decided ? DECISION_WORDS[decided] : o.status === 'depends' ? 'Depends' : o.view.line || 'No policy decides'
   const landing = plan.landing !== null ? plan.rules[plan.landing] : undefined
-  const where = landing ? (landing.index === null ? 'Nothing else matched' : `Rule ${landing.index + 1}`) : ''
+  /* A refusal by a zone's deny list says the zone (CHECK_TRUTH, refusalOf): no rule decided it. */
+  const where = landing ? (landing.index === null ? (refusalOf(plan) ? landing.name : 'Nothing else matched') : `Rule ${landing.index + 1}`) : ''
   const by = o.policyName ? `${o.policyName}${where && decided ? ` · ${where}` : ''}` : ''
   const open = () => {
     if (!o.policyId) return
@@ -885,7 +904,10 @@ function OutcomeCard({ props, tone, moving, seeOpen, onSee }: { props: RunLayout
 /** The beats Step walks through: the moves worth seeing, not the spinners between them. */
 const BEAT_KINDS = new Set(['find', 'scan', 'decides', 'expand', 'rule', 'checked', 'rule-end', 'compact', 'deciding', 'outcome'])
 
-export default function DepthLayout(props: RunLayoutProps) {
+export default function DepthLayout(given: RunLayoutProps) {
+  /* On a refusal by a zone's deny list every numbered rule is Not reached (CHECK_TRUTH, directions-model truthRun). */
+  const truth = truthRun(given.plan)
+  const props = truth === given.plan ? given : { ...given, plan: truth }
   const { plan, s, running, animate: hostAnimate, reduced, jumped, runKey, form, rows: rowsRead, asGroup, screens, onPressPerson, onOpenPolicy, onOpenRule, onAdd } = props
   const brand = useBrand()
   const { users, groups, apps, zones } = brand
@@ -907,6 +929,10 @@ export default function DepthLayout(props: RunLayoutProps) {
   const first = asGroup ?? (person ? firstName(person.name) : plan.conflicts?.personName ? firstName(plan.conflicts.personName) : 'them')
   const tone = toneOf(plan)
   const last = Math.max(0, plan.steps.length - 1)
+  /* Drawn as a lens of Access checks (spec 5 Dec, 2.2): the lens switch first in the dock, no step or zoom buttons, and
+     the lone plate's label an app chip. On a one-policy app that plate is the app itself, so it stays solid where it
+     lifts out (`.is-one`, depth.css); dashes are for what only previews. */
+  const lens = !!props.lenses
 
   // --- The step on screen: the host's, or one the admin stepped to ---
 
@@ -1513,6 +1539,8 @@ export default function DepthLayout(props: RunLayoutProps) {
   const facts = sentenceTokens(rowsRead)
     .filter((t) => t !== 'person' && t !== 'app')
     .map((t) => tokenValue(t, form, ctx))
+    /* A stated address is said as its place, never the IP (CHECK_TRUTH). */
+    .map((v) => (v.token === 'from' && !v.unset ? { ...v, text: addressSaid(v.text, form.address) } : v))
   const groupLine = asGroup ? `A member of ${asGroup}` : person ? groupNamesOf(person, groups).join(', ') : ''
   const depends = plan.outcome.status === 'depends' && landed
 
@@ -1551,7 +1579,21 @@ export default function DepthLayout(props: RunLayoutProps) {
   }
 
   const step = plan.steps[v]
-  const dock = (
+  /* As a lens (spec 5 Dec, 2.2): the lens switch first, then Tilt; no Step back or Step forward. The beat still shows
+     while Drop again replays the run. */
+  /* As a lens (CHECK_PHASES): one plain Tilt press, the same width whatever it does — each press tilts the stack a step,
+     turning back at either end. */
+  const tiltDir = useRef(1)
+  const tiltOnce = () => {
+    const y = yaw.get() + 12 * tiltDir.current
+    if (y > YAW_MAX + 0.5 || y < YAW_MIN - 0.5) tiltDir.current = -tiltDir.current
+    tiltBy(12 * tiltDir.current)
+  }
+  const tilt = CHECK_PHASES && lens ? (
+    <button type="button" className="bb__densitybtn rl-depth__tilt" aria-label="Tilt the stack" onClick={tiltOnce}>
+      Tilt
+    </button>
+  ) : (
     <>
       <Tip text="Tilt left" placement="top">
         <button type="button" className="bb__act" aria-label="Tilt the stack left" onClick={() => tiltBy(-12)}>
@@ -1566,6 +1608,28 @@ export default function DepthLayout(props: RunLayoutProps) {
           <ChevronRight size={15} strokeWidth={2} />
         </button>
       </Tip>
+    </>
+  )
+  const beat = view !== null && step && (
+    <span className="rl-depth__beat" aria-live="polite" title={step.text}>
+      {step.text || plan.summary}
+    </span>
+  )
+  const dock = lens ? (
+    <>
+      {props.lenses}
+      <span className="bb__float__sep" />
+      {tilt}
+      {beat && (
+        <>
+          <span className="bb__float__sep" />
+          {beat}
+        </>
+      )}
+    </>
+  ) : (
+    <>
+      {tilt}
       <span className="bb__float__sep" />
       <Tip text="Step back" placement="top">
         <button type="button" className="bb__act" aria-label="Step back" disabled={running || plan.empty || v <= (beats[0] ?? 0)} onClick={stepBack}>
@@ -1577,16 +1641,20 @@ export default function DepthLayout(props: RunLayoutProps) {
           <StepForward size={14} strokeWidth={2} />
         </button>
       </Tip>
-      {view !== null && step && (
-        <span className="rl-depth__beat" aria-live="polite" title={step.text}>
-          {step.text || plan.summary}
-        </span>
-      )}
+      {beat}
     </>
   )
 
   return (
-    <RunStage ref={stage} reduced={reduced} pad={narrow ? { left: 28, right: 28 } : undefined} className={`rl-depth${landed ? ` is-landed is-${tone}` : ''}`} dock={dock} label={`Sign-in run: ${plan.appName}`}>
+    <RunStage
+      ref={stage}
+      reduced={reduced}
+      pad={narrow ? { left: 28, right: 28 } : undefined}
+      className={`rl-depth${landed ? ` is-landed is-${tone}` : ''}${lens ? ' is-lens' : ''}${lens && N === 1 ? ' is-one' : ''}`}
+      dock={dock}
+      zoomButtons={!lens}
+      label={`Sign-in run: ${plan.appName}`}
+    >
       <div key={runKey} ref={worldRef} className="rl-depth__world" style={{ gap: dims.gap }} role="group" aria-label={`${person?.name ?? 'Sign-in'} to ${plan.appName || app?.name || 'the application'}`}>
         {/* The stack's column: the sign-in, then the plates. */}
         <div className="rl-depth__left" style={{ width: dims.left }}>
@@ -1667,6 +1735,7 @@ export default function DepthLayout(props: RunLayoutProps) {
                 pinned={pinPlate === p.policyId}
                 compact={SP < 40}
                 width={dims.left - LABEL_X}
+                app={lens && N === 1 ? app : null}
                 onEnter={onPlateEnter}
                 onLeave={onPlateLeave}
                 onFocus={onPlateFocus}

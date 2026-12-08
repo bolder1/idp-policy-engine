@@ -1,0 +1,14 @@
+/* Example sign-ins in Approve and publish (ReviewCases.tsx, rollout `simulatorReview`). Scoped to .rvsim*: every line
+   loads this sheet. Tokens only. Drawn like the other facts' lists (move-dialog.css `.bsm__factbody > ul`), in its own
+   div so their span rule does not grey the decision badge. No height cap: the dialog's body scrolls. */
+.rvsim__list { list-style: none; margin: 0 var(--space-6); padding: 0; border-top: var(--bw-thin) solid var(--border-subtle); }
+.rvsim__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: var(--bw-thin) solid var(--border-subtle); font-size: var(--fs-sm); }
+.rvsim__row:last-child { border-bottom: 0; }
+.rvsim__what { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.rvsim__what b { font-weight: var(--fw-medium); color: var(--text-primary); }
+.rvsim__note { color: var(--text-tertiary); }
+.rvsim__says { flex: none; }
+.bsm__ico.rvsim__ico { background: var(--fb-info-bg); border-color: var(--fb-info-border); color: var(--fb-info-fg); }
+/* With no examples the fact is a plain line, not a control: nothing opens. Laid out as the facts' buttons draw, which
+   the dialog's button reset leaves unpadded. */
+.bsm__fact.rvsim__static { padding: 0; cursor: default; }

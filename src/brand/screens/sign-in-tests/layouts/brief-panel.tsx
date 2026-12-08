@@ -2,6 +2,8 @@ import { motion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Copy, Layers, Play, Plus, ShieldAlert, TriangleAlert, Users, X } from 'lucide-react'
 
+import { CHECK_TRUTH } from '../../../check-truth'
+import { shows } from '../../../rollout'
 import type { AccessDecision } from '../../../data'
 import { Face } from '../../../faces'
 import { AppLogo } from '../../../logos/AppLogo'
@@ -10,7 +12,7 @@ import type { SignInScreens } from '../../testing/screens-of'
 import type { FormField, SignInForm } from '../../testing/sign-in-form'
 import type { WhatIf } from './assistant/what-if'
 import { howStepOf, type Evidence, type HowLink, type HowStep } from './brief-evidence'
-import { alsoLineOf, alsoWouldShown, breakInWordsOf, decidedByOf, expectedOf, pathOf, summaryOf, type AlsoCovers } from './brief-how'
+import { alsoLineOf, alsoWouldShown, breakInWordsOf, decidedByOf, expectedOf, pathOf, summaryOf, type AlsoCovers, type PathNode } from './brief-how'
 import type { CiteId, Tone } from './brief-model'
 import { Mk, OutcomeIcon, Path } from './brief-panel-path'
 import { SeeScreens } from './brief-see'
@@ -159,6 +161,17 @@ function CopySummary({ text }: { text: string }) {
   )
 }
 
+/* BRIEF_COMPLETE (Design only, 7 Dec): on a Deny (or no policy covering them) the step that decided it matched, and a
+   green check beside it read as allowed. There it takes the refusal's red mark, as the verdict does; elsewhere the rail
+   is as it was. */
+const BRIEF_COMPLETE = shows('briefComplete')
+
+/** The rail's nodes with the deciding step marked as the answer reads: a refusal's step is red, never green. */
+function railOf(nodes: readonly PathNode[], kind: Evidence['outcome']['kind']): PathNode[] {
+  if (kind !== 'deny' && kind !== 'none') return [...nodes]
+  return nodes.map((n) => (n.mark === 'pass' && (n.deciding || (n.kind === 'rule' && kind === 'none')) ? { ...n, mark: 'fail' } : n))
+}
+
 export function HowPanel(p: HowPanelProps) {
   const { ev, steps, lit, pinned, onHot, onPin, tone, reduced } = p
   const titleId = useId()
@@ -169,6 +182,7 @@ export function HowPanel(p: HowPanelProps) {
   const toneMark = TONE_MARK[tone]
 
   const nodes = useMemo(() => pathOf(ev, steps), [ev, steps])
+  const rail = useMemo(() => (BRIEF_COMPLETE ? railOf(nodes, ev.outcome.kind) : nodes), [nodes, ev.outcome.kind])
   const decided = useMemo(() => decidedByOf(ev), [ev])
   const expect = useMemo(() => expectedOf(p.expected, ev, p.weaker), [p.expected, ev, p.weaker])
   const detail = o.kind === 'allow' && o.factors.length > 0 ? o.factors.join(' → ') : o.kind === 'deny' && o.message ? `“${o.message}”` : ''
@@ -335,8 +349,8 @@ export function HowPanel(p: HowPanelProps) {
         )}
 
         {/* THE PATH: the engine's order on a rail. */}
-        <Sec i={n++} reduced={reduced} label="How the engine got there" labelId={`${uid}-path`}>
-          <Path nodes={nodes} ev={ev} lit={lit} pinned={pinned} goto={goto} ownerOf={(c) => howStepOf(nodes, c)} reduced={reduced} onHot={onHot} onPin={onPin} onLink={link} onAdd={p.onAdd} />
+        <Sec i={n++} reduced={reduced} label={CHECK_TRUTH ? 'How it got there' : 'How the engine got there'} labelId={`${uid}-path`}>
+          <Path nodes={rail} ev={ev} lit={lit} pinned={pinned} goto={goto} ownerOf={(c) => howStepOf(nodes, c)} reduced={reduced} onHot={onHot} onPin={onPin} onLink={link} onAdd={p.onAdd} />
         </Sec>
 
         {/* ALSO COVERS: a later policy that covers them too; their groups alone, when they answer otherwise. */}
@@ -422,7 +436,8 @@ export function HowPanel(p: HowPanelProps) {
                 </li>
               ))}
             </ul>
-            <p className="bfp-note">Previews only. Nothing runs until you press Run with.</p>
+            {/* Check truth: no sentence explaining the UI; the Run with buttons say it. */}
+            {!CHECK_TRUTH && <p className="bfp-note">Previews only. Nothing runs until you press Run with.</p>}
           </Sec>
         )}
 

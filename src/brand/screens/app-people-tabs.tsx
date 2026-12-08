@@ -30,7 +30,7 @@ import { PageBar } from './page-bar'
 import { usePagedList } from './paged-list'
 import { PolicyDetailsDrawer } from './policy-details-drawer'
 import { PEOPLE_ROW_H, groupFilterOptions, type GroupFilter } from './sign-in-tests/library'
-import { ACCESS_CHECK } from './sign-in-tests/names'
+import { SIMULATOR_DOOR } from './sign-in-tests/names'
 import { CHECKS_WITHHELD } from '../tester'
 import { useTestingSession } from './testing/session-state'
 import { formOf } from './testing/sign-in-form'
@@ -64,7 +64,7 @@ import { NEW_EMPTY_ART } from '../empty-art-phase'
 
 const USER_ACTIONS: MenuItem[] = [
   { id: 'view', label: 'View details', icon: PanelRight },
-  ...(CHECKS_WITHHELD ? [] : [{ id: 'check', label: ACCESS_CHECK, icon: LogIn }]),
+  ...(CHECKS_WITHHELD ? [] : [{ id: 'check', label: SIMULATOR_DOOR, icon: LogIn }]),
 ]
 
 /* A sortable column head, Applications.tsx's `head`, for either tab. */

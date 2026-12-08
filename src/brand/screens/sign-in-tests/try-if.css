@@ -1,0 +1,99 @@
+/* Test sign-in's Sign-in conditions as the builder's If part (try-if.tsx, rollout `tryIfConditions`, Design only).
+   Every rule is under the section's own classes: `.try-if` in the panel, `.try-if__rulepill` in a value menu (portalled). */
+
+/* The empty state's sentence speaks of a rule ("Every sign-in that reaches this rule…"); a test is not one, and the
+   mark, the heading and Add condition say the rest. */
+.try-if .bb__ifblank p {
+  display: none;
+}
+
+/* What the policy checks, under the empty state: a note in the info colours, each attribute a pill that adds it
+   (owner, 8 Dec 2026: "make it a proper note… a generic note… the quick-added conditions outside"). */
+.try-if__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--bw-thin) solid var(--fb-info-border);
+  border-radius: var(--radius-sm);
+  background: var(--fb-info-bg);
+  font-size: var(--fs-sm);
+  color: var(--fb-info-fg);
+}
+
+.try-if__noteicon {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+.try-if__note > p {
+  margin: 0;
+  min-width: 0;
+  font-weight: var(--fw-medium);
+}
+
+/* The quick adds, outside the note: one per thing the policy checks. */
+.try-if__quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.try-if__quicklabel {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+/* The one pill family, white on the note, with the attribute's own mark; a plus says it adds. */
+.try-if__add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.try-if__add:hover {
+  border-color: var(--ctl-border-hover);
+}
+
+.try-if__add:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--space-2) var(--focus-halo);
+}
+
+.try-if__add > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.try-if__add > .try-if__addplus {
+  color: var(--accent);
+}
+
+/* Beside a value in its menu: "In this policy" when the policy's rules use it (owner, 8 Dec 2026: "easy to miss…
+   the spacing is off… a generic pill"). In the info colours, set well apart from the value's name. */
+.try-if__rulepill {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-5);
+  padding: var(--space-1) var(--space-3);
+  border: var(--bw-thin) solid var(--fb-info-border);
+  border-radius: var(--radius-sm);
+  background: var(--fb-info-bg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--fb-info-fg);
+  white-space: nowrap;
+  vertical-align: middle;
+}

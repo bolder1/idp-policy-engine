@@ -136,7 +136,8 @@ describe('the board’s keys in test mode', () => {
     /* T is tested before the rule bindings stand down in the panel. */
     expect(builderSrc.indexOf("e.key.toLowerCase() === 't'")).toBeLessThan(builderSrc.indexOf("if (owned && e.key !== 'Escape') return"))
     expect(builderSrc).toMatch(/e\.preventDefault\(\)\s*\/\*[\s\S]*?\*\/\s*if \(testOn\) return\s*if \(at >= 0/)
-    expect(builderSrc).toContain("...(hasSubject && !testOn ? ([{ id: 'panel'")
+    /* The builder's Check access panel (spec 6 Dec 1.2) takes the column too, so it may stand the toggle down as test mode does. */
+    expect(builderSrc).toMatch(/\.\.\.\(hasSubject && !testOn(?: && !basicOn)? \? \(\[\{ id: 'panel'/)
   })
 })
 

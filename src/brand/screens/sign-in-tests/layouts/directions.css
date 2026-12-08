@@ -605,3 +605,23 @@
 .rl-directions__panel.is-capped > :not(.rl-directions__steps) { flex: none; }
 .rl-directions__panel.is-capped .rl-directions__steps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dx-line-2) transparent; }
 .rl-directions__why { margin: 0; color: var(--dx-text-2); font-size: var(--fs-sm); line-height: 1.4; }
+
+/* --- As a lens of Access checks (spec 5 Dec, 2.2): the answer said once ---------------------- */
+
+/* The route's head says the verdict (RouteHead, verdictWords); the arrival card no longer repeats it. A what-if's
+   arrival keeps its own, because it is another answer. */
+.rl-directions-root.is-lens .rl-directions__arr:not(.is-whatif) > .rl-directions__verdict { display: none; }
+
+/* The lens switch at the dock's start dims with the stage's dock (cases.css's --chk-lens-* set): the stage's sunken
+   fill for the track, a hairline's tone under the pointer and on the side pressed (as Aruna's switch has it), the
+   stage's work blue for the ring. Light, it keeps the console's palette. */
+.rl-directions-root.is-lens[data-stage='dark'] .chk-lens {
+  --chk-lens-track: var(--dx-sunken);
+  --chk-lens-line: var(--dx-line);
+  --chk-lens-raised: var(--dx-line-2);
+  --chk-lens-ink: var(--dx-text);
+  --chk-lens-quiet: var(--dx-text-3);
+  --chk-lens-hover: var(--dx-line);
+  --chk-lens-lift: none;
+  --chk-lens-ring: var(--dx-work);
+}

@@ -572,3 +572,24 @@ tr.is-unknown .rl-depth__cfact { color: var(--fb-notice-fg); }
 .rl-depth__beat { align-self: center; max-width: 300px; padding: 0 10px 0 6px; overflow: hidden; font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; text-overflow: ellipsis; }
 
 .rl-depth__docklabel { align-self: center; padding: 0 2px; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-tertiary); user-select: none; }
+
+/* --- As a lens of Access checks (spec 5 Dec, 2.2): the lone plate's label is an app chip -------------------------- */
+
+/* The app's logo stands in the label's first column, where the order's square was (PlateLabel's `app`). */
+.rl-depth.is-lens .rl-depth__lapp { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--space-7); height: var(--space-7); }
+
+/* On a one-policy app (`.is-one`) the lone plate is the app, not a slot a preview left: where it lifts out it stays a
+   solid plate, neutral until the answer lands, then in the answer's tone (round 1, J1). Dashes stay for what only
+   previews: switched off, a draft, report-only (`.is-off`). */
+.rl-depth.is-lens.is-one .rl-depth__plate.is-out .rl-depth__top { fill: var(--surface-raised); fill-opacity: 1; stroke: var(--border-strong); stroke-dasharray: none; }
+.rl-depth.is-lens.is-one .rl-depth__plate.is-out .rl-depth__side { opacity: 1; }
+.rl-depth.is-lens.is-one.is-landed.is-positive .rl-depth__plate.is-out .rl-depth__top { fill: var(--fb-positive-bg); stroke: var(--fb-positive-dot); }
+.rl-depth.is-lens.is-one.is-landed.is-positive .rl-depth__plate.is-out .rl-depth__side { fill: var(--fb-positive-border); stroke: var(--fb-positive-dot); }
+.rl-depth.is-lens.is-one.is-landed.is-negative .rl-depth__plate.is-out .rl-depth__top { fill: var(--fb-negative-bg); stroke: var(--fb-negative-dot); }
+.rl-depth.is-lens.is-one.is-landed.is-negative .rl-depth__plate.is-out .rl-depth__side { fill: var(--fb-negative-border); stroke: var(--fb-negative-dot); }
+.rl-depth.is-lens.is-one.is-landed.is-notice .rl-depth__plate.is-out .rl-depth__top { fill: var(--fb-notice-bg); stroke: var(--fb-notice-dot); }
+.rl-depth.is-lens.is-one.is-landed.is-notice .rl-depth__plate.is-out .rl-depth__side { fill: var(--fb-notice-border); stroke: var(--fb-notice-dot); }
+
+/* As a lens of Access checks (CHECK_PHASES; round 2, 5 Dec): the answer's "Decided by" line wraps inside its card. Its
+   last part kept to one line ran past the card on a refusal ("… · Denied by Corporate offices"). */
+.rl-depth.is-lens .rl-depth__bylast { white-space: normal; overflow-wrap: anywhere; }

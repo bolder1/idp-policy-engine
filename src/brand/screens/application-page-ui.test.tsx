@@ -347,7 +347,8 @@ describe.runIf(APP_POLICY_GLANCE)('the Policies tab at a glance', () => {
     expect(foot).toContain('Clear selection')
     expect(foot).toContain('<ListPager')
     /* The menu's two items: Check access's own name, and Copy details with the toast that says it was copied. */
-    expect(glance).toContain('label: `Open in ${ACCESS_CHECK}`')
+    /* Design (ROLLOUT.simulatorName) says Open in Simulator; every other line keeps Open in Check access. */
+    expect(glance).toContain('label: SIMULATOR_NAME ? SIMULATOR_DOOR : `Open in ${ACCESS_CHECK}`')
     expect(glance).toContain("label: 'Copy details'")
     expect(glance).toContain("showToast(ok ? 'Copied'")
     expect(text(aws)).not.toContain('Open in Check access')

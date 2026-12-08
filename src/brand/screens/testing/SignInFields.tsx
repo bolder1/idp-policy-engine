@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { CHECK_TRUTH } from '../../check-truth'
 import type { Audience } from '../../data'
 import { DECISION_BADGE_TONE } from '../../decision-words'
 import { Face } from '../../faces'
@@ -307,6 +308,30 @@ function OriginChips({ value, onPick }: { value: SignInForm['origin']; onPick: (
   )
 }
 
+// --- An attribute (rollout signInConditions) ---------------------------------------------
+
+/* One attribute the sign-in states for the person: Email, Username or the tenant's own. Its placeholder is the value the
+   run reads when nothing is typed (the person's own email), or "Not stated" where the directory is not called. */
+export function AttrRow({ id, label, value, placeholder, onCommit }: { id: string; label: string; value: string; placeholder: string; onCommit: (v: string) => void }) {
+  const inputId = useId()
+  const text = useIdleText(value, onCommit)
+  return (
+    <Row id={id} label={label} htmlFor={inputId} source={value.trim() ? 'stated' : null}>
+      <input
+        id={inputId}
+        type="text"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        value={text.value}
+        onChange={(e) => text.change(e.target.value)}
+        onBlur={text.flush}
+        onKeyDown={text.keyDown}
+      />
+    </Row>
+  )
+}
+
 // --- IP address ------------------------------------------------------------------------
 
 export function AddressRow({ id, form, error, onCommit }: { id: string; form: SignInForm; error?: string; onCommit: (v: string) => void }) {
@@ -421,8 +446,13 @@ export function WhenControls({ form, size, onPatch }: { form: SignInForm; size: 
    "Wide enough" is measured, not guessed from the band's share of the ruler:
    the same share is 70 px on the board and 110 on the page, and a decision is
    said whole or not at all — never "Allow with…". Measured before paint and
-   again whenever the strip is resized (the rail opening, a wider drawer). */
-export function BandStrip({ bands, max, ticks }: { bands: readonly Band[]; max: number; ticks: { at: number; label: string }[] }) {
+   again whenever the strip is resized (the rail opening, a wider drawer).
+
+   Under CHECK_TRUTH, bands side by side that give the same decision are one
+   band (`joinBands`, as the Tracks' rail joins them): each edge keeps its tick,
+   but its words are said once, never "Deny | Deny" (spec 14.2, item 7). */
+export function BandStrip({ bands: given, max, ticks }: { bands: readonly Band[]; max: number; ticks: { at: number; label: string }[] }) {
+  const bands = CHECK_TRUTH ? joinBands(given) : given
   const labelsRef = useRef<HTMLDivElement | null>(null)
   const [clipped, setClipped] = useState<ReadonlySet<number>>(() => new Set())
   const words = bands.map((b) => `${b.from}:${bandWords(b)}`).join('|')
@@ -470,6 +500,17 @@ export function BandStrip({ bands, max, ticks }: { bands: readonly Band[]; max: 
       </div>
     </div>
   )
+}
+
+/* Neighbouring bands with the same decision, as one band from the first's start to the last's end. */
+function joinBands(bands: readonly Band[]): Band[] {
+  const out: Band[] = []
+  for (const b of bands) {
+    const last = out.at(-1)
+    if (last && last.decision === b.decision && last.to + 1 === b.from) out[out.length - 1] = { ...last, to: b.to }
+    else out.push(b)
+  }
+  return out
 }
 
 /* The ruler never shows a distance the sign-in does not have (rulerReading):

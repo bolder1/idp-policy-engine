@@ -35,13 +35,14 @@
    software and configuration 5.
    -------------------------------------------------------------------------- */
 
+import { CHECK_TRUTH } from './check-truth'
 import { nameTaken } from './data'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_ONE_FIELD, stepUpOf, stepUpWords, type StepUp } from './device-step-up'
 import { AUTH_METHODS } from './methods'
 import { allOf, type CondState } from './predicate'
 import type { ReviewLine } from './review-rows'
 import { shows } from './rollout'
-import { HEALTH_V2_ATTRIBUTES, healthChecksFor, healthOsLabel, type HealthOs } from './device-health-v2'
+import { HEALTH_V2_ATTRIBUTES, healthChecksFor, healthOsLabel, type HealthAttr, type HealthOs } from './device-health-v2'
 import type { DevicePlatform, FactKey, SignInDevice } from './screens/sign-in-facts'
 
 /* Back, and only for the device catalogue. See DEVICE_ATTRIBUTES below: the two
@@ -2208,9 +2209,11 @@ export const seedProfiles: FingerprintProfile[] = [
 
 /** One row of a device profile, as a sign-in's device measured up to it. */
 export interface ProfileCheck {
-  /** The attribute id ('os-android', 'integrity'…) or 'agent' | 'registration' | 'limit' | 'mobile'. */
+  /** The attribute id ('os-android', 'integrity'…) or 'agent' | 'registration' | 'limit' | 'mobile'. A device health
+   *  v2 row graded under CHECK_TRUTH carries its catalogue id ('android:block_root'), and its OS gate `${os}:platform`. */
   id: string
-  /** The catalogue's name ("Android OS version"), or "Device Agent", "Registration", "Device limit", "Mobile devices". */
+  /** The catalogue's name ("Android OS version"), or "Device Agent", "Registration", "Device limit", "Mobile devices".
+   *  A v2 row: the check's own name ("Not rooted"), and "Operating system" for the gate. */
   label: string
   status: CondState | 'not applicable'
   /** What the device showed: "12", "not installed", "not stated". */
@@ -2221,7 +2224,8 @@ export interface ProfileCheck {
 
 export interface ProfileMatch {
   status: CondState
-  /** One per row: catalogue order for device health, check order for a trusted device. */
+  /** One per row: catalogue order for device health (a v2 one: the OS gate, then the form's order), check order for a
+   *  trusted device. */
   checks: ProfileCheck[]
   /** The facts that would settle an 'unknown'; [] when decided. */
   missing: FactKey[]
@@ -2459,13 +2463,123 @@ function settle(graded: Graded[]): ProfileMatch {
   return { status, checks: graded.map((g) => g.check), missing: status === 'unknown' ? dedupe(graded.flatMap((g) => g.missing)) : [] }
 }
 
+/* --- Device health v2, graded (rollout `checkTruth`) ----------------------------------------------------------------
+   A v2 device health names one operating system (`p.os`, device-health-v2.ts) and keys its checks `${os}:${dbName}`.
+   None of those ids is in OS_ATTRIBUTES, so the catalogue walk in `healthMatches` drops every one, `settle([])`
+   passes, and a v2 profile matches any device. Under CHECK_TRUTH (owner, 5 Dec 2026: "the device profile changes,
+   and the things we can actually implement") each check is graded instead (spec 5.2), in the form's order after the
+   gate:
+
+     Operating system        always, first (id `${os}:platform`): the device is on `p.os`. Another platform fails.
+                             The row asks for "an Android device", "an iPhone", "a Windows device" or "a Mac", and
+                             a fail reads "Not " and the ask: "Not an Android device". No platform stated waits on it.
+     min_os_version          at or above the floor: the profile's value, else the catalogue's. A floor only, as the
+                             dev's form stores it: the value, never an operator.
+     block_root, block_jailbreak          integrity.rooted
+     block_emulator, block_simulator      integrity.emulated
+     require_screen_lock     a screen lock of any kind
+     every other check       not applicable, and the device's side reads "not checked" (V2_NOT_MODELLED). No sign-in
+                             here states a debugger, biometrics, key attestation, Play Integrity or App Attest, so the
+                             check is said not to be checked rather than passed or failed.
+
+   Unlike the Stable rows, a device that reports no integrity or no screen lock (`null`) is undecided here, not failed:
+   these checks are the app's own reports (spec 5.2). Off its platform an OS's checks do not apply, as a floor does
+   not apply off its platform; the gate has failed the profile already. With no platform stated each check still
+   reads its own fact: a fail is a fail whichever platform it turns out to be, because the gate would fail the rest.
+   `MatchOptions` does not change the reading: every check belongs to the one OS the gate asks for. */
+
+type V2Check =
+  | { reads: 'version' }
+  | { reads: 'lock'; asks: string }
+  | { reads: 'rooted' | 'emulated'; yes: string; no: string; asks: string }
+
+/* The checks a sign-in here answers, by the dev's `attribute_name`: the fact each reads, what it asks, and for the
+   two integrity flags the device's side either way. An emulated device is "an emulator" on both OSes: the sign-in
+   form's own word for the fact (sign-in-fields.ts, "Emulator") and the spec's, so the run never prints "simulator". */
+const V2_GRADED: ReadonlyMap<string, V2Check> = new Map<string, V2Check>([
+  ['min_os_version', { reads: 'version' }],
+  ['block_root', { reads: 'rooted', yes: 'rooted', no: 'not rooted', asks: 'not rooted' }],
+  ['block_jailbreak', { reads: 'rooted', yes: 'jailbroken', no: 'not jailbroken', asks: 'not jailbroken' }],
+  ['block_emulator', { reads: 'emulated', yes: 'an emulator', no: 'a real phone', asks: 'a real phone' }],
+  ['block_simulator', { reads: 'emulated', yes: 'an emulator', no: 'a real iPhone', asks: 'a real iPhone' }],
+  ['require_screen_lock', { reads: 'lock', asks: 'a screen lock' }],
+])
+
+/** The v2 device health checks no sign-in here can answer (debugger, biometrics, key attestation, Play Integrity,
+ *  Play recognition, App Attest): graded 'not applicable' and worded "Not checked", never passed or failed (spec 5.2). */
+export const V2_NOT_MODELLED: ReadonlySet<string> = new Set(HEALTH_V2_ATTRIBUTES.filter((a) => !V2_GRADED.has(a.dbName)).map((a) => a.id))
+
+/* The gate: the v2 form's own name for the OS field, and what each OS asks the device to be. */
+const V2_GATE = 'Operating system'
+const V2_DEVICE: Record<HealthOs, string> = { android: 'an Android device', ios: 'an iPhone', windows: 'a Windows device', macos: 'a Mac' }
+
+/* A version check's floor: the profile's own value, else the catalogue's. */
+function v2Floor(p: FingerprintProfile, a: HealthAttr): string {
+  const v = p.config[a.id]
+  if (isRuleValue(v)) return v.value
+  return a.config?.kind === 'version' ? a.config.value.value : ''
+}
+
+/* The device is on the profile's OS, or not, or nobody said. */
+function gradeV2Gate(os: HealthOs, d: SignInDevice): Graded {
+  const check = (status: CondState, actual: string): ProfileCheck => ({ id: `${os}:platform`, label: V2_GATE, status, actual, required: V2_DEVICE[os] })
+  if (d.platform === undefined) return { check: check('unknown', NOT_STATED), missing: ['device.platform'] }
+  return { check: check(d.platform === os ? 'pass' : 'fail', PLATFORM_WORD[d.platform]), missing: [] }
+}
+
+/* One ticked check of a v2 profile against one device. */
+function gradeV2Check(p: FingerprintProfile, a: HealthAttr, d: SignInDevice): Graded {
+  const row = (status: ProfileCheck['status'], actual: string, required: string, missing: FactKey[] = []): Graded => ({
+    check: { id: a.id, label: a.name, status, actual, required },
+    missing: status === 'unknown' ? missing : [],
+  })
+  const how = V2_GRADED.get(a.dbName)
+  if (!how) return row('not applicable', 'not checked', valueLabel(a, p.config[a.id]))
+
+  const floor = how.reads === 'version' ? v2Floor(p, a) : ''
+  const required = how.reads === 'version' ? `${versionOp('gte').symbol} ${floor}` : how.asks
+  if (d.platform !== undefined && d.platform !== a.os) return row('not applicable', PLATFORM_WORD[d.platform], required)
+
+  switch (how.reads) {
+    case 'version': {
+      const have = d.osVersion
+      if (have === undefined) return row('unknown', NOT_STATED, required, ['device.osVersion'])
+      const cmp = compareVersions(have, floor, a.os)
+      if (cmp === null) return row('unknown', have, required, isVersionText(have) ? [] : ['device.osVersion'])
+      return row(cmp >= 0 ? 'pass' : 'fail', have, required)
+    }
+    case 'lock': {
+      const l = d.screenLock
+      if (l === undefined) return row('unknown', NOT_STATED, required, ['device.screenLock'])
+      if (l === null) return row('unknown', 'not reported', required, ['device.screenLock'])
+      return row(l === 'none' ? 'fail' : 'pass', LOCK_WORD[l], required)
+    }
+    default: {
+      const i = d.integrity
+      if (i === undefined) return row('unknown', NOT_STATED, required, ['device.integrity'])
+      if (i === null) return row('unknown', 'not reported', required, ['device.integrity'])
+      return i[how.reads] ? row('fail', how.yes, required) : row('pass', how.no, required)
+    }
+  }
+}
+
+/* A v2 profile's rows: the gate, then each ticked check of its OS in the form's order. */
+function gradeV2(p: FingerprintProfile, os: HealthOs, d: SignInDevice): Graded[] {
+  return [gradeV2Gate(os, d), ...healthChecksFor(os).filter((a) => p.enabled.includes(a.id)).map((a) => gradeV2Check(p, a, d))]
+}
+
 /* A device against a device-health profile: every enabled row, in catalogue
    order, ANDed. Registration, the device limit, mobile restriction and reach
    are never read — an OS profile has no enrolment at all. With no device
-   stated, every row is undecided. */
+   stated, every row is undecided. A v2 profile (one OS) is graded by `gradeV2`
+   under CHECK_TRUTH; without it, the catalogue walk, as before. */
 export function healthMatches(p: FingerprintProfile, d: SignInDevice | undefined, o: MatchOptions = DEFAULT_MATCH): ProfileMatch {
   const device: SignInDevice = d ?? { source: 'stated' }
-  const m = settle(OS_ATTRIBUTES.filter((a) => p.enabled.includes(a.id)).map((a) => gradeHealthRow(p, a, device, o)))
+  const m = settle(
+    CHECK_TRUTH && p.os
+      ? gradeV2(p, p.os, device)
+      : OS_ATTRIBUTES.filter((a) => p.enabled.includes(a.id)).map((a) => gradeHealthRow(p, a, device, o)),
+  )
   const r = remediationOf(p)
   return m.status === 'fail' && r.show ? { ...m, remediation: remediationLabel(r) } : m
 }

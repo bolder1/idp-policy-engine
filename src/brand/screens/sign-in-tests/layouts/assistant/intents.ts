@@ -1,9 +1,11 @@
+import { CHECK_TRUTH } from '../../../../check-truth'
 import type { AccessDecision } from '../../../../data'
 import { DECISION_WORDS } from '../../../../decision-words'
+import { isNoPolicy } from '../../../../no-global-default'
 import { stepLabel, type SignInScreens } from '../../../testing/screens-of'
 import type { FormField, SignInForm } from '../../../testing/sign-in-form'
 import type { GroupRef } from '../../conflicts'
-import type { CheckRow, EnginePolicy, EngineRule, EngineRun } from '../../engine-run'
+import { blacklistWords, noPolicyWords, type CheckRow, type EnginePolicy, type EngineRule, type EngineRun } from '../../engine-run'
 import { eachGroupRows, type GroupRowView } from '../../journey'
 import { SAVED_SIGN_INS } from '../../phase'
 import type { RunLayoutProps } from '../types'
@@ -269,6 +271,9 @@ function ctxOf(plan: EngineRun, props: AskProps): Ctx {
 const firstOf = (ctx: Ctx) => (ctx.isGroup ? 'they' : ctx.first)
 
 const landingOf = (plan: EngineRun): EngineRule | undefined => (plan.landing !== null ? plan.rules[plan.landing] : undefined)
+/* Check truth: a blocked zone that refused the sign-in before any rule, and the no-policy stand-in, in the run's own words (engine-run.ts). Null with the flag off. */
+const refusalOf = (plan: EngineRun): { name: string; detail: string } | null => (CHECK_TRUTH && plan.blacklist ? blacklistWords(plan.blacklist.zoneName) : null)
+const noPolicyOf = (ctx: Ctx): string | null => (CHECK_TRUTH && ctx.plan.decider && isNoPolicy(ctx.plan.decider.id) ? noPolicyWords(ctx.plan.personName ?? ctx.person, ctx.plan.appName) : null)
 const ruleNo = (r: EngineRule) => (r.index ?? 0) + 1
 const ruleTarget = (r: Pick<EngineRule, 'id'>): Target => `rule:${r.id}`
 const checkTarget = (r: Pick<EngineRule, 'id'>, c: Pick<CheckRow, 'category'>): Target => `check:${r.id}:${c.category}`
@@ -846,6 +851,8 @@ function answerOf(intent: Intent, ctx: Ctx, ask: string, last: Answer | null): A
       const d = o.decision
       const f = factorsOf(ctx.screens, d)
       const msg = d === 'deny' ? denyMessageOf(ctx.screens) : ''
+      const refused = refusalOf(plan)
+      const noPolicy = noPolicyOf(ctx)
       return make({
         id: 'verdict',
         kind: 'verdict',
@@ -854,7 +861,9 @@ function answerOf(intent: Intent, ctx: Ctx, ask: string, last: Answer | null): A
           d === 'deny'
             ? [C(person, 'person'), T(ctx.isGroup ? ' are ' : ' is '), C('denied', 'outcome', 'negative'), ...(msg ? [T(': '), C(`“${msg}”`, 'screens', 'negative')] : []), T('.')]
             : [C(person, 'person'), T(ctx.isGroup ? ' get ' : ' gets '), C(DECISION_WORDS[d], 'outcome', 'positive'), ...(f.length > 0 ? [T(' · '), C(f.join(' → '), 'screens', 'positive')] : []), T('.')],
-        more: [[T('Decided by '), C(decider.name, policyTarget(decider.id)), T(' · '), C(landing.index === null ? 'Nothing else matched' : `rule ${ruleNo(landing)}`, ruleTarget(landing))]],
+        more: noPolicy
+          ? [[T(`${noPolicy}.`)]]
+          : [[T('Decided by '), C(decider.name, policyTarget(decider.id)), T(' · '), C(refused ? `${refused.name} ${refused.detail.toLowerCase()}` : landing.index === null ? 'Nothing else matched' : `rule ${ruleNo(landing)}`, ruleTarget(landing))]],
         tone: decisionTone(d),
         focus: 'outcome',
         actions: [ruleAction(decider.id, landing)],
@@ -871,8 +880,11 @@ function answerOf(intent: Intent, ctx: Ctx, ask: string, last: Answer | null): A
       const why: Part[] = decider.isGlobalDefault
         ? [T(`no ${plan.appName} policy covers ${ctx.isGroup ? 'them' : first}, so the `), dec, T(' applies')]
         : [dec, T(` is the first policy on ${plan.appName} that covers ${ctx.isGroup ? 'them' : first}${viaSay}`)]
-      const rulePart: Part[] =
-        landing.index === null
+      const refused = refusalOf(plan)
+      const noPolicy = noPolicyOf(ctx)
+      const rulePart: Part[] = refused
+        ? [T(', but the sign-in is '), C(lowerFirst(refused.name), ruleTarget(landing), 'negative'), T(` ${refused.detail.toLowerCase()}`)]
+        : landing.index === null
           ? [T(', and none of its rules match, so '), C('Nothing else matched', ruleTarget(landing), decisionTone(d)), T(' decides')]
           : [T(', and '), C(`rule ${ruleNo(landing)} · ${landing.name}`, ruleTarget(landing), decisionTone(d)), T(' is its first rule that matches')]
       const msg = d === 'deny' ? denyMessageOf(ctx.screens) : ''
@@ -887,7 +899,14 @@ function answerOf(intent: Intent, ctx: Ctx, ask: string, last: Answer | null): A
         id: 'why',
         kind: 'why',
         ask,
-        sentence: [C(person, 'person'), T(d === 'deny' ? (ctx.isGroup ? ' are ' : ' is ') : ctx.isGroup ? ' get ' : ' gets '), C(d === 'deny' ? 'denied' : said(d), 'outcome', decisionTone(d)), T(': '), ...why, ...rulePart, T('.')],
+        sentence: [
+          C(person, 'person'),
+          T(d === 'deny' ? (ctx.isGroup ? ' are ' : ' is ') : ctx.isGroup ? ' get ' : ' gets '),
+          C(d === 'deny' ? 'denied' : said(d), 'outcome', decisionTone(d)),
+          T(': '),
+          ...(noPolicy ? [T(lowerFirst(noPolicy))] : [...why, ...rulePart]),
+          T('.'),
+        ],
         more: [...checks, ...(msg ? [[T('They see '), C(`“${msg}”`, 'screens', 'negative')]] : [])],
         tone: decisionTone(d),
         focus: landing.index !== null && readOf(landing).length > 0 ? ruleTarget(landing) : 'outcome',
@@ -1032,9 +1051,18 @@ function whyRule(asked: number | null, ctx: Ctx, ask: string): Answer {
   if (r.state === 'off') return make({ ...base, sentence: [rule, T(' is switched off, so the engine passes over it.')], tone: 'neutral', focus: ruleTarget(r), actions: [ruleAction(decider.id, r)] })
   /* Not reached: the first match decides. A later rule that also applies says so. */
   const clash = plan.conflicts?.rules.find((x) => x.ruleId === r.id)
+  const refused = refusalOf(plan)
   return make({
     ...base,
-    sentence: [rule, T(" wasn't read: "), ...(landing && landing.index !== null ? [C(`rule ${ruleNo(landing)}`, ruleTarget(landing)), T(' matched first, and the first match decides.')] : [T('the walk stopped before it.')])],
+    sentence: [
+      rule,
+      T(" wasn't read: "),
+      ...(refused && landing
+        ? [T('the sign-in was '), C(lowerFirst(refused.name), ruleTarget(landing), 'negative'), T(` ${refused.detail.toLowerCase()}.`)]
+        : landing && landing.index !== null
+          ? [C(`rule ${ruleNo(landing)}`, ruleTarget(landing)), T(' matched first, and the first match decides.')]
+          : [T('the walk stopped before it.')]),
+    ],
     more: clash
       ? [[T(`It ${clash.match === 'unknown' ? 'might also apply' : 'also applies'} to ${first}${clash.via.say ? ` ${clash.via.say}` : ''} and would `), C(said(r.decision), ruleTarget(r), clash.kind === 'conflict' ? 'notice' : 'neutral'), T('.')], ...(clash.fix ? [[T(`${clash.fix}.`)]] : []), ...(clash.caution ? [[T(`${clash.caution}.`)]] : [])]
       : undefined,
@@ -1193,6 +1221,13 @@ function checksOf(ctx: Ctx, ask: string): Answer {
       focus: ruleTarget(open[0]),
       actions: [show],
     })
+  }
+  const refused = refusalOf(plan)
+  const noPolicy = noPolicyOf(ctx)
+  if (refused || noPolicy) {
+    /* Check truth: no rule's checks were read. A blocked zone refused the sign-in first, or no policy covers them. */
+    const sentence: Part[] = refused ? [C(refused.name, landing ? ruleTarget(landing) : 'outcome', 'negative'), T(` ${refused.detail.toLowerCase()}.`)] : [T(`${noPolicy}.`)]
+    return make({ ...base, sentence, tone: outcomeTone(plan), focus: landing ? ruleTarget(landing) : 'outcome', actions: [show] })
   }
   if (!landing || landing.index === null || landing.checks.length === 0) {
     /* The last row decided: every rule before it, by the check that ended it. */
@@ -1533,8 +1568,11 @@ export function narration(plan: EngineRun, props: AskProps): Narration {
     const ctx = ctxOf(plan, props)
     const start = `Checking ${ctx.isGroup ? lowerFirst(ctx.person) : ctx.person} on ${plan.appName}.`
     const d = plan.decider
+    const refused = refusalOf(plan)
+    const noPolicy = noPolicyOf(ctx)
     let policy = ''
-    if (d) {
+    if (noPolicy) policy = `${noPolicy}.`
+    else if (d) {
       if (d.isGlobalDefault) policy = plan.policies.some((p) => !p.isGlobalDefault) ? `No ${plan.appName} policy covers ${ctx.first}. The Global Default applies.` : `${plan.appName} has no policy of its own. The Global Default applies.`
       else {
         const via = plan.conflicts?.policies[0]?.deciderVia
@@ -1546,8 +1584,9 @@ export function narration(plan: EngineRun, props: AskProps): Narration {
     const missed = missedBefore(plan)
     if (missed.length > 2) bits.push(`Rules ${list(missed.map((r) => numWord(ruleNo(r))))} don't apply.`)
     else for (const r of missed) bits.push(`Rule ${numWord(ruleNo(r))} doesn't apply${failingOf(r)?.line ? `: ${failingOf(r)?.line}` : ''}.`)
-    if (landing) {
-      if (landing.index !== null) bits.push(landing.state === 'match' ? `Rule ${numWord(ruleNo(landing))} matches.` : `Rule ${numWord(ruleNo(landing))} can't tell.`)
+    if (landing && !noPolicy) {
+      if (refused) bits.push(`${refused.name} ${refused.detail.toLowerCase()}.`)
+      else if (landing.index !== null) bits.push(landing.state === 'match' ? `Rule ${numWord(ruleNo(landing))} matches.` : `Rule ${numWord(ruleNo(landing))} can't tell.`)
       else bits.push(landing.state === 'possible' ? "Otherwise, nothing else matches." : 'Nothing else matched.')
     }
     const rules = bits.join(' ')

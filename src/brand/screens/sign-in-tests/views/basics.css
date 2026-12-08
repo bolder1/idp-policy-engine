@@ -1,0 +1,570 @@
+/* -----------------------------------------------------------------------------
+   Basics (BasicsView.tsx): a phase view, drawn inside TryJourney's canvas (journey.css `.tj-canvas`, a size container
+   named `tj` that clips). The sentence's words and marks are brief.css's and brief-text.css's, the detail panel's body
+   is classic2.css's card body, the dock board.css's. What is here is the path: the four steps across the stage, the
+   line that joins them, the outcome's payoff with What they see under it, and the one panel under the row.
+
+   Scoped to .chk-basics: every sheet loads on every line, and only the Design line draws the view. Tokens only. Motion
+   moves the steps, the line's pieces, the picture and the panel (opacity, x, y, scaleX, rotateY); nothing here sets a
+   transform on any of them.
+   -------------------------------------------------------------------------- */
+
+.chk-basics {
+  /* The sentence's measure (spec 2.1: centred, at most 760 wide). */
+  --chk-basics-measure: 760px;
+  /* The path's measure across the stage, the gap the line crosses between two steps, and where the line runs (the
+     middle of a step's head, its kicker and name). */
+  --chk-basics-path: 1200px;
+  --chk-basics-gap: var(--space-9);
+  --chk-basics-line-y: 38px;
+  /* What they see's scale (round 1 of 5 Dec: Focus's 0.3, 144 × 92, read as a stamp here; the judge's round 2: at 0.6
+     the stage was mostly dots). focus2-see.css draws the 480-wide page at 0.3 in a 144 × 92 frame; at 0.75 it is
+     360 × 230, the payoff under the outcome. */
+  --chk-basics-see-at: 0.75;
+  --chk-basics-see-w: calc(144px * var(--chk-basics-see-at) / 0.3);
+  /* The page's height at that scale: the 480-wide sign-in page is 240 tall once its step chips go (below), so the frame
+     ends where the page does, with no empty band under it. */
+  --chk-basics-see-h: calc(72px * var(--chk-basics-see-at) / 0.3);
+  /* A taller canvas lowers the whole picture (sentence and path) by most of what it has over 700, up to twice the dock's
+     clearance, so at 1440 × 900 it sits nearer the canvas's middle than its top edge, and the tallest detail (the rule
+     list) still clears the dock; at 700 or less it stays where it is. */
+  --chk-basics-drop: clamp(0px, (100cqh - 700px) * 0.9, 2 * var(--space-16));
+  /* The outcome's column: the picture and the tile's pads around it. */
+  --chk-basics-payoff: calc(var(--chk-basics-see-w) + 2 * var(--space-6));
+  /* What they see draws its popover into this root (focus2-see.tsx), and its sheet reads --fc-*, which only Focus's
+     stage defines (focus.css `.rl-focus-root`): pointed here at the console's own tokens, as that stage's light set
+     points them. */
+  --fc-surface: var(--surface-raised);
+  --fc-sunken: var(--surface-sunken);
+  --fc-inset: var(--surface-inset);
+  --fc-line: var(--border-subtle);
+  --fc-line-2: var(--border-default);
+  --fc-line-3: var(--border-strong);
+  --fc-text: var(--text-primary);
+  --fc-text-2: var(--text-secondary);
+  --fc-text-3: var(--text-tertiary);
+  --fc-work: var(--focus-ring);
+  --fc-shadow: var(--el-mid);
+  --fc-shadow-focus: var(--el-high);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The canvas's top fade (journey.css `.tj-canvas::after`) is for the engine line's row, and this view has none: the
+   fade would ghost the question. */
+.tj-canvas:has(.chk-basics)::after {
+  content: none;
+}
+
+/* --- The sentence ------------------------------------------------------------------------ */
+
+/* The brief's own scope (`.rl-brief`, its light stage), so its words and marks read as the brief draws them. */
+.rl-brief.chk-basics__hero {
+  flex: none;
+  gap: var(--space-3);
+  width: min(100% - 2 * var(--space-8), var(--chk-basics-measure));
+  margin: 0 auto;
+  padding-top: calc(var(--space-8) + var(--chk-basics-drop));
+  text-align: center;
+}
+
+.chk-basics__question {
+  margin: 0;
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+/* The reply: BriefText0's sentence at its holder's size; ink words, the colour on its mark alone. Can't tell is the
+   kit's grey words (`.bx-canttell`), at the same size. */
+.chk-basics__reply {
+  font-size: var(--fs-2xl);
+  color: var(--text-primary);
+}
+.chk-basics__reply .rl-brief__sentence {
+  font-size: inherit;
+  font-weight: var(--fw-medium);
+  color: inherit;
+}
+
+/* --- The stage ------------------------------------------------------------------------------ */
+
+/* The rest of the canvas under the sentence. It fits at 1440 × 900 and 1280 × 800 with the form shut; with the form
+   open the row wraps, and a stage taller than the canvas scrolls rather than clip. Its foot clears the dock. */
+.chk-basics__stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  /* The path a short step under the sentence, so the question and its path read as one; it never moves when a step's
+     detail opens (the panel grows down). */
+  padding: var(--space-10) var(--space-8) var(--space-12);
+}
+
+/* The path: the three steps in a row, the outcome's column beside them standing two rows tall (its tile, then the
+   picture), and the open step's detail under the three. */
+.chk-basics__path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(var(--chk-basics-payoff), 1.2fr);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--chk-basics-gap);
+  row-gap: var(--space-6);
+  align-items: start;
+  max-width: var(--chk-basics-path);
+  margin: 0 auto;
+}
+.chk-basics__steps {
+  display: contents;
+}
+.chk-basics__at {
+  position: relative;
+  grid-row: 1;
+  min-width: 0;
+  list-style: none;
+}
+.chk-basics__at:not(.is-outcome) {
+  /* The three steps stand as tall as the tallest of them, so the row reads as one band. */
+  align-self: stretch;
+  display: flex;
+}
+.chk-basics__at.is-outcome {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* The one line: its piece in the gap before each step, all on the same height, so the four read as one path. */
+.chk-basics__join {
+  position: absolute;
+  top: var(--chk-basics-line-y);
+  right: 100%;
+  width: var(--chk-basics-gap);
+  height: 2px;
+  margin-top: -1px;
+  background: var(--border-strong);
+}
+/* Once the outcome stands, the line takes its tone: the path reads as the way to that answer. */
+.chk-basics__path:has(.chk-basics__at.is-outcome.is-allow) .chk-basics__join,
+.chk-basics__path:has(.chk-basics__at.is-outcome.is-mfa) .chk-basics__join {
+  background: var(--fb-positive-border);
+}
+.chk-basics__path:has(.chk-basics__at.is-outcome.is-deny) .chk-basics__join {
+  background: var(--fb-negative-border);
+}
+
+/* --- A step ---------------------------------------------------------------------------------- */
+
+/* A compact tile: its glyph, then the step (small, muted), the head (what was selected, Classic v2's words) and at most
+   one detail line. A press opens its detail under the row; the open one is selected, in blue, never orange. */
+.chk-basics__step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(2 * var(--chk-basics-line-y));
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+}
+button.chk-basics__step {
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+button.chk-basics__step:hover {
+  border-color: var(--border-strong);
+}
+button.chk-basics__step:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--focus-halo);
+}
+.chk-basics__step.is-open,
+button.chk-basics__step.is-open:hover {
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft);
+}
+
+.chk-basics__tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+/* A step that passed (the policy applies, the rule matches): its tile in the positive tone, so the path reads as a
+   run of passes to its answer. */
+.chk-basics__step.is-matched .chk-basics__tile {
+  background: var(--fb-positive-bg);
+  color: var(--fb-positive-fg);
+}
+
+/* Every face in the view (the question's, the sign-in's tile) draws its initials at the type floor, never the kit's
+   9-10px. */
+.chk-basics .bx-face {
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-xs);
+}
+.chk-basics__n {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.chk-basics__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.chk-basics__kicker {
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--text-tertiary);
+}
+.chk-basics__head {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.chk-basics__to {
+  margin: 0 var(--space-2);
+  vertical-align: -2px;
+  color: var(--text-tertiary);
+}
+.chk-basics__app {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  vertical-align: bottom;
+}
+
+/* The sign-in's pencil, in the step's top right corner (a press of its own, so not inside the step's button); the
+   step's words keep clear of it. */
+.chk-basics__edit.bb__act {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+/* The detail line: the type floor, its mark in the line's tone (Classic v2's meta tones). */
+.chk-basics__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+.chk-basics__line {
+  align-items: flex-start;
+}
+.chk-basics__lt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.chk-basics__then {
+  font-weight: var(--fw-semibold);
+}
+.chk-basics__mk {
+  display: inline-flex;
+  flex: none;
+  /* On the first line's middle when the words take two. */
+  height: 1.35em;
+  align-items: center;
+}
+.chk-basics__line.is-ok > .chk-basics__mk,
+.chk-basics__line.is-decision > .chk-basics__mk {
+  color: var(--fb-positive-fg);
+}
+.chk-basics__line.is-bad > .chk-basics__mk {
+  color: var(--fb-negative-fg);
+}
+.chk-basics__line.is-warn {
+  color: var(--fb-notice-fg);
+}
+.chk-basics__line.is-work {
+  color: var(--accent-strong);
+}
+.chk-basics__line.is-quiet {
+  color: var(--text-tertiary);
+}
+
+/* A zone that refused the sign-in before any rule (CHECK_TRUTH): the rule step in the deny tone, its edge, tile and
+   head, as Check access v3's refusal card has it. It opens nothing: the zone is said once, by its head. */
+.chk-basics__step.is-refusal {
+  border-color: var(--fb-negative-border);
+}
+.chk-basics__step.is-refusal .chk-basics__tile {
+  background: var(--fb-negative-bg);
+  color: var(--fb-negative-fg);
+}
+.chk-basics__step.is-refusal .chk-basics__head {
+  color: var(--fb-negative-fg);
+}
+
+/* --- The outcome: the payoff ---------------------------------------------------------------- */
+
+/* The payoff: the outcome's column is one card in the decision's own tone (never orange; Can't tell in grey, so it
+   never reads as a fourth decision; no decision: ink), its step on top saying what happens to the person, What they
+   see inside it. The step itself drops its own frame: the column is the frame. */
+.chk-basics__at.is-out {
+  --chk-basics-tone-fg: var(--text-primary);
+  --chk-basics-tone-bg: var(--surface-sunken);
+  --chk-basics-tone-border: var(--border-default);
+  box-sizing: border-box;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: 1px solid var(--chk-basics-tone-border);
+  border-radius: var(--radius-xl);
+  background: var(--chk-basics-tone-bg);
+  box-shadow: var(--el-mid);
+}
+.chk-basics__at.is-allow {
+  --chk-basics-tone-fg: var(--fb-positive-fg);
+  --chk-basics-tone-bg: var(--fb-positive-bg);
+  --chk-basics-tone-border: var(--fb-positive-border);
+}
+.chk-basics__at.is-mfa {
+  --chk-basics-tone-fg: var(--fb-positive-strong-fg);
+  --chk-basics-tone-bg: var(--fb-positive-strong-bg);
+  --chk-basics-tone-border: var(--fb-positive-strong-border);
+}
+.chk-basics__at.is-deny {
+  --chk-basics-tone-fg: var(--fb-negative-fg);
+  --chk-basics-tone-bg: var(--fb-negative-bg);
+  --chk-basics-tone-border: var(--fb-negative-border);
+}
+.chk-basics__at.is-depends {
+  --chk-basics-tone-fg: var(--text-secondary);
+}
+.chk-basics__at.is-out > .chk-basics__join {
+  /* The column's border and padding sit between the line and the step: the line ends at the card's edge. */
+  top: calc(var(--chk-basics-line-y) - 1px);
+}
+.chk-basics__step.is-out {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.chk-basics__step.is-out .chk-basics__tile {
+  width: 40px;
+  height: 40px;
+  background: var(--surface-raised);
+  color: var(--chk-basics-tone-fg);
+  box-shadow: var(--el-low);
+}
+.chk-basics__step.is-out .chk-basics__kicker {
+  color: var(--text-secondary);
+}
+.chk-basics__step.is-out .chk-basics__head {
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+  color: var(--chk-basics-tone-fg);
+  -webkit-line-clamp: 3;
+}
+.chk-basics__then-to {
+  margin: 0 var(--space-2);
+  vertical-align: -3px;
+  opacity: 0.7;
+}
+
+/* Can't tell: the fact it needs, added where it is missing (a secondary press, never orange). */
+.chk-basics__need {
+  display: flex;
+  padding-left: calc(40px + var(--space-4));
+}
+
+/* What they see, under the outcome, big: the frame from focus2-see.css's 144 × 92 at 0.3, the page scaled to match.
+   The scale is on the page's own plain span (as focus2-see.css has it), never on the Motion element around it. */
+.chk-basics__see {
+  display: flex;
+  justify-content: center;
+}
+/* On the payoff's tone, the picture stands on the page's own white with the card's edge. */
+.chk-basics__see .rl-f2see__label {
+  color: var(--text-secondary);
+}
+.chk-basics__see .rl-f2see__frame {
+  width: var(--chk-basics-see-w);
+  height: var(--chk-basics-see-h);
+}
+.chk-basics__see .rl-f2see__scale {
+  transform: scale(var(--chk-basics-see-at));
+}
+/* At this size the page's step chips ("Password · Google Authenticator · Signed in") are another saying of the path the
+   outcome's detail gives (round 2 of 5 Dec). The popover keeps them. */
+.chk-basics__see .rl-f2see__scale .tplay__bar {
+  display: none;
+}
+
+/* --- The detail ------------------------------------------------------------------------------ */
+
+/* One panel under the three steps: Classic v2's card body for the open step. The card's frame and head give way to
+   the panel (the step above says the head), so it reads as the step's detail, not a fifth card. */
+.chk-basics__detail {
+  grid-column: 1 / 4;
+  grid-row: 2;
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+}
+/* Its notch, under the step that opened it (the three steps' columns, the gap between them counted), so the panel reads
+   as that step's. The outcome's detail has none: the outcome stands beside the panel, ringed. The notch is a pseudo
+   element, so its turn is not on the Motion element. */
+.chk-basics__detail:not(.is-outcome)::before {
+  --chk-basics-col: calc((100% - 2 * var(--chk-basics-gap)) / 3);
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: calc(var(--chk-basics-col) / 2 + var(--chk-basics-k) * (var(--chk-basics-col) + var(--chk-basics-gap)) - 6px);
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  transform: rotate(45deg);
+}
+.chk-basics__detail.is-sign-in {
+  --chk-basics-k: 0;
+}
+.chk-basics__detail.is-policy {
+  --chk-basics-k: 1;
+}
+.chk-basics__detail.is-rule {
+  --chk-basics-k: 2;
+}
+.chk-basics__detail .bb__card.rl-c2__card,
+.chk-basics__detail .bb__card.rl-c2__card:hover {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.chk-basics__detail .rl-c2__card > .bb__cardhead {
+  display: none;
+}
+.chk-basics__detail .bb__cardbody {
+  padding: 0;
+}
+/* The outcome's and the sign-in's reading (board.css `.bb__if`) is a box of its own inside a card; inside the panel the
+   panel is the box. */
+.chk-basics__detail .bb__cardbody > .bb__if {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* A Deny's message wraps whole (classic2.css cuts it to one line with an ellipsis, which the inline-flex
+   `.bb__ifjourney` it sits in defeats: the quote ran past the panel). */
+.chk-basics .rl-c2__said {
+  white-space: normal;
+}
+
+/* --- A narrow stage (the form open): the row wraps, never clips ------------------------------- */
+
+/* Under 1000 the three steps keep their row and the outcome takes the next, its tile and the picture side by side, the
+   detail under it. The line's piece before the outcome would hang at a row's start, so it goes. */
+@container tj (max-width: 1000px) {
+  /* The wrapped path is two rows taller: it keeps the canvas's top, with no drop. */
+  .chk-basics {
+    --chk-basics-drop: 0px;
+  }
+  .chk-basics__stage {
+    padding-right: var(--space-6);
+    padding-left: var(--space-6);
+  }
+  .chk-basics__path {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    column-gap: var(--space-6);
+    --chk-basics-gap: var(--space-6);
+  }
+  .chk-basics__at.is-outcome {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .chk-basics__at.is-outcome > .chk-basics__step {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .chk-basics__at.is-outcome > .chk-basics__join {
+    display: none;
+  }
+  .chk-basics__detail {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  /* The panel is under the outcome's row here, away from the three steps: no notch. */
+  .chk-basics__detail:not(.is-outcome)::before {
+    content: none;
+  }
+}
+
+/* Narrower still, the picture goes under the outcome's tile. */
+@container tj (max-width: 640px) {
+  .chk-basics__at.is-outcome {
+    flex-direction: column;
+  }
+}
+
+/* --- The way onward ------------------------------------------------------------------------- */
+
+.chk-basics__onward {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-9);
+}
+
+/* --- Also applies ------------------------------------------------------------------------- */
+
+/* The first conflict, in its own title: the amber mark, secondary words, the type floor. */
+.chk-basics__also {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  max-width: var(--chk-basics-path);
+  margin: var(--space-6) auto 0;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+.chk-basics__also > svg {
+  flex: none;
+  color: var(--fb-notice-fg);
+}

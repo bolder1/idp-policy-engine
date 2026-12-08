@@ -1,0 +1,298 @@
+/* -----------------------------------------------------------------------------
+   This week (WeekView.tsx): a host view, drawn on the stage in place of the run (sign-in-tests.css `.sit__stage`,
+   a flex column). Its own scroller; the page in it is one column at a reading measure: the head, four tiles, the day
+   line under its caption, then the changes, each row with its share of the week.
+
+   Every card is the raised card (`.bx-card`: raised surface, subtle edge, --radius-lg, --el-low). The chart reads
+   as the Dashboard's (dashboard.css `.bdc-line`): round caps, ink for the policies as they are, the accent dashed for
+   the drafts, and a quiet scale on the left (0, the middle, the top). Scoped to .chk-week: every sheet loads on every line, and only the Design line draws
+   the view. Tokens only.
+   -------------------------------------------------------------------------- */
+
+.chk-week {
+  /* The page's measure, and the day line's height: named once, the theme has neither. */
+  --chk-week-measure: 880px;
+  --chk-week-plot: 120px;
+  /* The scale's column, left of the plot and the days. */
+  --chk-week-axis: var(--space-10);
+  container: chk-week / inline-size;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.chk-week__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  width: min(100%, var(--chk-week-measure));
+  margin: 0 auto;
+  padding: var(--space-8);
+}
+
+.chk-week__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.chk-week__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+/* --- The tiles: each a count of the week's sign-ins ----------------------------------------------- */
+
+.chk-week__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container chk-week (max-width: 560px) {
+  .chk-week__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chk-week__tile,
+.chk-week__chart,
+.chk-week__rows {
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+}
+
+.chk-week__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+}
+
+.chk-week__word {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.chk-week__n {
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* --- The day line ---------------------------------------------------------------------------- */
+
+.chk-week__chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-6);
+}
+
+/* The chart's title: the measure and the period, as the Changes heading is set. */
+.chk-week__caption {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.chk-week__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.chk-week__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The key's sample of its line: solid ink for today, the accent dashed for the drafts. */
+.chk-week__key::before {
+  content: '';
+  width: var(--space-8);
+  border-top: var(--bw-thick) solid var(--text-secondary);
+}
+
+.chk-week__key.is-drafts::before {
+  border-top-style: dashed;
+  border-top-color: var(--accent);
+}
+
+/* The plot with its scale on the left: the axis's three values (top, middle, 0) sit on their rules, quiet, at the type
+   floor. The days below keep the same left edge (`--chk-week-axis`), so each name stays under its point. */
+.chk-week__plotrow {
+  display: grid;
+  grid-template-columns: var(--chk-week-axis) minmax(0, 1fr);
+}
+
+.chk-week__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 var(--space-4) 0 0;
+  list-style: none;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+  color: var(--text-tertiary);
+}
+
+.chk-week__grid {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.chk-week__plot {
+  position: relative;
+  height: var(--chk-week-plot);
+}
+
+.chk-week__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chk-week__line {
+  fill: none;
+  stroke-width: var(--bw-thick);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chk-week__line.is-today {
+  stroke: var(--text-secondary);
+}
+
+.chk-week__line.is-drafts {
+  stroke: var(--accent);
+  stroke-dasharray: var(--space-3) var(--space-2);
+}
+
+/* The mask that draws the dashed line in: white is what a mask shows (luminance), not a colour on screen. Wider than
+   the line, so its round caps are revealed whole. */
+.chk-week__reveal {
+  fill: none;
+  stroke: white;
+  stroke-width: calc(var(--bw-thick) * 3);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* One column per day, so each name sits under its point (WeekView.tsx draws each point at its column's centre). */
+.chk-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  padding-left: var(--chk-week-axis);
+  font-size: var(--fs-xs);
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+/* --- The changes ----------------------------------------------------------------------------- */
+
+.chk-week__changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.chk-week__subhead {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.chk-week__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.chk-week__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.chk-week__row + .chk-week__row {
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+
+/* The change's mark, in its tone (the --fb-<tone>-fg ramp the decisions are said in); Can't tell's is grey. */
+.chk-week__mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.chk-week__mark.is-negative {
+  color: var(--fb-negative-fg);
+}
+
+.chk-week__mark.is-positive {
+  color: var(--fb-positive-fg);
+}
+
+.chk-week__mark.is-positive-strong {
+  color: var(--fb-positive-strong-fg);
+}
+
+.chk-week__mark.is-quiet {
+  color: var(--text-tertiary);
+}
+
+.chk-week__said {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The change, said as a noun: the row's subject. */
+.chk-week__kind {
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+
+/* A row's share of the week: how many sign-ins it stands for, so a kind's rows add up to its tile. Quiet and
+   right-aligned before the row's Run, in tabular figures so the shares line up. */
+.chk-week__share {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}

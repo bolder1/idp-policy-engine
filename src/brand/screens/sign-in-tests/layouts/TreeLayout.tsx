@@ -1,11 +1,14 @@
 import { motion } from 'motion/react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, ArrowUpRight, Ban, Check, CircleHelp, Clock, Gauge, Globe, KeyRound, ListFilter, MapPin, Minus, MonitorSmartphone, ShieldCheck, Split, Users, X, AppWindow, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Ban, Check, ChevronsUpDown, CircleHelp, Clock, Gauge, Globe, KeyRound, ListFilter, MapPin, Minus, MonitorSmartphone, ShieldCheck, Split, Users, X, AppWindow, type LucideIcon } from 'lucide-react'
 
 import { FALLBACK_NAME, memberGroupIds, type AccessDecision, type Policy, type User } from '../../../data'
 import { DECISION_WORDS, decisionsOr } from '../../../decision-words'
 import { Face } from '../../../faces'
 import { AppLogo } from '../../../logos/AppLogo'
+import { DEFAULT_DENY_SCREEN } from '../../../deny-screen'
+import { NO_POLICY_NAME, isNoPolicy } from '../../../no-global-default'
+import { shows } from '../../../rollout'
 import { useBrand } from '../../../store'
 import type { LineStatus } from '../../testing/evidence'
 import type { SignInScreens } from '../../testing/screens-of'
@@ -18,9 +21,11 @@ import { expectMark, traceResult, type TraceResult } from '../journey'
 import { Spinner } from '../PolicyStack'
 import { ValueMark } from '../SignInCard'
 import { groupNamesOf } from '../sign-in-card'
+import { addressSaid, refusalOf, truthRun } from './directions-model'
 import { RunStage, type StageView } from './RunStage'
 import { SignInRow } from './shared/SignInRow'
 import type { RunLayoutProps } from './types'
+import { lastRowTitle } from './tree-words'
 import './tree.css'
 
 /* -----------------------------------------------------------------------------
@@ -205,6 +210,37 @@ const LABEL_H = 32
 const PAD = { left: 28, right: 28 }
 /** The map's width with the wide columns (tree.css): a view with less room takes the tight ones. */
 const WIDE_W = 1256
+/** The same, complete (TREE_COMPLETE, tree.css `.is-complete`): 180 + 196 + 232 + 240 and three 64 px gaps. Under it the
+    tight columns (48 px gaps, 992 wide) fit the 1004 px room a 1440 window keeps with the Check access panel open. */
+const COMPLETE_WIDE_W = 1040
+/** The tight columns' width, complete (tree.css `.is-complete.is-tight`): under it the snug ones (`.is-snug`, 886 wide). */
+const COMPLETE_TIGHT_W = 992
+/** RunStage's own top pad; complete, the room starts this far under the sign-in row instead, if that is lower. */
+const STAGE_TOP = 64
+const ROW_GAP = 24
+/** Between the map's right edge and the icon rail laid over the stage. */
+const RAIL_GAP = 12
+
+/** The icon rail the page lays over the stage's right edge (the Simulator's tools), if there is one. */
+function railOf(sc: HTMLElement): HTMLElement | null {
+  let host: HTMLElement | null = sc.closest<HTMLElement>('.rstage')
+  for (let i = 0; i < 5 && host; i++) {
+    const r = host.querySelector<HTMLElement>('.sim-tools')
+    if (r) return r
+    host = host.parentElement
+  }
+  return null
+}
+
+/* The Tree, complete (owner, 7 Dec 2026: "doesn't feel very complete … fix the alignment, functions, complete the whole
+   view"). rollout.ts `treeComplete`, Design only until he checks. On: one route wired end to end for every outcome (a
+   sign-in no policy covers ends on a "No policy covers …" node, never a rule hanging on its own), every card's head on
+   the spine, one gap between every column, the map inside the room with the panel open, the sign-in said once (the row
+   above keeps it; the root is a slim start node), and every card says its state under its name ("Not in it", "First
+   match", "No match · Who", "Not reached"). Off: the Tree as it was. */
+const TREE_COMPLETE: boolean = shows('treeComplete')
+/** The stand-in decider's node, at the end of the policy column. */
+const STAND_IN_K = 'p:no-policy'
 const CORNER = 10
 
 /* A branch: out of the source, along to the trunk, round a corner, up or
@@ -226,6 +262,12 @@ function offsetIn(el: HTMLElement, root: HTMLElement): { x: number; y: number } 
     x += e.offsetLeft
     y += e.offsetTop
     e = e.offsetParent as HTMLElement | null
+    /* An offset is from the parent's padding edge: complete, a port inside a card (a rule's head, the verdict) counts
+       the card's border too, so it lands on the spine with the policies, not a pixel under it. */
+    if (TREE_COMPLETE && e && e !== root) {
+      x += e.clientLeft
+      y += e.clientTop
+    }
   }
   return { x, y }
 }
@@ -258,7 +300,10 @@ type NodeState = 'hidden' | 'skel' | 'working' | 'route' | 'passed' | 'quiet' | 
 function NameLine({ name, skel }: { name: string; skel: boolean }) {
   return (
     <span className="rl-tree__namewrap">
-      <span className={`rl-tree__name${skel ? ' is-hidden' : ''}`}>{name}</span>
+      {/* Complete: two lines at most on every card, so the heads keep one height; the whole name on rest. */}
+      <span className={`rl-tree__name${skel ? ' is-hidden' : ''}`} title={TREE_COMPLETE && !skel ? name : undefined}>
+        {name}
+      </span>
       {skel && <span className="rl-tree__skel is-over" aria-hidden />}
     </span>
   )
@@ -313,6 +358,25 @@ function Side({ working, open }: { working: boolean; open: { label: string; go: 
   )
 }
 
+/** A card's state, said under its name (TREE_COMPLETE): "Not in it", "First match", "No match · Who". */
+interface Say {
+  text: string
+  tone: 'route' | 'fail' | 'notice' | 'quiet'
+}
+
+/* The name over its state line: one line kept from the first frame (a bar until the engine reaches it), so the card
+   never changes height as the words land. */
+function NameAndSay({ name, skel, say }: { name: string; skel: boolean; say: Say }) {
+  return (
+    <span className="rl-tree__body">
+      <NameLine name={name} skel={skel} />
+      <span className={`rl-tree__say is-${say.tone}`} title={say.text || undefined}>
+        {say.text}
+      </span>
+    </span>
+  )
+}
+
 /** One policy of the application, compact: its number and its name. */
 const PolicyNode = memo(function PolicyNode({
   p,
@@ -323,6 +387,7 @@ const PolicyNode = memo(function PolicyNode({
   animate,
   onOpen,
   peek,
+  say,
 }: {
   p: EnginePolicy
   state: NodeState
@@ -333,6 +398,8 @@ const PolicyNode = memo(function PolicyNode({
   animate: boolean
   onOpen: (id: string) => void
   peek: Peek
+  /** Its state under its name (TREE_COMPLETE); absent, the card is its number and name only. */
+  say?: Say
 }) {
   const shown = state !== 'hidden'
   const k = `p:${p.policyId}`
@@ -354,13 +421,37 @@ const PolicyNode = memo(function PolicyNode({
       >
         <WhyHit k={k} peek={peek} className="rl-tree__hit">
           <span className="rl-tree__num">{p.order}</span>
-          <NameLine name={p.name} skel={state === 'skel'} />
+          {say ? <NameAndSay name={p.name} skel={state === 'skel'} say={say} /> : <NameLine name={p.name} skel={state === 'skel'} />}
         </WhyHit>
         <Side working={state === 'working'} open={landed ? { label: `Open ${p.name}`, go: () => onOpen(p.policyId) } : null} />
       </div>
     </motion.div>
   )
 })
+
+/* A sign-in no policy covers (TREE_COMPLETE): the stand-in decider (no-global-default.ts NO_POLICY) as the policy
+   column's last node, on the route, so the walk runs root → "No policy covers …" → the answer with no gap and no rule
+   hanging on its own. It is in no list, so it has no number and nothing to open; resting on it says why. */
+function StandInNode({ who, state, animate, peek, passed }: { who: string; state: 'hidden' | 'skel' | 'route'; animate: boolean; peek: Peek; passed: boolean }) {
+  const shown = state !== 'hidden'
+  const k = STAND_IN_K
+  const on = state === 'route'
+  return (
+    <motion.div className="rl-tree__slot" initial={animate ? { opacity: 0 } : false} animate={{ opacity: shown ? 1 : 0 }} transition={{ duration: animate ? 0.2 : 0 }} aria-hidden={!shown}>
+      <div className={`rl-tree__card rl-tree__pol rl-tree__standin is-${state}${peek.shown === k ? ' is-peek' : ''}`} data-card data-k={k} data-anchor="" {...hoverProps(k, peek)}>
+        <WhyHit k={k} peek={peek} className="rl-tree__hit">
+          {/* An empty chip until the engine reaches it, like a numbered policy's skeleton: the mark would give the answer away. */}
+          <span className="rl-tree__num" aria-hidden>
+            {on && <Ban size={12} strokeWidth={2.2} />}
+          </span>
+          {/* The decision is the answer card's to say; this says only why the walk ends here. */}
+          <NameAndSay name={`No policy covers ${who}`} skel={!on} say={{ text: on ? (passed ? 'Not in any policy' : 'No policy on this app') : '', tone: 'route' }} />
+        </WhyHit>
+        <span className="rl-tree__side" />
+      </div>
+    </motion.div>
+  )
+}
 
 /* One check row inside a rule: its category's icon and word, what the rule
    asks for (or, failing, what failed), and its mark — the spinner while it
@@ -419,6 +510,9 @@ function RuleNode({
   onAdd,
   fact,
   peek,
+  say,
+  ifNot = false,
+  risk,
 }: {
   r: EngineRule
   s: number
@@ -435,6 +529,13 @@ function RuleNode({
   /** The person's way in, under a who that passed: "Maya Iyer · via Engineering". */
   fact: string
   peek: Peek
+  /** Its state under its name (TREE_COMPLETE). Once the run has landed only the rule the walk stopped at keeps its
+      check rows; the rest are a head and that line (their rows stay in the why card). */
+  say?: Say
+  /** The answer Depends (TREE_COMPLETE): the last row is the "if not" branch, so it says its decision. */
+  ifNot?: boolean
+  /** A step-up decided by the sign-in's risk (TREE_COMPLETE): one more row on the rule the walk stopped at, the score. */
+  risk?: { score: number | null; profile: string }
 }) {
   const k = `r:${r.id}`
   const last = r.index === null
@@ -485,12 +586,25 @@ function RuleNode({
           {read.map((row, k) => (
             <CheckLine key={row.key} row={row} phase={checkPhase(r, k, s)} animate={animate} fact={fact} onAdd={row.missing ? () => onAdd(row.missing!) : undefined} />
           ))}
+          {risk && landed && state === 'route' && (
+            <li className="rl-tree__row is-risk" title={`${risk.profile} sets the step for this score`}>
+              <Gauge className="rl-tree__ricon" size={13} strokeWidth={2} aria-hidden />
+              <span className="rl-tree__rword">Risk</span>
+              <span className="rl-tree__rtext">
+                <span>{risk.score === null ? NOT_STATED_WORD : `Score ${risk.score} decides`}</span>
+              </span>
+              <span className="rl-tree__rmark" />
+            </li>
+          )}
         </ul>
       )
     }
   }
+  if (say && landed && !(state === 'route' && !last)) rows = null
   const skel = result === 'waiting'
-  const then = last ? DECISION_WORDS[r.decision] : state === 'off' ? 'Off' : ''
+  /* Complete: the last row's decision only where it is the "if not" branch of a Depends. Landed on, the answer card
+     beside it says the decision; never reached, it is no second answer. */
+  const then = say ? (last && ifNot && (state === 'unknown' || state === 'route') ? DECISION_WORDS[r.decision] : '') : last ? DECISION_WORDS[r.decision] : state === 'off' ? 'Off' : ''
   return (
     <motion.div
       className="rl-tree__slot"
@@ -510,12 +624,42 @@ function RuleNode({
         <div className="rl-tree__rhead" data-port>
           <WhyHit k={k} peek={peek} className="rl-tree__hit">
             <span className="rl-tree__num">{last ? '✱' : (r.index ?? 0) + 1}</span>
-            <NameLine name={r.name} skel={skel && !last} />
+            {say ? <NameAndSay name={r.name} skel={skel && !last} say={say} /> : <NameLine name={r.name} skel={skel && !last} />}
             {then && <span className={`rl-tree__then${skel ? ' is-hidden' : ''}`}>{then}</span>}
           </WhyHit>
           {!last && <Side working={state === 'working'} open={landed && policyId ? { label: `Open rule ${(r.index ?? 0) + 1}`, go: () => onOpen(policyId, r.id) } : null} />}
         </div>
         {rows}
+      </div>
+    </motion.div>
+  )
+}
+
+/* A run of rules folded to one quiet card (TREE_COMPLETE): two or more in a row that did not match, or were not
+   reached, read as one line so a long policy keeps the map at its words' size. Pressing it shows them all. */
+interface Fold {
+  id: string
+  start: number
+  end: number
+  kind: 'fail' | 'quiet'
+  name: string
+  say: string
+}
+
+function FoldNode({ f, state, animate, onOpen }: { f: Fold; state: NodeState; animate: boolean; onOpen: (id: string) => void }) {
+  const shown = state !== 'hidden'
+  const skel = state === 'skel'
+  return (
+    <motion.div className="rl-tree__slot" initial={animate ? { opacity: 0 } : false} animate={{ opacity: shown ? 1 : 0 }} transition={{ duration: animate ? 0.2 : 0 }} aria-hidden={!shown}>
+      <div className={`rl-tree__card rl-tree__rule rl-tree__fold is-${skel ? 'skel' : f.kind}`} data-card data-k={f.id}>
+        <div className="rl-tree__rhead" data-port>
+          <button type="button" className="rl-tree__hit rl-tree__whybtn" aria-expanded={false} aria-label={`Show ${f.name.split(' · ')[0].toLowerCase()}`} onClick={() => onOpen(f.id)} disabled={skel}>
+            <span className="rl-tree__num" aria-hidden>
+              <ChevronsUpDown size={12} strokeWidth={2.2} />
+            </span>
+            <NameAndSay name={f.name} skel={skel} say={{ text: f.say, tone: f.kind === 'fail' ? 'fail' : 'quiet' }} />
+          </button>
+        </div>
       </div>
     </motion.div>
   )
@@ -562,12 +706,36 @@ interface WhyBody {
   pairs: WhyPair[]
 }
 
-function WhyCard({ body, box, below, mapH, mapW }: { body: WhyBody; box: Box; below: boolean; mapH: number; mapW: number }) {
+/** A lens keeps the hover card this far inside the stage's view (screen px). */
+const WHY_EDGE_PX = 8
+
+/** `clamp` (a lens, spec 5 Dec, 2.2): the card is kept inside the stage's view, not only the map, so it never runs off
+    the right edge of a map wider than the view. Measured once it stands, at the world's zoom (RunStage sets it on
+    `.rstage__world`); the shift is a left offset, never a transform on the motion element. */
+function WhyCard({ body, box, below, mapH, mapW, clamp = false }: { body: WhyBody; box: Box; below: boolean; mapH: number; mapW: number; clamp?: boolean }) {
   const width = Math.max(box.w, 288)
-  const left = Math.max(0, Math.min(box.x, mapW - width))
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [dx, setDx] = useState(0)
+  const dxNow = useRef(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const view = el?.closest<HTMLElement>('.rstage__scroll')
+    if (!clamp || !el || !view) return
+    const z = Number(el.closest<HTMLElement>('.rstage__world')?.style.zoom) || 1
+    const r = el.getBoundingClientRect()
+    const v = view.getBoundingClientRect()
+    /* Where it stands unshifted, on screen; then back inside the right edge, and never past the left. */
+    const from = r.left - dxNow.current * z
+    const shift = Math.max(Math.min(0, v.right - WHY_EDGE_PX - (from + r.width)), v.left + WHY_EDGE_PX - from)
+    const next = Math.round(shift / z)
+    if (next === dxNow.current) return
+    dxNow.current = next
+    setDx(next)
+  }, [clamp, box.x, box.y, box.w, box.h, below, mapW, mapH])
+  const left = Math.max(0, Math.min(box.x, mapW - width)) + dx
   const pos: CSSProperties = below ? { left, top: box.y + box.h + 8, width } : { left, bottom: mapH - box.y + 8, width }
   return (
-    <motion.div id={WHY_ID} role="note" className={`rl-tree__why is-${body.tone}`} data-card style={pos} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.14 }}>
+    <motion.div ref={ref} id={WHY_ID} role="note" className={`rl-tree__why is-${body.tone}`} data-card style={pos} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.14 }}>
       <p className="rl-tree__wtitle">{body.title}</p>
       {body.pairs.length > 0 && (
         <ul className="rl-tree__wpairs">
@@ -602,19 +770,27 @@ function WhyCard({ body, box, below, mapH, mapW }: { body: WhyBody; box: Box; be
 type ColId = 'root' | 'pol' | 'rules' | 'out'
 const COLS: readonly ColId[] = ['root', 'pol', 'rules', 'out']
 
-export default function TreeLayout(props: RunLayoutProps) {
+export default function TreeLayout(given: RunLayoutProps) {
+  /* On a refusal by a zone's deny list every numbered rule is Not reached (CHECK_TRUTH, directions-model truthRun). */
+  const truth = truthRun(given.plan)
+  const props = truth === given.plan ? given : { ...given, plan: truth }
   const { plan, s, running, animate, reduced, jumped, runKey, form, rows: rowsRead, asGroup, screens, expected, weaker, changed, onPressPerson, onOpenPolicy, onOpenRule, onAdd } = props
   const brand = useBrand()
   const { users, groups, apps, zones } = brand
   const tenant = props.policies ?? brand.policies
   const stage = useRef<StageView | null>(null)
   const mapRef = useRef<HTMLDivElement | null>(null)
+  /* Complete: the folds pressed open this run. */
+  const [unfold, setUnfold] = useState<readonly string[]>([])
 
   const person = users.find((u) => u.id === form.personId) ?? null
   const app = apps.find((a) => a.id === form.appId) ?? null
   const groupName = (id: string) => groups.find((g) => g.id === id)?.name ?? id
   const userName = (id: string) => users.find((u) => u.id === id)?.name ?? id
   const tone = toneOf(plan)
+  /* Drawn as a lens of Access checks (spec 5 Dec, 2.2): the lens switch first in the dock, Fit to view alone after it,
+     and the hover card kept inside the view. */
+  const lens = !!props.lenses
 
   /* Where the run is. */
   const decidingAt = plan.steps.findIndex((st) => st.kind === 'deciding')
@@ -668,7 +844,8 @@ export default function TreeLayout(props: RunLayoutProps) {
       case 'unknown':
         return 'unknown'
       case 'possible':
-        return i === landing ? 'route' : 'unknown'
+        /* Complete, on a Depends: the "if not" row decided nothing, so it is one more amber branch, never the route. */
+        return i === landing && !dependsRoute ? 'route' : 'unknown'
       case 'off':
         return 'off'
       default:
@@ -679,7 +856,41 @@ export default function TreeLayout(props: RunLayoutProps) {
   // --- The edges at this step ---
 
   const decider = deciderIdx >= 0 ? plan.policies[deciderIdx] : undefined
+  const refused = refusalOf(plan)
   const deciderPolicy = decider ? tenant.find((p) => p.id === decider.policyId) : undefined
+  /* Complete, on a Depends: nothing decided, so the route ends at the policy. Its rules that could still decide, and
+     its last row, are equal amber branches, each wired on into the answer; the rules column centres on the policy. */
+  const dependsRoute = TREE_COMPLETE && plan.outcome.status === 'depends' && !!decider
+  /* Complete: no policy covers the person, so the stand-in decides (engine-run.ts, no-global-default.ts). It is in no
+     list, so it gets its own node on the route and the rules column goes: its one row ("Nothing else matched") adds
+     nothing the node does not say. */
+  const standIn = TREE_COMPLETE && !plan.empty && (isNoPolicy(plan.decider?.id) || isNoPolicy(plan.outcome.policyId) || (deciderIdx < 0 && plan.rules.length > 0))
+  const standInState: 'hidden' | 'skel' | 'route' = !standIn || !policiesIn ? 'hidden' : landed || outDrawing || (plan.at.found >= 0 && s >= plan.at.found) ? 'route' : 'skel'
+  /* Complete: runs of rules that did not match, or were never reached, fold to one card each (two or more in a row).
+     The rules after the walk stopped were never read, so they fold from the first frame; the misses above it once the
+     run has landed, so the engine is seen reading each. A fold pressed open stays open for the run. */
+  const folds: Fold[] = []
+  if (TREE_COMPLETE && !standIn && !dependsRoute && landing !== null) {
+    const catOf = (r: EngineRule, i: number): Fold['kind'] | null =>
+      i === landing ? null : r.state === 'not-reached' ? 'quiet' : r.state === 'no-match' && landed && !running ? 'fail' : null
+    let i = 0
+    while (i < plan.rules.length) {
+      const c = catOf(plan.rules[i], i)
+      let j = i
+      while (c && j + 1 < plan.rules.length && catOf(plan.rules[j + 1], j + 1) === c) j++
+      if (c && j > i && !unfold.includes(`f:${plan.rules[i].id}`)) {
+        const run = plan.rules.slice(i, j + 1)
+        const nums = run.filter((r) => r.index !== null).map((r) => (r.index as number) + 1)
+        const head = nums.length > 1 ? `Rules ${nums[0]}–${nums[nums.length - 1]}` : `Rule ${nums[0]}`
+        const name = run.some((r) => r.index === null) ? `${head} · ${FALLBACK_NAME}` : head
+        const words = [...new Set(run.map((r) => (r.failing !== null ? r.checks[r.failing]?.word : undefined)))]
+        const say = c === 'quiet' ? 'Not reached' : words.length === 1 && words[0] ? `No match · ${words[0]}` : 'No match'
+        folds.push({ id: `f:${plan.rules[i].id}`, start: i, end: j, kind: c, name, say })
+      }
+      i = j + 1
+    }
+  }
+  const foldAt = (i: number) => folds.find((f) => i >= f.start && i <= f.end)
   const edges: Edge[] = []
   if (policiesIn) {
     for (const p of plan.policies) {
@@ -695,14 +906,21 @@ export default function TreeLayout(props: RunLayoutProps) {
       else edges.push({ id, from: 'root', to: `p:${p.policyId}`, kind: st === 'passed' ? 'passed' : st === 'off' ? 'off' : 'quiet', trunk: 'source', label: branchWords(p), labelKind: 'quiet', title: p.tip || p.reason, grow: p.scanned })
     }
   }
-  if (rulesIn && decider) {
+  if (standInState === 'route') edges.push({ id: 'e:standin', from: 'root', to: STAND_IN_K, kind: 'route', trunk: 'source', label: '', labelKind: 'route', grow: true })
+  if (rulesIn && decider && !standIn) {
     plan.rules.forEach((r, i) => {
       const st = ruleState(r, i)
       if (st === 'hidden' || st === 'skel') return
+      const f = foldAt(i)
+      if (f) {
+        if (i === f.start) edges.push({ id: `e:${f.id}`, from: `p:${decider.policyId}`, to: f.id, kind: f.kind === 'fail' ? 'fail' : 'quiet', trunk: 'source', label: '', labelKind: 'quiet', grow: false })
+        return
+      }
       const base = { id: `e:r:${r.id}`, from: `p:${decider.policyId}`, to: `r:${r.id}`, trunk: 'source' as const }
       const fail = r.failing !== null ? r.checks[r.failing] : undefined
       if (st === 'working') edges.push({ ...base, kind: 'ask', label: '', labelKind: 'ask', grow: true })
-      else if (st === 'route') edges.push({ ...base, kind: 'route', label: r.index === null ? (r.state === 'possible' ? 'if not' : 'none matched') : 'first match', labelKind: 'route', grow: true })
+      /* A refusal by a zone's deny list (CHECK_TRUTH): the row was reached before any rule, not after none matched. */
+      else if (st === 'route') edges.push({ ...base, kind: 'route', label: r.index === null ? (r.state === 'possible' ? 'if not' : refused ? 'before any rule' : 'none matched') : 'first match', labelKind: 'route', grow: true })
       else if (st === 'fail') edges.push({ ...base, kind: 'fail', label: fail ? `✕ ${fail.word}` : 'no match', labelKind: 'fail', title: r.miss, grow: true })
       else if (st === 'unknown') edges.push({ ...base, kind: 'unknown', label: "can't tell", labelKind: 'notice', grow: true })
       else if (st === 'off') edges.push({ ...base, kind: 'off', label: 'switched off', labelKind: 'quiet', grow: false })
@@ -713,8 +931,12 @@ export default function TreeLayout(props: RunLayoutProps) {
     for (const a of also) edges.push({ id: `e:g:${a.c.policyId}`, from: `p:${a.c.policyId}`, to: `g:${a.c.policyId}`, kind: a.conflict ? 'also' : 'also-info', trunk: 'near', label: '', labelKind: 'quiet', grow: false })
   }
   /* The route's last hop, into the answer: from the rule the walk stopped at, else the policy, else the sign-in. */
-  const outFrom = landRule && rulesIn ? `r:${landRule.id}` : decider ? `p:${decider.policyId}` : 'root'
-  if (outDrawing || (landed && plan.at.outcome >= 0)) edges.push({ id: 'e:out', from: outFrom, to: 'out', kind: landed ? 'route' : 'ask', trunk: 'source', label: '', labelKind: 'route', grow: true })
+  const outFrom = standIn ? STAND_IN_K : landRule && rulesIn ? `r:${landRule.id}` : decider ? `p:${decider.policyId}` : 'root'
+  if (dependsRoute && rulesIn && (outDrawing || (landed && plan.at.outcome >= 0))) {
+    plan.rules.forEach((r, i) => {
+      if (ruleState(r, i) === 'unknown') edges.push({ id: `e:o:${r.id}`, from: `r:${r.id}`, to: 'out', kind: landed ? 'unknown' : 'ask', trunk: 'source', label: '', labelKind: 'notice', grow: true })
+    })
+  } else if (outDrawing || (landed && plan.at.outcome >= 0)) edges.push({ id: 'e:out', from: outFrom, to: 'out', kind: landed ? 'route' : 'ask', trunk: 'source', label: '', labelKind: 'route', grow: true })
   else if (landed && plan.empty) edges.push({ id: 'e:out', from: 'root', to: 'out', kind: 'quiet', trunk: 'source', label: '', labelKind: 'quiet', grow: false })
 
   // --- Measuring: the columns onto the spine, then every node's box ---
@@ -723,6 +945,10 @@ export default function TreeLayout(props: RunLayoutProps) {
   const [geo, setGeo] = useState<{ boxes: Boxes; w: number; h: number }>({ boxes: {}, w: 0, h: 0 })
   const [tick, setTick] = useState(0)
   const [compact, setCompact] = useState(false)
+  /* Complete: the snug columns (a 1440 window with the panel open), and the stage's room kept free of the row and rail. */
+  const [snug, setSnug] = useState(false)
+  const [room, setRoom] = useState<{ right: number; top: number }>({ right: PAD.right, top: STAGE_TOP })
+  const lastFree = useRef(-1)
   const pendingFit = useRef<{ jump: boolean } | null>({ jump: true })
 
   /* A new run, or one drawn settled at once: the whole map in view. */
@@ -743,7 +969,36 @@ export default function TreeLayout(props: RunLayoutProps) {
     if (!map) return
     /* A view too narrow for the map at its words' size (a 1280 window): the tighter columns, so fit keeps zoom 1. */
     const sc = map.closest<HTMLElement>('.rstage__scroll')
-    if (sc) {
+    if (sc && TREE_COMPLETE) {
+      /* Complete: the room is what the view keeps free — under the sign-in row, and left of the icon rail laid over the
+         stage's right edge — so the map never runs under either. */
+      const v = sc.getBoundingClientRect()
+      const rail = railOf(sc)
+      const rb = rail?.getBoundingClientRect()
+      const right = rb && rb.width > 0 && rb.left < v.right && rb.right > v.left ? Math.max(PAD.right, Math.ceil(v.right - rb.left) + RAIL_GAP) : PAD.right
+      const row = sc.closest('.rstage')?.querySelector<HTMLElement>('.sir')
+      const rowB = row?.getBoundingClientRect()
+      const top = rowB && rowB.height > 0 ? Math.max(STAGE_TOP, Math.ceil(rowB.bottom - v.top) + ROW_GAP) : STAGE_TOP
+      if (right !== room.right || top !== room.top) {
+        setRoom({ right, top })
+        pendingFit.current = { jump: true }
+        return
+      }
+      const free = sc.clientWidth - PAD.left - right
+      const tight = free > 0 && free < COMPLETE_WIDE_W
+      const snugNow = free > 0 && free < COMPLETE_TIGHT_W
+      if (tight !== compact || snugNow !== snug) {
+        setCompact(tight)
+        setSnug(snugNow)
+        pendingFit.current = { jump: true }
+        return
+      }
+      /* The panel opening or shutting, or the window resized: fit again to the room it leaves. */
+      if (Math.abs(free - lastFree.current) > 1) {
+        if (lastFree.current >= 0) pendingFit.current = { jump: true }
+        lastFree.current = free
+      }
+    } else if (sc) {
       const room = sc.clientWidth - PAD.left - PAD.right
       const tight = room > 0 && room < WIDE_W
       if (tight !== compact) {
@@ -757,6 +1012,16 @@ export default function TreeLayout(props: RunLayoutProps) {
     for (const c of COLS) {
       const col = map.querySelector<HTMLElement>(`[data-col="${c}"]`)
       const anchor = col?.querySelector<HTMLElement>('[data-anchor]')
+      /* A column with no chosen node (complete, a Depends' rules): the middle of its cards sits on the spine. */
+      if (col && !anchor && col.hasAttribute('data-centre')) {
+        const cards = col.querySelectorAll<HTMLElement>('[data-k^="r:"]')
+        if (cards.length > 0) {
+          const a = offsetIn(cards[0], map).y
+          const last = cards[cards.length - 1]
+          centre[c] = (a + offsetIn(last, map).y + last.offsetHeight) / 2 - offsetIn(col, map).y
+        }
+        continue
+      }
       if (!col || !anchor) continue
       const port = anchor.querySelector<HTMLElement>('[data-port]') ?? anchor
       centre[c] = offsetIn(port, map).y - offsetIn(col, map).y + port.offsetHeight / 2
@@ -802,6 +1067,9 @@ export default function TreeLayout(props: RunLayoutProps) {
     map.querySelectorAll('[data-col]').forEach((c) => ro.observe(c))
     const sc = map.closest('.rstage__scroll')
     if (sc) ro.observe(sc)
+    /* Complete: the sign-in row above the map changes height as it folds; the room under it follows. */
+    const row = TREE_COMPLETE ? sc?.closest('.rstage')?.querySelector('.sir') : null
+    if (row) ro.observe(row)
     return () => ro.disconnect()
   }, [])
   void tick
@@ -822,6 +1090,8 @@ export default function TreeLayout(props: RunLayoutProps) {
   const facts = sentenceTokens(rowsRead)
     .filter((t) => t !== 'person' && t !== 'app')
     .map((t) => tokenValue(t, form, ctx))
+    /* A stated address is said as its place, never the IP (CHECK_TRUTH). */
+    .map((v) => (v.token === 'from' && !v.unset ? { ...v, text: addressSaid(v.text, form.address) } : v))
     .filter((v) => !v.unset || depends)
     .map((v) => ({ v, text: v.unset ? UNSTATED[v.token] : v.token === 'risk' ? `Risk score ${v.text}` : v.text }))
   const groupLine = asGroup ? `A member of ${asGroup}` : person ? groupNamesOf(person, groups).join(', ') : ''
@@ -838,6 +1108,7 @@ export default function TreeLayout(props: RunLayoutProps) {
     if (hoverK) setHoverK(null)
     if (focusK) setFocusK(null)
     if (pinK) setPinK(null)
+    if (unfold.length > 0) setUnfold([])
   }
   const shownK = interactive ? (hoverK ?? focusK ?? pinK) : null
   const peek: Peek = {
@@ -868,7 +1139,75 @@ export default function TreeLayout(props: RunLayoutProps) {
   })
   const thenWords = (r: EngineRule) => `Then ${DECISION_WORDS[r.decision]}`
 
+  /* Complete: each card's state in words, the why card's own ("Not in it", "No match · Who"), said at rest. */
+  const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
+  const policySay = (p: EnginePolicy, st: NodeState): Say | undefined => {
+    if (!TREE_COMPLETE) return undefined
+    switch (st) {
+      case 'route': {
+        if (p.isGlobalDefault) return { text: 'Fallback', tone: 'route' }
+        /* The root already says the person's groups: a policy that takes in every one of them says so plainly, and
+           names a group only when it is one of several. */
+        const pol = tenant.find((x) => x.id === p.policyId)
+        const mine = person ? memberGroupIds(person) : []
+        const whole = !!pol && !!person && !pol.audience.everyone && !pol.audience.userIds.includes(person.id) && mine.length > 0 && mine.every((g) => pol.audience.groupIds.includes(g))
+        return { text: asGroup || whole ? 'Covers this sign-in' : cap(coverWords(pol, person, false, groupName)), tone: 'route' }
+      }
+      case 'also':
+        return { text: 'Also covers · not used', tone: 'notice' }
+      case 'also-info':
+        return { text: 'Also covers · not used', tone: 'quiet' }
+      case 'passed':
+        return { text: cap(branchWords(p)) || 'Not in it', tone: 'quiet' }
+      case 'off':
+        return { text: cap(branchWords(p)) || 'Switched off', tone: 'quiet' }
+      case 'quiet':
+        return { text: 'Not reached', tone: 'quiet' }
+      default:
+        return { text: '', tone: 'quiet' }
+    }
+  }
+  /* Complete: a step-up decided — the sign-in's risk score is why the rule's Then gave what it gave. */
+  const stepUp = TREE_COMPLETE ? plan.outcome.stepUp : undefined
+  const ruleSay = (r: EngineRule, st: NodeState): Say | undefined => {
+    if (!TREE_COMPLETE) return undefined
+    const last = r.index === null
+    switch (st) {
+      case 'route':
+        /* A step-up decided by the sign-in's risk: the rule's Risk row says the score, once. */
+        if (!last) return { text: 'First match', tone: 'route' }
+        return { text: refused ? 'Before any rule' : r.state === 'possible' ? 'If no rule matches' : 'No rule matched', tone: 'route' }
+      case 'fail': {
+        const f = r.failing !== null ? r.checks[r.failing] : undefined
+        return { text: f ? `No match · ${f.word}` : 'No match', tone: 'fail' }
+      }
+      case 'unknown': {
+        /* The "if not" branch of a Depends: reached only if no rule above matches. */
+        if (last) return { text: 'If no rule matches', tone: 'notice' }
+        /* What is missing, in the answer's own word ("Needs place" → "place unknown"): a stated network whose place
+           can't be told is no unstated network. */
+        const u = r.checks.slice(0, r.checked).find((c) => c.status === 'unknown')
+        if (!u) return { text: 'Can’t tell', tone: 'notice' }
+        if (u.value === NOT_STATED_WORD) return { text: `Can’t tell · ${u.word} not stated`, tone: 'notice' }
+        const needs = plan.outcome.view.needs
+        return { text: needs.length > 0 ? `Can’t tell · ${needs.join(', ').toLowerCase()} unknown` : `Can’t tell · ${u.word}`, tone: 'notice' }
+      }
+      case 'passed':
+        return { text: 'Matches', tone: 'quiet' }
+      case 'off':
+        return { text: 'Switched off', tone: 'quiet' }
+      case 'quiet':
+        return { text: 'Not reached', tone: 'quiet' }
+      default:
+        return { text: '', tone: 'quiet' }
+    }
+  }
+
   const whyOf = (k: string): WhyBody | null => {
+    if (k === STAND_IN_K && standIn) {
+      const passed = plan.policies.length
+      return { title: `No policy covers ${who}`, tone, pairs: [], lines: [passed > 0 ? 'Every policy for this application was passed over' : 'No policy for this application', 'Sign-ins are blocked'] }
+    }
     if (k.startsWith('p:') || k.startsWith('g:')) {
       const id = k.slice(2)
       const p = plan.policies.find((x) => x.policyId === id)
@@ -924,15 +1263,27 @@ export default function TreeLayout(props: RunLayoutProps) {
           return { title: f ? `No match · ${f.word} failed` : 'No match', tone: 'negative', pairs: read, lines: [] }
         }
         case 'route':
-          if (last) return { title: r.state === 'possible' ? 'If no rule above matches' : 'No rule above matched', tone, pairs: [], lines: [thenWords(r)] }
+          if (last && refused) return { title: refused.detail, tone, pairs: [], lines: [thenWords(r)] }
+          if (last)
+            return {
+              title: lastRowTitle(r.state === 'possible'),
+              tone,
+              pairs: [],
+              lines: [thenWords(r)],
+            }
           return { title: 'First match · every check passed', tone, pairs: read, lines: [thenWords(r)] }
         case 'passed':
           return { title: 'Matches', tone: 'positive', pairs: read, lines: [thenWords(r)] }
         case 'unknown':
+          /* Complete: the card's own words, so the why never says "not stated" of a fact the sign-in states. */
+          if (TREE_COMPLETE && last) return { title: 'If no rule matches', tone: 'notice', pairs: [], lines: [thenWords(r)] }
+          if (TREE_COMPLETE) return { title: ruleSay(r, st)?.text ?? 'Can’t tell', tone: 'notice', pairs: read, lines: [`If it matches: ${DECISION_WORDS[r.decision]}`] }
           return { title: 'Can’t tell · a fact is not stated', tone: 'notice', pairs: read, lines: [`If it matches: ${DECISION_WORDS[r.decision]}`] }
         case 'off':
           return { title: 'Switched off', tone: 'neutral', pairs: [], lines: ['Passed over'] }
         case 'quiet':
+          /* A refusal by a zone's deny list (CHECK_TRUTH): no rule was read, so none decided. */
+          if (refused && !last) return { title: 'Not reached', tone: 'neutral', pairs: [], lines: [`${refused.name} · ${refused.detail}`] }
           return {
             title: 'Not read',
             tone: 'neutral',
@@ -956,15 +1307,33 @@ export default function TreeLayout(props: RunLayoutProps) {
   const Icon = decided ? DECISION_ICON[decided] : o.status === 'depends' ? Split : CircleHelp
   const word = decided ? DECISION_WORDS[decided] : o.status === 'depends' ? 'Depends' : o.view.line || 'No policy decides'
   const byRule = o.ruleLine ? o.ruleLine.split(' · ')[0] : ''
-  const by = o.policyName ? (
+  /* Complete: the stand-in is no policy to name a rule of or open, and the node before the answer already says no
+     policy covers the person, so the answer says no "Decided by". A Depends names the policy it depends on, no rule. */
+  const byNoPolicy = TREE_COMPLETE && isNoPolicy(o.policyId)
+  const by = byNoPolicy ? null : o.policyName ? (
     <>
       {o.policyName}
-      {byRule && <span className="rl-tree__byrule"> · {byRule}</span>}
+      {byRule && !dependsRoute && <span className="rl-tree__byrule"> · {byRule}</span>}
     </>
   ) : null
-  const chain = chainOf(screens, decided)
+  /* Complete: the stand-in is in no list, so screensOf finds no pages for it. Its last row denies with the tenant's
+     default message (no-global-default.ts NO_POLICY): the same parts as every other Deny card. */
+  const ownScreens: SignInScreens[] =
+    byNoPolicy && decided === 'deny' && screens.length === 0
+      ? [
+          {
+            decision: 'deny',
+            policyName: o.policyName || NO_POLICY_NAME,
+            ruleName: FALLBACK_NAME,
+            steps: [{ kind: 'deny', message: DEFAULT_DENY_SCREEN.message }],
+            ...(person ? { person: { name: person.name, email: person.email } } : null),
+          },
+        ]
+      : []
+  const pages = ownScreens.length > 0 ? ownScreens : screens
+  const chain = chainOf(pages, decided)
   const mark = expectMark(decided, expected, weaker)
-  const see0 = screens.length > 0 && form.appId !== null
+  const see0 = pages.length > 0 && form.appId !== null
 
   // --- Drawing ---
 
@@ -986,7 +1355,16 @@ export default function TreeLayout(props: RunLayoutProps) {
   return (
     /* The top is Focus's sign-in row, not the host's run line (owner, 5 Oct 2026; run-layout.ts OWN_TOP): drawn in the
        stage's overlay, over RunStage's default 64 px of top pad. */
-    <RunStage ref={stage} reduced={reduced} pad={PAD} className={`rl-tree${landed ? ` is-landed is-${tone}` : ''}${compact ? ' is-tight' : ''}`} label="Sign-in run, as a tree" overlay={<SignInRow run={props} look="light" />}>
+    <RunStage
+      ref={stage}
+      reduced={reduced}
+      pad={TREE_COMPLETE ? { ...PAD, right: room.right, top: room.top } : PAD}
+      className={`rl-tree${landed ? ` is-landed is-${tone}` : ''}${compact ? ' is-tight' : ''}${lens ? ' is-lens' : ''}${TREE_COMPLETE ? ' is-complete' : ''}${TREE_COMPLETE && snug ? ' is-snug' : ''}`}
+      label={TREE_COMPLETE ? 'Sign-in run, as a map' : 'Sign-in run, as a tree'}
+      overlay={<SignInRow run={props} look="light" />}
+      dock={lens ? props.lenses : undefined}
+      zoomButtons={!lens}
+    >
       <div
         ref={mapRef}
         className="rl-tree__map"
@@ -1020,7 +1398,7 @@ export default function TreeLayout(props: RunLayoutProps) {
           })}
         </svg>
         {drawn
-          .filter(({ e }) => e.label)
+          .filter(({ e }) => e.label && !TREE_COMPLETE)
           .map(({ e, w }) => {
             const left = w.tx + CORNER + 6
             /* Sat on the wire, growing upward: a long reason takes a second line, never the next branch. */
@@ -1039,77 +1417,125 @@ export default function TreeLayout(props: RunLayoutProps) {
             )
           })}
 
-        {why && whyBox && <WhyCard key={shownK} body={why} box={whyBox} below={whyBox.py >= spineY - 1} mapH={geo.h} mapW={geo.w} />}
+        {why && whyBox && <WhyCard key={shownK} body={why} box={whyBox} below={whyBox.py >= spineY - 1} mapH={geo.h} mapW={geo.w} clamp={lens} />}
 
         <div className="rl-tree__cols">
           {/* The root: who signs in to what, and the facts the application's rules read. */}
           <div className="rl-tree__col is-root" data-col="root" style={{ marginTop: margins.root }}>
-            <div className="rl-tree__card rl-tree__root" data-card data-k="root" data-node="sign-in" data-anchor="">
-              <button type="button" className="rl-tree__rootbtn" onClick={onPressPerson} aria-label={`Change the sign-in: ${person?.name ?? 'nobody'} to ${app?.name ?? 'no application'}`}>
-                <span className="rl-tree__who">
-                  {person && <Face kind="user" name={person.name} size="md" decorative />}
-                  <span className="rl-tree__whotext">
-                    <strong>{person?.name ?? 'Choose a person'}</strong>
-                    {groupLine && <span>{groupLine}</span>}
+            {TREE_COMPLETE ? (
+              /* Complete: the row above says who signs in to what, with its facts, edit and Replay; the root is the
+                 route's start, the person's face and groups, one card's height on the spine. */
+              <div className="rl-tree__card rl-tree__root is-slim" data-card data-k="root" data-node="sign-in" data-anchor="">
+                <button
+                  type="button"
+                  className="rl-tree__rootbtn"
+                  onClick={onPressPerson}
+                  title={person ? `${person.name} · ${groupLine || 'No groups'}` : undefined}
+                  aria-label={`Change the sign-in: ${asGroup ? `anyone in ${asGroup}` : person ? `${person.name}, ${groupLine ? `member of ${groupLine}` : 'no groups'}` : 'nobody'}`}
+                >
+                  {person && !asGroup ? (
+                    <Face kind="user" name={person.name} size="sm" decorative />
+                  ) : (
+                    <span className="rl-tree__num" aria-hidden>
+                      <Users size={12} strokeWidth={2.2} />
+                    </span>
+                  )}
+                  {/* Two lines, like every card on the route: what it is, then who — never the name the row above says. */}
+                  <span className="rl-tree__body">
+                    <span className="rl-tree__rootkick">Sign-in</span>
+                    <span className="rl-tree__rootgroups">{asGroup ? `Anyone in ${asGroup}` : person ? (groupLine ? `Member of ${groupLine}` : 'In no group') : 'Choose a person'}</span>
                   </span>
-                </span>
-                <span className="rl-tree__app">
-                  <ArrowRight className="rl-tree__to" size={13} strokeWidth={2} aria-hidden />
-                  {app && <AppLogo appId={app.id} name={app.name} size={16} />}
-                  <span>{app?.name ?? plan.appName ?? 'Choose an application'}</span>
-                </span>
-                {facts.length > 0 && (
-                  <span className="rl-tree__facts">
-                    {facts.map(({ v, text }) => (
-                      <span key={v.token} className={`rl-tree__fact${v.unset ? ' is-unset' : ''}`}>
-                        <span className="rl-tree__fmark" aria-hidden>
-                          {v.unset ? <CircleHelp size={13} strokeWidth={2} /> : <ValueMark v={v} size={13} />}
+                </button>
+              </div>
+            ) : (
+              <div className="rl-tree__card rl-tree__root" data-card data-k="root" data-node="sign-in" data-anchor="">
+                <button type="button" className="rl-tree__rootbtn" onClick={onPressPerson} aria-label={`Change the sign-in: ${person?.name ?? 'nobody'} to ${app?.name ?? 'no application'}`}>
+                  <span className="rl-tree__who">
+                    {person && <Face kind="user" name={person.name} size="md" decorative />}
+                    <span className="rl-tree__whotext">
+                      <strong>{person?.name ?? 'Choose a person'}</strong>
+                      {groupLine && <span>{groupLine}</span>}
+                    </span>
+                  </span>
+                  <span className="rl-tree__app">
+                    <ArrowRight className="rl-tree__to" size={13} strokeWidth={2} aria-hidden />
+                    {app && <AppLogo appId={app.id} name={app.name} size={16} />}
+                    <span>{app?.name ?? plan.appName ?? 'Choose an application'}</span>
+                  </span>
+                  {facts.length > 0 && (
+                    <span className="rl-tree__facts">
+                      {facts.map(({ v, text }) => (
+                        <span key={v.token} className={`rl-tree__fact${v.unset ? ' is-unset' : ''}`}>
+                          <span className="rl-tree__fmark" aria-hidden>
+                            {v.unset ? <CircleHelp size={13} strokeWidth={2} /> : <ValueMark v={v} size={13} />}
+                          </span>
+                          <span className="u-sr-only">{v.label}: </span>
+                          <span>{text}</span>
                         </span>
-                        <span className="u-sr-only">{v.label}: </span>
-                        <span>{text}</span>
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </button>
-            </div>
+                      ))}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* The application's policies, in the order the engine asks them. */}
           <div className="rl-tree__col is-pol" data-col="pol" data-node="which" style={{ marginTop: margins.pol }}>
             {plan.policies.map((p, i) => (
-              <PolicyNode key={p.policyId} p={p} state={policyState(p)} live={active === p.node} anchor={i === (deciderIdx >= 0 ? deciderIdx : 0)} landed={landed && !running} animate={animate} onOpen={onOpenPolicy} peek={peek} />
+              <PolicyNode
+                key={p.policyId}
+                p={p}
+                state={policyState(p)}
+                live={active === p.node}
+                anchor={!standIn && i === (deciderIdx >= 0 ? deciderIdx : 0)}
+                landed={landed && !running}
+                animate={animate}
+                onOpen={onOpenPolicy}
+                peek={peek}
+                say={policySay(p, policyState(p))}
+              />
             ))}
+            {standIn && <StandInNode who={who} state={standInState} animate={animate} peek={peek} passed={plan.policies.length > 0} />}
           </div>
 
           {/* The deciding policy's rules, in order; under them, what another policy would have given. */}
-          <div className="rl-tree__col is-rules" data-col="rules" style={{ marginTop: margins.rules }}>
-            {plan.rules.map((r, i) => (
-              <RuleNode
-                key={r.id}
-                r={r}
-                s={s}
-                state={ruleState(r, i)}
-                live={active === r.node}
-                result={ruleResult(r)}
-                anchor={i === (landing ?? 0)}
-                landed={landed && !running}
-                animate={animate}
-                policyId={decider?.policyId ?? null}
-                onOpen={onOpenRule}
-                onAdd={onAdd}
-                fact={ruleFact(r)}
-                peek={peek}
-              />
-            ))}
-            {also.length > 0 && (
-              <div className="rl-tree__ghosts">
-                {also.map((a) => (
-                  <GhostLeaf key={a.c.policyId} c={a.c} conflict={a.conflict} shown={landed} animate={animate} peek={peek} />
-                ))}
-              </div>
-            )}
-          </div>
+          {!standIn && (
+            <div className="rl-tree__col is-rules" data-col="rules" {...(dependsRoute ? { 'data-centre': '' } : null)} style={{ marginTop: margins.rules }}>
+              {plan.rules.map((r, i) => {
+                const f = foldAt(i)
+                if (f) return i === f.start ? <FoldNode key={f.id} f={f} state={ruleState(r, i)} animate={animate} onOpen={(id) => setUnfold((u) => [...u, id])} /> : null
+                return (
+                <RuleNode
+                  key={r.id}
+                  r={r}
+                  s={s}
+                  state={ruleState(r, i)}
+                  live={active === r.node}
+                  result={ruleResult(r)}
+                  anchor={!dependsRoute && i === (landing ?? 0)}
+                  landed={landed && !running}
+                  animate={animate}
+                  policyId={decider?.policyId ?? null}
+                  onOpen={onOpenRule}
+                  onAdd={onAdd}
+                  fact={TREE_COMPLETE ? '' : ruleFact(r)}
+                  peek={peek}
+                  say={ruleSay(r, ruleState(r, i))}
+                  ifNot={dependsRoute}
+                  risk={stepUp && i === landing && r.index !== null ? { score: stepUp.score, profile: stepUp.profile } : undefined}
+                />
+                )
+              })}
+              {also.length > 0 && (
+                <div className="rl-tree__ghosts">
+                  {also.map((a) => (
+                    <GhostLeaf key={a.c.policyId} c={a.c} conflict={a.conflict} shown={landed} animate={animate} peek={peek} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* The answer: the leaf at the route's end. */}
           <div className="rl-tree__col is-out" data-col="out" style={{ marginTop: margins.out }}>
@@ -1133,7 +1559,7 @@ export default function TreeLayout(props: RunLayoutProps) {
                 {changed && <p className="rl-tree__changed">Changed by {changed}</p>}
                 {by && (
                   <p className="rl-tree__by">
-                    <span className="rl-tree__bylabel">Decided by</span>
+                    <span className="rl-tree__bylabel">{dependsRoute ? 'Depends on' : 'Decided by'}</span>
                     {o.policyId ? (
                       <button type="button" className="rl-tree__bylink" onClick={() => o.policyId && onOpenPolicy(o.policyId)}>
                         {by}
@@ -1167,7 +1593,7 @@ export default function TreeLayout(props: RunLayoutProps) {
                 {o.status === 'depends' && o.view.needs.length > 0 && <p className="rl-tree__needs">Needs {o.view.needs.join(', ').toLowerCase()}</p>}
                 {see0 && (
                   <div className="rl-tree__see">
-                    <WhatTheySee key={runKey} screens={screens} appId={form.appId} compact defaultOpen={false} />
+                    <WhatTheySee key={runKey} screens={pages} appId={form.appId} compact defaultOpen={false} />
                   </div>
                 )}
               </div>

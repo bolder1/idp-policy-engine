@@ -1,0 +1,82 @@
+/* ---------------------------------------------------------------------------
+   Flip access (FlipAccess.tsx, rollout `flipAccess`, Design only).
+   The library page's grammar: a white surface, rows divided by a line, the
+   page bar's segments and pickers, the kit's pills. Tokens only, `.bfa*` only:
+   this sheet loads for every line.
+   --------------------------------------------------------------------------- */
+
+.bfa { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.bfa__flip { display: flex; align-items: center; }
+
+.bfa__app { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.bfa__bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-5); min-width: 0; }
+.bfa__barend { margin-left: auto; display: inline-flex; }
+
+/* The conditions fold: `height` is animated by Motion, so it clips its own overflow. */
+.bfa__conds { overflow: hidden; }
+.bfa__condsrow {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+}
+
+.bfa__rows {
+  display: flex; flex-direction: column;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+}
+.bfa__row {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+}
+.bfa__row:first-child { border-top: 0; }
+
+.bfa__rowhead { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); min-width: 0; font-size: var(--fs-md); }
+.bfa__depends { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-secondary); }
+.bfa__rule { min-width: 0; color: var(--text-secondary); }
+.bfa__link {
+  border: 0; padding: 0; background: none; cursor: pointer;
+  font: inherit; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-link);
+  text-align: left;
+}
+.bfa__link:hover { text-decoration: underline; }
+.bfa__link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); border-radius: var(--radius-sm); }
+.bfa__rulename { font-weight: var(--fw-regular); }
+
+.bfa__chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.bfa__chip { display: inline-flex; border-radius: var(--radius-pill); }
+/* A group arriving from the matrix: blue, never orange. */
+.bfa__chip.is-hot .bx-chip { background: var(--fb-info-bg); border-color: var(--fb-info-border); }
+.bfa__chip.is-hot .bx-chip__main { color: var(--fb-info-fg); }
+.bfa__mixed { margin-left: var(--space-3); font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--text-tertiary); }
+
+/* The people fold under a chip: Motion animates its height. */
+.bfa__fold { overflow: hidden; }
+.bfa__people {
+  margin: 0; padding: 0; list-style: none;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.bfa__person {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--fs-md); color: var(--text-body);
+  border-top: 1px solid var(--border-subtle);
+}
+.bfa__person:first-child { border-top: 0; }
+.bfa__person.is-differs { background: var(--surface-sunken); }
+.bfa__name { font-weight: var(--fw-medium); color: var(--text-primary); }
+.bfa__groups { font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+.bfa__empty { margin: 0; padding: var(--space-5) var(--space-6); border-top: 1px solid var(--border-subtle); font-size: var(--fs-sm); color: var(--text-tertiary); }
+
+/* All applications only (owner, 7 Dec 2026). The matrix scrolls inside its own box, so its head row and app column
+   (sticky in coverage.css) stay put while you scroll: "make the header static, so I don't lose track". The box takes
+   the window's height less the page head; the stats and the foot stay outside it. */
+.bfa .bcov__wrap { max-height: max(20rem, calc(100dvh - 28rem)); overscroll-behavior: contain; scrollbar-width: thin; }
+/* The hovered cell's row and column, lightly, so a pair can be read across a wide grid. */
+.bfa .bcov td.is-cross { background: var(--surface-sunken); }
+/* An app row's head: its logo, then its name (Coverage.tsx `ROW_LOGOS`). */
+.bfa .bcov__rowhead .bcov__rowapp { display: flex; align-items: center; gap: var(--space-3); }

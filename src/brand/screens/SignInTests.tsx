@@ -1,8 +1,10 @@
-import { AnimatePresence, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { AnimatePresence, LayoutGroup, animate, useReducedMotion } from 'motion/react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import type { SavedSignIn } from '../saved-sign-ins'
-import { Tabs } from '../kit'
+import { ArrowLeft } from 'lucide-react'
+
+import { Button, Confirm, Tabs } from '../kit'
 import { PageHead } from '../Shell'
 import { useBrand } from '../store'
 import { BoardBarPlain } from './board/BoardBar'
@@ -50,11 +52,13 @@ import { TryJourney } from './sign-in-tests/TryJourney'
 import { InspectPanel } from './sign-in-tests/InspectPanel'
 import { isPeek, type InspectTarget, type SeeRun } from './sign-in-tests/inspect-model'
 import { openerOf, popupOpen, refocus } from './sign-in-tests/page-keys'
-import { SavedPanel, TryPanel, WhyPanel } from './sign-in-tests/TryPanel'
+import { AIM_EVENT, SavedPanel, TryPanel, WhyPanel } from './sign-in-tests/TryPanel'
 import { useSimEnv } from './sim-env'
 import { resolveSignIn } from './tenant-resolver'
 import { boundariesOf } from './testing/boundaries'
+import { deviceCheck } from './testing/device-check'
 import { rowsRead } from './testing/rows-read'
+import { zoneCheck } from './testing/zone-check'
 import { useTestingSession } from './testing/session-state'
 import { factsOf, formOf, todayIn, type FormField, type SignInForm } from './testing/sign-in-form'
 import { tokenDomId, tokenOfField, type TokenId } from './testing/sign-in-sentence'
@@ -64,11 +68,44 @@ import './board/board.css'
 import { BREAK_IN_ATTEMPTS, CANVAS_OPTIONS, DENIAL_REASONS, INSPECTOR, SAVED_SIGN_INS } from './sign-in-tests/phase'
 import { useRunFlags } from './sign-in-tests/check-version'
 import { CheckVersionSwitch } from './sign-in-tests/CheckVersionSwitch'
+import { CHECK_PHASES, PHASE_SWITCH, readCheckPhase, VERSION_ON_PAGE, useCheckPhase, writeCheckPhase, type CheckPhase } from './sign-in-tests/check-phase'
+import { PhaseSwitch } from './sign-in-tests/PhaseSwitch'
+import { captionOf, defaultLens, defaultView, lensesFor, preloadLens, readCheckLens, SIMULATOR_FLOW, SIMULATOR_SLIM, SIMULATOR_VIEWS, targetOf, useCheckLens, viewsFor, writeCheckLens, type CheckLens, type CheckTarget, type CheckView } from './sign-in-tests/check-view'
+import { compareTargetOf, liveLineOf, peekCarriedSide, samePillOf, simCompare, SIMULATOR_COMPARE, takeCarriedSide, type CompareSide } from './sign-in-tests/sim-compare'
+import { CompareSwitch, OldPolicyStage, ViewCaption } from './sign-in-tests/views/ViewCaption'
+import { ARUNA_CHIPS, CHECK_CASES, CHECK_CASES_ON, caseDecision, caseFactsOf, caseForm } from './sign-in-tests/check-cases'
+import { noticedOf, noticedSamples } from './sign-in-tests/noticed'
+import { weekOf, type WeekRow } from './sign-in-tests/week'
+import { arunaGreeting } from './sign-in-tests/layouts/jarvis-greeting'
+import { EASE_OUT } from './sign-in-tests/layouts/focus-shared'
+/* By path: library-view.tsx exports a ViewSwitch of its own (a list's Compact / Full). */
+import { ViewSwitch } from './sign-in-tests/views/ViewSwitch'
+import { SimulatorTabs } from './sign-in-tests/views/ViewSwitch'
+import { CanvasTools } from './sign-in-tests/views/CanvasTools'
+import { ShowToggles, type ShowState } from './sign-in-tests/views/ShowToggles'
+import type { FlowBody } from './sign-in-tests/views/ResultFlow'
+import type { ExamplesOffer } from './sign-in-tests/HowItWorks'
+import { PANEL_GRIP, PANEL_GRIP_MAX, PANEL_GRIP_MIN, PANEL_GRIP_W } from './sign-in-tests/panel-grip'
+import { SIMULATOR_TABS } from './sign-in-tests/views/simulator-tabs'
+import { LensSwitch } from './sign-in-tests/views/LensSwitch'
+import { PillMorph } from './sign-in-tests/views/PillMorph'
+import { CaseShelf, type CaseResult } from './sign-in-tests/views/CaseShelf'
+import { ArunaDoor } from './sign-in-tests/views/ArunaDoor'
+import { WeekView } from './sign-in-tests/views/WeekView'
+import { drawsWhy } from './sign-in-tests/views/phase-views'
+import type { PhaseExtras } from './sign-in-tests/views/types'
+import type { SignInFacts } from './sign-in-facts'
 import { CanvasSwitch } from './sign-in-tests/CanvasSwitch'
 import { setCheckStage, useCheckStage, useFavourites, useStageFollowsTheme } from './sign-in-tests/canvas-shelf'
 import { JARVIS_END_MS, JARVIS_MID_MS, JarvisButton, JarvisTransition, type JarvisPhase } from './sign-in-tests/jarvis-mode/JarvisMode'
 import { ARUNA_ENTRY, CANVAS_PICKER, DARK_ONLY, FIRST_LAYOUT, JARVIS, STAGED_LAYOUTS, isJarvis, useRunLayout, type RunLayoutId } from './sign-in-tests/run-layout'
 import './sign-in-tests/panel-stage.css'
+
+/* Off, kept (owner, 7 Dec 2026, "remove, no need"): the empty canvas's Examples card beside Recently blocked, and the
+   Devices view in the result's Steps · Map · Zones switch. The shelf stays behind Saved sign-ins; the device facts stay in
+   the run. Both were Design only under `simulatorFlow`. */
+const FLOW_EXAMPLES: boolean = false
+const FLOW_DEVICES: boolean = false
 
 /* -----------------------------------------------------------------------------
    Sign-in tests: the tenant's page, in the policy builder's layout
@@ -195,12 +232,20 @@ const TABS: { value: SignInTestsTab; label: string }[] = [
 
 /** The panel's two widths, the Inspector's own: full, and narrow. */
 const PANEL_WIDE = 560
+/** The run the slim simulator was last left on (SignInTests `tryPage`): unchanged at the next visit, it starts fresh. */
+let leftAtRun: number | null = null
 const PANEL_NARROW = 380
 
 /** How long the panel takes to slide in (TryPanel.tsx `SLIDE`): a row in it is opened once it has arrived. */
 const ARRIVE_MS = 240
 /** How long it takes to slide out: a run from it begins once it has gone. */
 const LEAVE_MS = 260
+
+/* Check access's phases (check-phase.ts, Design only). A case's card is the ghost pill this long, then the pill fades as
+   the answer draws (spec 2.2: the card's box into the pill's on a 360 ms spring); a new view comes onto the stage over
+   this long (2.0 and 2.2: a 160 ms crossfade). */
+const MORPH_MS = 360
+const STAGE_FADE_S = 0.16
 
 /* What opens the why on the answer: its strip, or the quiet Why? — not the
    attempts' strip or link, which open the attempts. */
@@ -211,6 +256,17 @@ const RUN_BUTTON = '.sit-panel__foot .bx-btn--brand'
 
 /** Two sign-ins are the same run when every fact is. */
 const same = (a: SignInForm, b: SignInForm) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Aruna's stage, the dark one (check-view.ts): her lens on a run, or her door. */
+const arunaOf = (t: CheckTarget): boolean => t.layout === 'jarvis' || t.host === 'aruna-door'
+
+/** Aruna's door with the drafts off (check-cases.ts `CHECK_CASES_ON`): no Drafts block. */
+const NO_DRAFTS: readonly WeekRow[] = []
+/* The guided flow's two lenses, and what the Steps canvas is told: its own brief off, the flow's card says it. */
+const FLOW_LENSES: readonly FlowBody[] = ['steps', 'map']
+const FLOW_SHOW = { steps: true, brief: false } as const
+/* The examples the empty canvas lists (HowItWorks `Examples`): one a zone decides, the Tor exit, one a device decides. */
+const EXAMPLE_ROWS: readonly string[] = ['kavya-office', 'arun-tor', 'arun-registered']
 
 export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab }) {
   const { go, persona, policies, zones, fingerprints, savedSignIns, users, features, breakInAccepted, savePolicy, showToast, account } = useBrand()
@@ -233,7 +289,21 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
   }
   /* The form's Use a saved sign-in, its list open under the row. */
   const [savedAt, setSavedAt] = useState<'panel' | null>(null)
-  const [tryPage, setTryPage] = useState<TryPage>(() => initialTryPage(session.runId, todayIn(), nowIn(), session.form, session.prefilled))
+  const [tryPage, setTryPage] = useState<TryPage>(() => {
+    const p = initialTryPage(session.runId, todayIn(), nowIn(), session.form, session.prefilled)
+    /* Back on the slim simulator with nothing new carried in, it opens where it starts: the form over an empty canvas
+       (owner, 7 Dec 2026: "while coming back, open the form, the basic view of the start"). A door that carries a
+       sign-in bumps the run, so it still lands on that run. */
+    return SIMULATOR_SLIM && leftAtRun === session.runId ? { ...p, mode: 'form', draft: emptyDraft(todayIn(), nowIn()), identities: [] } : p
+  })
+  /* Where the run stood when this page was left (`leftAtRun`, module scope): read by the next visit. */
+  useEffect(() => () => {
+    if (SIMULATOR_SLIM) leftAtRun = session.runId
+  }, [session.runId])
+  /* Leaving asks first once there is a run or a filled form to lose (owner, 7 Dec 2026: "this back should not be one
+     click, add a pop-up with confirmation"). */
+  const [leaveAsk, setLeaveAsk] = useState(false)
+  const goPolicies = () => go({ name: 'policies' })
   const onTryPage = useCallback((next: (p: TryPage) => TryPage) => setTryPage(next), [])
   const [submitted, setSubmitted] = useState(false)
   const [saveOpen, setSaveOpen] = useState(false)
@@ -242,7 +312,8 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
      changed. A break-in attempt's carries its factor too, where that is what
      failed (break-in-app.ts `attemptPlay`). */
   const [loaded, setLoaded] = useState<{ name: string; form: SignInForm; expected: SavedSignIn['expected']; weaker?: string | null } | null>(null)
-  const [wide, setWide] = useState(true)
+  /* Wide, but narrow in Explore and All in (check-phase.ts, Design only), so the shelf or the door has room beside it. */
+  const [wide, setWide] = useState(() => !(CHECK_PHASES && readCheckPhase() >= 2))
   /* The panel: open on the form when the visit lands on an empty canvas —
      the form is the first thing a check needs (owner, 1 Oct 2026: "when we
      come inside I don't want the button, so by default open the right side
@@ -273,6 +344,18 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
   /* A run from the panel, waiting for it to slide out (`toCanvas`): its timer,
      and whether the panel came back meanwhile. Cleared as the page goes. */
   const leaving = useRef<{ timer: number; keepFocus: boolean } | null>(null)
+  /* Design only (CHECK_PHASES): while a run waits for the panel to slide out, what the empty canvas showed beside it.
+     The canvas holds that state, so its button never turns orange and re-centres for the beat before the run. */
+  const [departing, setDeparting] = useState<'form' | 'saved' | null>(null)
+  const departTimer = useRef(0)
+  /* Held for as long as the run waits (LEAVE_MS), its timer set after the run's, so the run lands first; a second Run
+     while the first waits holds it afresh. */
+  const holdCanvas = (held: 'form' | 'saved') => {
+    window.clearTimeout(departTimer.current)
+    setDeparting(held)
+    departTimer.current = window.setTimeout(() => setDeparting(null), LEAVE_MS)
+  }
+  useEffect(() => () => window.clearTimeout(departTimer.current), [])
   useEffect(
     () => () => {
       if (leaving.current) window.clearTimeout(leaving.current.timer)
@@ -327,8 +410,10 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
   const [jarvisPhase, setJarvisPhase] = useState<JarvisPhase | null>(null)
   const onJarvis = isJarvis(layout)
   const beforeJarvis = useRef<RunLayoutId>(onJarvis ? FIRST_LAYOUT : layout)
-  /* The stage is the Mode button's at the top (4 Oct 2026); Aruna opens dark whatever it says. */
-  const theme = useStageFollowsTheme(onJarvis)
+  /* The stage is the Mode button's at the top (4 Oct 2026); Aruna opens dark whatever it says. A visit that lands in
+     All in on Aruna (her door, or her lens on a run) is on her stage from the first frame (check-phase.ts, Design only). */
+  const [arunaAtArrival] = useState(() => CHECK_PHASES && readCheckPhase() === 3 && (tryPage.mode !== 'journey' || readCheckLens(3) === 'aruna'))
+  const theme = useStageFollowsTheme(onJarvis || arunaAtArrival)
   const [jarvisCover, setJarvisCover] = useState<'light' | 'dark'>('dark')
   const jarvisTimers = useRef<number[]>([])
   useEffect(() => () => jarvisTimers.current.forEach((t) => window.clearTimeout(t)), [])
@@ -394,13 +479,22 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
 
   /* A row of the panel takes the focus — and, asked to, opens: a Picker's
      list, or a fact's panel. */
-  const focusRow = (token: TokenId | null, open = false) => {
+  /* `force` presses the row open. With the phases on (Design) the Person row is only ever focused, never pressed: the
+     press dropped its list of 43 people open over the form, so the pencil on the person node left a list to shut
+     before anything else in the form could be reached (round 2). `aim` (Design only): the field inside the row's popover that takes the
+     focus once it opens — Add place lands on Place, not on the row's first control (TryPanel `FactRow`, `data-aim`). */
+  const focusRow = (token: TokenId | null, force = false, aim?: FormField) => {
     if (!token) return
+    const open = force && !(CHECK_PHASES && token === 'person')
     window.requestAnimationFrame(() => {
       const row = document.getElementById(tokenDomId(PANEL_ID, token))
       const el = row?.matches('button') ? row : row?.querySelector<HTMLElement>('button')
       el?.focus()
       if (open && el?.getAttribute('aria-expanded') !== 'true') el?.click()
+      if (aim && el) {
+        el.dataset.aim = aim
+        el.dispatchEvent(new CustomEvent(AIM_EVENT))
+      }
     })
   }
 
@@ -557,6 +651,8 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
         go(wait.keepFocus)
       }, LEAVE_MS)
       leaving.current = wait
+      /* Design only: the empty canvas holds what it showed beside the panel until the run takes the stage. */
+      if (CHECK_PHASES) holdCanvas(panel === 'form' || panel === 'saved' ? panel : 'form')
     } else go(false)
   }
   /* Escape shuts the panel — unless a popup is open over it (a picker's
@@ -569,6 +665,16 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
      the page — the Brief's own panel Escape — stands back, so one Escape
      shuts one thing, as in the builder's Check access. */
   const anyPanel = panel !== null
+  /* The panels' grip (sign-in-tests/panel-grip.ts, Design only): one good opening width, dragged from the panel's left
+     edge as the builder's panel is. Written to the DOM while the pointer moves, committed on release, so a drag does
+     not re-render the page sixty times a second. */
+  const [panelW, setPanelW] = useState(PANEL_GRIP_W)
+  const [gripping, setGripping] = useState(false)
+  const bbRef = useRef<HTMLDivElement | null>(null)
+  const gripDrag = useRef<{ x: number; w: number; at: number } | null>(null)
+  const clampPanel = (w: number) => Math.max(PANEL_GRIP_MIN, Math.min(PANEL_GRIP_MAX, w))
+  /* How the result is shown (views/ShowToggles.tsx, `simulatorSlim`): Steps on by default, Brief on demand, or Map. */
+  const [resultShow, setResultShow] = useState<Omit<ShowState, 'map'>>({ steps: true, brief: false })
   useEffect(() => {
     if (!anyPanel) return
     const onKey = (e: KeyboardEvent) => {
@@ -592,6 +698,7 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
      press that runs, say which they covered. */
   const start = (f: SignInForm, pace: TryPage['pace'], next: Partial<TryPage> = {}) => {
     setTryPage((p) => ({ ...p, mode: 'journey', intro: 'none', pace, replay: false, prev: null, askSaveFor: null, ran: undefined, ...next }))
+    showRun(f)
     setPickedBlocked(null)
     setSubmitted(false)
     setSaveOpen(false)
@@ -735,6 +842,9 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
     setLoaded(null)
     start(f, 'full', { draft: f, touched: [], identities: picksOf(f) })
     setPickedBlocked(row.id)
+    /* Picked, the list slides off and the canvas has the screen (owner, 7 Dec 2026: "while I select the blocked
+       sign-in it can be hidden or pushed off the screen … only the canvas will be on focus"; rollout `simulatorSlim`). */
+    if (SIMULATOR_SLIM) closePanel(false)
   }
   /* Let in for a while, from a refusal's Why: the policy that refused gets a first rule for that person that ends by itself,
      said in a toast with Undo (sign-in-tests/temp-access.ts). */
@@ -784,6 +894,365 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
     toBoardFor(row, offer.policy.id)
     go({ name: 'board', policyId: offer.policy.id, fix: { card: row.id, app: attempts.result.appId } })
   }
+
+  // --- Check access's phases (check-phase.ts; spec 5 Dec 2026, Design only) ---
+
+  /* The phase the Phase switch keeps, and the phase the stage draws: one and the same, but for the stretch of Aruna's
+     film, under whose cover the stage changes (spec 2.0). The view is never kept, so each phase lands on its own; the
+     lens is kept per phase (check-view.ts). Off Design none of it is read: `target` is null and the page is as it was. */
+  const [keptPhase] = useCheckPhase()
+  const [checkPhase, setCheckPhase] = useState<CheckPhase>(keptPhase)
+  const [checkView, setCheckView] = useState<CheckView>(() => defaultView(readCheckPhase(), tryPage.mode === 'journey'))
+  const [lens] = useCheckLens(checkPhase)
+  /* The example sign-in last loaded into the form (Cases), as a ref too for the run that begins in the same press; each
+     case's answer once it has run this visit; the case whose card is the ghost pill. */
+  const [loadedCase, setLoadedCase] = useState<string | null>(null)
+  const caseInForm = useRef<string | null>(null)
+  const [caseResults, setCaseResults] = useState<Record<string, CaseResult>>({})
+  const [morph, setMorph] = useState<string | null>(null)
+  const morphTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(morphTimer.current), [])
+  const { policyReviews, markPolicyReviewed } = useBrand()
+  const { apps } = useBrand()
+  const target = CHECK_PHASES ? targetOf(checkPhase, checkView, lens, tryPage.mode === 'journey') : null
+  /* Live · Draft on Result (Simulator, spec 6 Dec 2.4; rollout `simulatorCompare`): the side shown, Live unless the
+     builder's Open in Simulator carried Draft here (sim-compare.ts). Peeked in the initialiser, which may run twice,
+     and taken once on arrival, so the next visit opens on Live. */
+  const [compareSide, setCompareSide] = useState<CompareSide>(() => (SIMULATOR_COMPARE ? (peekCarriedSide() ?? 'live') : 'live'))
+  useEffect(() => {
+    takeCarriedSide()
+  }, [])
+  /* The canvas TryJourney draws for a target: a change of it replays the run there (TryJourney's `viewShown`). */
+  const canvasOf = (t: CheckTarget) => `${t.layout ?? layout}|${t.phaseView ?? ''}`
+
+  /* Aruna's film over a change of stage: the cover, middle and end of her own way in (`toggleJarvis`, not used while
+     the phases are on), the stage turned dark or light at the middle with the swap. A move that comes before the
+     middle takes the waiting one's place. */
+  const filmSwap = useRef<(() => void) | null>(null)
+  /* Each film is a take of its own: a change that comes while one plays starts the film again, over the stage as it
+     is then, so the stage never turns under the tail of the last one (JarvisTransition plays once, as it mounts). */
+  const [filmTake, setFilmTake] = useState(0)
+  const stopFilm = () => {
+    jarvisTimers.current.forEach((t) => window.clearTimeout(t))
+    jarvisTimers.current = []
+    filmSwap.current = null
+    setJarvisPhase(null)
+  }
+  const withFilm = (toDark: boolean, swap: () => void) => {
+    const turn = () => {
+      filmSwap.current = null
+      setCheckStage(toDark ? 'dark' : theme)
+      swap()
+    }
+    if (reduced) {
+      stopFilm()
+      turn()
+      return
+    }
+    jarvisTimers.current.forEach((t) => window.clearTimeout(t))
+    filmSwap.current = turn
+    setFilmTake((n) => n + 1)
+    setJarvisCover(toDark ? 'dark' : checkStage)
+    setJarvisPhase(toDark ? 'enter' : 'exit')
+    jarvisTimers.current = [window.setTimeout(turn, JARVIS_MID_MS), window.setTimeout(() => setJarvisPhase(null), JARVIS_END_MS)]
+  }
+
+  /* The run on the stage plays again from the start — a replay, never a new run — as TryJourney replays it for another
+     canvas (its `playAgain`): when a change brings it back after a host view, or lands a phase on the same canvas. */
+  const replayRun = () => {
+    if (reduced) return
+    shutBeside()
+    setTryPage((p) => ({ ...p, intro: 'none', pace: 'full', replay: true, prev: null, askSaveFor: null }))
+    session.replay()
+  }
+
+  /* Aruna's film is for coming into All in or leaving it, and for the first time this visit the stage turns to her. A
+     switch of view inside All in (Answer, Everyone, This week) turns the ground and lands at once, and the new view
+     comes up on the quick crossfade like any other view switch (`quickTurn`, read by the stage's fade below), so All in
+     reads as one phase, not Aruna and two slow pages (judge r2). */
+  const arunaMet = useRef(!!target && arunaOf(target))
+  const quickTurn = useRef(false)
+  const turnQuick = (toDark: boolean, swap: () => void) => {
+    if (jarvisPhase) stopFilm()
+    quickTurn.current = true
+    /* The ground and the view change in one render: setCheckStage tells its listeners at once, inside this same press,
+       so React batches it with the view's state and no frame shows the new view on the old ground. */
+    setCheckStage(toDark ? 'dark' : theme)
+    swap()
+  }
+
+  /* The stage moves to another phase, view or lens (spec 2.0, 2.2, 2.3). Between Aruna's dark stage and the light one
+     her film covers a change of phase, which lands at its middle; a switch of view inside the phase turns quickly
+     (`turnQuick`); any other change lands at once. A change that brings the run back after a host view, or a phase
+     that lands on the same canvas, plays it again (inside All in, a view switch lands on the answer as it stands); a change
+     a run makes as it begins (`ranNow`) leaves that run to play. */
+  const moveStage = (to: { phase?: CheckPhase; view?: CheckView; lens?: CheckLens }, ranNow = false) => {
+    if (filmSwap.current) stopFilm()
+    const phase = to.phase ?? checkPhase
+    const view = to.view ?? checkView
+    const ran = ranNow || tryPage.mode === 'journey'
+    const before: CheckTarget = target ?? {}
+    const after = targetOf(phase, view, to.lens ?? readCheckLens(phase), ran)
+    const land = () => {
+      if (to.lens) writeCheckLens(phase, to.lens)
+      if (to.phase !== undefined) {
+        setCheckPhase(phase)
+        setWide(phase === 1)
+      }
+      setCheckView(view)
+      if (ranNow || !ran || after.host) return
+      /* A change of phase plays the run again (spec 2.0: the phase "replays the same sign-in"), and so does coming back
+         from a host view in Explore (the 4 Oct rule: a change of view restarts the flow). Inside All in, coming back to
+         the answer from This week lands on it as it stands (judge round 3: the replay took about 6.5 s each time, and
+         All in's view switches land at once, `turnQuick`). */
+      const fromHost = before.host && !(to.phase === undefined && phase === 3)
+      if (fromHost || (to.phase !== undefined && canvasOf(before) === canvasOf(after))) replayRun()
+    }
+    const toDark = arunaOf(after)
+    if (arunaOf(before) === toDark) return land()
+    const phaseChange = to.phase !== undefined && to.phase !== checkPhase
+    const film = phaseChange || (toDark && !arunaMet.current)
+    if (toDark) arunaMet.current = true
+    if (film) withFilm(toDark, land)
+    else turnQuick(toDark, land)
+  }
+
+  /* A press of the Phase switch, or Aruna's Leave (spec 2.0's table): the phase lands on its own view — the answer once
+     there is a run, else Explore's cases or Aruna's door — Explore on Focus and All in on Aruna, the same sign-in played
+     again. Basics opens the form wide, the other two narrow. A press back before the film's middle stays where it was. */
+  useEffect(() => {
+    if (!CHECK_PHASES) return
+    if (keptPhase === checkPhase) {
+      if (filmSwap.current) stopFilm()
+      return
+    }
+    moveStage({ phase: keptPhase, view: defaultView(keptPhase, tryPage.mode === 'journey'), lens: keptPhase === 1 ? undefined : defaultLens(keptPhase) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a press of the Phase switch only
+  }, [keptPhase])
+  /* A phase's lenses are fetched as it lands, so the first press of one draws at once (check-view.ts `preloadLens`). */
+  useEffect(() => {
+    if (CHECK_PHASES) for (const l of lensesFor(checkPhase)) preloadLens(l)
+  }, [checkPhase])
+
+  const pickView = (v: CheckView) => {
+    if (v !== checkView) moveStage({ view: v })
+  }
+  const pickViewRef = useRef(pickView)
+  useEffect(() => {
+    pickViewRef.current = pickView
+  })
+  const pickLens = (l: CheckLens) => {
+    if (l !== lens) moveStage({ lens: l })
+  }
+
+  /* A case and its sign-in as the form holds it (check-cases.ts `caseForm`); null when its saved sign-in is gone. */
+  const caseAt = (id: string | null) => {
+    const c = id ? CHECK_CASES.find((x) => x.id === id) : undefined
+    const form = c ? caseForm(c, savedSignIns, zones) : null
+    return c && form ? { c, form } : null
+  }
+  /* A run is the case's while its sign-in is: as loaded, or as Run trims it to the facts the rules read (`forRun`). */
+  const isCaseRun = (form: SignInForm, f: SignInForm) => same(f, form) || same(f, forRun(form, rowsRead(policies, null, form.appId, lib)))
+  /* A run begins (`start`). The loaded case's answer is kept for its card while the run is that case's. A run from
+     Cases flies the case's card into the ghost pill as the answer takes the stage; one from This week or Aruna's door
+     takes the stage to the answer too, on Aruna's lens from her door. Nothing off Design. */
+  const showRun = (f: SignInForm) => {
+    if (!CHECK_PHASES) return
+    const loadedNow = caseAt(caseInForm.current)
+    const asCase = loadedNow && isCaseRun(loadedNow.form, f) ? loadedNow.c : null
+    if (asCase) {
+      const decision = caseDecision(f, { policies, zones, env })
+      setCaseResults((all) => ({ ...all, [asCase.id]: { decision, asExpected: decision === asCase.expected } }))
+    }
+    const from = target?.host
+    if (!from) return
+    if (from === 'cases' && asCase && !reduced) {
+      window.clearTimeout(morphTimer.current)
+      setMorph(asCase.id)
+      morphTimer.current = window.setTimeout(() => setMorph(null), MORPH_MS)
+    }
+    moveStage({ view: 'answer', lens: from === 'aruna-door' ? 'aruna' : undefined }, true)
+  }
+  /* A case's card pressed: the form holds the case and Run takes the focus, as a saved sign-in does. It never runs. */
+  const loadCase = (id: string) => {
+    const at = caseAt(id)
+    if (!at) return
+    caseInForm.current = id
+    setLoadedCase(id)
+    setLoaded(null)
+    setTryPage((pg) => ({ ...pg, draft: at.form, touched: [], identities: picksOf(at.form) }))
+    setSubmitted(false)
+    setSavedAt(null)
+    openPanel(() => window.requestAnimationFrame(() => document.querySelector<HTMLElement>(RUN_BUTTON)?.focus()))
+  }
+  const loadCaseRef = useRef(loadCase)
+  useEffect(() => {
+    loadCaseRef.current = loadCase
+  })
+  /* ▷ on a case's card, or one of Aruna's Run chips: the case loaded and run, as a break-in attempt plays. */
+  const playCase = (id: string) => {
+    const at = caseAt(id)
+    if (!at) return
+    caseInForm.current = id
+    setLoadedCase(id)
+    setLoaded(null)
+    toCanvas(() => start(at.form, 'full', { draft: at.form, touched: [], identities: picksOf(at.form) }))
+  }
+  /* A Noticed line, a draft's row, a sign-in of This week: its facts run, as a what-if from the why does. */
+  const playFacts = (facts: SignInFacts) => playForm(formOf(facts, zones))
+  /* A person pressed in Everyone: the run's sign-in for them, in the form, and Run takes the focus. Nothing runs. */
+  const checkPerson = (personId: string) => {
+    const f: SignInForm = { ...ranForm, personId }
+    setLoaded(null)
+    setTryPage((pg) => ({ ...pg, draft: f, touched: [], identities: picksOf(f) }))
+    setSubmitted(false)
+    setSavedAt(null)
+    openPanel(() => window.requestAnimationFrame(() => document.querySelector<HTMLElement>(RUN_BUTTON)?.focus()))
+  }
+
+  /* All in's door and This week, worked out only while All in is drawn: what Aruna has noticed across the tenant, and
+     the week ahead with the drafts, from a day fixed once a visit. */
+  const [weekToday] = useState(() => new Date())
+  const inAllIn = CHECK_PHASES && checkPhase === 3
+  const noticed = useMemo(() => (inAllIn ? noticedOf({ policies, samples: noticedSamples(savedSignIns), env }) : []), [inAllIn, policies, savedSignIns, env])
+  const week = useMemo(() => (inAllIn && CHECK_CASES_ON ? weekOf(policies, env, weekToday) : null), [inAllIn, policies, env, weekToday])
+  /* The card with the ring: the case the form holds, while it holds it as loaded. */
+  const ringed = target?.host === 'cases' ? caseAt(loadedCase) : null
+  const ringCase = ringed && same(draft, ringed.form) ? ringed.c.id : null
+  /* The ghost pill's words, the card's own: who signs in to what. */
+  const morphCase = morph ? caseAt(morph) : null
+  const morphFacts = morphCase ? caseFactsOf(morphCase.c, savedSignIns) : null
+  const morphLabel = morphFacts ? [users.find((u) => u.id === morphFacts.personId)?.name, apps.find((a) => a.id === morphFacts.appId)?.name].filter(Boolean).join(' · ') : ''
+
+  /* Examples on the empty canvas (`simulatorFlow`): a few rows that fill the form as a blocked sign-in's row does, and View
+     all for the shelf, which has its own Back. Only Run runs. */
+  const examplesOn = FLOW_EXAMPLES && SIMULATOR_FLOW && CHECK_PHASES && checkPhase === 2 && viewsFor(2).includes('cases')
+  const examplesOffer = useMemo<ExamplesOffer | undefined>(() => {
+    if (!examplesOn) return undefined
+    const rows = EXAMPLE_ROWS.flatMap((id) => {
+      const c = CHECK_CASES.find((x) => x.id === id)
+      const facts = c ? caseFactsOf(c, savedSignIns) : null
+      if (!c || !facts || !facts.appId) return []
+      return [{ id, title: c.title, who: users.find((u) => u.id === facts.personId)?.name ?? '', app: apps.find((x) => x.id === facts.appId)?.name ?? '', appId: facts.appId }]
+    })
+    return { rows, onPick: (id) => loadCaseRef.current(id), onAll: () => pickViewRef.current('cases') }
+  }, [examplesOn, savedSignIns, users, apps])
+  /* What a phase view gets from the page beyond a canvas's props (views/types.ts). EveryoneView says its own toast. */
+  const extras: PhaseExtras = {
+    phase: checkPhase,
+    panelOpen,
+    onClosePanel: () => closePanel(),
+    onExplore: () => writeCheckPhase(2),
+    onCheckPerson: checkPerson,
+    onMarkReviewed: markPolicyReviewed,
+    reviewedAt: (id) => policyReviews[id] ?? null,
+  }
+  /* The lens switch, which the Answer view's canvas draws in its own foot bar: only where there is a choice, so All in,
+     which offers Aruna alone, draws none (round 1, J1). */
+  const lensesNode =
+    CHECK_PHASES && !SIMULATOR_SLIM && checkView === 'answer' && lensesFor(checkPhase).length > 1 ? <LensSwitch lenses={lensesFor(checkPhase)} value={lens} onChange={pickLens} onPreload={preloadLens} /> : undefined
+  /* The run's facts, for the inspector's This sign-in block (InspectPanel `facts`). */
+  const ranFacts = useMemo(() => (CHECK_PHASES && tryPage.mode === 'journey' ? factsOf(ranForm, zones).facts : null), [tryPage.mode, ranForm, zones])
+  /* The view on the stage, as the bar's switch shows it: a view the phase does not offer reads as its default. */
+  const shownView = viewsFor(checkPhase).includes(checkView) ? checkView : defaultView(checkPhase, tryPage.mode === 'journey')
+  /* The result as one guided flow (views/ResultFlow.tsx, `simulatorFlow`): what "How it was decided" can draw. Steps
+     and Map always; Zones and Devices only when the app's policy reads a zone or a device profile for this run (owner,
+     7 Dec 2026: "think how much we need and how much is unnecessary based on the result view"). */
+  const flowOn = SIMULATOR_FLOW && CHECK_PHASES && checkPhase === 2 && tryPage.mode === 'journey' && (shownView === 'answer' || shownView === 'zones' || shownView === 'devices')
+  const flowBodies = useMemo<readonly FlowBody[]>(() => {
+    if (!flowOn || !ranFacts) return FLOW_LENSES
+    const appId = ranForm.appId
+    const out: FlowBody[] = [...FLOW_LENSES]
+    if (viewsFor(2).includes('zones') && zoneCheck(zones, policies, ranFacts, appId).some((r) => r.readHere)) out.push('zones')
+    if (FLOW_DEVICES && viewsFor(2).includes('devices') && deviceCheck(fingerprints, policies, ranFacts.device, { personKnown: !!ranForm.personId, risk: ranFacts.risk?.score ?? null, appId }).some((r) => r.readHere)) out.push('devices')
+    return out
+  }, [flowOn, ranFacts, ranForm.appId, ranForm.personId, zones, policies, fingerprints])
+  const flowBody: FlowBody = shownView === 'zones' ? 'zones' : shownView === 'devices' ? 'devices' : lens === 'tree' ? 'map' : 'steps'
+  const pickBody = (b: FlowBody) => {
+    if (b === flowBody) return
+    if (b === 'zones' || b === 'devices') return moveStage({ view: b })
+    moveStage({ view: 'answer', lens: b === 'map' ? 'tree' : 'focus' })
+  }
+  /* A run whose policy reads no zone (or device) while Zones (or Devices) was drawn: back to Steps. */
+  const bodyGone = flowOn && !flowBodies.includes(flowBody)
+  useEffect(() => {
+    if (bodyGone) moveStage({ view: 'answer', lens: 'focus' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the drawn body leaves the offer
+  }, [bodyGone])
+  /* Live · Draft (spec 2.4): on Result after a run, when the policy that answers the run has a draft (a saved draft on
+     a live policy, or a migrated one under review). Only Run runs: it reads the run's facts, never the form's. */
+  const compareReady = SIMULATOR_COMPARE && CHECK_PHASES && !!ranFacts
+  const compareOn = compareReady && shownView === 'answer'
+  const compareTarget = useMemo(() => (compareReady && ranFacts ? compareTargetOf(policies, ranFacts, env) : null), [compareReady, ranFacts, policies, env])
+  const compareView = useMemo(() => (compareOn && compareTarget && ranFacts ? simCompare(compareTarget, policies, ranFacts, env) : null), [compareOn, compareTarget, ranFacts, policies, env])
+  /* A migrated draft's app: the old console policy decides there, and the new engine without the draft would say "no
+     policy covers" — an invented Deny (judge, 6 Dec 2026). So Result's Live side draws no run (OldPolicyStage), and
+     Zones and Devices read the draft, the only answer the new engine can give for that app. */
+  const movedTarget = compareTarget?.kind === 'moved' ? compareTarget : null
+  const oldDecides = !!movedTarget && compareOn && compareSide === 'live'
+  /* Draft runs the same sign-in with the draft standing in, drawn as the canvas draws a run inside a policy. */
+  const comparePolicy =
+    compareTarget && ((compareOn && compareSide === 'draft') || (!compareOn && movedTarget)) ? { saved: compareTarget.saved, draft: compareTarget.draft } : null
+  /* The canvas head (spec 2.3): the view's caption, and Live · Draft at its end on Result. */
+  const ranPerson = users.find((u) => u.id === ranForm.personId)?.name ?? null
+  const ranApp = apps.find((a) => a.id === ranForm.appId)?.name ?? null
+  const captionText = CHECK_PHASES ? captionOf(shownView, tryPage.mode === 'journey' ? { person: ranPerson, app: ranApp } : null) : null
+  const captionNode =
+    CHECK_PHASES && (SIMULATOR_VIEWS || compareView) ? (
+      <ViewCaption
+        text={captionText}
+        end={compareView ? <CompareSwitch value={compareSide} onChange={setCompareSide} line={liveLineOf(compareView)} pill={samePillOf(compareView)} /> : null}
+      />
+    ) : null
+  /* A stage that draws nothing into the why's panel leaves no why open beside it, an empty card (spec 14.1.8). Only
+     Focus and Brief draw there (phase-views.ts `drawsWhy`): not Basics, Zones, Devices, Everyone, a host view or the
+     empty canvas, nor Tree, Depth, Directions and Aruna, whose whys stay on their own canvas. A lens or phase changed
+     under reduced motion replays nothing, so nothing else shuts it. */
+  const whyless = !!target && !drawsWhy(target)
+  if (whyless && panel === 'why') setPanel(null)
+  /* A new view comes onto the stage over 160 ms (spec 2.0 and 2.2, the crossfade): its root fades up from nothing before
+     the frame is painted, so it never shows at full strength first. A new run on the same view is the run's own motion;
+     under reduced motion the view is simply there. A switch of view inside All in that turns the ground takes this same
+     crossfade (`turnQuick`, below). A change of phase between Aruna's dark stage and the light one has her film as the
+     motion (`withFilm`, the view landing under it at its middle), and no fade of its own runs: a fade started in the frame the
+     ground turned left the stage's root on the ground it had, so Focus's fold pill, which wears the ground, drew Aruna's
+     warm black on the light stage (round 1, J1). */
+  const stageKey = target ? `${target.host ?? ''}|${target.layout ?? ''}|${target.phaseView ?? ''}` : ''
+  const stageAruna = !!target && arunaOf(target)
+  const stageShown = useRef({ key: stageKey, aruna: stageAruna })
+  const heldTransitions = useRef<{ els: Map<HTMLElement, string>; frame: number } | null>(null)
+  useEffect(() => () => window.cancelAnimationFrame(heldTransitions.current?.frame ?? 0), [])
+  useLayoutEffect(() => {
+    const was = stageShown.current
+    if (was.key === stageKey) return
+    stageShown.current = { key: stageKey, aruna: stageAruna }
+    /* A switch of view inside All in turned the ground in the same render (`turnQuick`), so it takes the crossfade. The
+       page's own colour transitions (the bar's segments, the panel) would ease from the old ground to the new over
+       their own time, a light chip on the dark bar for a moment, so for the turn's frame they are held, and the chrome
+       is simply on its new ground; the elements' own inline transitions are put back as they were. */
+    const quick = quickTurn.current
+    quickTurn.current = false
+    if (quick && was.aruna !== stageAruna) {
+      /* A second turn inside the hold (arrow keys on the View switch) joins it: each element keeps the value it had
+         before the first, so a held 'none' is never put back as its own. */
+      const hold = heldTransitions.current ?? { els: new Map<HTMLElement, string>(), frame: 0 }
+      window.cancelAnimationFrame(hold.frame)
+      for (const el of document.querySelectorAll<HTMLElement>('.sit, .sit *')) {
+        if (!hold.els.has(el)) hold.els.set(el, el.style.transition)
+        el.style.transition = 'none'
+      }
+      heldTransitions.current = hold
+      hold.frame = window.requestAnimationFrame(() => {
+        hold.frame = window.requestAnimationFrame(() => {
+          for (const [el, prev] of hold.els) el.style.transition = prev
+          heldTransitions.current = null
+        })
+      })
+    }
+    if (!CHECK_PHASES || reduced || (was.aruna !== stageAruna && !quick)) return
+    const el = document.querySelector<HTMLElement>('.sit__stage > :not(.chk-pill-lane):not(.sim-cap)')
+    if (el) animate(el, { opacity: [0, 1] }, { duration: STAGE_FADE_S, ease: EASE_OUT })
+  }, [stageKey, stageAruna, reduced])
 
   /* The tables' doors (locked off with them): every road in is a load and a run. */
   const show = (t: SignInTestsTab) => {
@@ -837,8 +1306,72 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
   /* Nothing saved to show — or saved sign-ins not yet in this phase
      (phase.ts) — and the empty canvas leaves Saved sign-ins out. */
   const anySaved = SAVED_SIGN_INS && savedSignIns.some((sv) => !sv.generated)
+  /* The canvas — the run, or how a check works before one. With the phases on (Design), it draws the target's lens or
+     phase view (check-view.ts `targetOf`), and the Answer view's lens switch rides into the canvas's foot bar. */
+  const journeyNode = (
+    <TryJourney
+      page={tryPage}
+      onPage={onTryPage}
+      asGroup={asGroup}
+      zoom={zoom}
+      onZoom={setZoom}
+      onInspect={INSPECTOR ? onInspect : undefined}
+      inspected={INSPECTOR && panel === 'inspect' && inspect ? inspect.target : null}
+      onCloseInspect={() => closePanel(true)}
+      onNode={() => openPanel(() => focusRow('person', true))}
+      onAdd={(f) => openPanel(() => focusRow(tokenOfField(f), true, CHECK_PHASES ? f : undefined))}
+      onAskSave={() => openPanel(() => setSaveOpen(true))}
+      onSaved={anySaved ? openSaved : undefined}
+      focusRun={focusRun}
+      panel={panel === 'form' || panel === 'saved' ? panel : departing}
+      warm={CHECK_PHASES}
+      why={why}
+      onAsGroup={(g) => pickPerson(`${GROUP_PREFIX}${g}`, true)}
+      onTryForm={playForm}
+      onBlocked={DENIAL_REASONS ? openBlocked : undefined}
+      onPickBlocked={DENIAL_REASONS ? (OPEN_AT_ONCE ? playRecent : fillBlocked) : undefined}
+      onGrant={grantAccess}
+      onPickIdentity={showPick}
+      loaded={loaded}
+      breakIn={breakIn}
+      onReviewBreakIn={reviewBreakIn}
+      onReplay={shutBeside}
+      onEdit={editSignIn}
+      editing={panelOpen}
+      unrun={unrun}
+      onRunWith={(p, field) => patch(p, field, true)}
+      layout={target?.layout ?? layout}
+      phaseView={target?.phaseView}
+      phaseExtras={extras}
+      lenses={lensesNode}
+      show={SIMULATOR_FLOW ? (lens === 'focus' ? FLOW_SHOW : undefined) : SIMULATOR_SLIM && lens === 'focus' ? { ...resultShow, onSteps: () => setResultShow({ steps: true, brief: true }) } : undefined}
+      flow={flowOn ? { body: flowBody, bodies: flowBodies, onBody: pickBody } : undefined}
+      examples={examplesOffer}
+      policy={comparePolicy}
+    />
+  )
+  /* What the host draws in the canvas's place (spec 2.2, 2.3): Explore's example sign-ins, Aruna's door, This week. */
+  const hostView =
+    target?.host === 'cases' ? (
+      <CaseShelf cases={CHECK_CASES} saved={savedSignIns} zones={zones} loadedId={ringCase} results={caseResults} reduced={reduced} onLoad={loadCase} onRun={playCase} />
+    ) : target?.host === 'aruna-door' ? (
+      <ArunaDoor
+        chips={ARUNA_CHIPS}
+        noticed={noticed}
+        drafts={CHECK_CASES_ON && week ? week.rows : NO_DRAFTS}
+        greeting={arunaGreeting(true)}
+        panelOpen={panelOpen}
+        reduced={reduced}
+        onRunCase={playCase}
+        onRunFacts={playFacts}
+        onLeave={() => writeCheckPhase(2)}
+        onOpenForm={() => openPanel(() => focusRow('person'))}
+      />
+    ) : target?.host === 'week' && week ? (
+      <WeekView report={week} reduced={reduced} onRunFacts={playFacts} />
+    ) : null
   return (
-    <div className={`sit${onJarvis ? ' is-jarvis' : ''}`} data-stage={panelStage}>
+    <div className={`sit${onJarvis || (!!target && arunaOf(target)) ? ' is-jarvis' : ''}`} data-stage={panelStage}>
       {/* The builder's bar: where you are, and nothing else — the page's two
           ways in, Check access and Saved sign-ins, are the canvas's (owner,
           1 Oct 2026: "move these two buttons inside the canvas"). Named once
@@ -851,6 +1384,7 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
           are, and the page is Focus. */}
       <BoardBarPlain
         title={ACCESS_CHECKS}
+        onBack={SIMULATOR_SLIM ? () => (tryPage.mode === 'journey' || tryPage.touched.length > 0 ? setLeaveAsk(true) : goPolicies()) : undefined}
         actions={
           <>
             {CANVAS_OPTIONS && CANVAS_PICKER ? (
@@ -863,59 +1397,129 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
                     now … hide this as well, no need") — CanvasReasoning.tsx and GuidedTourSoon.tsx are kept. */}
               </>
             ) : null}
+            {/* The three phases of Check access (check-phase.ts `CHECK_PHASES`, Design only), before the version words. */}
+            {CHECK_PHASES && <PhaseSwitch />}
+            {/* Steps · Brief · Map, the result's own toggles, in the head once a run has landed (`simulatorSlim`). */}
+            {SIMULATOR_SLIM && !SIMULATOR_FLOW && CHECK_PHASES && tryPage.mode === 'journey' && shownView === 'answer' && (
+              <ShowToggles
+                value={{ map: lens === 'tree', ...resultShow }}
+                onChange={(next) => {
+                  if (next.map) return pickLens('tree')
+                  setResultShow({ steps: next.steps, brief: next.brief })
+                  if (lens !== 'focus') pickLens('focus')
+                }}
+              />
+            )}
+            {/* Phase · View · Version read as one run of fields, a hairline between each group (round 1, J1). */}
+            {/* On Design the views are the page's own tabs instead, under the title row (SIMULATOR_TABS, below). */}
+            {!SIMULATOR_TABS && (
+              <>
+                {CHECK_PHASES && PHASE_SWITCH && viewsFor(checkPhase).length > 0 && <span className="sit-bar__sep" aria-hidden />}
+                {/* What the stage is about, in Explore and All in (check-view.ts): no count on any segment. */}
+                {CHECK_PHASES && viewsFor(checkPhase).length > 0 && <ViewSwitch views={viewsFor(checkPhase)} value={checkView} onChange={pickView} />}
+              </>
+            )}
+            {CHECK_PHASES && VERSION_ON_PAGE && target?.layout === 'focus2' && <span className="sit-bar__sep" aria-hidden />}
             {/* Shown under SHOWCASE too (owner, 20 Oct 2026: "give me the classic version of Check access, where we used
                 to have the old version, the multiple-policy one, and the current v2 as a modern one based on the current
                 product state"): the versions are his to present and switch between in the browser, so this one compare
                 control is not gated on SHOWCASE, against the rule for A/B controls (phase.ts VERSION_SWITCH). Classic · v3
-                since he withdrew v2 the same day ("Remove v2, no need, it's bad"). */}
-            <CheckVersionSwitch />
+                since he withdrew v2 the same day ("Remove v2, no need, it's bad"). With the phases on, only while Focus
+                is drawn: nothing else reads the version. */}
+            {(!CHECK_PHASES || (VERSION_ON_PAGE && target?.layout === 'focus2')) && <CheckVersionSwitch />}
           </>
         }
       />
+      {SIMULATOR_SLIM && (
+        <Confirm
+          open={leaveAsk}
+          onClose={() => setLeaveAsk(false)}
+          destructive={false}
+          tone="info"
+          title="Leave the sign-in simulator?"
+          cancelLabel="Stay"
+          confirmLabel="Leave"
+          onConfirm={() => {
+            setLeaveAsk(false)
+            goPolicies()
+          }}
+        >
+          This sign-in and its result are not kept. Next time you start from a new sign-in.
+        </Confirm>
+      )}
+      {/* The Simulator's sections (owner, 7 Dec 2026: "make this part of the simulator, not an option"): Examples ·
+          Result · Zones · Devices as page tabs under the title row, Design only. The view the stage draws is the one
+          chosen, and every press goes through pickView, so the crossfade, the replay and the run's carry-over hold. */}
+      {SIMULATOR_TABS && !SIMULATOR_SLIM && CHECK_PHASES && <SimulatorTabs views={viewsFor(checkPhase)} value={shownView} onChange={pickView} />}
       {/* The builder's region: the dotted ground under the canvas and the
           panel alike, the canvas in the middle track, the panel floating in
           the right one — a track closed to nothing while the panel is shut,
           so the canvas has the whole width. */}
       <div
-        className={`bb sit__bb${anyPanel ? '' : ' is-insp-closed'}`}
-        style={{ '--bb-insp': `${wide ? PANEL_WIDE : PANEL_NARROW}px`, '--bb-z': zoom } as CSSProperties}
+        ref={bbRef}
+        className={`bb sit__bb${anyPanel ? '' : ' is-insp-closed'}${gripping ? ' is-gripping' : ''}`}
+        style={{ '--bb-insp': `${PANEL_GRIP ? panelW : wide ? PANEL_WIDE : PANEL_NARROW}px`, '--bb-z': zoom } as CSSProperties}
       >
-        <div className="sit__stage">
-          <TryJourney
-            page={tryPage}
-            onPage={onTryPage}
-            asGroup={asGroup}
-            zoom={zoom}
-            onZoom={setZoom}
-            onInspect={INSPECTOR ? onInspect : undefined}
-            inspected={INSPECTOR && panel === 'inspect' && inspect ? inspect.target : null}
-            onCloseInspect={() => closePanel(true)}
-            onNode={() => openPanel(() => focusRow('person', true))}
-            onAdd={(f) => openPanel(() => focusRow(tokenOfField(f), true))}
-            onAskSave={() => openPanel(() => setSaveOpen(true))}
-            onSaved={anySaved ? openSaved : undefined}
-            focusRun={focusRun}
-            panel={panel === 'form' || panel === 'saved' ? panel : null}
-            why={why}
-            onAsGroup={(g) => pickPerson(`${GROUP_PREFIX}${g}`, true)}
-            onTryForm={playForm}
-            onBlocked={DENIAL_REASONS ? openBlocked : undefined}
-            onPickBlocked={DENIAL_REASONS ? (OPEN_AT_ONCE ? playRecent : fillBlocked) : undefined}
-            onGrant={grantAccess}
-            onPickIdentity={showPick}
-            loaded={loaded}
-            breakIn={breakIn}
-            onReviewBreakIn={reviewBreakIn}
-            onReplay={shutBeside}
-            onEdit={editSignIn}
-            editing={panelOpen}
-            unrun={unrun}
-            onRunWith={(p, field) => patch(p, field, true)}
-            layout={layout}
+        {PANEL_GRIP && anyPanel && (
+          <div
+            className="bb__grip"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the panel"
+            aria-valuenow={panelW}
+            aria-valuemin={PANEL_GRIP_MIN}
+            aria-valuemax={PANEL_GRIP_MAX}
+            tabIndex={0}
+            onPointerDown={(e) => {
+              gripDrag.current = { x: e.clientX, w: panelW, at: panelW }
+              setGripping(true)
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              const d = gripDrag.current
+              if (!d) return
+              d.at = clampPanel(d.w + (d.x - e.clientX))
+              bbRef.current?.style.setProperty('--bb-insp', `${d.at}px`)
+            }}
+            onPointerUp={(e) => {
+              const d = gripDrag.current
+              gripDrag.current = null
+              setGripping(false)
+              e.currentTarget.releasePointerCapture(e.pointerId)
+              if (d) setPanelW(d.at)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') setPanelW((w) => clampPanel(w + 24))
+              else if (e.key === 'ArrowRight') setPanelW((w) => clampPanel(w - 24))
+              else return
+              e.preventDefault()
+            }}
           />
+        )}
+        <div className="sit__stage">
+          {/* With the phases on (Design): one LayoutGroup over the stage, so a case's card and its ghost pill share one
+              layoutId (views/PillMorph.tsx); the pill's lane is always there, and the host view or the canvas under it. */}
+          {captionNode}
+          {CHECK_PHASES ? (
+            <LayoutGroup>
+              <PillMorph caseId={morph} label={morphLabel} reduced={reduced} />
+              {hostView ?? (oldDecides && movedTarget ? <OldPolicyStage names={movedTarget.saved.movedFrom ?? []} /> : journeyNode)}
+            </LayoutGroup>
+          ) : (
+            journeyNode
+          )}
           {/* Aruna's way in, on the canvas rather than the bar (owner, 4 Oct 2026: "remove it from the top bar and place
               it in a better way to have some more attraction"); the entrance opens from wherever it stands. Not drawn
               while the page shows one view (run-layout.ts `ARUNA_ENTRY`, 5 Oct 2026). */}
+          {/* Examples · Result · Zones · Devices as the canvas's own small tools (rollout `simulatorSlim`, 7 Dec 2026). */}
+          {SIMULATOR_FLOW && CHECK_PHASES && target?.host === 'cases' && tryPage.mode !== 'journey' && (
+            <div className="sim-flow-back">
+              <Button variant="secondary" icon={ArrowLeft} onClick={() => pickView('answer')}>
+                Back
+              </Button>
+            </div>
+          )}
+          {SIMULATOR_SLIM && !SIMULATOR_FLOW && CHECK_PHASES && tryPage.mode === 'journey' && <CanvasTools views={viewsFor(checkPhase)} value={shownView} onChange={pickView} />}
           {ARUNA_ENTRY && (
             <div className="sit-aruna-entry">
               <JarvisButton on={onJarvis} onPress={toggleJarvis} busy={jarvisPhase !== null} />
@@ -986,6 +1590,8 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
               onEdit={editInBuilder}
               see={inspect.see}
               onOpen={openInPanel}
+              facts={CHECK_PHASES ? ranFacts : undefined}
+              onRunWith={CHECK_PHASES ? (p, f) => patch(p, f, true) : undefined}
             />
           )}
           {panel === 'saved' && (
@@ -1000,7 +1606,7 @@ export function SignInTests({ tab: routeTab = 'try' }: { tab?: SignInTestsTab })
             />
           )}
         </AnimatePresence>
-        {jarvisPhase && <JarvisTransition phase={jarvisPhase} stage={jarvisCover} />}
+        {jarvisPhase && <JarvisTransition key={filmTake} phase={jarvisPhase} stage={jarvisCover} />}
       </div>
     </div>
   )

@@ -191,6 +191,7 @@ export function Board({
   foldOnPress,
   run,
   still = false,
+  bareLinks = false,
   idPrefix = '',
 }: {
   policy: Policy
@@ -284,6 +285,8 @@ export function Board({
      2026): the start pill is its sentence alone, not a button with a chevron that says it opens a pane — there is no
      pane. The builder never passes it. */
   still?: boolean
+  /** Test sign-in's read-only canvas (rollout `testModeCanvas`): the links draw their line and no `+`. */
+  bareLinks?: boolean
   /* Before every id the chain draws — the start pill's and each card's (RuleCard `idPrefix`) — for a canvas drawn
      while another is in the page, so `#bb-start` and `#bb-terminal-title` name one element each. The run has its
      own (`BoardRunView.idPrefix`). */
@@ -1188,7 +1191,7 @@ export function Board({
                        before you notice it. */
                     transition={{ layout: { type: 'spring', stiffness: 520, damping: 42 }, opacity: { duration: 0.16 } }}
                   >
-                    <Link lit={litLink(slot)} at={slot} onInsert={onInsert} bare={!!test} />
+                    <Link lit={litLink(slot)} at={slot} onInsert={onInsert} bare={!!test || bareLinks} />
                     <RuleCard
                       rule={r}
                       index={ri}
@@ -1245,8 +1248,8 @@ export function Board({
               at={policy.rules.length}
               onInsert={onInsert}
               last
-              invite={policy.rules.length === 0 && !test}
-              bare={!!test}
+              invite={policy.rules.length === 0 && !test && !bareLinks}
+              bare={!!test || bareLinks}
             />
             <TerminalCard
               rule={terminal}

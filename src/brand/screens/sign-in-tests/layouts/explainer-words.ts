@@ -1,6 +1,8 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import { DECISION_WORDS } from '../../../decision-words'
+import { isNoPolicy } from '../../../no-global-default'
 import type { Via } from '../conflicts'
-import type { CheckRow, EngineRule, EngineRun } from '../engine-run'
+import { blacklistWords, noPolicyWords, type CheckRow, type EngineRule, type EngineRun } from '../engine-run'
 import type { GroupRowView } from '../journey'
 import { stepLabel, type SignInScreens } from '../../testing/screens-of'
 import type { TokenValue } from '../../testing/sign-in-sentence'
@@ -140,6 +142,12 @@ function rulePara(plan: EngineRun, r: EngineRule, firstRule: boolean): Seg[] {
   if (firstRule) segs.push(g('Its rules are read in order; the first that matches decides. '))
   if (r.index === null) {
     if (r.state === 'possible') return [...segs, g('If no rule above matches, the last rule, '), { t: 'Nothing else matched', kind: 'link', to: r.node }, g(`, decides: ${DECISION_WORDS[r.decision]}.`)]
+    /* Check truth: a blocked zone refused the sign-in before any rule was read, and the no-policy stand-in has no rules to read. */
+    if (CHECK_TRUTH && plan.blacklist) {
+      const w = blacklistWords(plan.blacklist.zoneName)
+      return [{ t: w.name, kind: 'link', to: r.node }, g(` ${w.detail.toLowerCase()}.`)]
+    }
+    if (CHECK_TRUTH && plan.personName && plan.decider && isNoPolicy(plan.decider.id)) return [g(`${noPolicyWords(plan.personName, plan.appName)}.`)]
     const n = plan.rules.filter((x) => x.index !== null).length
     return [...segs, g(n === 0 ? 'It has no rules, so the last rule, ' : 'No rule matched, so the last rule, '), { t: 'Nothing else matched', kind: 'link', to: r.node }, g(', decides.')]
   }

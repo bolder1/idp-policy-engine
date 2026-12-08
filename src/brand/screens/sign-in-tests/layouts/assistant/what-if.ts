@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react'
 
+import { CHECK_TRUTH } from '../../../../check-truth'
 import type { AccessDecision, App, Policy, User, Zone } from '../../../../data'
-import { DECISION_WORDS } from '../../../../decision-words'
+import { CANT_TELL, DECISION_WORDS } from '../../../../decision-words'
 import type { FingerprintProfile } from '../../../../fingerprint'
 import type { AuthMethod } from '../../../../methods'
 import { useBrand, useNameLookup } from '../../../../store'
@@ -29,15 +30,19 @@ import type { Tone } from './intents'
      previewOf(form, patch, deps, base, meta?) → WhatIf | null   PURE
        One changed sign-in: `form` with `patch`, run. Null when it cannot run
        (no person or application, or the engine refuses).
-     variationsOf(form, rows) → Variation[]                     PURE
+     variationsOf(form, rows, extra?) → Variation[]             PURE
        The one-fact changes worth asking, from the facts the application's
        rules read: each other origin, five devices and no device, risk 12 / 55 / 86.
+       `extra` (the tenant's own, tenant-variations.ts) joins them: one with a
+       built-in's patch takes its place, the rest follow, and a built-in score
+       left beside the tenant's says "Score 55" as they do. None: as before.
      rankWhatIfs(list) → WhatIf[]                               PURE
        Changed answers first; among them a definite answer before a Depends,
        the same deciding policy before another, the nearest rule first.
-     useWhatIfs(run, on) → { list, preview }                    HOOK
+     useWhatIfs(form, rows, run, on, policies?, extra?) → { list, preview }   HOOK
        Every variation run once `on` (the run has landed), ranked — and
        `preview(patch, field)` for any other change (memoised per patch).
+       `extra` goes to variationsOf; memoise it, as it is a dependency.
 
    Bento keeps its own copy (bento-whatif.ts); Brief's (brief-whatif.ts) goes
    once Brief takes the dock.
@@ -58,7 +63,7 @@ export interface WhatIf extends Variation {
   form: SignInForm
   plan: EngineRun
   screens: SignInScreens[]
-  /** "Allow with 2FA", "Deny", "Depends", "No policy decides". */
+  /** "Allow with 2FA", "Deny", "Depends" ("Can't tell" under CHECK_TRUTH), "No policy decides". */
   words: string
   tone: Tone
   decision: AccessDecision | null
@@ -84,11 +89,12 @@ export interface WhatIfDeps {
 const DEVICES: readonly DevicePresetId[] = ['win11-registered', 'win11-unregistered', 'win10', 'android-12', 'iphone']
 const RISKS = ['12', '55', '86'] as const
 
-/** "Allow with 2FA", "Deny", "Depends", "No policy decides": a plan's answer in three decision words. */
+/** "Allow with 2FA", "Deny", "Depends", "No policy decides": a plan's answer in three decision words. Under CHECK_TRUTH
+ *  a preview that cannot be told says the kit's CANT_TELL, as every other place says it (spec 14.2, item 5). */
 export function wordsOfPlan(plan: EngineRun): string {
   const o = plan.outcome
   if (o.status === 'decided' && o.decision) return DECISION_WORDS[o.decision]
-  return o.status === 'depends' ? 'Depends' : 'No policy decides'
+  return o.status === 'depends' ? (CHECK_TRUTH ? CANT_TELL : 'Depends') : 'No policy decides'
 }
 
 export function toneOfPlan(plan: EngineRun): Tone {
@@ -108,8 +114,31 @@ export function sourceOfPlan(plan: EngineRun, base: EngineRun | null): string {
   return rule
 }
 
-/** The one-fact changes worth asking about, from the facts the application's rules read (never today's own value). */
-export function variationsOf(form: SignInForm, rows: RowsRead): Variation[] {
+/** The one-fact changes worth asking about, from the facts the application's rules read (never today's own value).
+ *  `extra` joins them by patch, never by key: one with a built-in's patch takes the built-in's place (so "Score 86"
+ *  stands where "Risk score 86" stood), and the rest follow in their own order, each patch once. When `extra` brings
+ *  scores, a built-in score it does not replace takes the same words ("Score 55"), so one list never says both. */
+export function variationsOf(form: SignInForm, rows: RowsRead, extra?: readonly Variation[]): Variation[] {
+  const own = builtInVariations(form, rows)
+  if (!extra?.length) return own
+  const extras = new Map<string, Variation>()
+  for (const v of extra) {
+    const k = patchKey(v.patch)
+    if (!extras.has(k)) extras.set(k, v)
+  }
+  const scores = extra.some((v) => v.field === 'risk')
+  const out = own.map((v) => {
+    const k = patchKey(v.patch)
+    const swap = extras.get(k)
+    if (!swap) return scores && v.field === 'risk' && v.patch.risk ? { ...v, label: `Score ${v.patch.risk}`, value: `score ${v.patch.risk}` } : v
+    extras.delete(k)
+    return swap
+  })
+  return [...out, ...extras.values()]
+}
+
+/* The built-in changes: every other origin, five devices and no device, three risk scores. */
+function builtInVariations(form: SignInForm, rows: RowsRead): Variation[] {
   const out: Variation[] = []
   /* Where from: every other origin. The network is always read; a place only matters where a rule reads one.
      A preview changes the ONE field it names. Only where a rule reads the place AND the sign-in states a place of its
@@ -216,18 +245,19 @@ export interface WhatIfs {
   preview: (patch: Partial<SignInForm>, field?: FormField) => WhatIf | null
 }
 
-/** The previews of a run: computed once `on` (the run has landed), never changing the page's sign-in. */
-export function useWhatIfs(form: SignInForm, rows: RowsRead, base: EngineRun, on: boolean, policies?: readonly Policy[]): WhatIfs {
+/** The previews of a run: computed once `on` (the run has landed), never changing the page's sign-in. `extra` joins the
+ *  built-in variations (variationsOf); it is a dependency, so a caller memoises it. */
+export function useWhatIfs(form: SignInForm, rows: RowsRead, base: EngineRun, on: boolean, policies?: readonly Policy[], extra?: readonly Variation[]): WhatIfs {
   const deps = useWhatIfDeps(policies)
   const list = useMemo(() => {
     if (!on || base.empty || !form.personId || !form.appId) return []
     const out: WhatIf[] = []
-    for (const v of variationsOf(form, rows)) {
+    for (const v of variationsOf(form, rows, extra)) {
       const w = previewOf(form, v.patch, deps, base, v)
       if (w) out.push(w)
     }
     return rankWhatIfs(out, base)
-  }, [on, form, rows, base, deps])
+  }, [on, form, rows, base, deps, extra])
   /* One cache per sign-in on screen: a new run, a new tenant, forget it. */
   const cache = useMemo(() => ({ form, base, deps, map: new Map<string, WhatIf | null>() }), [form, base, deps])
   const preview = useCallback(

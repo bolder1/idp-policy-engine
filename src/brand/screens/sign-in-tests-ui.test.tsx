@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import policiesSrc from './Policies.tsx?raw'
 import { MULTI_IDENTITY, OPEN_AT_ONCE } from './sign-in-tests/phase'
+import { CHECK_PHASES } from './sign-in-tests/check-phase'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
@@ -82,6 +83,10 @@ import attemptsSrc from './sign-in-tests/BreakInPanel.tsx?raw'
 import attemptsModelSrc from './sign-in-tests/attempts.ts?raw'
 import pageCss from './sign-in-tests/sign-in-tests.css?raw'
 import barCss from './sign-in-tests/try-bar.css?raw'
+import phaseSwitchSrc from './sign-in-tests/PhaseSwitch.tsx?raw'
+import checkBarCss from './sign-in-tests/views/check-bar.css?raw'
+import jarvisChromeCss from './sign-in-tests/jarvis-mode/jarvis-chrome.css?raw'
+import screensCss from '../screens.css?raw'
 
 /* The tenant's Sign-in tests page in the POLICY BUILDER'S layout (Policy
    testing V4, §14): the rail shut to its icons, the builder's bar ("← Policies
@@ -290,7 +295,8 @@ describe('Sign-in tests — the builder’s layout (§14.1)', () => {
     expect(bar).not.toContain('bx-status')
     expect(bar).not.toContain('aria-label="Rename"')
     /* Additive: the builder's own bar is as it was, beside the plain one. */
-    expect(boardBarSrc).toContain('export function BoardBarPlain({ title, actions }: { title: string; actions?: ReactNode })')
+    /* `onBack` lets a page hold the way out (the slim simulator asks first, 7 Dec 2026); without it the bar is as before. */
+    expect(boardBarSrc).toContain('export function BoardBarPlain({ title, actions, onBack }: { title: string; actions?: ReactNode; onBack?: () => void })')
     /* A plain pill where the switches moved to the ⋯ (rollout.ts `statusInMenu`). */
     expect(boardBarSrc).toContain('<StatusControl still={STATUS_IN_MENU} policyId={policy.id}')
     expect(pageSrc).toContain('<BoardBarPlain')
@@ -330,7 +336,8 @@ describe('Sign-in tests — the builder’s layout (§14.1)', () => {
     expect(hiwSrc).toContain("variant={primary && open !== 'form' ? 'brand' : 'secondary'}")
     expect(hiwSrc).toContain("pressed={open === 'form'}")
     expect(tryPageSrc).toContain(
-      '<HowItWorks reduced={reduced} onCheck={onPressNode} onSaved={onSaved ? onSavedNow : undefined} onBlocked={onBlocked} onPickBlocked={onPickBlocked} open={panel} primary={!policy} doorWhileOpen={!!policy} />',
+      /* `examples`: the Examples block in Recently blocked's grammar (rollout `simulatorFlow`, 7 Dec 2026), never a button. */
+      '<HowItWorks reduced={reduced} onCheck={onPressNode} onSaved={onSaved ? onSavedNow : undefined} onBlocked={onBlocked} onPickBlocked={onPickBlocked} open={panel} primary={!policy} doorWhileOpen={!!policy} examples={examples} />',
     )
     expect(rules(pageCss)).toMatch(/\.hiw__act \.bx-btn\[aria-pressed='true'\] \{\s+background: var\(--accent-soft\);/)
   })
@@ -382,7 +389,8 @@ describe('Sign-in tests — the builder’s layout (§14.1)', () => {
     expect(region).toContain('<aside class="bb__insp sit-panel"')
     expect(region.indexOf('<div class="sit__stage">')).toBeLessThan(region.indexOf('sit-panel'))
     /* Shut, its track closes and the canvas has the whole width; the panel floats in the right-hand track, after the stage, under AnimatePresence. */
-    expect(pageSrc).toContain("className={`bb sit__bb${anyPanel ? '' : ' is-insp-closed'}`}")
+    /* `is-gripping` while the slim simulator's grip is held (panel-grip.ts, Design only). */
+    expect(pageSrc).toContain("className={`bb sit__bb${anyPanel ? '' : ' is-insp-closed'}${gripping ? ' is-gripping' : ''}`}")
     expect(pageSrc).toMatch(/<AnimatePresence initial=\{false\}>\s+\{panelOpen && \(\s+<TryPanel\s+key="panel"/)
     expect(pageSrc.indexOf('<div className="sit__stage">')).toBeLessThan(pageSrc.indexOf('<AnimatePresence'))
     /* The form, or (a later phase) the saved sign-ins: one panel at a time — the form on an empty canvas's arrival, none on a revisit's run. */
@@ -600,7 +608,7 @@ describe('Sign-in tests — the panel (§14.2)', () => {
   })
 
   it('slides in and out by motion props, inert on its way out; at once under reduced motion; its width held while the track closes', () => {
-    expect(panelSrc).toContain("import { motion, useIsPresent } from 'motion/react'")
+    expect(panelSrc).toContain("import { AnimatePresence, motion, useIsPresent } from 'motion/react'")
     expect(panelSrc).toContain('inert={!present || undefined}')
     expect(panelSrc).toContain('initial={reduced ? false : { opacity: 0, x: 24 }}')
     expect(panelSrc).toContain('exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, x: 24 }}')
@@ -1018,7 +1026,8 @@ describe('Sign-in tests — the canvas before the first run (§12.3, §14.3)', (
     expect(pageSrc).toContain("onNode={() => openPanel(() => focusRow('person', true))}")
     expect(tryPageSrc).toContain('const onPressNode = useCallback(() => latest.current.onNode(), [])')
     /* The panel opens first, and the row takes the focus once it has slid in. */
-    expect(pageSrc).toContain('onAdd={(f) => openPanel(() => focusRow(tokenOfField(f), true))}')
+    /* Design only (round 2): Add place aims the From popover at its Place field (TryPanel `FactRow`, `data-aim`). */
+    expect(pageSrc).toContain('onAdd={(f) => openPanel(() => focusRow(tokenOfField(f), true, CHECK_PHASES ? f : undefined))}')
     expect(pageSrc).toMatch(/const openPanel = \(then\?: \(\) => void\) => \{\s+const already = panelOpen\s+(?:\/\*[\s\S]*?\*\/\s+)?if \(leaving\.current\) leaving\.current\.keepFocus = true\s+noteOpener\(\)\s+setPanel\('form'\)\s+if \(!then\) return\s+if \(already \|\| reduced\) then\(\)\s+else window\.setTimeout\(then, ARRIVE_MS\)/)
     expect(pageSrc).toMatch(/const row = document\.getElementById\(tokenDomId\(PANEL_ID, token\)\)\s+const el = row\?\.matches\('button'\) \? row : row\?\.querySelector<HTMLElement>\('button'\)\s+el\?\.focus\(\)\s+if \(open && el\?\.getAttribute\('aria-expanded'\) !== 'true'\) el\?\.click\(\)/)
   })
@@ -1491,5 +1500,194 @@ describe('Sign-in tests — break-in attempts, the panel', () => {
       const strings = [...s.matchAll(/'([^'\n]*)'|`([^`\n]*)`|>([^<>{}\n]+)</g)].map((m) => m[1] ?? m[2] ?? m[3]).join(' ')
       expect(strings).not.toMatch(/\b(AI|assistant|log ?in|gauntlet|blast radius|rehearse)\b/i)
     }
+  })
+})
+
+/* Check access in three phases (check-phase.ts; spec 5 Dec 2026, Integration steps 5-7, Design only). The host draws
+   the target's lens or phase view through TryJourney, the View switch beside the Phase switch, the lens switch into the
+   canvas's own foot bar, and every run tells the phases before the pinned sequence. No line is signed in under the
+   tests, so the page rendered above is the one Dev handoff and Tester see. */
+describe('Check access phases, wired into the page (Design only)', () => {
+  it('draws the target through the one canvas, with every prop the canvas had', () => {
+    expect(pageSrc).toContain("const target = CHECK_PHASES ? targetOf(checkPhase, checkView, lens, tryPage.mode === 'journey') : null")
+    expect(pageSrc).toContain('layout={target?.layout ?? layout}')
+    expect(pageSrc).toContain('phaseView={target?.phaseView}')
+    expect(pageSrc).toContain('phaseExtras={extras}')
+    expect(pageSrc).toContain('lenses={lensesNode}')
+    expect(pageSrc).toContain('breakIn={breakIn}')
+    expect(pageSrc).not.toContain('breakIn={null}')
+    /* The seam: a phase view takes the layout's own props, read off the one element. */
+    expect(tryPageSrc).toContain('const View = phaseView ? PHASE_VIEWS[phaseView] : null')
+    expect(tryPageSrc).toContain('{View && phaseExtras ? <View {...(canvas.props as RunLayoutProps)} extras={phaseExtras} /> : canvas}')
+    expect(tryPageSrc).toContain('lenses={lenses}')
+    expect(tryPageSrc).toContain("const shownKey = `${layout}|${phaseView ?? ''}`")
+  })
+
+  it('puts the View switch after the Phase switch, the lens switch in the canvas, and Version only beside Focus', () => {
+    const bar = pageSrc.slice(pageSrc.indexOf('<BoardBarPlain'), pageSrc.indexOf('<div className="sit__stage">'))
+    expect(bar.indexOf('{CHECK_PHASES && <PhaseSwitch />}')).toBeGreaterThan(-1)
+    expect(bar.indexOf('<ViewSwitch')).toBeGreaterThan(bar.indexOf('<PhaseSwitch />'))
+    expect(bar).toContain('{CHECK_PHASES && viewsFor(checkPhase).length > 0 && <ViewSwitch views={viewsFor(checkPhase)} value={checkView} onChange={pickView} />}')
+    /* The Version switch on the page went with ruling (b), 6 Dec 2026 ("no need"): VERSION_ON_PAGE keeps it, off. */
+    expect(bar).toContain("{(!CHECK_PHASES || (VERSION_ON_PAGE && target?.layout === 'focus2')) && <CheckVersionSwitch />}")
+    /* By its path: library-view.tsx exports another ViewSwitch. */
+    expect(pageSrc).toContain("import { ViewSwitch } from './sign-in-tests/views/ViewSwitch'")
+    expect(pageSrc).toContain('<LensSwitch lenses={lensesFor(checkPhase)} value={lens} onChange={pickLens} onPreload={preloadLens} />')
+    /* Only where there is a choice of lens: All in offers Aruna alone, so it draws no lens switch (round 1, J1). */
+    /* The slim simulator (7 Dec) holds Steps · Brief · Map in the head instead, so the canvas draws no lens switch there. */
+    expect(pageSrc).toContain("CHECK_PHASES && !SIMULATOR_SLIM && checkView === 'answer' && lensesFor(checkPhase).length > 1 ? <LensSwitch")
+    expect(pageSrc).not.toContain('lensesFor(checkPhase).length > 0 ?')
+  })
+
+  it('reads Phase · View · Version as one run: a hairline between each group, the words as field labels (round 1, J1)', () => {
+    const bar = pageSrc.slice(pageSrc.indexOf('<BoardBarPlain'), pageSrc.indexOf('<div className="sit__stage">'))
+    const phase = bar.indexOf('{CHECK_PHASES && <PhaseSwitch />}')
+    const view = bar.indexOf('<ViewSwitch')
+    const version = bar.indexOf('<CheckVersionSwitch />')
+    const seps = [...bar.matchAll(/<span className="sit-bar__sep" aria-hidden \/>/g)].map((m) => m.index ?? -1)
+    expect(seps).toHaveLength(2)
+    expect(seps[0]).toBeGreaterThan(phase)
+    expect(seps[0]).toBeLessThan(view)
+    expect(seps[1]).toBeGreaterThan(view)
+    expect(seps[1]).toBeLessThan(version)
+    /* Each hairline only where the phases are drawn (Design), and only before a group that is drawn. */
+    /* With the Phase switch and the Version switch off (6 Dec 2026, rulings b and c), neither hairline is drawn. */
+    expect(bar).toContain('{CHECK_PHASES && PHASE_SWITCH && viewsFor(checkPhase).length > 0 && <span className="sit-bar__sep" aria-hidden />}')
+    expect(bar).toContain("{CHECK_PHASES && VERSION_ON_PAGE && target?.layout === 'focus2' && <span className=\"sit-bar__sep\" aria-hidden />}")
+    /* The field-label look rides in the Phase switch's own sheet, never screens.css, scoped to the three switches. */
+    expect(phaseSwitchSrc).toContain("import './views/check-bar.css'")
+    expect(screensCss).not.toContain('check-bar')
+    const rules = checkBarCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(rules).toContain('.sit-phase .bwidth__label')
+    expect(rules).toContain('.chk-view .bwidth__label')
+    expect(rules).toContain('.sit-phase ~ .sit-version .bwidth__label')
+    expect(rules).toMatch(/font-size: var\(--fs-xs\)/)
+    expect(rules).toMatch(/font-weight: var\(--fw-semibold\)/)
+    expect(rules).toMatch(/color: var\(--text-tertiary\)/)
+    for (const sel of rules.split('{')[0].split(',')) expect(sel, sel).toMatch(/\.sit-phase|\.chk-view/)
+    /* The dark bar's chosen segment is neutral, never orange, and only where the phases are drawn. */
+    const dark = jarvisChromeCss.slice(jarvisChromeCss.indexOf("> .bbtop .sit-phase .bseg,") - 40)
+    const block = dark.slice(0, dark.indexOf('}') + 1)
+    expect(block).toContain(".sit.is-jarvis[data-stage='dark'] > .bbtop .chk-view .bseg,")
+    expect(block).toContain(".sit.is-jarvis[data-stage='dark'] > .bbtop .sit-phase ~ .sit-version .bseg {")
+    expect(block).toContain('--accent-soft: var(--int-neutral-bg-active);')
+    expect(block).toContain('--accent-strong: var(--jx-text);')
+    expect(block).not.toMatch(/#|rgba|--jx-cyan|--brand/)
+  })
+
+  it('tells the phases of a run first: showRun before the pinned sequence', () => {
+    expect(pageSrc).toMatch(/showRun\(f\)\s+setPickedBlocked\(null\)\s+setSubmitted\(false\)\s+setSaveOpen\(false\)\s+shutBeside\(\)\s+session\.load\(f\)/)
+    expect(pageSrc.indexOf('showRun(f)')).toBeLessThan(pageSrc.indexOf('setPickedBlocked(null)'))
+    /* A case's card loads; only its ▷, or Run, runs it. */
+    const load = pageSrc.slice(pageSrc.indexOf('const loadCase = (id: string) => {'), pageSrc.indexOf('const playCase = '))
+    expect(load).not.toContain('start(')
+    expect(load).not.toContain('toCanvas(')
+    /* Aruna's film over a change of stage moves the stage by state, never by setLayout. */
+    expect(pageSrc).not.toMatch(/setLayout\((?!next\))/)
+  })
+
+  it("plays Aruna's film only for a change of phase or her first arrival; a view switch inside All in is the quick crossfade", () => {
+    const move = pageSrc.slice(pageSrc.indexOf('const moveStage = ('), pageSrc.indexOf('/* A press of the Phase switch'))
+    /* The film path is taken only when the phase changes, or the stage turns to Aruna for the first time this visit. */
+    expect(move).toContain('const phaseChange = to.phase !== undefined && to.phase !== checkPhase')
+    expect(move).toContain('const film = phaseChange || (toDark && !arunaMet.current)')
+    expect(move).toMatch(/if \(film\) withFilm\(toDark, land\)\s+else turnQuick\(toDark, land\)/)
+    /* withFilm is called once in moveStage, and only behind `film`; a view or lens change alone never reaches it. */
+    expect(move.match(/withFilm\(/g)).toHaveLength(1)
+    expect(move).not.toMatch(/withFilm\(arunaOf\(after\)/)
+    /* pickView and pickLens hand moveStage no phase, so phaseChange is false for them. */
+    expect(pageSrc).toMatch(/const pickView = \(v: CheckView\) => \{\s+if \(v !== checkView\) moveStage\(\{ view: v \}\)/)
+    expect(pageSrc).toMatch(/const pickLens = \(l: CheckLens\) => \{\s+if \(l !== lens\) moveStage\(\{ lens: l \}\)/)
+    /* The quick turn: no film, the ground turned in the same press as the view (no frame on the old ground), and the
+       stage's crossfade runs for it; under reduced motion nothing fades. */
+    const quick = pageSrc.slice(pageSrc.indexOf('const turnQuick = ('), pageSrc.indexOf('const moveStage = ('))
+    expect(quick).not.toMatch(/withFilm|setJarvisPhase\('|setTimeout/)
+    expect(quick).toContain('quickTurn.current = true')
+    expect(quick.indexOf("setCheckStage(toDark ? 'dark' : theme)")).toBeLessThan(quick.indexOf('swap()'))
+    const fade = pageSrc.slice(pageSrc.indexOf('const stageShown = useRef('), pageSrc.indexOf('/* The tables\' doors'))
+    expect(fade).toContain('if (!CHECK_PHASES || reduced || (was.aruna !== stageAruna && !quick)) return')
+    expect(fade).toContain('duration: STAGE_FADE_S')
+    /* The chrome's colour transitions are held for the turn's frame, so the bar never shows a light chip on the dark
+       ground, and put back as they were. */
+    expect(fade).toMatch(/if \(quick && was\.aruna !== stageAruna\) \{/)
+    expect(fade).toContain("el.style.transition = 'none'")
+    expect(fade).toContain('el.style.transition = prev')
+    /* A second turn inside the hold joins it, keeping each element's value from before the first, so a held 'none'
+       is never put back as the element's own. */
+    expect(fade).toContain('const hold = heldTransitions.current ?? ')
+    expect(fade).toContain('if (!hold.els.has(el)) hold.els.set(el, el.style.transition)')
+    expect(fade).toContain('window.cancelAnimationFrame(hold.frame)')
+  })
+
+  it('leaves the page as it was off Design: no View switch, lens switch or ghost pill', () => {
+    expect(CHECK_PHASES).toBe(false)
+    const out = page('try')
+    expect(out).not.toContain('sit-phase')
+    expect(out).not.toContain('chk-view')
+    expect(out).not.toContain('chk-lens')
+    expect(out).not.toContain('chk-pill-lane')
+    expect(out).toContain('<div class="sit" data-stage="light">')
+    expect(block(out, 'div', 'bb sit__bb')).toMatch(/^<div class="bb sit__bb" style="--bb-insp:560px;--bb-z:1">/)
+  })
+})
+
+describe('Simulator views, captions and Live · Draft on the page (spec 6 Dec 2026, 2.3 and 2.4; Design only)', () => {
+  it('draws the canvas head on the stage, above the shelf or the canvas, never in the bar', () => {
+    const bar = pageSrc.slice(pageSrc.indexOf('<BoardBarPlain'), pageSrc.indexOf('<div className="sit__stage">'))
+    expect(bar).not.toContain('captionNode')
+    expect(bar).not.toContain('<ViewCaption')
+    const stage = pageSrc.slice(pageSrc.indexOf('<div className="sit__stage">'))
+    expect(stage.indexOf('{captionNode}')).toBeGreaterThan(-1)
+    expect(stage.indexOf('{captionNode}')).toBeLessThan(stage.indexOf('<LayoutGroup>'))
+    /* The caption follows the view the bar shows, and Result's is the run's: who signed in to what, or none yet. */
+    expect(pageSrc).toContain("captionOf(shownView, tryPage.mode === 'journey' ? { person: ranPerson, app: ranApp } : null)")
+    /* The stage's crossfade fades the view, never the head above it. */
+    expect(pageSrc).toContain(".sit__stage > :not(.chk-pill-lane):not(.sim-cap)")
+  })
+
+  it('offers Live · Draft on Result only, from the run’s facts, and runs Draft with the draft standing in', () => {
+    expect(pageSrc).toContain('const compareReady = SIMULATOR_COMPARE && CHECK_PHASES && !!ranFacts')
+    expect(pageSrc).toContain("const compareOn = compareReady && shownView === 'answer'")
+    expect(pageSrc).toContain('compareTargetOf(policies, ranFacts, env)')
+    expect(pageSrc).toContain("(compareOn && compareSide === 'draft') || (!compareOn && movedTarget)")
+    expect(pageSrc).toContain('policy={comparePolicy}')
+    /* A migrated draft's Live side draws no run: the old policy decides, with no decision invented. */
+    expect(pageSrc).toContain("const oldDecides = !!movedTarget && compareOn && compareSide === 'live'")
+    expect(pageSrc).toContain('<OldPolicyStage names={movedTarget.saved.movedFrom ?? []} />')
+    /* The side the builder carried is read once on arrival. */
+    expect(pageSrc).toContain("peekCarriedSide() ?? 'live'")
+    expect(pageSrc).toMatch(/useEffect\(\(\) => \{\s+takeCarriedSide\(\)\s+\}, \[\]\)/)
+  })
+
+  it('leaves the page as it was off Design: no caption row, no Live · Draft', () => {
+    expect(CHECK_PHASES).toBe(false)
+    const out = page('try')
+    expect(out).not.toContain('sim-cap')
+    expect(out).not.toContain('sim-compare')
+    expect(out).not.toContain('Ready-made sign-ins')
+  })
+})
+
+describe('The Simulator sections as page tabs (owner, 7 Dec 2026; rollout simulatorTabs, Design only)', () => {
+  it('swaps the bar View switch for page tabs under the title row, only where the rollout shows them', () => {
+    const bar = pageSrc.slice(pageSrc.indexOf('<BoardBarPlain'), pageSrc.indexOf('<div className="sit__stage">'))
+    /* The bar's View switch and its hairline sit inside one `!SIMULATOR_TABS` gate, so off Design they draw as before. */
+    const gate = bar.indexOf('{!SIMULATOR_TABS && (')
+    expect(gate).toBeGreaterThan(-1)
+    expect(gate).toBeLessThan(bar.indexOf('<ViewSwitch'))
+    expect(gate).toBeLessThan(bar.indexOf('<span className="sit-bar__sep" aria-hidden />'))
+    /* The tabs follow the bar, take the view the stage draws, and every press goes through pickView. */
+    /* The slim simulator (7 Dec) draws the canvas tools instead of these tabs. */
+    expect(bar).toContain('{SIMULATOR_TABS && !SIMULATOR_SLIM && CHECK_PHASES && <SimulatorTabs views={viewsFor(checkPhase)} value={shownView} onChange={pickView} />}')
+    expect(bar.indexOf('<SimulatorTabs')).toBeGreaterThan(bar.indexOf('<CheckVersionSwitch />'))
+    expect(pageSrc).toContain("import { SimulatorTabs } from './sign-in-tests/views/ViewSwitch'")
+  })
+
+  it('draws no tabs row off Design', async () => {
+    const { SIMULATOR_TABS } = await import('./sign-in-tests/views/simulator-tabs')
+    expect(SIMULATOR_TABS).toBe(false)
+    const out = page('try')
+    expect(out).not.toContain('sim-tabs')
+    expect(out).not.toContain('Simulator sections')
   })
 })

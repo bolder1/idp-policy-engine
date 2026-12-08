@@ -1,0 +1,165 @@
+/* Test sign-in's Sign-in conditions: Fill from a rule (try-cond-fill.tsx, rollout `tryConditionsPick`, Design only).
+   Every rule is under `.tcf` in the section's head or `.tcf-pop` in its menu (portalled). Neutral, never the orange. */
+
+.bb__sec__head:has(.tcf) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tcf {
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+
+/* The kit's small neutral control. */
+.tcf-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--ctl-height-sm);
+  padding: 0 var(--space-4);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tcf-trigger:hover {
+  border-color: var(--ctl-border-hover);
+}
+
+.tcf-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--space-2) var(--focus-halo);
+}
+
+.tcf-trigger > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.tcf-pop .tcf-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 60vh;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.tcf-pop .tcf-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tcf-pop .tcf-item:hover {
+  background: var(--surface-sunken);
+}
+
+.tcf-pop .tcf-item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--bw-thick) var(--focus-ring);
+}
+
+.tcf-pop .tcf-item__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The rule's number as the canvas gives it: a small square tile. */
+.tcf-pop .tcf-item__num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.tcf-pop .tcf-item:hover .tcf-item__num {
+  background: var(--surface-raised);
+}
+
+.tcf-pop .tcf-item__name {
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tcf-pop .tcf-item__mark {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.tcf-pop .tcf-item__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-inline-start: calc(var(--icon-md) + var(--space-3));
+}
+
+.tcf-pop .tcf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.tcf-pop .tcf-pill > svg {
+  flex: none;
+}
+
+.tcf-pop .tcf-pill__not {
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.tcf-pop .tcf-pill__text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tcf-pop .tcf-menu__foot {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+
+.tcf-pop .tcf-item.is-clear .tcf-item__name {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}

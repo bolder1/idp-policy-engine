@@ -6,9 +6,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
    API (stable):
 
-     const n = useNarrator({ runKey, running, jumped, reduced, persona? })
+     const n = useNarrator({ runKey, running, jumped, reduced, persona?, silent? })
                                             persona: NARRATOR_PERSONA (default) or
                                             JARVIS_PERSONA — the timbre (one mute for all)
+                                            silent: never speaks (Access checks phases,
+                                            5 Dec): say resolves at once, available is
+                                            false, n.silent echoes it
        n.say(line, opts?) → Promise<void>   resolves when the line ends — or at
                                             once when speech is missing, muted,
                                             or not allowed now — so a layout can
@@ -135,6 +138,9 @@ export interface NarratorInput {
   reduced: boolean
   /** The voice's timbre (default NARRATOR_PERSONA). Mute is shared whatever the persona. */
   persona?: VoicePersona
+  /** Never speak (default false): `say` does nothing and `available` is false. Unlike mute, it is not the
+   *  person's choice and is not remembered; the layout draws no voice control (Aruna in Access checks, 5 Dec). */
+  silent?: boolean
 }
 
 export interface SayOptions {
@@ -153,6 +159,9 @@ export interface Narrator {
   available: boolean
   readAgain: (lines?: readonly string[]) => Promise<void>
   script: () => readonly string[]
+  /** The input's `silent`, echoed (useNarrator always sets it): a layout draws its voice control only when this is
+   *  not true. Optional so a hand-made narrator (BasicsView's SILENT) need not say it. */
+  silent?: boolean
 }
 
 interface Current {
@@ -162,11 +171,16 @@ interface Current {
   timer: number
 }
 
-export function useNarrator({ runKey, running, jumped, persona = NARRATOR_PERSONA }: NarratorInput): Narrator {
+export function useNarrator({ runKey, running, jumped, persona = NARRATOR_PERSONA, silent = false }: NarratorInput): Narrator {
   const personaRef = useRef(persona)
   useLayoutEffect(() => {
     personaRef.current = persona
   }, [persona])
+  /* Read by `say` and `start` without re-creating them. */
+  const silentRef = useRef(silent)
+  useLayoutEffect(() => {
+    silentRef.current = silent
+  }, [silent])
   const [muted, setMutedState] = useState<boolean>(() => getMuted())
   const [speaking, setSpeaking] = useState<string | null>(null)
   const mutedRef = useRef(muted)
@@ -220,7 +234,7 @@ export function useNarrator({ runKey, running, jumped, persona = NARRATOR_PERSON
   const start = useCallback(
     (line: string, resolve: () => void) => {
       const s = synthOf()
-      if (!s || !canSpeak() || mutedRef.current) {
+      if (!s || !canSpeak() || mutedRef.current || silentRef.current) {
         resolve()
         return
       }
@@ -290,6 +304,10 @@ export function useNarrator({ runKey, running, jumped, persona = NARRATOR_PERSON
   useEffect(() => {
     if (muted) stopAll()
   }, [muted, stopAll])
+  /* Silent: quiet now, whatever was being said. */
+  useEffect(() => {
+    if (silent) stopAll()
+  }, [silent, stopAll])
 
   /* Voices load late in some browsers: ask once, so the first line has its voice. */
   useEffect(() => {
@@ -315,7 +333,7 @@ export function useNarrator({ runKey, running, jumped, persona = NARRATOR_PERSON
   const say = useCallback(
     (line: string, opts: SayOptions = {}): Promise<void> => {
       const text = (line ?? '').trim()
-      if (!text) return Promise.resolve()
+      if (!text || silentRef.current) return Promise.resolve()
       const key = keyRef.current
       const book = saidRef.current.key === key ? saidRef.current : (saidRef.current = { key, lines: [] })
       const fresh = !book.lines.includes(text)
@@ -363,8 +381,8 @@ export function useNarrator({ runKey, running, jumped, persona = NARRATOR_PERSON
   const script = useCallback(() => saidRef.current.lines.slice(), [])
 
   return useMemo(
-    () => ({ say, cancel: stopAll, muted, setMuted, speaking, available: synthOf() !== null, readAgain, script }),
-    [say, stopAll, muted, setMuted, speaking, readAgain, script],
+    () => ({ say, cancel: stopAll, muted, setMuted, speaking, available: !silent && synthOf() !== null, readAgain, script, silent }),
+    [say, stopAll, muted, setMuted, speaking, readAgain, script, silent],
   )
 }
 

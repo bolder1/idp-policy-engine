@@ -1,6 +1,9 @@
+import { CHECK_TRUTH } from '../../check-truth'
 import { zoneScopeOf, type AccessDecision, type Condition, type Policy, type Zone, type ZoneRange } from '../../data'
+import { DEVICE_STEP_UP, stepUpProfile } from '../../device-step-up'
 import { rangeKm, withinRange } from '../../places'
 import { leaves } from '../../predicate'
+import { riskBand } from '../../risk-level'
 import { TENANT_TZ, clock, minutesIn, type SimEnv } from '../simulate'
 import { resolveSignIn, type ResolveOptions } from '../tenant-resolver'
 import { policiesOn, rulesOn, type RowsRead } from './rows-read'
@@ -25,7 +28,9 @@ import { distancePlace, factsOf, type SignInForm } from './sign-in-form'
    it is where it does not apply to this one.
 
      risk      "below 40" is an edge at 40, "above 70" one at 71: the evaluator
-               compares strictly, so 0–39, 40–70 and 71 up are the bands
+               compares strictly, so 0–39, 40–70 and 71 up are the bands. Under
+               CHECK_TRUTH a rule naming a Trusted device profile adds 40 and
+               70, where its step-up changes band (0–39, 40–69, 70 up)
      time      a window's start, and the minute after its end, moved onto the
                sign-in's own clock when the window names another zone
      distance  the range's own edge, on a ruler out to four times its radius:
@@ -72,6 +77,14 @@ export interface Ruler {
 const RISK_MAX = 100
 const DAY_END = 1439
 
+/* The step-up's edges (check-truth.ts, spec 5.6), read once. A matched rule
+   whose If names a Trusted device profile runs the profile's step-up on the
+   score's band before its own Then (simulate.ts `decisionOf`), so the answer
+   can change wherever the band does. The edges are asked of `riskBand`, not
+   copied from it: every score whose band differs from the one below it. */
+const STEP_UP_EDGES: readonly number[] =
+  CHECK_TRUTH && DEVICE_STEP_UP ? Array.from({ length: RISK_MAX }, (_, i) => i + 1).filter((n) => riskBand(n) !== riskBand(n - 1)) : []
+
 /* The bands between edges: from 0, each edge opening the next, the last one
    running to `max`. */
 function bandsOf(edges: readonly number[], max: number, at: (n: number) => AccessDecision | null): Band[] {
@@ -98,19 +111,23 @@ export function boundariesOf(
     const r = resolveSignIn(policies, factsOf({ ...form, ...patch }, zones).facts, env, opts)
     return r.status === 'decided' ? r.decision : null
   }
-  const conditions = rulesOn(policiesOn(policies, form.appId, opts.substitute)).flatMap((r) => leaves(r.when))
+  const rules = rulesOn(policiesOn(policies, form.appId, opts.substitute))
+  const conditions = rules.flatMap((r) => leaves(r.when))
   const out: Boundaries = {}
 
   if (read.rows.has('risk')) {
-    const edges = sorted(
-      conditions.flatMap((c) => {
+    /* The profiles the evaluator reads the step-up from: the same library, so the edges never disagree with a band. */
+    const stepsUp = STEP_UP_EDGES.length > 0 && rules.some((r) => stepUpProfile(r, env.library?.fingerprints ?? []) !== null)
+    const edges = sorted([
+      ...conditions.flatMap((c) => {
         if (c.typeId !== 'device-risk') return []
         const v = Number(c.values[0])
         if (!Number.isFinite(v)) return []
         const edge = c.operator === 'above' ? Math.floor(v) + 1 : Math.ceil(v)
         return edge > 0 && edge <= RISK_MAX ? [edge] : []
       }),
-    )
+      ...(stepsUp ? STEP_UP_EDGES : []),
+    ])
     if (edges.length > 0) out.risk = { edges, bands: bandsOf(edges, RISK_MAX, (n) => decisionAt({ risk: String(n) })) }
   }
 

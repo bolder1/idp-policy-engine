@@ -462,6 +462,9 @@
   opacity: 0.9;
 }
 .rl-jarvis__rulename { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; color: var(--jv-text-2); white-space: nowrap; text-overflow: ellipsis; }
+/* A zone's deny list refusing the sign-in before any rule (CHECK_TRUTH; round 1, J1): its words wrap onto a second
+   line in the head's own height rather than cut ("Denied by Corporate offices · Before any rule"). */
+.rl-jarvis__rule.is-refusal .rl-jarvis__rulename { display: -webkit-box; line-height: 16px; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .rl-jarvis__rulesub { box-sizing: border-box; margin: -4px 0 0; padding: 0 10px 0 38px; overflow: hidden; font-size: 12px; line-height: 18px; color: var(--jv-text-2); white-space: nowrap; text-overflow: ellipsis; }
 .rl-jarvis__rule.is-waiting,
 .rl-jarvis__rule.is-quiet,

@@ -1,11 +1,13 @@
 import type { AccessDecision, Zone } from '../../../../data'
+import { CHECK_TRUTH } from '../../../../check-truth'
 import { DECISION_WORDS } from '../../../../decision-words'
 import { PLACES } from '../../../../places'
 import { TENANT_TZ } from '../../../sign-in-facts'
 import { devicePreset } from '../../../testing/device-presets'
 import type { RowsRead } from '../../../testing/rows-read'
 import { CUSTOM_DEVICE, deviceFactsOf } from '../../../testing/sign-in-fields'
-import { dateSaid, distancePlace, ORIGIN_PRESETS, type FormField, type SignInForm } from '../../../testing/sign-in-form'
+import { dateSaid, distancePlace, factsOf, ORIGIN_PRESETS, type FormField, type SignInForm } from '../../../testing/sign-in-form'
+import { signInWhereWord } from '../../check-cases'
 import { weekdayOf } from '../../../testing/sign-in-sentence'
 import type { EngineRun } from '../../engine-run'
 import { wordsOfPlan } from '../assistant/what-if'
@@ -69,7 +71,10 @@ export function rowFacts(form: SignInForm, rows: RowsRead, ctx: RowFactsContext)
 
   /* Where from: always read. */
   const origin = ORIGIN_PRESETS.find((o) => o.id === form.origin)
-  say('address', 'Network', origin ? origin.label : form.address.trim(), 'network')
+  const typed = form.address.trim()
+  /* Under CHECK_TRUTH a typed address is said as its place (or the deny list's word), never the raw IP, as the case shelf says it. */
+  const where = !origin && typed && CHECK_TRUTH ? (signInWhereWord(form, factsOf(form, ctx.zones).facts, ctx.zones) ?? 'Stated address') : typed
+  say('address', 'Network', origin ? origin.label : where, 'network')
 
   if (rows.rows.has('place') || rows.rows.has('distance')) {
     const place = statedPlace(form, ctx.zones)

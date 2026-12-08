@@ -1,0 +1,434 @@
+/* -----------------------------------------------------------------------------
+   Cases, the ghost pill and the lens switch (CaseShelf.tsx, PillMorph.tsx, LensSwitch.tsx; spec 5 Dec, 2.2).
+   The view switch (ViewSwitch.tsx) is the page bar's own `.bwidth` / `.bseg` (screens.css) and needs nothing here.
+
+   Scoped to .chk-shelf, .chk-case, .chk-pill and .chk-lens: every sheet loads on every line, and only the Design
+   line draws these. Tokens only: type from --fs-*, never under the 12 px floor (--fs-xs) in any theme; space on the
+   2 px base; durations --dur-fast + --ease-standard, which tokens.css zeroes under reduced motion.
+
+   Motion moves the case card (`li.chk-case`: the rise, the lift, the morph) and the pill, so neither carries a
+   transform or a transition here: the colour changes sit on the card inside (`.chk-case__card`), as the family's
+   motion rule asks (focus.css).
+   -------------------------------------------------------------------------- */
+
+/* --- The shelf ------------------------------------------------------------- */
+
+/* Named constants, where the theme has none:
+     --chk-case-min  a card's narrowest, the design's card (256 px): three a row in the room Explore leaves beside the
+                     380 px form at 1440 (about 830 px, three cards and two gaps inside the shelf's own padding).
+                     Every group's grid fills with the same track, so each row keeps one rhythm (round 2)
+     --chk-case-h    a card's height at rest (design: 112 px) */
+.chk-shelf {
+  --chk-case-min: 256px;
+  --chk-case-h: 112px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-7);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-8);
+  overflow-y: auto;
+}
+
+/* The view's title — the kit's neutral badge "Example sign-ins" — then the topic chips under it. */
+.chk-shelf__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+/* The heading only names the region; the badge inside draws the words, as every badge does. A badge clips at
+   14ch (kit.css `--badge-max`), which cut "Example sign-ins" to "Example sig…": the title has the room, so the
+   ceiling is the heading's width (as kit.css raises it where a badge is the whole label). */
+.chk-shelf__title {
+  --badge-max: 100%;
+  display: flex;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  letter-spacing: normal;
+}
+
+.chk-shelf__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.chk-shelf__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* A group head is an h3 at the block head's type (inspect.css `.insp__blockhead h3`). */
+.chk-shelf__grouphead {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.chk-shelf__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--chk-case-min), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- The case card ------------------------------------------------------------ */
+
+/* The card's place in the grid: what Motion moves, so nothing else here. */
+.chk-case {
+  display: flex;
+  min-width: 0;
+}
+
+/* The raised card (kit.css `.bx-card`). Its shadow is written as two layers, the edge and the lift, in every state,
+   so the loaded ring fades in over --dur-fast instead of jumping. */
+.chk-case__card {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--chk-case-h);
+  padding: var(--space-4);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 0 transparent, var(--el-low);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.chk-case:not(.is-loaded):hover .chk-case__card {
+  border-color: var(--border-default);
+}
+
+/* Loaded into the form: the selection SIT writes — a --bw-thick accent edge on the accent's soft fill
+   (`.bx-chip.is-on`), the edge's second pixel drawn inside so nothing moves. Never orange. */
+.chk-case.is-loaded .chk-case__card {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 calc(var(--bw-thick) - var(--bw-thin)) var(--accent), var(--el-low);
+}
+
+/* The keyboard's ring is the card's — the kit's hairline and halo (kit.css :focus-visible) — and the stretched title
+   draws none of its own. */
+.chk-case__card:has(.chk-case__load:focus-visible) {
+  outline: var(--bw-thin) solid var(--focus-ring);
+  outline-offset: var(--space-1);
+  box-shadow: inset 0 0 0 0 transparent, 0 0 0 var(--space-2) var(--focus-halo), var(--el-low);
+}
+
+.chk-case.is-loaded .chk-case__card:has(.chk-case__load:focus-visible) {
+  box-shadow: inset 0 0 0 calc(var(--bw-thick) - var(--bw-thin)) var(--accent), 0 0 0 var(--space-2) var(--focus-halo), var(--el-low);
+}
+
+.chk-case .chk-case__load:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Row 1: the glyph, the title, ▷. */
+.chk-case__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The glyph is what Motion hops (CaseShelf `HOPPED`, while its card is under the pointer), so its colour sits on the
+   mark inside it, deepening a step while the card is under the pointer. */
+.chk-case__glyph {
+  display: inline-flex;
+  flex: none;
+}
+
+.chk-case__glyph svg {
+  color: var(--text-tertiary);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.chk-case:hover .chk-case__glyph svg {
+  color: var(--text-secondary);
+}
+
+/* The title is the card's press: its ::after covers the card (kit.css `.bx-confirm__use`), so a press anywhere on it
+   loads the case. */
+.chk-case__load {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  /* One line: a title that wrapped ("Laptop without the agent") made its card taller than its row's (round 2). Its
+     accessible name keeps every word. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chk-case__load::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* ▷ sits above the card's press, and reaches into the padding so its mark lines up with the glyph's inset. */
+.chk-case__run {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+/* Row 2: who signs in to what. */
+.chk-case__who {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Row 3, at the card's foot: where from and on what, until the case runs; then its answer. Two lines at most, as
+   the inspector's hero clamps its name (inspect.css): on one line "Office network · Windows 11 laptop · registered"
+   lost its last word at the card's width, and that word ("registered", "no Device Agent") is the one that tells a
+   device case from its neighbour. */
+.chk-case__about {
+  display: -webkit-box;
+  margin-top: auto;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--fs-xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* One fact is one unbroken run: a wrap falls between two facts, never inside "no Device Agent". */
+.chk-case__fact {
+  white-space: nowrap;
+}
+
+/* The answer is one line: the badge, then whether it came out as expected. */
+.chk-case__about.is-answer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.chk-case__expect {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+}
+
+.chk-case__expect.is-met svg {
+  color: var(--fb-positive-fg);
+}
+
+.chk-case__expect.is-missed svg {
+  color: var(--fb-notice-fg);
+}
+
+/* --- The ghost pill ------------------------------------------------------------- */
+
+/* Its lane: laid over the canvas's sign-in head once the head is drawn (PillMorph writes its top, left, width and
+   height, and `.is-on-head`). Until a head has been seen it waits a quarter of the way down the stage, across its
+   width: about where Focus draws its head (a quarter of the stage's height at 1440 × 900), so the first glide is a
+   short one, never up to the top and back down. Lets the pointer through. A named layer, above the canvas bar's lane
+   (20, focus2-canvasbar.css) as the stage's own layers are written. */
+.chk-pill-lane {
+  --chk-pill-layer: 30;
+  position: absolute;
+  inset-inline: 0;
+  top: 25%;
+  z-index: var(--chk-pill-layer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* What fades: a plain box around the pill, so the shared layout that moves the pill never undoes the fade. */
+.chk-pill-ghost {
+  display: flex;
+}
+
+/* Over a head (or where the last one was), the pill takes the head's whole box: it lands the head's own size, in its
+   own place, and fades into it. */
+.chk-pill-lane.is-on-head {
+  align-items: stretch;
+}
+
+.chk-pill-lane.is-on-head .chk-pill-ghost {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chk-pill-lane.is-on-head .chk-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The sign-in head's look (board.css `.bb__start`), in tokens. */
+.chk-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.chk-pill__body {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.chk-pill__glyph {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* --- The lens switch ---------------------------------------------------------------- */
+
+/* The canvas bar's view pair (focus2-canvasbar.css `.f2cb__pair`): a sunken track, the pressed side raised on it,
+   greyscale. Its palette comes from the bar it sits in: the console's by default (coverage.css `.bviewswitch`),
+   Focus's stage palette in Focus's bar (focus.css, the only scope that defines --fc-*), Aruna's in hers
+   (assistant.css; as focus2-ask.css re-points --ad-* to --fc-*). */
+.chk-lens {
+  --chk-lens-track: var(--surface-sunken);
+  --chk-lens-line: var(--border-subtle);
+  --chk-lens-raised: var(--surface-raised);
+  --chk-lens-ink: var(--text-primary);
+  --chk-lens-quiet: var(--text-tertiary);
+  --chk-lens-hover: var(--surface-inset);
+  --chk-lens-lift: var(--el-low);
+  --chk-lens-ring: var(--focus-ring);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--bw-thin) solid var(--chk-lens-line);
+  border-radius: var(--radius-md);
+  background: var(--chk-lens-track);
+  /* One size wherever it stands — Focus's foot bar, a board dock, Aruna's bar — so the switch never changes size as
+     the lens changes under it (round 2): the board dock's press height and type (board.css `.bb__densitybtn`). The
+     hosts lend it their palette only. */
+  font-size: var(--fs-xs);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.rl-focus-root .chk-lens {
+  --chk-lens-track: var(--fc-sunken);
+  --chk-lens-line: var(--fc-line);
+  --chk-lens-raised: var(--fc-surface);
+  --chk-lens-ink: var(--fc-text);
+  --chk-lens-quiet: var(--fc-text-3);
+  --chk-lens-hover: var(--fc-inset);
+  --chk-lens-lift: var(--fc-shadow);
+  --chk-lens-ring: var(--fc-work-line);
+}
+
+/* Aruna's palette has no step past its sunken fill, so a side under the pointer takes her hairline's tone. The ring
+   is her accent, as the console's ring is its own (rebrand.css: --focus-ring is --accent's blue): ember on her stage,
+   never the console's blue on it. */
+.ad .chk-lens {
+  --chk-lens-track: var(--ad-sunken);
+  --chk-lens-line: var(--ad-line);
+  --chk-lens-raised: var(--ad-surface);
+  --chk-lens-ink: var(--ad-text);
+  --chk-lens-quiet: var(--ad-text-3);
+  --chk-lens-hover: var(--ad-line);
+  --chk-lens-ring: var(--ad-on);
+}
+
+.chk-lens__side {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: calc(var(--space-8) - 2 * var(--space-1) - 2 * var(--bw-thin));
+  margin: 0;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: var(--bw-thin) solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--chk-lens-quiet);
+  font: inherit;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.chk-lens__side:hover {
+  background: var(--chk-lens-hover);
+  color: var(--chk-lens-ink);
+}
+
+.chk-lens__side.is-on,
+.chk-lens__side.is-on:hover {
+  background: var(--chk-lens-raised);
+  color: var(--chk-lens-ink);
+  box-shadow: var(--chk-lens-lift);
+}
+
+/* An inset ring, as the canvas bar's presses draw theirs: the kit's offset ring would cross the track. */
+.chk-lens .chk-lens__side:focus-visible {
+  outline: var(--bw-thick) solid var(--chk-lens-ring);
+  outline-offset: calc(-1 * var(--bw-thin));
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.chk-lens .chk-lens__side.is-on:focus-visible {
+  box-shadow: var(--chk-lens-lift);
+}
+
+/* The board dock that holds the lens switch (Brief, Tree, Depth, Directions) stands where Focus's canvas bar stands,
+   so the switch does not jump from the foot's middle to its right corner as the lens changes (round 1, J1). The
+   board's own rule puts its dock bottom right and takes the dock's centring shift away (board.css `.bb .bb__dock`), so
+   it is centred here by its inline margins, never a shift. Its bottom lines its middle up with the bar's: the bar
+   stands --space-6 up and is --space-10 high (Focus2Layout's side pad, focus2-canvasbar.css `.f2cb`); the dock is a
+   --space-8 press in --space-2 of padding and a hairline (board.css `.bb__float`). A dock with no lens switch
+   (Basics) keeps its corner. */
+.bb .bb__dock:has(.chk-lens) {
+  right: 0;
+  bottom: calc(var(--space-6) + (var(--space-10) - var(--space-8) - 2 * var(--space-2) - 2 * var(--bw-thin)) / 2);
+  left: 0;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* At the start of a board dock (Brief, Tree, Depth, Directions) it already is the dock's own press height and type,
+   so the dock keeps its height and nothing here sizes it again. */

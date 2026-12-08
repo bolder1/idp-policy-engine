@@ -3,6 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { Tip } from '../../../kit'
+import { fitZoom, leastZoom } from './directions-model'
 import './run-stage.css'
 
 /* -----------------------------------------------------------------------------
@@ -69,6 +70,7 @@ export const ZOOM_STEP = 1.15
 const clamp = (z: number, lo = ZOOM_MIN, hi = ZOOM_MAX) => Math.round(Math.min(hi, Math.max(lo, z)) * 100) / 100
 const GLIDE = { duration: 0.6, ease: [0.4, 0, 0.2, 1] as const }
 
+
 /* What a drag never starts on: anything pressed, typed in or read — a card,
    a control. Only the ground between and around them pans. */
 const NO_PAN = 'button, a, input, select, textarea, label, [role="button"], [contenteditable], [data-card], .bb__card, .tj-out, .tj-engine'
@@ -91,9 +93,12 @@ export interface RunStageProps {
   overlay?: ReactNode
   /** The zoom on screen, each time it settles (a glide's end, a wheel step, fit, the dock). */
   onZoom?: (z: number) => void
+  /** Draw Zoom out and Zoom in after Fit to view (default). False keeps Fit to view alone: a canvas drawn as a
+   *  lens of Access checks (spec 5 Dec, 2.2). The wheel and the handle still zoom. */
+  zoomButtons?: boolean
 }
 
-export function RunStage({ children, reduced, ref, className = '', dock, pad, label = 'Sign-in run', externalDock = false, overlay, onZoom }: RunStageProps) {
+export function RunStage({ children, reduced, ref, className = '', dock, pad, label = 'Sign-in run', externalDock = false, overlay, onZoom, zoomButtons = true }: RunStageProps) {
   const root = useRef<HTMLDivElement | null>(null)
   const scroller = useRef<HTMLDivElement | null>(null)
   const world = useRef<HTMLDivElement | null>(null)
@@ -101,6 +106,8 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
   const [zoom, setZoom] = useState(1)
   const glide = useRef<AnimationPlaybackControls | null>(null)
   const P = { top: pad?.top ?? 64, right: pad?.right ?? 48, bottom: pad?.bottom ?? 76, left: pad?.left ?? 48 }
+  /* A lens of Access checks: never under zoom 1 (directions-model leastZoom). */
+  const least = leastZoom(zoomButtons, ZOOM_MIN)
 
   /* The ground's dots, with the view. */
   const paintGround = useCallback(() => {
@@ -207,13 +214,14 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
       const roomW = sc.clientWidth - P.left - P.right
       const roomH = sc.clientHeight - P.top - P.bottom
       if (roomW <= 0 || roomH <= 0) return
-      const z = clamp(Math.min(opts.max ?? 1, roomW / n.width, roomH / n.height), opts.min ?? ZOOM_MIN, ZOOM_MAX)
-      /* At that zoom, the world's middle at the view's middle (it sits there by itself when it fits). */
+      const z = fitZoom(roomW, roomH, n.width, n.height, { max: opts.max, least: Math.max(least, opts.min ?? ZOOM_MIN), most: ZOOM_MAX })
+      /* At that zoom, the world's middle at the view's middle (it sits there by itself when it fits). A lens's world
+         taller than the view starts at its top, where the answer's head is; the stage pans to the rest. */
       const left = P.left + (n.width * z) / 2 - (P.left + roomW / 2)
-      const top = P.top + (n.height * z) / 2 - (P.top + roomH / 2)
+      const top = least > ZOOM_MIN && n.height * z > roomH ? 0 : P.top + (n.height * z) / 2 - (P.top + roomH / 2)
       glideTo(z, left, top, opts.jump)
     },
-    [P.bottom, P.left, P.right, P.top, glideTo, natural],
+    [P.bottom, P.left, P.right, P.top, glideTo, natural, least],
   )
 
   const follow = useCallback(
@@ -247,7 +255,7 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
     const sc = scroller.current
     if (!sc || !Number.isFinite(z)) return
     const r = sc.getBoundingClientRect()
-    const z1 = clamp(z)
+    const z1 = clamp(z, least)
     if (reduced) {
       applyZoom(z1, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
       setZoom(z1)
@@ -265,7 +273,7 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
         setZoom(z1)
       },
     })
-  }, [applyZoom, reduced])
+  }, [applyZoom, reduced, least])
   const zoomBy = useCallback((k: number) => zoomTo(zoomNow.current * k), [zoomTo])
 
   useImperativeHandle(ref, () => ({ fit, follow, zoom: () => zoomNow.current, zoomBy, zoomTo }), [fit, follow, zoomBy, zoomTo])
@@ -287,7 +295,7 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
       stop()
       if (!(e.ctrlKey || e.metaKey)) return
       e.preventDefault()
-      const z1 = clamp(zoomNow.current * Math.exp(-e.deltaY * 0.0025))
+      const z1 = clamp(zoomNow.current * Math.exp(-e.deltaY * 0.0025), least)
       applyZoom(z1, { x: e.clientX, y: e.clientY })
       setZoom(z1)
     }
@@ -298,7 +306,7 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('scroll', onScroll)
     }
-  }, [applyZoom, paintGround, stop])
+  }, [applyZoom, paintGround, stop, least])
   useLayoutEffect(() => {
     world.current?.style.setProperty('zoom', String(zoomNow.current))
     paintGround()
@@ -361,17 +369,21 @@ export function RunStage({ children, reduced, ref, className = '', dock, pad, la
                 <Maximize size={14} strokeWidth={2} />
               </button>
             </Tip>
-            <span className="bb__float__sep" />
-            <Tip text="Zoom out" placement="top">
-              <button type="button" className="bb__act" aria-label="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => zoomBy(1 / ZOOM_STEP)}>
-                <ZoomOut size={15} strokeWidth={2} />
-              </button>
-            </Tip>
-            <Tip text="Zoom in" placement="top">
-              <button type="button" className="bb__act" aria-label="Zoom in" disabled={zoom >= ZOOM_MAX} onClick={() => zoomBy(ZOOM_STEP)}>
-                <ZoomIn size={15} strokeWidth={2} />
-              </button>
-            </Tip>
+            {zoomButtons && (
+              <>
+                <span className="bb__float__sep" />
+                <Tip text="Zoom out" placement="top">
+                  <button type="button" className="bb__act" aria-label="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => zoomBy(1 / ZOOM_STEP)}>
+                    <ZoomOut size={15} strokeWidth={2} />
+                  </button>
+                </Tip>
+                <Tip text="Zoom in" placement="top">
+                  <button type="button" className="bb__act" aria-label="Zoom in" disabled={zoom >= ZOOM_MAX} onClick={() => zoomBy(ZOOM_STEP)}>
+                    <ZoomIn size={15} strokeWidth={2} />
+                  </button>
+                </Tip>
+              </>
+            )}
           </div>
         </div>
       </div>}

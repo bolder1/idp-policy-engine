@@ -1,5 +1,6 @@
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 
+import { shows } from '../../rollout'
 import { AnchoredPopover } from '../testing/AnchoredPopover'
 import { getPeek, setPeek, usePeek } from './card-peek-store'
 import './card-peek.css'
@@ -16,6 +17,13 @@ import './card-peek.css'
  *  so the pointer can travel from the chip into the peek. */
 const SHOW_MS = 300
 const HIDE_MS = 160
+
+/* Test sign-in plays the policy's cards over the builder's own, which stay mounted, hidden, under it: two chips share each
+   id, so one hover opened two peeks (owner, 7 Dec 2026). A peek opens only from a chip that can be seen. Design only,
+   with the test on the board (rollout `checkOnBoard`); elsewhere every chip is seen, so nothing changes. */
+const ONLY_SEEN: boolean = shows('checkOnBoard')
+const seen = (el: HTMLElement | null): boolean =>
+  !el ? false : typeof el.checkVisibility === 'function' ? el.checkVisibility({ visibilityProperty: true }) : getComputedStyle(el).visibility !== 'hidden'
 
 export function PeekTrigger({
   id,
@@ -37,6 +45,11 @@ export function PeekTrigger({
   const ref = useRef<HTMLSpanElement | null>(null)
   const peek = usePeek()
   const isOpen = peek?.id === id
+  /* Checked as the peek opens: a chip under the hidden builder never draws its copy. */
+  const [hiddenChip, setHiddenChip] = useState(false)
+  useLayoutEffect(() => {
+    if (ONLY_SEEN && isOpen) setHiddenChip(!seen(ref.current))
+  }, [isOpen])
   const pinned = isOpen && peek.pinned
   const showT = useRef<number | undefined>(undefined)
   const hideT = useRef<number | undefined>(undefined)
@@ -98,7 +111,7 @@ export function PeekTrigger({
       </span>
       <AnchoredPopover
         anchor={ref}
-        open={isOpen}
+        open={isOpen && !(ONLY_SEEN && hiddenChip)}
         onClose={() => {
           if (getPeek()?.id === id) setPeek(null)
         }}

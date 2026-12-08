@@ -1,0 +1,85 @@
+/* -----------------------------------------------------------------------------
+   Everyone, by what they get (WhoList.tsx): the groups stacked down the view, a head over each, the people as chips
+   under it. Scoped to .chk-who: every sheet loads on every line, and only the Design line draws the view.
+
+   The head is a block head (h3 at --fs-base, semibold, as PeekViews' Block heads). The chip takes the kit chip's
+   look (kit.css `.bx-chip`): the raised surface, the default edge, the pill radius, --fs-sm in secondary ink, and a
+   stronger edge on hover. It acts rather than filters, so it is a plain button, not the kit Chip; focus is the
+   console's own ring (kit.css). Tokens only; Motion moves the group and the chip, so neither has a CSS transform.
+   -------------------------------------------------------------------------- */
+
+.chk-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.chk-who__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.chk-who__head {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.chk-who__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chk-who__item {
+  display: flex;
+  min-width: 0;
+}
+
+.chk-who__person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-5) var(--space-1) var(--space-1);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.chk-who__person:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.chk-who__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A namesake's first group (WhoList.tsx): a person's second detail as the Picker writes an option's (picker.css
+   `.bx-picker__opttext em`), in --fs-xs and muted ink, kept whole while a long name gives way. */
+.chk-who__detail {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}

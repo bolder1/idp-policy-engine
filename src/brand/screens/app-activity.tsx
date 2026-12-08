@@ -33,7 +33,7 @@ import { NO_FILTER, activitySummaryOf, deviceSaid, filterActivity, signInActivit
 import { SignInRow } from './sign-in-tests/activity-row'
 import { copyToClipboard } from './sign-in-tests/clipboard'
 import { attemptsOnSaid, breakInOnApp, breakInSummary } from './break-in-app'
-import { ACCESS_CHECK } from './sign-in-tests/names'
+import { ACCESS_CHECK, SIMULATOR_DOOR, SIMULATOR_NAME, SIMULATOR_OPEN } from './sign-in-tests/names'
 /* Preferences → Tables' Time in tables and Region and time (Design only): "2 h ago" at the defaults. */
 import { changeTime } from '../region-time'
 import { DENY_REASON_WORD } from './testing/deny-reason'
@@ -157,7 +157,7 @@ export function AppActivity({
               </span>
               {!HIDE_CHECKS && (
                 <Button variant="secondary" size="sm" onClick={() => checkPerson(p.user.id)}>
-                  {ACCESS_CHECK}
+                  {SIMULATOR_DOOR}
                   <span className="u-sr-only"> for {p.user.name}</span>
                 </Button>
               )}
@@ -390,7 +390,7 @@ export function GlanceActivity({
      way to the rule that decided it. Neither of the first two picks the row. */
   const menuOf = (key: ChainKey | null): MenuItem[] => [
     ...(onShowRule && key ? [{ id: 'rule', label: 'Show rule', icon: Eye }] : []),
-    ...(HIDE_CHECKS ? [] : [{ id: 'check', label: `Open in ${ACCESS_CHECK}`, icon: LogIn }]),
+    ...(HIDE_CHECKS ? [] : [{ id: 'check', label: SIMULATOR_NAME ? SIMULATOR_DOOR : `Open in ${ACCESS_CHECK}`, icon: LogIn }]),
     { id: 'copy', label: 'Copy details', icon: Copy },
   ]
   const act = (r: ActivityRow, id: string) => {
@@ -467,7 +467,7 @@ export function GlanceActivity({
                   </span>
                   {!HIDE_CHECKS && (
                     <Button variant="secondary" size="sm" onClick={() => checkPerson(p.user.id)}>
-                      {ACCESS_CHECK}
+                      {SIMULATOR_DOOR}
                       <span className="u-sr-only"> for {p.user.name}</span>
                     </Button>
                   )}
@@ -676,7 +676,7 @@ export function AppBreakIn({ appId, appName }: { appId: string; appName: string 
         {!HIDE_CHECKS && (
           <span className="insp__secmeta">
             <Button variant="ghost" size="sm" onClick={() => go({ name: 'sign-in-tests' })}>
-              Open Access checks
+              {SIMULATOR_NAME ? SIMULATOR_OPEN : 'Open Access checks'}
             </Button>
           </span>
         )}

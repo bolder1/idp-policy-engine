@@ -67,10 +67,16 @@ export interface SignInForm {
   risk: string
   /** A policy evaluated as though it were on, or null. */
   assumeOn: string | null
+  /** Attribute values stated for the person, by condition key ("email", "username", "clearance"). Absent or '' = not
+      stated: a user attribute is then the person's own, a custom attribute is not known (rollout `signInConditions`). */
+  attributes?: Readonly<Record<string, string>>
+  /** The condition rows the admin added, by the If menu's value ("zone", "fingerprint:trusted", "user-attr:email"), in
+      its order (rollout `conditionsOnDemand`). Absent: the rows follow what the form states. */
+  added?: readonly string[]
 }
 
 /** The controls a change can come from, in form order. */
-export type FormField = 'person' | 'app' | 'address' | 'place' | 'when' | 'device' | 'risk' | 'assume-on'
+export type FormField = 'person' | 'app' | 'address' | 'place' | 'when' | 'device' | 'risk' | 'attribute' | 'assume-on'
 
 /* "Changed by {word}": the row that changed, said mid-sentence — the fact
    word of the row it states ("Needs: IP address" and "Changed by IP address"
@@ -87,6 +93,7 @@ export const CHANGED_BY_WORDS: Record<FormField | 'edits', string> = {
   when: 'time',
   device: 'device',
   risk: 'risk score',
+  attribute: 'attribute',
   'assume-on': 'turning it on',
   edits: 'your edits',
 }
@@ -143,7 +150,16 @@ export function factsOf(form: SignInForm, zones: readonly Zone[]): { facts: Sign
     else issues.push({ field: 'risk', message: RISK_ERROR })
   }
 
+  const attributes = statedAttributes(form.attributes)
+  if (attributes) facts.attributes = attributes
+
   return { facts, issues }
+}
+
+/** The attribute values a form states, trimmed, the empty ones left out; undefined when none is. */
+export function statedAttributes(attrs: SignInForm['attributes']): Record<string, string> | undefined {
+  const out = Object.fromEntries(Object.entries(attrs ?? {}).map(([k, v]) => [k, v.trim()] as const).filter(([, v]) => v !== ''))
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 function placeFacts(place: FormPlace, zones: readonly Zone[]): SignInPlace | undefined {
@@ -207,6 +223,7 @@ export function formOf(facts: SignInFacts, zones: readonly Zone[]): SignInForm {
     device: !device ? { kind: 'none' } : preset ? { kind: 'preset', id: preset } : { kind: 'custom', facts: { ...device, source: 'stated' } },
     risk: facts.risk ? String(facts.risk.score) : '',
     assumeOn: null,
+    ...(facts.attributes ? { attributes: { ...facts.attributes } } : null),
   }
 }
 
@@ -298,6 +315,7 @@ const SAME: Record<FormField, (a: SignInForm, b: SignInForm) => boolean> = {
   when: (a, b) => a.date === b.date && a.time === b.time && a.timeZone === b.timeZone,
   device: (a, b) => JSON.stringify(a.device) === JSON.stringify(b.device),
   risk: (a, b) => a.risk === b.risk,
+  attribute: (a, b) => JSON.stringify(statedAttributes(a.attributes) ?? {}) === JSON.stringify(statedAttributes(b.attributes) ?? {}),
   'assume-on': (a, b) => a.assumeOn === b.assumeOn,
 }
 

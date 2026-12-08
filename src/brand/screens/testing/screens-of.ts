@@ -3,6 +3,7 @@ import { DEFAULT_METHOD_ID, methodBlocker, withRuleOptions, type AuthMethod } fr
 import { enrolShapeFor, type EnrolKind } from '../../user-methods'
 import type { TenantResolution } from '../tenant-resolver'
 import { REMEMBER_UNITS_ON, rememberText } from '../../remember'
+import { CHECK_TRUTH } from '../../check-truth'
 
 /* -----------------------------------------------------------------------------
    What the person signing in would see, screen by screen.
@@ -139,6 +140,17 @@ function stepsOf(rule: Partial<Rule> & Pick<Rule, 'decision'>, ctx: ScreensConte
   ]
 }
 
+/* The rule as the decision that was reached reads it (CHECK_TRUTH, 5 Dec 2026). A device's risk can turn the rule's
+   Allow into a Deny or an Ask for MFA (risk-ladder.ts, device-step-up.ts): the pages are the decided one's, never the
+   rule's own. A Deny is the rule's deny page; an Ask for MFA asks for the ladder's methods when it names them, else
+   the rule's second factor as it stands. Off, the rule's own decision, as every other line has it. */
+function asDecided(rule: Partial<Rule> & Pick<Rule, 'decision'>, decided: AccessDecision): Partial<Rule> & Pick<Rule, 'decision'> {
+  if (!CHECK_TRUTH || rule.decision === decided) return rule
+  if (decided !== '2fa') return { ...rule, decision: decided }
+  const ladder = rule.riskLadder?.mfaMethods ?? []
+  return ladder.length > 0 ? { ...rule, decision: decided, secondFactor: 'specific', secondFactorMethods: ladder } : { ...rule, decision: decided }
+}
+
 export function screensOf(res: TenantResolution, ctx: ScreensContext): SignInScreens[] {
   if (res.status === 'incomplete' || !res.decidedBy || !res.trace) return []
   const id = res.decidedBy.policyId
@@ -157,7 +169,7 @@ export function screensOf(res: TenantResolution, ctx: ScreensContext): SignInScr
     const rule = ruleAt(index)
     if (!rule) return []
     const who = ctx.person ? { person: { name: ctx.person.name ?? ctx.person.email, email: ctx.person.email } } : {}
-    return [{ decision, policyName: policy.name, ruleName: rule.name, steps: stepsOf(rule, ctx), ...who }]
+    return [{ decision, policyName: policy.name, ruleName: rule.name, steps: stepsOf(asDecided(rule, decision), ctx), ...who }]
   })
 }
 

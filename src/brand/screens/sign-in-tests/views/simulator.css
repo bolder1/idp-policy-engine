@@ -1,0 +1,124 @@
+/* -----------------------------------------------------------------------------
+   THE SIMULATOR'S CANVAS HEAD (spec 6 Dec 2026, 2.3 and 2.4; views/ViewCaption.tsx).
+
+   One row at the top of the stage, under the page bar: the view's caption at the start, Live · Draft at the end on
+   Result. Drawn only on Design (rollout `simulatorViews`, `simulatorCompare`), and scoped to its own classes since
+   stylesheets load for every line. Tokens only. The 12 px step is the floor; the caption is a label, muted.
+   -------------------------------------------------------------------------- */
+
+.sim-cap {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: var(--space-9);
+  padding: var(--space-4) var(--space-6) 0;
+}
+
+.sim-cap__text {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+.sim-cap__end {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+/* Live · Draft: the live side's line and pill, then the switch. */
+.sim-compare {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sim-compare__live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.sim-compare__line {
+  white-space: nowrap;
+}
+
+/* The Live side of a migrated draft (OldPolicyStage): no run is drawn, only that the old policy decides. */
+.sim-compare__old {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: start center;
+  padding: var(--space-9) var(--space-6);
+}
+
+.sim-compare__oldcard {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.sim-compare__oldhead {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.sim-compare__oldlabel {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+.sim-compare__oldlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+/* -----------------------------------------------------------------------------
+   THE SIMULATOR'S SECTIONS (7 Dec 2026, views/ViewSwitch.tsx `SimulatorTabs`, rollout `simulatorTabs`).
+
+   Examples · Result · Zones · Devices as the page's own tabs: a second row of the page head, on the bar's white, the
+   tabs starting at the crumbs' left edge. The bar's hairline moves under this row, so title and sections read as one
+   head over the stage. The kit's segmented Tabs as they are (kit.css `.bx-tabs`): no orange, no count. Drawn only on
+   Design, so every rule is scoped to `.sim-tabs` or to a page that holds it. Tokens only, no transforms (the kit's
+   chip slides with Motion).
+   -------------------------------------------------------------------------- */
+
+.sit > .sim-tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-6) var(--space-4);
+  background: var(--surface-raised);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+
+.sit:has(> .sim-tabs) > .bbtop {
+  border-bottom-color: transparent;
+}
+
+@media (max-width: 1000px) {
+  .sit > .sim-tabs {
+    padding: 0 var(--space-5) var(--space-4);
+  }
+}

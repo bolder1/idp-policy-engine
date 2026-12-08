@@ -28,6 +28,8 @@ import {
   type ProfileMatch,
 } from '../fingerprint'
 import type { AuthMethod } from '../methods'
+import { CHECK_TRUTH } from '../check-truth'
+import { healthAttr } from '../device-health-v2'
 import { sameName, type PlaceKind } from '../places'
 import { riskBand, riskOf, riskWords, type RiskLevel } from '../risk-level'
 import { activeLadder, ladderDecision, type LadderResult } from '../risk-ladder'
@@ -119,6 +121,9 @@ export interface SimUser {
   alsoGroupIds?: string[]
   userType: string
   role: string
+  /** Attribute values the sign-in states for this person (sign-in-facts.ts `attributes`), by key. A stated value is read
+      before the directory's own, so a test can ask "what if their email were …" without another person. */
+  attrs?: Readonly<Record<string, string>>
 }
 
 /* What `user-attr` reads, keyed by the names the catalogue offers.
@@ -134,6 +139,8 @@ export interface SimUser {
    back undecided rather than passing on a value nobody supplied. That is the
    same rule `unknown` follows everywhere else in this evaluator. */
 export const userAttr = (u: SimUser, key: string): string | null => {
+  const stated = u.attrs?.[key]
+  if (stated !== undefined) return stated
   if (key === 'email') return u.email
   if (key === 'username') return u.email.split('@')[0]
   if (key === 'department') return u.groupName
@@ -1377,7 +1384,14 @@ const FACT_WORD: Partial<Record<FactKey, string>> = {
    fact — "Windows OS version is 10.0.19045 (assumed)" — or the trace would be
    presenting the adapter's guess as the sign-in's. A device the tester typed
    or picked carries no mark, as a place they stated carries none; `actual`
-   names the source either way. */
+   names the source either way.
+
+   A v2 device health (CHECK_TRUTH, fingerprint.ts `gradeV2`; spec 14.2 item 6)
+   states its failing fact once, in plain words: "Compliant devices: this device
+   is rooted", "… has no screen lock", "… is an emulator", never the row's name
+   against its own ask ("Not rooted is rooted, and it needs not rooted"). Its
+   gate and its version floor keep the sentence every row has. A report the app
+   sent empty (null) "was not reported"; a fact nobody gave "was not stated". */
 function profileWords(p: FingerprintProfile, m: ProfileMatch, device: SignInDevice | undefined): string {
   const assumed = device !== undefined && (device.source === 'assumed' || device.source === 'looked-up')
   const tag = assumed ? ` (${SOURCE_WORD[device.source]})` : ''
@@ -1391,8 +1405,16 @@ function profileWords(p: FingerprintProfile, m: ProfileMatch, device: SignInDevi
   const c = decidingCheck(p, m)
   if (m.status === 'unknown') {
     if (!device) return `${p.name}: no device was stated, so this is undecided`
-    const need = m.missing.map((k) => FACT_WORD[k]).filter(Boolean)
+    /* Under CHECK_TRUTH a report the device sent empty is apart from a fact nobody stated. */
+    const unreported = (k: FactKey): boolean =>
+      CHECK_TRUTH && ((k === 'device.integrity' && device.integrity === null) || (k === 'device.screenLock' && device.screenLock === null))
+    const late = m.missing.filter(unreported).map((k) => FACT_WORD[k]).filter((w): w is string => !!w)
+    const need = m.missing.filter((k) => !unreported(k)).map((k) => FACT_WORD[k]).filter(Boolean)
     const list = need.length <= 1 ? (need[0] ?? '') : `${need.slice(0, -1).join(', ')} and ${need[need.length - 1]}`
+    if (late.length > 0) {
+      const gone = `${late.length <= 1 ? late[0] : `${late.slice(0, -1).join(', ')} and ${late[late.length - 1]}`} ${late.length === 1 ? 'was' : 'were'} not reported`
+      return `${p.name}: ${gone}${need.length > 0 ? ` and ${list} ${need.length === 1 ? 'was' : 'were'} not stated` : ''}, so this is undecided`
+    }
     return need.length > 0
       ? `${p.name}: ${list} ${need.length === 1 ? 'was' : 'were'} not stated, so this is undecided`
       : `${p.name}: ${c ? c.label : 'a check'} could not be compared, so this is undecided`
@@ -1415,6 +1437,10 @@ function profileWords(p: FingerprintProfile, m: ProfileMatch, device: SignInDevi
       return `${p.name}: sign-in from a phone or tablet is not allowed${assumed ? `, and the device is ${deviceWords(device)}` : ''}`
   }
   if (c.actual === 'not installed') return `${p.name}: ${c.label.replace(/ version$/, '')} is not installed${tag}`
+  /* A v2 check that failed, other than the version floor: the device's own fact, once. The gate (`${os}:platform`) is
+     no catalogue check, so it keeps the sentence below. */
+  const v2 = CHECK_TRUTH && c.id.includes(':') ? healthAttr(c.id) : undefined
+  if (v2 && v2.dbName !== 'min_os_version') return `${p.name}: this device ${c.actual.startsWith('no ') ? 'has' : 'is'} ${c.actual}${tag}`
   const need = /^[A-Z][a-z]/.test(c.required) ? c.required.charAt(0).toLowerCase() + c.required.slice(1) : c.required
   return `${p.name}: ${c.label} is ${c.actual}${tag}, and it needs ${need}`
 }
@@ -1626,7 +1652,26 @@ export function evalCondition(c: Condition, facts: SignInFacts, env: SimEnv, car
 
     /* Who the person is: the legacy sentences, asked of the person the facts
        name. Without one, the condition waits on the person. */
+    /* An attribute the sign-in states (sign-in-facts.ts `attributes`) is read first, for a user attribute or one the
+       tenant defined: the form's Email, Username and Clearance rows. A custom attribute nobody stated stays undecided
+       below, as the directory is not called. The comparison is the user attribute's, so the two cannot disagree. */
     case 'user-attr':
+    case 'custom-attr': {
+      const stated = c.key ? facts.attributes?.[c.key]?.trim() : undefined
+      if (c.key && stated) {
+        const person = personOf(facts.personId, env) ?? NOBODY
+        const r = legacyCond({ ...c, typeId: 'user-attr' }, personContext({ ...person, attrs: { [c.key]: stated } }), env)
+        return result(r.state, stated, r.detail)
+      }
+      if (c.typeId === 'custom-attr') {
+        const r = legacyCond(c, personContext(NOBODY), env)
+        return unknown(r.detail)
+      }
+      const person = personOf(facts.personId, env)
+      if (!person) return unknown('no person was given', ['person'])
+      const r = legacyCond(c, personContext(person), env)
+      return result(r.state, `${person.name}, ${person.groupName}`, r.detail)
+    }
     case 'group':
     case 'user':
     case 'user-type':
@@ -1636,7 +1681,6 @@ export function evalCondition(c: Condition, facts: SignInFacts, env: SimEnv, car
       const r = legacyCond(c, personContext(person), env)
       return result(r.state, `${person.name}, ${person.groupName}`, r.detail)
     }
-    case 'custom-attr':
     case 'webhook': {
       const r = legacyCond(c, personContext(NOBODY), env)
       return unknown(r.detail)

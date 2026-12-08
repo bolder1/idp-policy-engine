@@ -1,5 +1,7 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import type { AccessDecision } from '../../../data'
 import { DECISION_WORDS } from '../../../decision-words'
+import { isNoPolicy } from '../../../no-global-default'
 import type { Via } from '../conflicts'
 import type { CheckRow, EngineRule, EngineRun } from '../engine-run'
 import type { TokenValue } from '../../testing/sign-in-sentence'
@@ -222,11 +224,105 @@ export function viaWords(via: Via | null | undefined): string {
   return ''
 }
 
+/** A refusal by a zone's deny list, said in a sentence (CHECK_TRUTH): "Corporate offices denies this address". Never the address. */
+export const deniesAddress = (zone: string): string => `${zone} denies this address`
+
 /** The merged card's status words, said in the sentence: "the HRMS access from corporate offices policy is inactive". */
 const ONE_IS: Record<'inactive' | 'draft' | 'monitoring', string> = { inactive: 'is inactive', draft: 'is a draft', monitoring: 'is monitoring' }
 
 /** A no-break space: "rule 2" never splits over two lines. */
 export const NB = String.fromCharCode(160)
+
+// --- Pronouns -------------------------------------------------------------------------------
+
+export type Pronoun = 'he' | 'she' | 'they'
+
+export interface PronounWords {
+  /** "he" */
+  subj: string
+  /** "him" */
+  obj: string
+  /** "his" */
+  poss: string
+  /** "he’s" */
+  is: string
+}
+
+export const PRONOUN: Record<Pronoun, PronounWords> = {
+  he: { subj: 'he', obj: 'him', poss: 'his', is: 'he’s' },
+  she: { subj: 'she', obj: 'her', poss: 'her', is: 'she’s' },
+  they: { subj: 'they', obj: 'them', poss: 'their', is: 'they’re' },
+}
+
+/* The prototype's seed people (data.ts, showcase-seed.ts), by their name as
+   stored. A name not here — and Devon, Sam, Jaspreet — is "their". */
+const SEED: Record<string, Pronoun> = {
+  'Maya Iyer': 'she',
+  'Arun Patel': 'he',
+  'Priya Sharma': 'she',
+  'Ravi Menon': 'he',
+  'Aisha Khan': 'she',
+  'Kavya Menon': 'she',
+  'Neha Kapoor': 'she',
+  'James Whitfield': 'he',
+  'Rahul Verma': 'he',
+  'Emily Carter': 'she',
+  'Leo Fernandes': 'he',
+  'Ishita Banerjee': 'she',
+  'Marcus Bell': 'he',
+  'Tanmay Joshi': 'he',
+  'Rohan Kulkarni': 'he',
+  'Anita Desai': 'she',
+  'Thomas Byrne': 'he',
+  'Leena Iyer': 'she',
+  'Sofia Marchetti': 'she',
+  'Kenji Watanabe': 'he',
+  'Grace Oyelaran': 'she',
+  'Daniel Fischer': 'he',
+  'Mehak Garg': 'she',
+  'Vikram Nair': 'he',
+  'Helen Osei': 'she',
+  'Marco Silveira': 'he',
+  'Ivy Zhang': 'she',
+  'Peter Ahlgren': 'he',
+  'Nadia Haddad': 'she',
+  'Clara Boucher': 'she',
+  'Yusuf Demir': 'he',
+  'Bethany Cole': 'she',
+  'Omar Haddadi': 'he',
+}
+
+/** his / her / their, for a person by their name as stored; '' (a group's member) is "they". */
+export function pronounOf(name: string | null | undefined): Pronoun {
+  return (name && SEED[name.trim()]) || 'they'
+}
+
+// --- A step-up's because ----------------------------------------------------------------------
+
+/* A STEP-UP DECIDED IT (CHECK_TRUTH, round 1 of 5 Dec, "Score 86"): the deciding rule matched — its device met the
+   profile — but the device risk score passed the profile's step, so the step, not the rule's own Then, is what the
+   person got ("Score 86 · Deny" on the rule card). The because is the score past the rule's step, never the profile
+   check the device passed; the number stays on the rule card (numbers once). `stated` false: no score was stated, and
+   the middle step applied (device-step-up.ts `levelWhenUnknown`). Null for any other run, a step that changed nothing
+   among them. */
+export function stepUpBecause(plan: Pick<EngineRun, 'outcome' | 'landing' | 'rules'>): { step: string; stated: boolean } | null {
+  const o = plan.outcome
+  if (!CHECK_TRUTH || !o.stepUp || o.status !== 'decided' || !o.decision || plan.landing === null) return null
+  const land = plan.rules[plan.landing]
+  if (!land || land.index === null || land.decision === o.decision) return null
+  return { step: o.decision === 'deny' ? 'Deny' : 'MFA', stated: o.stepUp.score !== null }
+}
+
+/** The step-up's because, said: "the device risk score is past the rule’s Deny step"; `whose` names whose score ("her"). */
+export function stepUpBecauseWords(b: { step: string; stated: boolean }, whose = 'the'): string {
+  return b.stated ? `${whose} device risk score is past the rule’s ${b.step} step` : `${whose} device risk score is not stated`
+}
+
+/** The words "device risk score" marked with the score's own fact mark, where the sign-in stated one. */
+export function riskSegs(text: string, inp: Pick<BriefInput, 'facts'>): Seg[] {
+  const fact = inp.facts?.find((f) => f.token === 'risk' && !f.unset)
+  return fact ? splitBy(text, [{ text: 'device risk score', entity: 'condition', glyph: { kind: 'fact', value: fact } }]) : [{ text }]
+}
 
 const ruleNo = (r: EngineRule): string => (r.index === null ? 'Nothing else matched' : `rule${NB}${r.index + 1}`)
 
@@ -391,11 +487,28 @@ export function briefOf(plan: EngineRun, inp: BriefInput): BriefModel {
       t(' ', atRule)
       t(by, atRule, { cite: 'who', segs: splitBy(by, named) })
     }
-    if (dCheck) {
+    /* A step-up decided it (CHECK_TRUTH): the score past the rule's step is the because, not the check the device passed. */
+    const stepped = stepUpBecause(plan)
+    if (stepped) {
+      const w = stepUpBecauseWords(stepped)
+      t(' because ', atCheck)
+      t(w, atCheck, { ...(dCheck ? { cite: 'check' as const } : {}), segs: riskSegs(w, inp) })
+    } else if (dCheck) {
       const w = checkWords(dCheck)
       t(' because ', atCheck)
       t(w, atCheck, { cite: 'check', segs: splitBy(w, checkPicks(dCheck, inp)) })
     }
+  } else if (land && CHECK_TRUTH && plan.blacklist) {
+    /* A zone's deny list refused it before any rule (CHECK_TRUTH): no rule was read, so none "doesn't match". */
+    t(', but ', atRule)
+    t(`${deniesAddress(plan.blacklist.zoneName)} before any rule`, atRule, { cite: 'rule' })
+  } else if (land && CHECK_TRUTH && plan.decider && isNoPolicy(plan.decider.id) && plan.personName) {
+    /* The stand-in decides (CHECK_TRUTH): it has no rules to speak of — no policy covers the person. The sentence has
+       named them and the application already (round 1 of 5 Dec: the name once), so the clause says "him": "Ravi Menon is
+       denied the AWS Console app: no policy covers him." */
+    const said = `no policy covers ${PRONOUN[pronounOf(inp.name || plan.personName)].obj}`
+    t(': ', atRule)
+    t(said, atRule, cites.includes('policy') ? { cite: 'policy' } : {})
   } else if (land) {
     t(real.length > 0 ? ', but ' : ', and ', atRule)
     t(real.length === 0 ? 'it has no rules' : real.length === 1 ? 'its one rule doesn’t match' : `none of its ${real.length} rules match`, atRule, { cite: 'rule' })

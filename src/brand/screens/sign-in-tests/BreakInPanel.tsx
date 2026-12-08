@@ -1,4 +1,5 @@
 import { motion, useIsPresent } from 'motion/react'
+import { PANEL_GRIP } from './panel-grip'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, ChevronsLeftRight, ChevronsRightLeft, Play, ShieldAlert, ShieldCheck, X } from 'lucide-react'
 
@@ -170,9 +171,11 @@ export function BreakInPanel({ result, appName, reduced, back, slide = true, wid
         <h2 ref={titleRef} id={heading} className="sit-panel__title" title={title} tabIndex={-1}>
           {title}
         </h2>
-        <button type="button" className="bb__act" aria-label={wide ? 'Narrow the panel' : 'Widen the panel'} title={wide ? 'Narrow' : 'Widen'} onClick={onToggleWidth}>
-          {wide ? <ChevronsRightLeft size={14} strokeWidth={2} /> : <ChevronsLeftRight size={14} strokeWidth={2} />}
-        </button>
+        {!PANEL_GRIP && (
+          <button type="button" className="bb__act" aria-label={wide ? 'Narrow the panel' : 'Widen the panel'} title={wide ? 'Narrow' : 'Widen'} onClick={onToggleWidth}>
+            {wide ? <ChevronsRightLeft size={14} strokeWidth={2} /> : <ChevronsLeftRight size={14} strokeWidth={2} />}
+          </button>
+        )}
         <button type="button" className="bb__act" aria-label="Close the panel" title="Close" onClick={onClose}>
           <X size={15} strokeWidth={2} />
         </button>

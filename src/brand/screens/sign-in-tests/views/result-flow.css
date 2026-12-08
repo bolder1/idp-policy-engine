@@ -1,0 +1,178 @@
+/* The result as one guided flow (views/ResultFlow.tsx, rollout `simulatorFlow`, Design only). Scoped to its own classes:
+   stylesheets load for every line. Tokens only; the sentence's look is the brief's own (brief.css, `--bf-*`). */
+
+@property --sim-flow-say {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --sim-flow-say-head {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.sim-flow {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+/* The card is the canvas's top edge now: the canvas's own fade under its engine line (journey.css) would wash it out. */
+.tj-canvas:has(> .sim-flow)::after { display: none; }
+/* Under the card the chain needs no room of its own over its first node: the card's foot is that room (and the
+   stage's own padding). Nor, at its foot, room for the canvas's bar twice: Focus2 keeps that room under the chain
+   already (`PLAYER_H`). The board-run chain's own (board/board-run.css, 48 over and 64 under) ran a three-card run
+   22 px past the canvas at 1280 x 800, and drew a band of nothing under the card. */
+.sim-flow .rl-f2v .rl-c2__chain:not(.is-across) { padding-top: var(--space-2); }
+.sim-flow .rl-f2v .bbr { padding-top: var(--space-6); padding-bottom: var(--space-4); }
+
+/* The canvas under the card: the whole stage while the brief is read (unseen), under the card once open. A size
+   container of the canvas's own name, so a layout's container units measure the room it really has. */
+.sim-flow__body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  container: tj / size;
+}
+.sim-flow.is-open .sim-flow__body { top: calc(var(--sim-flow-head) + var(--space-4)); }
+.sim-flow__body > * { flex: 1 1 auto; min-height: 0; }
+
+/* The card's lane: centred on the stage while the brief stands alone, at the top once open. It takes no press. */
+.sim-flow__lane {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--space-4) var(--space-6);
+  pointer-events: none;
+}
+.sim-flow.is-open .sim-flow__lane { justify-content: flex-start; padding-top: 0; }
+
+.sim-flow__card.rl-brief {
+  --sim-flow-say: var(--bf-say);
+  --sim-flow-say-head: var(--fs-xl);
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  padding: var(--space-8) var(--space-8) var(--space-5);
+  gap: var(--space-5);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  pointer-events: auto;
+}
+.sim-flow__card.rl-brief.is-head {
+  width: min(1040px, 100%);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  gap: var(--space-3);
+}
+.sim-flow.is-hidden .sim-flow__card.rl-brief.is-head { padding-top: var(--space-3); }
+
+.sim-flow__say .rl-brief__sentence:not(.is-after) { font-size: inherit; }
+.sim-flow__card.is-head .rl-brief__sentence { text-align: left; text-wrap: pretty; }
+.sim-flow__card.is-head .rl-brief__answer { align-items: flex-start; }
+
+/* The foot: How it was decided, then the switch and Hide brief once open. */
+.sim-flow__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+.sim-flow__card.is-head .sim-flow__foot { justify-content: space-between; }
+
+.rl-brief .sim-flow__how {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-8);
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.rl-brief .sim-flow__how:hover:not(:disabled) { background: var(--surface-sunken); color: var(--text-primary); }
+.rl-brief .sim-flow__how:disabled { visibility: hidden; }
+.rl-brief .sim-flow__how.is-open { color: var(--text-primary); }
+.sim-flow__chev { display: inline-flex; }
+
+.sim-flow__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sim-flow__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.sim-flow__div {
+  align-self: stretch;
+  width: var(--bw-thin);
+  margin: var(--space-1) var(--space-1);
+  background: var(--border-subtle);
+}
+
+.rl-brief .sim-flow__seg,
+.rl-brief .sim-flow__hide {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-8);
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.rl-brief .sim-flow__seg:hover,
+.rl-brief .sim-flow__hide:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.rl-brief .sim-flow__seg.is-on,
+.rl-brief .sim-flow__seg.is-on:hover { background: var(--blue-soft); color: var(--blue); }
+
+/* Examples beside Recently blocked on the empty canvas (HowItWorks `hiw__pair`): one row of two equal blocks. */
+.hiw__pair {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: min(100%, 760px);
+  margin: var(--space-7) auto 0;
+}
+.hiw__pair > .hiw__blocked { flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+
+/* Examples before a run, and the way back from them (SignInTests, `simulatorFlow`). */
+.sim-flow-back {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-4);
+  left: var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-brief .sim-flow__seg,
+  .rl-brief .sim-flow__hide { transition: none; }
+}

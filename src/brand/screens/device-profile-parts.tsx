@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { shows } from '../rollout'
 import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA, ROSTER_SAMPLE, ROSTER_SAMPLE_CSV } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, STEP_UP_TIP_SHOWN, stepUpOf, type StepUp } from '../device-step-up'
@@ -735,6 +736,34 @@ const emptyHeld = (mode: ProfileMode) => (mode === 'os' ? 'Add at least one chec
    Half the column, as zones are, but not less than 560px: a check is a name
    and a setting where an address is one string, and at zones' 360px floor
    the setting would take the name. */
+/* Two looks for a device health profile's Checks rows, side by side (owner, 8 Dec 2026; rollout `profileRowB`, Design
+   only). Today: the mark and name, then the setting — "≥" and a version, or one dropdown. Builder: the policy builder's
+   If row (ConditionPopover's stacked row) — attribute, operator in words, value — as segments of one frame. The pick is
+   kept like the Stable / v2 device health pick on the Device profiles head: shown while the entry is on, showcase or
+   not, and remembered in localStorage. Both looks write the one model: the operator goes through `onConfig` as
+   `AttrRuleValue.op`. */
+const ROW_B: boolean = shows('profileRowB')
+type RowLook = 'today' | 'builder'
+const ROW_LOOK_KEY = 'idp.profileRowLook'
+const ROW_LOOKS: { value: RowLook; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'builder', label: 'Builder' },
+]
+function readRowLook(): RowLook {
+  try {
+    return window.localStorage.getItem(ROW_LOOK_KEY) === 'builder' ? 'builder' : 'today'
+  } catch {
+    return 'today'
+  }
+}
+function writeRowLook(v: RowLook): void {
+  try {
+    window.localStorage.setItem(ROW_LOOK_KEY, v)
+  } catch {
+    /* Kept for this session only. */
+  }
+}
+
 export function ChosenList({
   draft,
   fullEmpty = false,
@@ -813,12 +842,31 @@ export function ChosenList({
 
   const floors = draft.mode === 'os' && ordered.some((a) => a.config?.kind === 'version')
 
+  const [look, setLookState] = useState<RowLook>(readRowLook)
+  const setLook = (v: RowLook) => {
+    setLookState(v)
+    writeRowLook(v)
+  }
+  const lookPick = ROW_B && draft.mode === 'os' && ordered.length > 0
+  const rowB = lookPick && look === 'builder'
+
   const head = (
     <header className="bfp2__checkshead">
       <h2>{heading}</h2>
       {tip && <TipDot label={`About ${heading.toLowerCase()}`} text={tip} />}
       {/* The count, once, and not at zero: the empty state below says that. */}
       {ordered.length > 0 && <span className="bfp2__checkscount">{countLabel(draft.mode, chosen.length)}</span>}
+      {lookPick && (
+        <span className="bfp2__rowlook">
+          <Picker
+            label="Row look"
+            prefix="Row look"
+            value={look}
+            options={ROW_LOOKS}
+            onChange={(v) => setLook(v as RowLook)}
+          />
+        </span>
+      )}
       {/* No button here. The door to the catalogue is the link under the
           list, where zones put Add IP (owner, 15 Sep 2026) — it had moved up
           to an "Edit checks" button at this line's end, and the owner's
@@ -870,9 +918,20 @@ export function ChosenList({
         /* `is-weights` narrows the setting to a weight's width: every row on a
            trusted device carries the same three-word picker, and the width an
            answer needs would come out of the names. */
-        <div className={`bfp2__chosen${draft.mode === 'device' ? ' is-weights' : ''}`}>
+        <div className={`bfp2__chosen${draft.mode === 'device' ? ' is-weights' : ''}${rowB ? ' is-builder' : ''}`}>
           {/* The columns' names, on the row's own frame so each sits over its
               column: the name's side, the setting's width, and the remove's slot. */}
+          {rowB ? (
+            <div className="bz7__fieldline bfp2__colhead" aria-hidden>
+              <div className="bfp2__brow is-head">
+                <span className="bfp2__brow__what">{LIST_COLUMNS.os.left}</span>
+                {/* No Operator label (owner, 8 Dec 2026): the symbol in each row says it. The cell keeps the column. */}
+                <span className="bfp2__brow__op" />
+                <span className="bfp2__brow__val">Value</span>
+              </div>
+              <span className="bz7__rowdel bfp2__colhead__del" />
+            </div>
+          ) : (
           <div className="bz7__fieldline bfp2__colhead" aria-hidden>
             <div className="bfp2__chosenbox">
               <span className="bfp2__colhead__left">{LIST_COLUMNS[draft.mode === 'device' ? 'device' : 'os'].left}</span>
@@ -883,6 +942,7 @@ export function ChosenList({
             </div>
             <span className="bz7__rowdel bfp2__colhead__del" />
           </div>
+          )}
           <ul className="bz7__fields">
             {ordered.map((a) => {
               const error = versionError(a, draft.config)
@@ -894,6 +954,18 @@ export function ChosenList({
                 name={checkName(a, draft.config)}
                 error={error}
                 errId={errId}
+                builder={
+                  rowB ? (
+                    <BuilderCells
+                      attr={a}
+                      name={checkName(a, draft.config)}
+                      values={draft.config}
+                      onChange={onConfig}
+                      invalid={!!error}
+                      locked={LOCKED_SIGNALS && !!a.always}
+                    />
+                  ) : undefined
+                }
                 answer={
                   draft.mode !== 'device' && a.config?.kind === 'choice'
                     ? String(draft.config[a.id] ?? a.config.value)
@@ -965,10 +1037,13 @@ function ChosenRow({
   errId,
   removeRef,
   onRemove,
+  builder,
 }: {
   attr: Attribute
   name: string
   slot: ReactNode
+  /** The builder's row (rollout `profileRowB`), drawn in place of the mark, name and setting. */
+  builder?: ReactNode
   /** The chosen answer in words, for a control that can cut it short. */
   answer?: string
   /** Why the value on this row can't be saved, or null. */
@@ -981,6 +1056,7 @@ function ChosenRow({
   return (
     <li>
       <div className="bz7__fieldline">
+        {builder ?? (
         <div className="bfp2__chosenbox">
           <CheckMark attr={attr} />
           <span className="bfp2__chosenline">
@@ -1009,6 +1085,7 @@ function ChosenRow({
             </div>
           )}
         </div>
+        )}
         {/* The lock is back in the remove's slot (owner, 26 Sep 2026: "add the
             lock button here as we used to have"). With the slot empty (23 Sep)
             it had no width, so an always-on row's setting ran on past the
@@ -1047,6 +1124,147 @@ function ChosenRow({
         </p>
       )}
     </li>
+  )
+}
+
+/* One check as the builder's If row (rollout `profileRowB`): attribute, operator, value, as the segments of one frame
+   — ConditionPopover's stacked row, in its order and its proportions. The attribute is a label, not a menu: a check
+   can't change into another check here, the catalogue under the list does that. A version check's operator is the
+   words of `VERSION_OPS`; a rule check's is its own list; a choice check has no operator in the model, so the slot
+   reads a fixed "Is", as the builder's device profile condition does. Anything else keeps today's control across the
+   operator and value. */
+function BuilderCells({
+  attr,
+  name,
+  values,
+  onChange,
+  invalid,
+  locked,
+}: {
+  attr: Attribute
+  name: string
+  values: Record<string, AttrConfigValue>
+  onChange: (id: string, v: AttrConfigValue) => void
+  invalid: boolean
+  /** An always-on row whose value is fixed (`LOCKED_SIGNALS`). */
+  locked: boolean
+}) {
+  const c = attr.config
+  const raw = values[attr.id]
+  /* An operator with nothing else to pick is a fixed field, its symbol before its words (owner, 8 Dec 2026: "add icons
+     as well, I mean symbol… in operator as of now we have only one, so no need dropdown"). */
+  const fixedOp = (symbol: string, words: string) => (
+    <span className="bfp2__brow__op is-fixed" aria-label={words}>
+      <span className="bfp2__brow__sym" aria-hidden>
+        {symbol}
+      </span>
+      <span className="bfp2__brow__opword">{words}</span>
+    </span>
+  )
+  const fixedIs = fixedOp('=', 'Is')
+
+  let parts: ReactNode
+  if (c?.kind === 'version') {
+    const v: AttrRuleValue = isRuleValue(raw) ? raw : c.value
+    const set = (next: Partial<AttrRuleValue>) => onChange(attr.id, { ...v, ...next })
+    parts = (
+      <>
+        {fixedOp(versionOp(v.op).symbol, versionOp(v.op).label)}
+        <span className="bfp2__brow__val">
+          {c.versions ? (
+            <Picker
+              label={c.label}
+              value={v.value}
+              invalid={invalid}
+              options={[
+                ...(c.versions.some((o) => o.value === v.value)
+                  ? []
+                  : [{ value: v.value, label: v.value, meta: 'Not a listed release' }]),
+                ...c.versions.map((o) => ({ value: o.value, label: o.label ?? o.value })),
+              ]}
+              onChange={(value) => set({ value })}
+            />
+          ) : (
+            <input
+              type="text"
+              inputMode="decimal"
+              className="bfp2__brow__input"
+              aria-label={c.label}
+              aria-invalid={!isVersionText(v.value)}
+              value={v.value}
+              placeholder={c.placeholder}
+              title={c.hint}
+              onChange={(e) => set({ value: e.target.value })}
+            />
+          )}
+        </span>
+      </>
+    )
+  } else if (c?.kind === 'rule') {
+    const v: AttrRuleValue = isRuleValue(raw) ? raw : c.value
+    const set = (next: Partial<AttrRuleValue>) => onChange(attr.id, { ...v, ...next })
+    parts = (
+      <>
+        <span className="bfp2__brow__op">
+          <Picker
+            label={`${attr.name} — comparison`}
+            value={v.op}
+            options={c.operators.map((o) => ({ value: o, label: o }))}
+            onChange={(op) => set({ op })}
+          />
+        </span>
+        <span className="bfp2__brow__val">
+          <Picker
+            label={`${attr.name} — value`}
+            value={v.value}
+            options={c.groups.flatMap((g) => g.values.map((val) => ({ value: val, label: val, group: g.label })))}
+            onChange={(value) => set({ value })}
+          />
+        </span>
+      </>
+    )
+  } else if (c?.kind === 'choice') {
+    const answer = String(raw ?? c.value)
+    parts = (
+      <>
+        {fixedIs}
+        <span className="bfp2__brow__val" title={answer}>
+          <Picker
+            label={c.label}
+            value={answer}
+            options={c.options.map((o) => ({ value: o, label: o }))}
+            onChange={(v) => onChange(attr.id, v)}
+          />
+        </span>
+      </>
+    )
+  } else if (c) {
+    parts = (
+      <span className="bfp2__brow__rest">
+        <AttrControl attr={attr} values={values} onChange={onChange} />
+      </span>
+    )
+  } else {
+    parts = null
+  }
+
+  return (
+    <div className={`bfp2__brow${invalid ? ' is-invalid' : ''}`}>
+      <span className="bfp2__brow__what">
+        <CheckMark attr={attr} />
+        <span className="bfp2__chosenname" title={name}>
+          {name}
+        </span>
+        <TipDot text={attr.purpose} label={`About ${attr.name}`} />
+      </span>
+      {locked && parts ? (
+        <fieldset className="bfp2__brow__lock" disabled>
+          {parts}
+        </fieldset>
+      ) : (
+        parts
+      )}
+    </div>
   )
 }
 
@@ -1116,6 +1334,13 @@ export function SidePanel({ note }: { note: ProfileNote }) {
    Windows gets in, and "that version or newer" answers it. "That version"
    rather than "this version" keeps the reach on the version rows: the column
    also holds a device type and an integrity answer, which are not versions. */
+/* A floor stored as "at least" shows its "≥" before the version (rollout `profileValues`). Owner, 8 Dec 2026: "add a
+   greater then before the select so its easy to read and under this windows is greater then or equal to then the
+   version." So the row reads "Windows ≥ Windows 11", the builder's condition grammar, and the card peek says it the
+   same way. A fixed token, not a control: changing the comparison is not on offer for a floor (see `checkName`). The
+   heading's "(that version or newer)" stays: the glyph is the shorthand, the heading is the words for it, said once. */
+const FLOOR_GLYPH: boolean = shows('profileValues')
+
 export function VersionFloorNote() {
   return <span className="bfp2__colnote">(that version or newer)</span>
 }
@@ -1223,7 +1448,12 @@ export function AttrControl({
        where the name falls back and the glyph is the only place it is stated. */
     const atLeast = v.op === 'gte'
     return (
-      <span className={`bfp2__expr${atLeast ? ' is-bare' : ''}`}>
+      <span className={`bfp2__expr${atLeast ? ' is-bare' : ''}${atLeast && FLOOR_GLYPH ? ' has-ge' : ''}`}>
+        {atLeast && FLOOR_GLYPH && (
+          <span className="bfp2__ge" aria-hidden>
+            ≥
+          </span>
+        )}
         {atLeast ? null : (
         /* The operator as one glyph, the way a conditional row states it —
             Figma's prototype panel is the reference. A dropdown reading "is at

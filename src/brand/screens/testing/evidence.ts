@@ -1,3 +1,4 @@
+import { CHECK_TRUTH } from '../../check-truth'
 import { conditionType, rangeText, type Condition, type Policy, type Rule, type Zone, type ZoneLocation } from '../../data'
 import { CANT_TELL, FACT_WORDS, factWords } from '../../decision-words'
 import { leaves } from '../../predicate'
@@ -92,6 +93,9 @@ export function ruleWordOf(step: RuleTrace | undefined): { word: RuleWord; state
    sign-in first, and no when a rule above certainly does. */
 export function lastRowWordOf(trace: PolicyTrace | null): { word: RuleWord; state: CardState } {
   if (!trace || trace.outOfAudience) return { word: 'Not reached', state: 'not-reached' }
+  /* A zone's deny list refused the sign-in before any rule (simulate.ts `blacklistOf`): the policy's last row was never
+     reached either (CHECK_TRUTH, 5 Dec — it read "Matched", as if Nothing else matched had decided). */
+  if (CHECK_TRUTH && trace.blacklist) return { word: 'Not reached', state: 'not-reached' }
   const last = trace.possible.some((o) => o.ruleIndex === null)
   if (!last) return { word: 'Not reached', state: 'not-reached' }
   return trace.possible.some((o) => o.ruleIndex !== null) ? { word: CANT_TELL, state: 'unknown' } : { word: 'Matched', state: 'pass' }

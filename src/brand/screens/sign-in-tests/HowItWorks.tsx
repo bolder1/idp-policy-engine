@@ -1,10 +1,12 @@
 import { useId } from 'react'
 import { RecentBlocked } from './BlockedDrawer'
 import type { BlockedRow } from './blocked'
-import { LayoutTemplate, Layers, ListChecks, LogIn, MonitorSmartphone, type LucideIcon } from 'lucide-react'
+import { ChevronRight, LayoutTemplate, Layers, ListChecks, LogIn, MonitorSmartphone, type LucideIcon } from 'lucide-react'
 
 import { Button } from '../../kit'
+import { AppLogo } from '../../logos/AppLogo'
 import { ACCESS_CHECK } from './names'
+import './views/result-flow.css'
 
 /* -----------------------------------------------------------------------------
    The canvas before the first run of a visit: what an access check is, and
@@ -51,6 +53,7 @@ const GETS: readonly { icon: LucideIcon; text: string }[] = [
 export function HowItWorks({
   onCheck,
   onSaved,
+  examples,
   onBlocked,
   onPickBlocked,
   open = null,
@@ -63,6 +66,9 @@ export function HowItWorks({
   onCheck: () => void
   /** Saved sign-ins: the panel, on the saved ones. Absent — nothing saved, or not in this phase — the button is left out. */
   onSaved?: () => void
+  /** Examples (rollout `simulatorFlow`): a block in Recently blocked's grammar, a few ready-made sign-ins that fill the
+      form, and View all for the shelf. Absent, no block. */
+  examples?: ExamplesOffer
   /** Recently blocked, View all: the panel at the right, with the week's refused sign-ins (BlockedDrawer.tsx). Absent with `onPickBlocked`, no block. */
   onBlocked?: () => void
   /** A refused sign-in in the block, pressed: the form is filled with it. */
@@ -99,13 +105,62 @@ export function HowItWorks({
         </div>
       )}
 
-      {onBlocked && onPickBlocked && <RecentBlocked onPick={onPickBlocked} onAll={onBlocked} />}
+      {/* With Examples, the two blocks stand side by side, so the empty canvas keeps its height (no scroll at 1280 x 800). */}
+      {examples && examples.rows.length > 0 ? (
+        <div className="hiw__pair">
+          {onBlocked && onPickBlocked && <RecentBlocked onPick={onPickBlocked} onAll={onBlocked} />}
+          <Examples offer={examples} />
+        </div>
+      ) : (
+        onBlocked && onPickBlocked && <RecentBlocked onPick={onPickBlocked} onAll={onBlocked} />
+      )}
 
       <ul className="hiw__gets" aria-label="What the check shows">
         {GETS.map(({ icon: Icon, text }) => (
           <li key={text}>
             <Icon size={14} strokeWidth={1.9} aria-hidden />
             {text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Examples on the empty canvas: the rows shown, a press that fills the form with one, and View all. */
+export interface ExamplesOffer {
+  rows: readonly { id: string; title: string; who: string; app: string; appId: string }[]
+  onPick: (id: string) => void
+  onAll: () => void
+}
+
+/* Examples, as Recently blocked is drawn (BlockedDrawer.tsx `RecentBlocked`): no button of its own on the canvas (the
+   5 Oct ruling: the form beside it is the way in), a quiet heading with View all, and rows that fill the form. The
+   example shelf is behind View all; Run in the form runs (owner, 7 Dec 2026: Result is the one canvas, the rest a sub
+   function of it). */
+function Examples({ offer }: { offer: ExamplesOffer }) {
+  const head = useId()
+  return (
+    <section className="hiw__blocked hiw__examples" aria-labelledby={head}>
+      <div className="hiw__blockedhead">
+        <h3 id={head}>Examples</h3>
+        <button type="button" className="hiw__blockedall" onClick={offer.onAll}>
+          View all
+          <ChevronRight size={13} strokeWidth={2.2} aria-hidden />
+        </button>
+      </div>
+      <ul>
+        {offer.rows.map((r) => (
+          <li key={r.id}>
+            <button type="button" className="hiw__blockedrow" onClick={() => offer.onPick(r.id)}>
+              <AppLogo appId={r.appId} name={r.app} size={16} />
+              <span className="hiw__blockedtext">
+                <span className="hiw__blockedwho">{r.title}</span>
+                <span className="hiw__blockedmeta">
+                  {r.who} · {r.app}
+                </span>
+              </span>
+            </button>
           </li>
         ))}
       </ul>

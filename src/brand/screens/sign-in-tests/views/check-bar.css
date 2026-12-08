@@ -1,0 +1,47 @@
+/* -----------------------------------------------------------------------------
+   CHECK ACCESS'S PAGE BAR, AS ONE RUN (round 1, J1-bar-one-run): Phase · View ·
+   Version read as fields, each word a field label before its choice (tertiary,
+   semibold, the 12 px step), so the words never read as more choices. The page
+   parts the groups with `.sit-bar__sep` (canvas-bar.css), drawn between them.
+
+   Loaded by PhaseSwitch.tsx, never screens.css, and scoped to the switches' own
+   classes: `.sit-phase` and `.chk-view` are drawn only where the rollout shows
+   the phases (Design, `CHECK_PHASES`), and the Version switch is reached only
+   after the Phase switch, so the bar's other `.bwidth` words (library pages,
+   the builder, Check access on the other lines) keep screens.css's look.
+   Tokens only. The dark stage's segments are jarvis-chrome.css's.
+   -------------------------------------------------------------------------- */
+
+.sit-phase .bwidth__label,
+.chk-view .bwidth__label,
+.sit-phase ~ .sit-version .bwidth__label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-tertiary);
+}
+
+/* THE PHASE SWITCH HOLDS ITS PLACE (round 2): the bar's fields ran from its right edge, so as View and Version came
+   and went after the Phase switch it was pushed 330 to 510 px sideways on every phase press, out from under the
+   pointer that pressed it, and its thumb's spring set off from the old spot. Its slot is reserved instead: the run of
+   fields starts after the crumbs (spec 2.2, the bar reads "Access checks · Phase · View"), so the Phase switch never
+   moves and View and Version only add to its right, a step of room after the crumbs. Scoped to a bar that holds the
+   Phase switch (Design only). */
+.sit .bbtop__acts:has(> .sit-phase) {
+  justify-content: flex-start;
+  margin-left: var(--space-7);
+}
+
+/* THE FORM PANEL'S WIDTH, AS A PHASE CHANGES IT (round 2): Basics opens the form wide, Explore and All in narrow. The
+   panel sets its width from --bb-insp (sign-in-tests.css `.sit-panel.bb__insp`) while the region's track eases to the
+   new width (board.css `.bb`, its one motion), so the panel snapped as the track glided. It eases with the track, on
+   the same duration and curve; --dur-normal is 0ms under reduced motion (tokens.css), so there it is simply set.
+   Scoped to a page that draws the Phase switch (`.sit-phase`, Design only), as the bar's words above are; never
+   during a grip drag or the commit that snaps the track (board.css `.is-gripping`, `.is-snap`). Width, never a
+   transform: Motion owns the panel's slide. */
+.sit:has(.sit-phase) .sit-panel.bb__insp {
+  transition: width var(--dur-normal) var(--ease-standard);
+}
+
+.sit:has(.sit-phase) :is(.bb.is-gripping, .bb.is-snap) .sit-panel.bb__insp {
+  transition: none;
+}

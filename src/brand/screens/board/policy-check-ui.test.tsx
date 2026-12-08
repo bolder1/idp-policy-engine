@@ -417,7 +417,7 @@ describe('the way back, and the keys', () => {
   })
 
   it('names Check access in the palette, with its views, and none of the chain’s edits while it is on', () => {
-    expect(builderSrc).toContain("label: testOn ? `Close ${ACCESS_CHECK}` : ACCESS_CHECK, kbd: 'T'")
+    expect(builderSrc).toContain("label: testOn ? `Close ${BUILDER_CHECK}` : BUILDER_CHECK, kbd: 'T'")
     expect(builderSrc).toContain('...(testOn ? views.map((v) => ({ id: `view:${v}`, label: DOCK_TAB_LABEL[v], icon: VIEW_ICON[v] }) as Cmd) : []),')
     expect(builderSrc).toContain("...(describeOpen || !editing ? [] : ([{ id: 'add', label: 'Add a rule', icon: Plus }] as Cmd[])),")
   })

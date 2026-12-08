@@ -341,3 +341,117 @@
 @media (prefers-reduced-motion: reduce) {
   .rl-tree__wire, .rl-tree__card, .rl-tree__go { transition: none; }
 }
+
+/* As a lens of Access checks (CHECK_PHASES; round 2, 5 Dec): the answer's "Decided by" line wraps inside its card. The
+   rule's name kept to one line ran past the card's edge on a long name ("… · Denied by Corporate offices"). */
+.rl-tree.is-lens .rl-tree__by { min-width: 0; }
+.rl-tree.is-lens .rl-tree__bylink { min-width: 0; overflow-wrap: anywhere; }
+.rl-tree.is-lens .rl-tree__byrule { white-space: normal; }
+
+/* --- Complete (TREE_COMPLETE, rollout.ts `treeComplete`, Design only; 7 Dec 2026) ---------------------------------
+   One gap between every column, sized so the map fits the room a 1440 window keeps with the Check access panel open
+   (1040 wide; 992 tight). The wires carry no words: each card says its state under its name. Every card's head is one
+   height, so the route reads as one row. Scoped to `.is-complete`, which only that line's Tree carries. */
+.rl-tree.is-complete {
+  --rt-col-root: 180px;
+  --rt-col-pol: 196px;
+  --rt-col-rule: 232px;
+  --rt-col-out: 240px;
+  --rt-gap: 64px;
+  /* One head height for every card on the route (root, policy, rule head, verdict): a two-line name over its state
+     line. Every head's port sits at half of it, so the cards share a top edge as well as the spine. */
+  --rt-head: 70px;
+  --rt-gap-pol: var(--rt-gap);
+  --rt-gap-rule: var(--rt-gap);
+  --rt-gap-out: var(--rt-gap);
+}
+.rl-tree.is-complete.is-tight {
+  --rt-col-root: 180px;
+  --rt-col-pol: 196px;
+  --rt-col-rule: 232px;
+  --rt-col-out: 240px;
+  --rt-gap: 48px;
+}
+.rl-tree.is-complete .rl-tree__col.is-pol,
+.rl-tree.is-complete .rl-tree__col.is-rules { gap: 10px; }
+
+/* The root: the route's start, a head like every other card's — its kicker over who signs in. */
+.rl-tree.is-complete .rl-tree__root.is-slim .rl-tree__rootbtn {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(var(--rt-head) - 2px);
+  padding: 8px 10px;
+}
+.rl-tree.is-complete .rl-tree__root.is-slim .bx-face { flex: none; width: 20px; height: 20px; }
+.rl-tree.is-complete .rl-tree__rootkick { color: var(--text-tertiary); font-size: var(--fs-sm); line-height: 16px; }
+.rl-tree.is-complete .rl-tree__rootgroups {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  line-height: 17px;
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+
+/* Policy and rule heads, and the verdict: the name over its state line, one height (--rt-head, less the card's own
+   padding and border), the name two lines at most. */
+.rl-tree.is-complete .rl-tree__pol { height: var(--rt-head); }
+.rl-tree.is-complete .rl-tree__rhead { height: calc(var(--rt-head) - 18px); }
+.rl-tree.is-complete .rl-tree__verdict { height: calc(var(--rt-head) - 26px); }
+.rl-tree.is-complete .rl-tree__root.is-slim .rl-tree__rootbtn { height: calc(var(--rt-head) - 2px); }
+.rl-tree.is-complete .rl-tree__card.is-route .rl-tree__name,
+.rl-tree.is-complete .rl-tree__card.is-working .rl-tree__name { -webkit-line-clamp: 2; }
+.rl-tree.is-complete .rl-tree__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.rl-tree.is-complete .rl-tree__body > .rl-tree__namewrap { flex: none; }
+.rl-tree.is-complete .rl-tree__say {
+  display: block;
+  min-height: 16px;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rl-tree.is-complete .rl-tree__say.is-route { color: var(--rt-fg); font-weight: var(--fw-medium); }
+.rl-tree.is-complete .rl-tree__say.is-fail { color: var(--fb-negative-fg); }
+.rl-tree.is-complete .rl-tree__say.is-notice { color: var(--fb-notice-fg); }
+.rl-tree.is-complete .rl-tree__card.is-skel .rl-tree__say { visibility: hidden; }
+/* Not reached or switched off: quiet, still readable. */
+.rl-tree.is-complete .rl-tree__card.is-quiet,
+.rl-tree.is-complete .rl-tree__card.is-off { opacity: 0.72; }
+
+/* No policy covers the person: the stand-in on the route, dashed — it is no policy of the tenant's. */
+.rl-tree.is-complete .rl-tree__standin { border-style: dashed; }
+.rl-tree.is-complete .rl-tree__standin .rl-tree__num { background: var(--rt-bg); color: var(--rt-fg); }
+.rl-tree.is-complete .rl-tree__standin.is-route .rl-tree__name { font-weight: var(--fw-semibold); }
+
+/* "Decided by" wraps inside the answer card: a long rule name ("… · Denied by Corporate offices") never runs past it. */
+.rl-tree.is-complete .rl-tree__by { min-width: 0; }
+.rl-tree.is-complete .rl-tree__bylink { min-width: 0; overflow-wrap: anywhere; }
+.rl-tree.is-complete .rl-tree__byrule { white-space: normal; }
+
+/* Snug (complete): a 1440 window with the panel open leaves about 900 px left of the icon rail — 886 wide, zoom 1. The
+   policy column keeps the most, so "Covers this sign-in" and "No policy covers …" read whole. */
+.rl-tree.is-complete.is-snug {
+  --rt-col-root: 152px;
+  --rt-col-pol: 204px;
+  --rt-col-rule: 226px;
+  --rt-col-out: 202px;
+  --rt-gap: 34px;
+}
+
+/* A run of rules folded to one card: quiet, pressed to show them. Its chip is the expand mark. */
+.rl-tree.is-complete .rl-tree__fold { box-shadow: none; }
+.rl-tree.is-complete .rl-tree__fold .rl-tree__name { color: var(--text-secondary); font-weight: var(--fw-regular); }
+.rl-tree.is-complete .rl-tree__fold .rl-tree__whybtn:not(:disabled) { cursor: pointer; }
+.rl-tree.is-complete .rl-tree__fold:hover { border-color: var(--border-default); }
+.rl-tree.is-complete .rl-tree__fold.is-quiet:hover { opacity: 0.9; }
+
+/* The risk score a step-up decided by, on the rule the walk stopped at: a fact, no mark. */
+.rl-tree.is-complete .rl-tree__row.is-risk .rl-tree__rtext { color: var(--text-primary); }

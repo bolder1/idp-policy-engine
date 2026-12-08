@@ -1,5 +1,8 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+/* Design only (rollout `tryIfConditions`): Test sign-in's If part narrows the attribute menu and adds pills over a value
+   list through this host; absent, as on every rule, nothing changes. */
+import { ConditionHostContext } from './sign-in-tests/try-if-host'
 import {
   ArrowDown,
   ArrowLeftRight,
@@ -1137,12 +1140,21 @@ function AttributeMenu({ picked, menu, onPick }: { picked: string[]; menu?: bool
   /* A post sign-in policy's If offers its own attributes and the shared
      ones; a sign-in policy's never offers those (data.ts `phase`). */
   const post = usePostBoard().on
+  const offers = useContext(ConditionHostContext)?.offers
+  const items = attributeOptions(version, post)
   return (
     <>
       <AttrMenuSwitch value={version} onChange={setVersion} />
-      <OptionList key={version} items={attributeOptions(version, post)} searchLabel="Search attributes" picked={picked} single menu={menu} onPick={onPick} />
+      <OptionList key={version} items={offers ? items.filter((o) => offers(o.value)) : items} searchLabel="Search attributes" picked={picked} single menu={menu} onPick={onPick} />
     </>
   )
+}
+
+/** The sign-in If menu as a list, for another surface to offer the same conditions in the same words and order (the test
+    form's Add condition, sign-in-tests/TryPanel.tsx). Rows in `omit` are left out. */
+export function ConditionMenu({ omit, onPick }: { omit: readonly string[]; onPick: (v: string) => void }) {
+  const items = attributeOptions(ATTR_MENU_SWITCH ? 'v1' : 'v2').filter((o) => !omit.includes(o.value))
+  return <OptionList items={items} searchLabel="Search attributes" picked={[]} single menu onPick={onPick} />
 }
 
 function attributeOptions(version: AttrMenuVersion = 'v1', post = false): ValueOption[] {
@@ -1655,6 +1667,7 @@ function List({
   menu,
   onClear,
   rowExtra,
+  rowTag,
 }: {
   items: ValueOption[]
   picked: string[]
@@ -1662,6 +1675,8 @@ function List({
   onPick: (v: string) => void
   /** Drawn under a row, as its own line of the list — a chosen zone's Match on. */
   rowExtra?: (o: ValueOption, on: boolean) => ReactNode
+  /** Drawn beside a row's name (Test sign-in's host: the rules that use it). Absent on every rule. */
+  rowTag?: (o: ValueOption) => ReactNode
   q: string
   /** Plural, lower case, for the no-match state: 'zones', 'groups'. */
   noun: string
@@ -1708,7 +1723,10 @@ function List({
               )}
               {Ico && <Ico size={14} strokeWidth={1.9} aria-hidden />}
               <span>
-                <strong>{o.label}</strong>
+                <strong>
+                  {o.label}
+                  {rowTag?.(o)}
+                </strong>
                 {o.meta && <em>{o.meta}</em>}
                 {o.kind && (
                   <span className={`bx-badge bx-badge--neutral cp__mkind is-tone-${o.kind.tone}`}>
@@ -1916,6 +1934,7 @@ function ValueBody({
      not an empty library, and "No hooks yet" would be wrong about it. */
   const { hooks, zones } = useBrand()
   const hookCount = hooks.length
+  const tag = useContext(ConditionHostContext)?.tag
   const [q, setQ] = useState('')
   const search = useRef<HTMLInputElement | null>(null)
   const armed = useRef(false)
@@ -2013,6 +2032,7 @@ function ValueBody({
       <SearchField value={q} onChange={setQ} label={`Search ${name ?? t.label}`} inputRef={search} />
       <List
         items={shown}
+        rowTag={tag ? (o) => tag(c, o.value) : undefined}
         picked={values}
         single={single}
         q={q}

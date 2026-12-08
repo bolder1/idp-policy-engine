@@ -804,6 +804,105 @@ button.btable__app--peek.is-open .btable__logos > .applogo { box-shadow: 0 0 0 2
   .bpol__main.is-one-line > .bbar .bbar__left { flex-wrap: wrap; row-gap: var(--space-4); }
 }
 
+/* All policies' bar in three groups, View · Find · Act (owner, 7 Dec 2026: "distinguish the difference between the
+   filters and the other buttons"). Design only: Policies.tsx passes .bpol__tidy where rollout.ts `policyBarTidy`
+   shows. Later than the one-line rules above and as specific, so these win on order.
+     VIEW   the worded Table · Access switch, never shrinks
+     FIND   the field family, all the control height: search takes the leftover room (200-360px), then Status,
+            More filters, and Columns as an icon button at its end
+     ACT    icon buttons, then New policy, against the right edge
+   The bar may wrap: the left side's base size is its narrowest (0, floored at its content), so the row only breaks
+   when the groups truly do not fit, and then Act goes to the next line rather than paint over Find. Under a ~1040px
+   bar (about a 1340px window with the rail open, so a 1280 window), Find takes a line of its own under View and Act
+   instead: the widest one-line row (Status at its widest, filters on) needs about 1010px, so the row never breaks on a
+   picked value. */
+.bpol__main > .bbar.bpol__tidy {
+  flex-wrap: wrap;
+  column-gap: var(--space-8); /* Find to Act: never closer than this, so the two groups read apart */
+  row-gap: var(--space-4);
+  container: bpolbar / inline-size;
+}
+.bpol__main > .bbar.bpol__tidy .bbar__left { flex: 1 1 0; min-width: auto; flex-wrap: nowrap; gap: var(--space-5); }
+.bpol__main > .bbar.bpol__tidy .bbar__right { position: relative; gap: var(--space-4); }
+/* A second thin rule, Find | Act, drawn in the column gap so it costs no width: filters on one side, actions on the
+   other. Only when both sit on one line (the narrow layout below puts Act above Find and drops it). */
+.bpol__main > .bbar.bpol__tidy .bbar__left:has(.bpol__find) + .bbar__right:not(:empty)::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--space-8) / -2);
+  width: var(--bw-thin);
+  height: var(--icon-md);
+  background: var(--border-subtle);
+  transform: translateY(-50%);
+}
+/* Under review has no actions: no empty slot to hold a line open when Find wraps. */
+.bpol__main > .bbar.bpol__tidy .bbar__right:empty { display: none; }
+.bpol__main > .bbar.bpol__tidy .bviewswitch { flex: none; box-sizing: border-box; height: var(--ctl-height-md); }
+.bpol__main > .bbar.bpol__tidy .bpol__barsep {
+  flex: none;
+  width: var(--bw-thin);
+  height: var(--icon-md);
+  background: var(--border-subtle);
+}
+.bpol__main > .bbar.bpol__tidy .bpol__find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bpol__main > .bbar.bpol__tidy .bx-search { flex: 1 1 260px; width: auto; min-width: 200px; max-width: 360px; }
+/* More filters drew its own 40px button box; here it wears the field look Status and search wear (the control's
+   ground, edge, radius and height), so the whole Find group reads as fields that narrow the list. Its set states keep
+   their own colours. */
+.bpol__main > .bbar.bpol__tidy .bmf .bmf__trigger {
+  height: var(--ctl-height-md);
+  padding: 0 var(--space-4);
+  background: var(--ctl-bg);
+  border: var(--bw-thin) solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  color: var(--text-body);
+  font-size: var(--fs-md);
+}
+.bpol__main > .bbar.bpol__tidy .bmf .bmf__trigger:hover { border-color: var(--ctl-border-hover); background: var(--ctl-bg-hover); }
+.bpol__main > .bbar.bpol__tidy .bmf .bmf__trigger.is-set { border-color: var(--accent); }
+.bpol__main > .bbar.bpol__tidy .bmf .bmf__trigger.is-set.is-lit { background: var(--accent-soft); color: var(--accent); }
+/* Its dropdown opens from the trigger's right edge: the trigger sits toward the right of the page now, and a
+   left-anchored 456px dropdown ran past the window. */
+.bpol__main > .bbar.bpol__tidy .bmf__pop { left: auto; right: 0; }
+/* Status holds the width of its widest value, so picking one never moves the row. */
+.bpol__main > .bbar.bpol__tidy .bbar__filter .bx-picker__trigger { min-width: 12em; }
+/* Find's pieces keep their size (the one-line bar let More filters shrink under its own box); only search gives room. */
+.bpol__main > .bbar.bpol__tidy :is(.bmf, .bcols__anchor) { flex: none; }
+
+/* Act's icon buttons (Sign-in activity, the simulator) wear the secondary button's edge and ground, so they read as
+   buttons, level with New policy. Columns, a table tool at the end of Find, stays the console's bare icon button, so
+   it does not read as one more action. */
+.bpol__main > .bbar.bpol__tidy .bbar__right .bx-iconbtn--neutral {
+  background: var(--int-neutral-bg);
+  border-color: var(--int-neutral-border);
+  color: var(--int-neutral-text);
+}
+.bpol__main > .bbar.bpol__tidy .bbar__right .bx-iconbtn--neutral:not(:disabled):hover {
+  background: var(--int-neutral-bg-hover);
+  border-color: var(--int-neutral-border-hover);
+}
+.bpol__main > .bbar.bpol__tidy .bbar__right .bx-iconbtn--neutral:not(:disabled):active { background: var(--int-neutral-bg-active); }
+.bpol__main > .bbar.bpol__tidy .bpol__find .bx-iconbtn--neutral[aria-expanded='true'] { background: var(--int-neutral-bg-active); }
+/* The one-line steps hide Status's prefix and More filters' word under 820px; this bar keeps them and wraps Find
+   onto its own line instead. */
+@container bpolbar (max-width: 1040px) {
+  .bpol__main > .bbar.bpol__tidy .bbar__left { display: contents; }
+  .bpol__main > .bbar.bpol__tidy .bpol__barsep { display: none; }
+  .bpol__main > .bbar.bpol__tidy .bbar__right::before { display: none; }
+  .bpol__main > .bbar.bpol__tidy .bpol__find { order: 3; flex: 1 0 100%; }
+  .bpol__main > .bbar.bpol__tidy .bbar__right { order: 2; }
+  .bpol__main > .bbar.bpol__tidy .bmf .bmf__label { display: inline; }
+  .bpol__main > .bbar.bpol__tidy .bbar__filter .bx-picker__prefix { display: inline; }
+  .bpol__main > .bbar.bpol__tidy .bx-search { min-width: 200px; }
+}
+
 /* --- The same library as a table, and as cards (`library-view.tsx`) ------------
 
    One design for all three libraries. Both reuse the list's parts where they
@@ -1159,3 +1258,9 @@ tr:hover .bpol__template-mark,
 .btable--names .btable__primary > .blist__tile,
 .btable--names .btable__primary .btable__marks,
 .btable--names .btable__primary .bx-badge { flex-shrink: 0; }
+
+/* Policies: Live · Under review and the Table · Access switch on one row (Design only, policyBarTidy; owner 7 Dec 2026). */
+.bpol__subrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin: 0 0 var(--space-4); }
+.bpol__subrow .bpol__sub { margin: 0; }
+.bpol__viewslot { display: inline-flex; }
+.bpol__viewslot:empty { display: none; }

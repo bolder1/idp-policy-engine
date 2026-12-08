@@ -244,6 +244,12 @@ export interface RunCard {
   decided: boolean
   /** Its run words for a screen reader, said after its name (the title's `aria-describedby`). */
   describe: string
+  /** Drawn as the card's own first child, over its edge (Test sign-in's graphite look: the deciding card's edge bar, a
+      not-reached card's quiet word). Absent on every other run, so their markup is unchanged. */
+  edge?: ReactNode
+  /** Drawn right after the rule's name in its title row (Test sign-in's graphite look, Design only: Not matched / Not
+      reached beside the name, so the fold keeps the row's end). Absent on every other run. */
+  badge?: ReactNode
 }
 
 /* The run's classes on a card (never `is-trace`, `is-off`, `is-shadowed`, `is-selected` or a route's). */
@@ -418,6 +424,7 @@ export function RuleCard({
       data-follow={run?.follow ? '' : undefined}
     >
       {route?.marker}
+      {run?.edge}
       <div className="bb__cardhead">
         {/* The index is the grip. It is the one thing on the card that says
             "this is a position", so it is the thing you drag to change it.
@@ -525,7 +532,7 @@ export function RuleCard({
                 sign-in is being read against it, and Ready is not news. */}
             {route ? (
               <span className="bb__tout">{route.head}</span>
-            ) : run ? null : head != null ? (
+            ) : run ? (run.badge ?? null) : head != null ? (
               <span className="bb__said">{head}</span>
             ) : (
               /* An untouched rule is not Complete: it says so in grey (19 Oct 2026), beside its "Nothing set yet". */
@@ -782,6 +789,7 @@ export function TerminalCard({
       data-follow={run?.follow ? '' : undefined}
     >
       {route?.marker}
+      {run?.edge}
       <div className="bb__cardhead">
         <span className="bb__idx is-home" aria-hidden>
           <span>
@@ -818,6 +826,7 @@ export function TerminalCard({
             >
               <strong>Nothing else matched</strong>
             </button>
+            {run?.badge}
             {!run && (
             <div className="bb__cardmeta">
               {/* Says the two things that are true of this row and of no other:

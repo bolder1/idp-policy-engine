@@ -692,10 +692,11 @@ export interface Predicate {
    the compiler finds anything that still expects it. */
 export type AccessDecision = 'deny' | '1fa' | '2fa'
 
+/* Design only (rollout `factorWords`, owner 7 Dec 2026): First factor / Multifactor, never "1 factor". */
 export const DECISION_LABEL: Record<AccessDecision, string> = {
   deny: 'Deny',
-  '1fa': '1 factor',
-  '2fa': '2 factors',
+  '1fa': shows('factorWords') ? 'First factor' : '1 factor',
+  '2fa': shows('factorWords') ? 'Multifactor' : '2 factors',
 }
 
 /** What a denied user sees when the rule sets no message of its own. */

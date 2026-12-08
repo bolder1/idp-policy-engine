@@ -1,0 +1,333 @@
+/* -----------------------------------------------------------------------------
+   Brief (BriefView.tsx): a phase view, drawn inside TryJourney's canvas (journey.css `.tj-canvas`, a size container
+   that clips). Its scroller is the canvas's own layout root (`.tj-scroll`); the page in it is one column at a reading
+   measure: the headline, What would change it, the also-applies line, What they see. The dock is board.css's.
+
+   Scoped to .chk-brief: every sheet loads on every line, and only the Design line draws the view. Tokens only. The
+   question is the view's h2 and What would change it a block head (h3, as the inspector's); the reply is the brief's
+   sentence, sized by its holder as focus2-brief.css sizes it. Nothing Motion moves carries a transform or a transition.
+   -------------------------------------------------------------------------- */
+
+.chk-brief {
+  /* The column's measure (spec 4.1). */
+  --chk-brief-measure: 760px;
+  /* What they see draws its popover into this root (focus2-see.tsx), and its sheet reads --fc-*, which only Focus's
+     stage defines (focus.css `.rl-focus-root`): pointed here at the console's own tokens, as that stage's light set
+     points them. */
+  --fc-surface: var(--surface-raised);
+  --fc-sunken: var(--surface-sunken);
+  --fc-inset: var(--surface-inset);
+  --fc-line: var(--border-subtle);
+  --fc-line-2: var(--border-default);
+  --fc-line-3: var(--border-strong);
+  --fc-text: var(--text-primary);
+  --fc-text-2: var(--text-secondary);
+  --fc-text-3: var(--text-tertiary);
+  --fc-work: var(--focus-ring);
+  --fc-shadow: var(--el-mid);
+  --fc-shadow-focus: var(--el-high);
+  position: absolute;
+  inset: 0;
+}
+
+/* The canvas's top fade (journey.css `.tj-canvas::after`) is for the engine line's row, and this view has none: the
+   fade would ghost the question. */
+.tj-canvas:has(.chk-brief)::after {
+  content: none;
+}
+
+/* One column, its foot clear of the dock. */
+.chk-brief__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+  box-sizing: border-box;
+  width: min(100%, var(--chk-brief-measure) + 2 * var(--space-8));
+  margin: 0 auto;
+  padding: var(--space-14) var(--space-8) var(--space-16);
+}
+
+/* --- The headline ---------------------------------------------------------------------- */
+
+.chk-brief__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The brief's own scope (`.rl-brief`, its light stage), so its words and marks read as the brief draws them; centred on
+   the stage, as Basics' hero is (basics.css `.chk-basics__hero`; round 1 of 5 Dec). */
+.rl-brief.chk-brief__hero {
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.chk-brief__question {
+  margin: 0;
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+/* The reply: BriefText0's sentence at its holder's size, ink words with the colour on its mark alone; Can't tell is the
+   kit's grey words (`.bx-canttell`) at the same size. A preview is grey too, with its badge beside it. */
+.chk-brief__reply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-5);
+  font-size: var(--fs-5xl);
+  color: var(--text-primary);
+}
+.chk-brief__reply .rl-brief__sentence {
+  font-size: inherit;
+  font-weight: var(--fw-medium);
+  text-align: center;
+  color: inherit;
+}
+.chk-brief__reply.is-preview {
+  color: var(--text-tertiary);
+}
+
+/* The preview's why, and its two buttons: centred under the reply. */
+.chk-brief__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+.chk-brief__reason {
+  margin: 0;
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+.chk-brief__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* --- The column under it ------------------------------------------------------------------- */
+
+/* What would change it, the also-applies line and What they see: one column across the page's whole measure, each
+   piece centred on it — under the centred headline, so the view reads as one centred composition, never a narrow
+   column on the left (round 2 of 5 Dec). */
+.chk-brief__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-9);
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+}
+
+/* --- What would change it ------------------------------------------------------------- */
+
+.chk-brief__block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* A block head (inspect.css `.insp__blockhead h3`). */
+.chk-brief__label {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+/* The rows on two shared tracks, so every answer starts on one line: the change, then its answer. Left-aligned inside
+   the centred block, so the answers still share an edge. */
+.chk-brief__changes {
+  display: grid;
+  justify-items: start;
+  text-align: start;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chk-brief__change {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+/* --- Also applies, and What they see ---------------------------------------------------- */
+
+/* The first conflict, in its own title: the amber mark, secondary words, the type floor. */
+.chk-brief__also {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+.chk-brief__also > svg {
+  flex: none;
+  color: var(--fb-notice-fg);
+}
+
+/* The thumbnail at its own size, centred on the column. */
+.chk-brief__see {
+  display: flex;
+  justify-content: center;
+}
+
+/* --- The dock's How it was decided --------------------------------------------------------- */
+
+/* Open: the press stays down, greyscale (the dock press's own hover look). */
+.chk-brief .bb__densitybtn[aria-expanded='true'] {
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+}
+.chk-brief .bb__densitybtn[aria-expanded='true'] > svg {
+  color: var(--text-primary);
+}
+/* Before the answer is out there is nothing to show: off, as the kit's buttons are off. */
+.chk-brief .bb__densitybtn:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+.chk-brief .bb__densitybtn:disabled:hover {
+  background: none;
+  color: var(--text-secondary);
+}
+.chk-brief .bb__densitybtn:disabled:hover > svg {
+  color: var(--text-tertiary);
+}
+
+/* --- BRIEF_COMPLETE (Design only, 7 Dec) ----------------------------------------------------
+   Drawn only when the page carries `.is-complete` (BriefView.tsx, `shows('briefComplete')`): the question is the
+   lead-in and the reply the answer, every mark sized to and centred on its own line, what decided it under the answer
+   (brief-facts-list.tsx), and the whole stack placed a little above the canvas's middle, clear of the dock. */
+
+.chk-brief__page.is-complete {
+  --chk-bfacts-measure: 600px;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 100%;
+  padding: var(--space-10) var(--space-8) calc(var(--space-16) + var(--space-11));
+}
+
+/* The question: the lead-in, secondary ink. Its marks one size, on one centre line. */
+.chk-brief__page.is-complete .chk-brief__question {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-medium);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+.chk-brief__page.is-complete .chk-brief__question .rl-brief__g {
+  vertical-align: middle;
+}
+.chk-brief__page.is-complete .chk-brief__question .rl-brief__g.is-face {
+  width: 1.1em;
+  height: 1.1em;
+}
+.chk-brief__page.is-complete .chk-brief__question .rl-brief__g.is-face .bx-face {
+  width: 100%;
+  height: 100%;
+  font-size: var(--fs-xs);
+}
+.chk-brief__page.is-complete .chk-brief__question .rl-brief__ent {
+  color: var(--text-primary);
+}
+
+/* The reply: the answer, ink, its mark at the type's size and centred on its x-height. */
+.chk-brief__page.is-complete .chk-brief__reply {
+  font-size: var(--fs-4xl);
+}
+.chk-brief__page.is-complete .chk-brief__reply .rl-brief__sentence {
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.chk-brief__page.is-complete .chk-brief__reply .rl-brief__g {
+  margin-right: 0.28em;
+  vertical-align: middle;
+}
+.chk-brief__page.is-complete .chk-brief__reply .rl-brief__g > svg {
+  width: 0.82em;
+  height: 0.82em;
+}
+
+/* What decided it: a quiet two-track list under a hairline, centred on the page at a narrower measure. */
+.chk-bfacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: var(--space-4) var(--space-6);
+  box-sizing: border-box;
+  width: min(100%, var(--chk-bfacts-measure));
+  margin: 0 auto;
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--border-subtle);
+  text-align: start;
+}
+.chk-bfacts__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+.chk-bfacts__label {
+  margin: 0;
+  justify-self: end;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-align: end;
+  color: var(--text-tertiary);
+}
+.chk-bfacts__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.chk-bfacts__words.is-quote {
+  color: var(--text-secondary);
+}
+.chk-bfacts__link {
+  align-self: center;
+}
+.chk-bfacts__could {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+.chk-bfacts__maybe {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.chk-bfacts__rule {
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+/* What they see: its caption centred under the thumbnail, as the rest of the column is. */
+.chk-brief__page.is-complete .chk-brief__see .rl-f2see__thumb {
+  align-items: center;
+}

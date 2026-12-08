@@ -3825,6 +3825,35 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
 .insp__canvas.is-framed .bb__card.is-terminal.is-traced { border-color: var(--accent); box-shadow: 0 0 0 var(--bw-thin) var(--accent); }
 .bb__said { display: inline-flex; flex: none; }
 
+/* Test sign-in reads the policy (rollout `testModeCanvas`): no rule menus on its cards, no empty state slot. */
+.bb.is-test-read .bb__card .bx-rowmenu,
+.bb.is-test-read .bb__card .bb__said:empty { display: none; }
+
+/* Test mode's tag on the canvas, bottom left across from the dock (rollout `testModeCanvas`, Design only). Blue, the selection family, never
+   orange; one pill. */
+.bb > .bb__testflag { position: absolute; bottom: var(--space-5); left: var(--space-6); z-index: 4; }
+.bb__testflag__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--space-10);
+  padding-inline: var(--space-4) var(--space-5);
+  border: var(--bw-thin) solid var(--accent-soft-border);
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: default;
+}
+.bb__testflag__pill:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--bw-thick); }
+.bb__testflag__mk { display: inline-flex; }
+.bb__testflag__sub { padding-left: var(--space-3); border-left: var(--bw-thin) solid var(--accent-soft-border); font-weight: var(--fw-regular); color: var(--text-secondary); }
+
+/* Test mode's bar (rollout.ts testModeCanvas): the policy's actions stay put, greyed and out of reach; Test sign-in alone
+   is live, since it ends the test. Greyscale too, so the locked Activate policy is never a second orange. */
+.bbtop__acts.is-locked .is-test-locked { opacity: var(--disabled-opacity); filter: grayscale(1); cursor: not-allowed; }
+
 /* --- The trace: a card read by a sign-in test (RuleCard.tsx `RuleTraceCard`) ---
 
    Sign-in tests draws the deciding policy's rules with the builder's own card,

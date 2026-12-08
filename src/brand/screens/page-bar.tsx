@@ -33,9 +33,10 @@ import { SHOWCASE } from '../showcase'
    when a version is chosen.
    -------------------------------------------------------------------------- */
 
-export function PageBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
+/* `className` is additive, for one page's scoped layout (All policies' `bpol__tidy`); left out, the bar draws as before. */
+export function PageBar({ left, right, className }: { left?: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <div className="btoolbar bbar">
+    <div className={className ? `btoolbar bbar ${className}` : 'btoolbar bbar'}>
       <div className="bbar__left">{left}</div>
       <div className="bbar__right">{right}</div>
     </div>

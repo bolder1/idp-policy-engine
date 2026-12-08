@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 
 import { useBrand } from '../../../store'
 import { cueForDecision, playCue } from '../../../sound'
+import { CHECK_TRUTH } from '../../../check-truth'
 import { sentenceTokens, tokenValue } from '../../testing/sign-in-sentence'
 import { useCheckStage } from '../canvas-shelf'
 import { RunStage, type StageView } from './RunStage'
@@ -21,12 +22,12 @@ import { Focus2Ask, Focus2Voice } from './focus2-ask'
 import { Focus2Brief } from './focus2-brief'
 import { footerBeside, saidOf } from './focus2-brief-model'
 import { Focus2Full, Focus2Reveal, type Focus2Calls } from './focus2-cards'
-import { CANVASBAR_FNS_LANE, CANVASBAR_H, CANVASBAR_LANE, CANVASBAR_NARROW, Focus2CanvasBar } from './focus2-canvasbar'
+import { CANVASBAR_FNS_LANE, CANVASBAR_H, CANVASBAR_LANE, CANVASBAR_LENS_LANE, CANVASBAR_NARROW, Focus2CanvasBar } from './focus2-canvasbar'
 import { DENIAL_REASONS, DETAILS_IN_BAR } from '../phase'
 import { denyReasonOf } from '../deny-reason'
 import { BoardRunChain } from './board-run'
 import { useBoardRunFold } from './board-run-fold'
-import { boardIdOf, groupOf, runFoldOn, runGroups } from './board-run-model'
+import { boardIdOf, groupOf, runFoldOn, runGroups, standInCards } from './board-run-model'
 import { useRunFlags } from '../check-version'
 import { MORPH_HOLD, MORPH_LEAD, MORPH_STAGGER, ROW_H, STATION_OPENS, lineAt, overviewPlaces, rowLabel, type RouteRow, type StationKind, type StationSize } from './focus2-overview'
 import { readFocusView, writeFocusView, type FocusView } from './focus2-view'
@@ -419,6 +420,18 @@ const rowOf = (t: Target | null | undefined): string | null => {
 }
 /** The cards a chain without its sign-in card draws: what its fold opens and folds. */
 const chainCards = (shown: readonly CardKey[]): CardKey[] => shown.filter((k) => k !== 'sign-in')
+/* THE OUTCOME AT THE CHAIN'S END (spec 14.2, item 2). On Check access v3 a zone that refused the sign-in before any rule
+   draws its own refusal card (board-run.tsx, CHECK_TRUTH), an outcome piece too, and it comes first in the DOM. The
+   camera wants the answer at the chain's end, in the board's outcome slot; Classic v2 has one outcome card and no slot,
+   so the plain selector is its fallback. */
+const OUTCOME_END = '.rl-f2v .bbr__out [data-card="outcome"]'
+const OUTCOME_ANY = '.rl-f2v [data-card="outcome"]'
+/** The chain's outcome card under `root`: the one at the chain's end. */
+const outcomeCardIn = (root: ParentNode | null | undefined): Element | null =>
+  root ? ((CHECK_TRUTH ? root.querySelector(OUTCOME_END) : null) ?? root.querySelector(OUTCOME_ANY)) : null
+/** A chain card under `root` by its key, the outcome being the one at the chain's end. */
+const chainCardIn = (root: ParentNode | null | undefined, k: CardKey): Element | null =>
+  k === 'outcome' ? outcomeCardIn(root) : (root?.querySelector(`.rl-f2v [data-card="${k}"]`) ?? null)
 /** A face standing out of the flow at its own width, centred on its card while the card's own width springs. */
 const faceBox = (w: number): CSSProperties => ({ position: 'absolute', top: 0, left: `calc(50% - ${w / 2}px)`, width: w })
 
@@ -756,7 +769,9 @@ export default function Focus2Layout(
      Never over an empty canvas: before anything is run there is no sentence to show. */
   const [briefDue, setBriefDue] = useState<number | null>(null)
   const due = briefDue === runKey || (instant && landed)
-  const both = briefOn && (briefPressed || (landed && !plan.empty && due))
+  /* From the page head (`show`, rollout `simulatorSlim`): the brief as soon as the run lands, at the reader's word. */
+  const both = props.show ? props.show.brief && landed && !plan.empty : briefOn && (briefPressed || (landed && !plan.empty && due))
+  const stepsHidden = !!props.show && !props.show.steps
 
   useEffect(() => {
     if (presenting) markTold()
@@ -830,7 +845,13 @@ export default function Focus2Layout(
      misses fold too, by their own ids (board-run-model.ts `runGroups`), folded until a press. The same contract as the
      chain's: a press stands until the next run, the dock's fold-all and the brief's cue read it. */
   const outcomeBody = plan.outcome.status === 'depends' ? chain.outcome.outcomes.length > 0 : DENIAL_REASONS && !!denyReasonOf(plan)
-  const runIds = useMemo(() => (chain.decider ? [...chain.decider.rules.map((r) => r.id), 'fallback', ...(outcomeBody ? ['outcome'] : [])] : []), [chain.decider, outcomeBody])
+  /* No policy covers the person (CHECK_TRUTH): no decider and no Board, only the application's policy and the Deny
+     (board-run-model.ts `standInCards`), so the outcome is the one card the dock folds. */
+  const standIn = runFlags.canvas && !!standInCards(plan, chain.who)
+  const runIds = useMemo(
+    () => (chain.decider ? [...chain.decider.rules.map((r) => r.id), 'fallback', ...(outcomeBody ? ['outcome'] : [])] : standIn && outcomeBody ? ['outcome'] : []),
+    [chain.decider, outcomeBody, standIn],
+  )
   const runPerson = chain.group === null ? chain.who : null
   const runGroupsOf = useMemo(() => (runFlags.canvas ? runGroups(plan, chain.decider, { person: runPerson, resolve: chain.resolve }) : []), [runFlags.canvas, plan, chain.decider, runPerson, chain.resolve])
   const runGroupIds = useMemo(() => runGroupsOf.map((g) => g.id), [runGroupsOf])
@@ -891,7 +912,10 @@ export default function Focus2Layout(
      at the world's top — only the places move down — so a view change is the cards' own spring and not a jump. */
   /* Under the run's motion (RUN_MOTION, 20 Oct 2026) the room is held from the run's first frame while the brief is on,
      at the height it had last, and only its words sweep in once the run lands: the card never moves under the answer. */
-  const roomHeld = runFlags.motion && briefOn && !plan.empty
+  /* With the page's `show` (Design only), the page says whether there is a brief: the canvas's own `briefOn` would
+     otherwise hold a headline's room over the chain with no headline in it — the empty band and the extra scroll the
+     owner saw (7 Dec 2026, "we have some extra scroll for no reason"). */
+  const roomHeld = runFlags.motion && (props.show ? props.show.brief : briefOn) && !plan.empty
   const headSpace = both || roomHeld ? (headH > 0 ? headH : (lastHeadH ?? HEAD_SEED)) + HEAD_GAP : 0
   const onHead = useCallback((h: number) => {
     if (h > 0) lastHeadH = h
@@ -1111,11 +1135,11 @@ export default function Focus2Layout(
         if (runFlags.canvas) {
           if (cameraHeld.current.held) return
           if (body.offsetHeight <= roomH) stage.fit({ max: 1, min: 1, jump: instant })
-          else stage.follow(worldEl?.querySelector('.rl-f2v [data-card="outcome"]'), { lazy: true, jump: instant })
+          else stage.follow(outcomeCardIn(worldEl), { lazy: true, jump: instant })
           return
         }
         if (body.offsetHeight * FIT_MIN <= roomH) stage.fit({ max: 1, min: FIT_MIN, jump: instant })
-        else stage.follow(worldEl?.querySelector('.rl-f2v [data-card="outcome"]'), { lazy: true, jump: instant })
+        else stage.follow(outcomeCardIn(worldEl), { lazy: true, jump: instant })
       },
       instant ? 0 : FOLD_S * 1000 + 60,
     )
@@ -1270,7 +1294,7 @@ export default function Focus2Layout(
         const row = ONE_POLICY_CARD ? rowOf(t) : null
         const el =
           (row ? rootRef.current?.querySelector(`.rl-f2v [data-rule-row="${row}"]`) : null) ??
-          (k === 'sign-in' ? rootRef.current?.querySelector('.rl-f2v [data-node="sign-in"]') : k ? rootRef.current?.querySelector(`.rl-f2v [data-card="${k}"]`) : null)
+          (k === 'sign-in' ? rootRef.current?.querySelector('.rl-f2v [data-node="sign-in"]') : k ? chainCardIn(rootRef.current, k) : null)
         if (el) stageRef.current?.follow(el)
         return
       }
@@ -1355,7 +1379,7 @@ export default function Focus2Layout(
         const at = a.kind === 'checks' ? (plan.landing ?? plan.rules.findIndex((r) => r.state === 'unknown')) : -1
         const id = at !== null && at >= 0 ? plan.rules[at]?.id : undefined
         if (id) rFold.set(id, true)
-        const el = id ? rootRef.current?.querySelector(`.rl-f2v .bbr [data-rule-row="${id}"]`) : rootRef.current?.querySelector('.rl-f2v [data-card="outcome"]')
+        const el = id ? rootRef.current?.querySelector(`.rl-f2v .bbr [data-rule-row="${id}"]`) : outcomeCardIn(rootRef.current)
         if (el) window.setTimeout(() => stageRef.current?.follow(el, { lazy: true, jump: reduced }), reduced ? 0 : FOLD_S * 1000 + 40)
         return true
       }
@@ -1364,7 +1388,7 @@ export default function Focus2Layout(
         if (a.kind === 'see') setPin('screens')
         vFold.set(k, true)
         /* The merged card: the row whose checks the answer is about — the one that decided, else the first that can't tell. */
-        const card = rootRef.current?.querySelector(`.rl-f2v [data-card="${k}"]`)
+        const card = chainCardIn(rootRef.current, k)
         const at = (ONE_POLICY_CARD && a.kind === 'checks' ? (card?.querySelector('.rl-c2__rule.is-match') ?? card?.querySelector('.rl-c2__rule.is-unknown')) : null) ?? card
         if (at) window.setTimeout(() => stageRef.current?.follow(at, { lazy: true, jump: reduced }), reduced ? 0 : FOLD_S * 1000 + 40)
         return true
@@ -1674,9 +1698,10 @@ export default function Focus2Layout(
   const routeMood: RouteMood = toRoute ? 'arriving' : !instant || presenting ? 'playing' : 'settled'
   /* The canvas's bar: its words go where the canvas, or the lane the panel leaves it, is narrow. Those two widths were
      the bar with the pair and the voice in it; with neither, nor Back, it is its three functions, and keeps their words
-     in any lane that holds them (5 Oct 2026: it went to icons whenever Check access was open, at 1440 too). */
+     in any lane that holds them (5 Oct 2026: it went to icons whenever Check access was open, at 1440 too). Access
+     checks' lens switch, in the pair's slot, widens that lane (CANVASBAR_LENS_LANE). */
   const barFull = HORIZONTAL_VIEW || FOCUS_VOICE || ROUTE_MAP
-  const barNarrow = barFull ? ground.w + 2 * SIDE_PAD < CANVASBAR_NARROW || room.w < CANVASBAR_LANE : ground.w - askW < CANVASBAR_FNS_LANE
+  const barNarrow = barFull ? ground.w + 2 * SIDE_PAD < CANVASBAR_NARROW || room.w < CANVASBAR_LANE : ground.w - askW < CANVASBAR_FNS_LANE + (props.lenses ? CANVASBAR_LENS_LANE : 0)
 
   /* What an answer or the brief points at, on Classic v2's cards: the chain's card, or the route's station or row that
      holds it — a rule by its own id, so a rule passed over lights its own row, never the station's. */
@@ -1750,12 +1775,15 @@ export default function Focus2Layout(
               view={view}
               onView={pickView}
               pair={HORIZONTAL_VIEW && !runFlags.canvas}
+              lenses={props.lenses}
               breakIn={landed && props.breakIn && props.onReviewBreakIn ? { holes: props.breakIn.summary.holes > 0, onPress: () => props.onReviewBreakIn?.('outcome') } : null}
               details={DETAILS_IN_BAR && landed && props.onInspect && (plan.decider || form.appId) ? { onPress: () => props.onInspect?.(plan.decider ? { kind: 'policy', policyId: plan.decider.id } : { kind: 'app', id: form.appId! }, true) } : null}
               brief={both}
               onBrief={() => pickBrief(!both)}
+              landed={landed}
+              briefButton={!props.show}
               questions={{ open: askOpen, onToggle: () => setAskBy(!askOpen) }}
-              fold={{ any: foldAny, can: foldable, onPress: foldAll }}
+              fold={stepsHidden ? null : { any: foldAny, can: foldable, onPress: foldAll }}
               onBack={drilled ? backToRoute : null}
               backAfter={MORPH_HOLD}
               voice={FOCUS_VOICE ? { line: voiceLine, muted: narrator.muted, onMuted: narrator.setMuted, onStop: () => narrator.cancel() } : null}
@@ -1813,9 +1841,10 @@ export default function Focus2Layout(
                 <motion.div
                   key="chain"
                   className="rl-f2v"
-                  style={{ paddingBottom: PLAYER_H, '--rl-f2v-row-top': `${rowTop}px`, '--rl-f2v-lane': `${room.w}px` } as CSSProperties}
+                  aria-hidden={stepsHidden || undefined}
+                  style={{ paddingBottom: PLAYER_H, '--rl-f2v-row-top': `${rowTop}px`, '--rl-f2v-lane': `${room.w}px`, pointerEvents: stepsHidden ? 'none' : undefined } as CSSProperties}
                   initial={{ opacity: 0, y: BAND_SINK }}
-                  animate={{ opacity: 1, y: 0 }}
+                  animate={{ opacity: stepsHidden ? 0 : 1, y: 0 }}
                   exit={{ opacity: 0, y: BAND_SINK }}
                   transition={reduced ? NONE : BAND_FADE}
                 >
@@ -2096,7 +2125,7 @@ export default function Focus2Layout(
                   key="brief"
                   run={presented}
                   model={brief.model}
-                  alone={false}
+                  alone={stepsHidden}
                   landed={landed}
                   animate={briefAnimate}
                   reduced={reduced}
@@ -2108,7 +2137,7 @@ export default function Focus2Layout(
                   narrow={narrowBrief}
                   onCite={citeBrief}
                   onPin={pinBrief}
-                  onHow={() => {}}
+                  onHow={() => props.show?.onSteps?.()}
                   onHead={onHead}
                   cap={runFlags.motion ? 0.4 : undefined}
                 />

@@ -86,6 +86,7 @@ export function tokenOfField(field: FormField): TokenId | null {
     case 'place':
       return 'from'
     case 'assume-on':
+    case 'attribute':
       return null
   }
 }

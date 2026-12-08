@@ -683,7 +683,7 @@ function DevicePanel({ form, rows, onPatch, onPick }: { form: SignInForm; rows: 
    A search first where the list is long; ArrowDown from it goes into the list
    and Enter picks the first match. Headings where the rows change group, in
    the order given — the caller sorted it on purpose. */
-function ChoiceList({
+export function ChoiceList({
   label,
   noun,
   choices,

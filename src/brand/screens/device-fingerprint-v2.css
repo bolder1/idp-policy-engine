@@ -774,6 +774,70 @@
 .bfp2__chosenctl .bfp2__expr > .bfp2__exprval { flex: 1 1 auto; width: auto; min-width: 0; max-width: none; }
 .bfp2__chosenctl .bx-picker .bx-picker__trigger { width: 100%; max-width: none; }
 
+/* --- Checks rows, the builder's look (rollout `profileRowB`, Design only) ------------------------
+   The policy builder's If row (condition-popover.css `.cp__stack` / `.cp__stackrow`): one frame, and the attribute,
+   the operator and the value as segments of it, told apart by a hairline. The same widths on every row so the columns
+   line up; the operator is sized to its longest words and the value takes the rest. Every rule is scoped to
+   `.bfp2__brow`, `.bfp2__rowlook` or `.bfp2__chosen.is-builder`, which only render while the entry is on. */
+.bfp2__rowlook { margin-left: auto; flex: none; }
+.bfp2__brow {
+  flex: 1; min-width: 0; min-height: var(--ctl-height-md);
+  display: flex; align-items: stretch;
+  border: var(--bw-thin) solid var(--ctl-border); border-radius: var(--radius-md);
+  background: var(--ctl-bg);
+  overflow: hidden;
+}
+.bfp2__brow:hover { border-color: var(--ctl-border-hover); }
+.bfp2__brow:focus-within { border-color: var(--ctl-border-focus); box-shadow: 0 0 0 var(--space-2) var(--focus-halo); }
+.bfp2__brow.is-invalid { border-color: var(--fb-negative-border); }
+.bfp2__brow__what,
+.bfp2__brow__op,
+.bfp2__brow__val,
+.bfp2__brow__rest { display: flex; align-items: center; min-width: 0; }
+.bfp2__brow__what { flex: 0 1 20ch; gap: var(--space-3); padding-inline: var(--space-5); font-weight: var(--fw-medium); }
+.bfp2__brow__what > .bx-tip { flex: none; }
+.bfp2__brow__op { flex: 0 0 25ch; }
+.bfp2__brow__val,
+.bfp2__brow__rest { flex: 1 0 17ch; }
+.bfp2__brow > * + *,
+.bfp2__brow__lock > * { border-left: var(--bw-thin) solid var(--border-subtle); }
+/* An operator with nothing else to pick: a fixed field, its symbol then its words, the frame's ground a shade down so
+   it reads as set, not as a menu (owner, 8 Dec 2026). */
+.bfp2__brow__op.is-fixed { gap: var(--space-3); padding-inline: var(--space-5); background: var(--surface-sunken); color: var(--text-secondary); white-space: nowrap; overflow: hidden; }
+.bfp2__brow__sym { flex: none; font-weight: var(--fw-medium); color: var(--text-primary); }
+.bfp2__brow__opword { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bfp2__brow__rest { padding-inline: var(--space-4); }
+/* The pickers are segments: no edge or ground of their own, the frame has both. */
+.bfp2__brow .bx-picker { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; }
+.bfp2__brow .bx-picker__trigger {
+  width: 100%; max-width: none; height: auto; min-height: 100%;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+  padding-inline: var(--space-5);
+}
+.bfp2__brow .bx-picker__trigger:hover,
+.bfp2__brow .bx-picker__trigger.is-open,
+.bfp2__brow .bx-picker__trigger:focus-visible { background: var(--surface-sunken); box-shadow: none; }
+.bfp2__brow__op .bx-picker__trigger { padding-inline: var(--space-4); }
+.bfp2__brow__op .bx-picker__value { color: var(--text-secondary); }
+.bfp2__brow__val .bx-picker__value { font-weight: var(--fw-medium); color: var(--accent); }
+.bfp2__brow__input {
+  flex: 1 1 auto; min-width: 0; align-self: stretch;
+  border: 0; background: none; padding-inline: var(--space-5);
+  font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--accent);
+}
+.bfp2__brow__input:focus-visible { outline: none; background: var(--surface-sunken); }
+.bfp2__brow__input[aria-invalid='true'] { color: var(--fb-negative-fg); }
+/* An always-on row's operator and value, fixed: the fieldset passes its children through to the frame's flex row. */
+.bfp2__brow__lock { display: contents; }
+.bfp2__brow__lock:disabled > * { opacity: var(--disabled-opacity); }
+/* The column names over the segments: the same columns, no frame. */
+.bfp2__brow.is-head { min-height: 0; border-color: transparent; background: none; }
+.bfp2__brow.is-head:hover { border-color: transparent; }
+.bfp2__brow.is-head > * + * { border-left-color: transparent; }
+.bfp2__brow.is-head > .bfp2__brow__what { font-weight: inherit; }
+.bfp2__brow.is-head > .bfp2__brow__op { padding-inline: var(--space-4); }
+.bfp2__brow.is-head > .bfp2__brow__val { padding-inline: var(--space-5); }
+
 /* --- The create wizard's inline list: one aligned grid --------------------------
 
    Version 1's step (`InlineChecks` in device-profile-wizard.tsx), where every
@@ -893,6 +957,16 @@
    brings its own field; a typed value is given the same one, so a column of
    values reads as one kind of control whether the version was picked or typed. */
 .bfp2__expr.is-bare { border: 0; background: none; }
+/* A floor's fixed "≥" (rollout `profileValues`): the condition popover's operator look (`.cp__fld.is-op`), a quiet
+   sunken token the height of the field beside it. Not a control, so no hover and no chevron. */
+.bfp2__expr.has-ge { gap: var(--space-2); }
+.bfp2__ge {
+  flex: none; display: inline-grid; place-items: center;
+  min-width: var(--ctl-height-sm); padding: 0 var(--space-2);
+  border-radius: var(--ctl-radius);
+  background: var(--surface-sunken); color: var(--text-secondary);
+  font-family: var(--font-mono); font-size: var(--fs-base);
+}
 .bfp2__expr.is-bare:focus-within { box-shadow: none; }
 .bfp2__expr.is-bare .bfp2__exprval {
   border: var(--bw-thin) solid var(--ctl-border); border-radius: var(--ctl-radius);
@@ -1695,3 +1769,19 @@
 
 /* Upload CSV with the sample beside it (testers' sheet, 28 Nov 2026; rollout `rosterSampleCsv`). */
 .bfp2__upload { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Builder row look (rollout `profileRowB`, Design only): checks 70, the note 30 (owner, 8 Dec 2026). Above the
+   zone page's one-column breakpoint only. */
+@media (min-width: 1121px) {
+  .bfp2__panel.bz7__cols:has(.bfp2__chosen.is-builder) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+}
+/* Builder rows fill the checks column (owner, 8 Dec 2026: "make this bigger… readable… consistent"): the attribute is as wide as its longest name
+   (miniOrange Authenticator), the operator fixed, the value the rest, so every row lines up with the head. A name too long
+   still ends in an ellipsis, and its title says it whole. Widths in rem, not ch: the head is set smaller than the rows, so
+   ch would make its columns narrower and every label would sit left of its column. */
+.bfp2__chosen.is-builder { max-width: none; }
+.bfp2__chosen.is-builder .bfp2__brow__what { flex: 0 1 14.75rem; }
+.bfp2__chosen.is-builder .bfp2__brow__op { flex: 0 0 12.5rem; }
+.bfp2__chosen.is-builder .bfp2__brow__val,
+.bfp2__chosen.is-builder .bfp2__brow__rest { flex: 1 1 0; }
+.bfp2__chosen.is-builder .bfp2__chosenname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

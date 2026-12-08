@@ -6,7 +6,7 @@ import { Button } from '../../kit'
 import { DENY_REASON_WORD, denyRef } from '../testing/deny-reason'
 import { activitySummaryOf, deviceSaid, type ActivityRow } from './activity'
 import { CopyText } from './CopyText'
-import { ACCESS_CHECK } from './names'
+import { ACCESS_CHECK, SIMULATOR_DOOR, SIMULATOR_NAME } from './names'
 import './sign-in-activity.css'
 
 /* -----------------------------------------------------------------------------
@@ -133,7 +133,7 @@ function Detail({ row: r, tab, onOpenInChecks }: { row: ActivityRow; tab: boolea
       <div className="sia__acts">
         {onOpenInChecks && (
           <Button variant="secondary" size="sm" iconRight={ArrowUpRight} onClick={() => onOpenInChecks(r)}>
-            Open in {ACCESS_CHECK}
+            {SIMULATOR_NAME ? SIMULATOR_DOOR : `Open in ${ACCESS_CHECK}`}
           </Button>
         )}
         <CopyText text={activitySummaryOf(r)} className="bb__act sia__copy" />

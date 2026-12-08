@@ -18,6 +18,8 @@ export interface ViewOption<T extends string = LibView> {
   disabled?: boolean
   /** The tooltip, where it says more than the label (why it is disabled). */
   note?: string
+  /** A word drawn beside the icon, where the switch must be found at a glance (the All policies Access view). */
+  text?: string
 }
 
 export const LIB_VIEWS: ViewOption[] = [

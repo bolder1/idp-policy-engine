@@ -1,6 +1,6 @@
 import { animate, motion, useReducedMotion, type AnimationPlaybackControls } from 'motion/react'
 import type { BlockedRow } from './blocked'
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type LazyExoticComponent, type PointerEvent } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type LazyExoticComponent, type PointerEvent, type ReactNode } from 'react'
 import { ChevronsDownUp, ChevronsUpDown, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 
 import type { AccessDecision, Policy } from '../../data'
@@ -21,14 +21,18 @@ import { engineRun, type EngineRun } from './engine-run'
 import { LAST_ROW } from '../testing/evidence'
 import type { InspectTarget, SeeRun } from './inspect-model'
 import { Answer, EngineJourney, EngineLine } from './EngineJourney'
-import { HowItWorks } from './HowItWorks'
+import { HowItWorks, type ExamplesOffer } from './HowItWorks'
 import { heroFinding, type FoldAsk, type FoldMode } from './journey'
 import type { RunIdentity, RunLayoutProps } from './layouts/types'
 import { OWN_EDIT, OWN_TOP, type RunLayoutId } from './run-layout'
 import { SignInNode } from './SignInCard'
 import { useRunFlags } from './check-version'
+import type { PhaseViewId } from './check-view'
 import { identityOf, personPick, type TryPage } from './sign-in-card'
 import { useEngineRun } from './use-engine-run'
+import { PHASE_VIEWS } from './views/phase-views'
+import { ResultFlow, type FlowBody } from './views/ResultFlow'
+import type { PhaseExtras } from './views/types'
 
 /* The run's other layouts (run-layout.ts), each loaded only once it is
    chosen — so a layout being drawn never holds up the column, nor another. */
@@ -197,6 +201,8 @@ export interface TryJourneyProps {
   onAdd?: (field: FormField) => void
   /** Saved sign-ins on the empty canvas: the panel opens on the saved ones. Absent, there are none to show and the button is left out. */
   onSaved?: () => void
+  /** Examples on the empty canvas (rollout `simulatorFlow`, HowItWorks `ExamplesOffer`). Absent, no block. */
+  examples?: ExamplesOffer
   /** A run that asked to be saved (New sign-in) has landed: Save sign-in opens. */
   onAskSave?: () => void
   /** Changes when a run was started from the panel or a picker that has gone: the canvas takes the focus. */
@@ -261,6 +267,33 @@ export interface TryJourneyProps {
   layout?: RunLayoutId
   /** A pick's chip pressed on the canvas's top bar: the host loads that pick's run of the same Run (layouts/types.ts). */
   onPickIdentity?: (key: string) => void
+  /* Check access's phases (check-phase.ts, Design only): a phase view drawn in the layout's place, with every prop the
+     layout would get and the host's extras (views/types.ts); and the lens switch a canvas draws in its own foot bar
+     (layouts/types.ts `lenses`). Absent, the layout as it always was. */
+  phaseView?: PhaseViewId
+  phaseExtras?: PhaseExtras
+  lenses?: ReactNode
+  /** Steps and Brief on the Steps canvas, from the page head (layouts/types.ts `show`, rollout `simulatorSlim`). */
+  show?: { steps: boolean; brief: boolean; onSteps?: () => void }
+  /** The result as one guided flow (views/ResultFlow.tsx, rollout `simulatorFlow`): the brief's card over the canvas,
+      and the in-place switch of what it draws. Absent, the canvas as it was. */
+  flow?: { body: FlowBody; bodies: readonly FlowBody[]; onBody: (b: FlowBody) => void }
+  /* Design only: the views a run lands on (Basics, Brief, Focus) are made ready once the page is up, so the first
+     run's swap draws no blank frames while a chunk loads. */
+  warm?: boolean
+}
+
+/* A lazy view made ready ahead of its first draw: React's own initializer is called once, so the chunk is fetched and
+   the view resolves; drawn later, it renders at once instead of suspending for a frame. A view already ready, or a
+   React with no such initializer, is left as it is. */
+function warmLazy(view: object): void {
+  const lazyView = view as unknown as { _init?: (payload: unknown) => unknown; _payload?: unknown }
+  if (typeof lazyView._init !== 'function') return
+  try {
+    lazyView._init(lazyView._payload)
+  } catch {
+    /* Still loading: React's initializer settles it when the chunk lands. */
+  }
 }
 
 export function TryJourney({
@@ -274,6 +307,7 @@ export function TryJourney({
   onAskSave = noop,
   focusRun = 0,
   onSaved,
+  examples,
   panel = null,
   onAsGroup,
   onTryForm,
@@ -299,7 +333,23 @@ export function TryJourney({
   onRunWith,
   layout = 'column',
   onPickIdentity,
+  phaseView,
+  phaseExtras,
+  lenses,
+  show,
+  flow,
+  warm = false,
 }: TryJourneyProps) {
+  /* The views a run lands on, made ready a beat after the page is up (`warm`, Design only). */
+  useEffect(() => {
+    if (!warm) return
+    const t = window.setTimeout(() => {
+      warmLazy(PHASE_VIEWS.basics)
+      warmLazy(PHASE_VIEWS.brief)
+      warmLazy(LAYOUTS.focus2)
+    }, 0)
+    return () => window.clearTimeout(t)
+  }, [warm])
   const store = useBrand()
   const { users, groups, apps, zones, fingerprints, policies, methods, defaultMethodId } = store
   const session = useTestingSession()
@@ -415,8 +465,9 @@ export function TryJourney({
     pace: page.pace,
     /* v3 draws no search of the policies to watch: Focus asks the engine's front steps for a breath each (RUN_MOTION,
        20 Oct 2026; engine-run.ts BRISK_FRONT_MS), so the picture is never held waiting on them. The page and the
-       builder's Check access alike (run-layout.ts IN_POLICY_LAYOUT is Focus). */
-    brisk: layout === 'focus2' && runFlags.motion,
+       builder's Check access alike (run-layout.ts IN_POLICY_LAYOUT is Focus). A phase view drawn in Focus's place keeps
+       the engine's own pace, as the canvas it is drawn from does (Basics deals its cards at it). */
+    brisk: layout === 'focus2' && !phaseView && runFlags.motion,
     reduced,
     say,
     sentence,
@@ -450,8 +501,8 @@ export function TryJourney({
     wasRunning.current = running
     if (!landed) return
     /* The answer's sound (sound.ts), as the answer is said. Focus tells the run at a slower pace of its own, so it
-       plays it as its story lands instead (Focus2Layout.tsx). */
-    if (layout !== 'focus2') {
+       plays it as its story lands instead (Focus2Layout.tsx) — not a phase view drawn in its place, which plays none. */
+    if (layout !== 'focus2' || phaseView) {
       const cue = cueForDecision(live.outcome.decision)
       if (cue) playCue(cue)
     }
@@ -511,14 +562,16 @@ export function TryJourney({
   }
   /* Another view plays the run on screen again from the start (owner, 4 Oct 2026: "whenever I change one view to
      another, restart the flow so the user can see the animation"): a replay of the same run, never a new one (only
-     Run runs), and the focus stays where the pick left it. A run still waiting for Run is not played. */
-  const viewShown = useRef(layout)
+     Run runs), and the focus stays where the pick left it. A run still waiting for Run is not played. A phase view
+     (check-phase.ts) is a view too: Basics, Brief, Zones, Devices and Everyone in Focus's place. */
+  const shownKey = `${layout}|${phaseView ?? ''}`
+  const viewShown = useRef(shownKey)
   useEffect(() => {
-    if (viewShown.current === layout) return
-    viewShown.current = layout
+    if (viewShown.current === shownKey) return
+    viewShown.current = shownKey
     if (journey && !pending && !reduced) playAgain()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs as the view changes
-  }, [layout])
+  }, [layout, phaseView])
   /* The version is a view too (owner, 20 Oct 2026, of Classic and v3 — check-version.ts): switched with a run on screen,
      the same run plays again in the other version, by the same 4 Oct rule ("whenever I change one view to another,
      restart the flow"). The sign-in, the form and the open panel stay as they are; under reduced motion it is simply
@@ -848,7 +901,7 @@ export function TryJourney({
         <div ref={canvasRef} className="tj-canvas">
           <div className="tj-scroll">
             <div className="tj-empty">
-              <HowItWorks reduced={reduced} onCheck={onPressNode} onSaved={onSaved ? onSavedNow : undefined} onBlocked={onBlocked} onPickBlocked={onPickBlocked} open={panel} primary={!policy} doorWhileOpen={!!policy} />
+              <HowItWorks reduced={reduced} onCheck={onPressNode} onSaved={onSaved ? onSavedNow : undefined} onBlocked={onBlocked} onPickBlocked={onPickBlocked} open={panel} primary={!policy} doorWhileOpen={!!policy} examples={examples} />
             </div>
           </div>
         </div>
@@ -882,58 +935,72 @@ export function TryJourney({
   )
 
   /* Another layout of the same run (run-layout.ts): the engine line over it,
-     as over the column; the layout lays the run out on its own ground. */
+     as over the column; the layout lays the run out on its own ground. A phase
+     view (check-phase.ts, Design only) arrives with the stored layout, Focus,
+     and is drawn in that layout's place with the very props it would get —
+     read off the one element, so the list is written once — and the host's
+     extras. */
   if (!asColumn) {
+    const View = phaseView ? PHASE_VIEWS[phaseView] : null
     const Layout = LAYOUTS[layout as Exclude<RunLayoutId, 'column'>]
+    const canvas = (
+      <Layout
+        plan={shown}
+        s={s}
+        running={running}
+        animate={moving}
+        reduced={reduced}
+        jumped={jumped}
+        runKey={page.played}
+        onLand={skip}
+        form={form}
+        rows={rows}
+        asGroup={asGroupName}
+        policies={cardPolicies}
+        inPolicy={focus}
+        start={startNode}
+        answer={answerNode}
+        screens={screens}
+        columns={columns}
+        changed={running ? null : changed}
+        expected={expected}
+        weaker={weaker}
+        onPressPerson={onPressNode}
+        onAdd={onAddField}
+        onOpenPolicy={openPolicy}
+        onOpenRule={openRule}
+        onInspect={onInspect ? (t, fresh) => onInspect(t, shown, fresh, seeRun) : undefined}
+        inspected={inspected}
+        onCloseInspect={onCloseInspect}
+        onAsGroup={onAsGroup}
+        why={why}
+        onTryForm={onTryForm}
+        onGrant={onGrant}
+        grantFor={grantFor}
+        breakIn={breakIn}
+        onReviewBreakIn={onReviewBreakIn}
+        onReplay={replay}
+        onRunWith={onRunWith}
+        onSave={onAskSave === noop ? undefined : onAskSave}
+        unrun={unrun}
+        editing={editing}
+        identities={identities}
+        onPickIdentity={identities ? onPickIdentity : undefined}
+        lenses={lenses}
+        show={show}
+      />
+    )
     return (
       <div ref={root} className="tj">
         <div ref={canvasRef} className={`tj-canvas is-layout is-${layout}`} tabIndex={-1} aria-label="Sign-in run">
           {!OWN_TOP.includes(layout) && engineLine}
-          <Suspense fallback={null}>
-            <Layout
-              plan={shown}
-              s={s}
-              running={running}
-              animate={moving}
-              reduced={reduced}
-              jumped={jumped}
-              runKey={page.played}
-              onLand={skip}
-              form={form}
-              rows={rows}
-              asGroup={asGroupName}
-              policies={cardPolicies}
-              inPolicy={focus}
-              start={startNode}
-              answer={answerNode}
-              screens={screens}
-              columns={columns}
-              changed={running ? null : changed}
-              expected={expected}
-              weaker={weaker}
-              onPressPerson={onPressNode}
-              onAdd={onAddField}
-              onOpenPolicy={openPolicy}
-              onOpenRule={openRule}
-              onInspect={onInspect ? (t, fresh) => onInspect(t, shown, fresh, seeRun) : undefined}
-              inspected={inspected}
-              onCloseInspect={onCloseInspect}
-              onAsGroup={onAsGroup}
-              why={why}
-              onTryForm={onTryForm}
-              onGrant={onGrant}
-              grantFor={grantFor}
-              breakIn={breakIn}
-              onReviewBreakIn={onReviewBreakIn}
-              onReplay={replay}
-              onRunWith={onRunWith}
-              onSave={onAskSave === noop ? undefined : onAskSave}
-              unrun={unrun}
-              editing={editing}
-              identities={identities}
-              onPickIdentity={identities ? onPickIdentity : undefined}
-            />
-          </Suspense>
+          {flow ? (
+            <ResultFlow run={canvas.props as RunLayoutProps} body={flow.body} bodies={flow.bodies} onBody={flow.onBody}>
+              <Suspense fallback={null}>{View && phaseExtras ? <View {...(canvas.props as RunLayoutProps)} extras={phaseExtras} /> : canvas}</Suspense>
+            </ResultFlow>
+          ) : (
+            <Suspense fallback={null}>{View && phaseExtras ? <View {...(canvas.props as RunLayoutProps)} extras={phaseExtras} /> : canvas}</Suspense>
+          )}
         </div>
       </div>
     )

@@ -80,7 +80,7 @@ import { fallbackOf } from './simulate'
 import type { ActivityRow } from './sign-in-tests/activity'
 import { ReadOnlyCanvas, RuleBody } from './sign-in-tests/InspectPanel'
 import { FATE_WORDS, isPeek, type InspectTarget } from './sign-in-tests/inspect-model'
-import { ACCESS_CHECK } from './sign-in-tests/names'
+import { SIMULATOR_DOOR } from './sign-in-tests/names'
 import { nowIn } from './sign-in-tests/sign-in-card'
 import { GRANT_ENDED } from './sign-in-tests/temp-access'
 import { useTestingSession } from './testing/session-state'
@@ -530,7 +530,7 @@ export function PolicyChain({
         {!HIDE_CHECKS && (
           <span className="apol__push">
             <Button variant="ghost" size="sm" iconRight={ArrowUpRight} onClick={check}>
-              {ACCESS_CHECK}
+              {SIMULATOR_DOOR}
             </Button>
           </span>
         )}
@@ -1145,7 +1145,7 @@ function RulesPanel({
           {!HIDE_CHECKS && (
             <span className="apol__push">
               <Button variant="ghost" size="sm" iconRight={ArrowUpRight} onClick={check}>
-                {ACCESS_CHECK}
+                {SIMULATOR_DOOR}
               </Button>
             </span>
           )}
@@ -1421,7 +1421,7 @@ export function AppPolicyView({
               ...(FOCUS && HEAD_READS && !HIDE_CHECKS
                 ? [
                     { id: 'activity', label: 'Sign-in activity', icon: Activity, divide: true, hint: SOON },
-                    { id: 'check', label: ACCESS_CHECK, icon: ListChecks, hint: SOON },
+                    { id: 'check', label: SIMULATOR_DOOR, icon: ListChecks, hint: SOON },
                   ]
                 : []),
             ])}

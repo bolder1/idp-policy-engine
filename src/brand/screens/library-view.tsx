@@ -39,8 +39,9 @@ export function ViewSwitch<T extends string = LibView>({
   views?: ViewOption<T>[]
 }) {
   const shown = views ?? (LIB_VIEWS as unknown as ViewOption<T>[])
+  const worded = shown.some((v) => v.text)
   return (
-    <div className="bviewswitch blib__views" role="tablist" aria-label={label}>
+    <div className={`bviewswitch blib__views${worded ? ' bviewswitch--text' : ''}`} role="tablist" aria-label={label}>
       {shown.map((v) => (
         <button
           key={v.id}
@@ -54,6 +55,7 @@ export function ViewSwitch<T extends string = LibView>({
           onClick={() => onChange(v.id)}
         >
           <v.icon size={15} strokeWidth={1.9} aria-hidden />
+          {v.text && <span>{v.text}</span>}
         </button>
       ))}
     </div>

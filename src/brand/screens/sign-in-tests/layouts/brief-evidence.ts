@@ -1,9 +1,11 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import type { AccessDecision } from '../../../data'
 import { DECISION_WORDS } from '../../../decision-words'
+import { isNoPolicy } from '../../../no-global-default'
 import { stepLabel, type SignInScreens } from '../../testing/screens-of'
 import type { FormField } from '../../testing/sign-in-form'
 import type { Via } from '../conflicts'
-import type { CheckRow, EnginePolicy, EngineRule, EngineRun } from '../engine-run'
+import { blacklistWords, noPolicyWords, type CheckRow, type EnginePolicy, type EngineRule, type EngineRun } from '../engine-run'
 import type { Target } from './assistant/intents'
 import type { BriefModel, CiteId, Decisive, Part } from './brief-model'
 
@@ -383,6 +385,14 @@ function ruleOf(c: Ctx, r: EngineRule, i: number): EvRule {
   if (n === null) {
     const real = c.plan.rules.filter((x) => x.index !== null).length
     if (r.state === 'possible') return { ...base, state: 'possible', mark: 'unknown', line: `If no rule matches, Nothing else matched decides: ${DECISION_WORDS[r.decision]}.` }
+    /* Check truth: a blocked zone refused the sign-in before any rule, and the no-policy stand-in is no policy at all. */
+    if (CHECK_TRUTH && c.plan.blacklist) {
+      const w = blacklistWords(c.plan.blacklist.zoneName)
+      return { ...base, state: 'fallback', mark: 'pass', line: `${w.name} ${w.detail.toLowerCase()}.` }
+    }
+    if (CHECK_TRUTH && c.plan.decider && isNoPolicy(c.plan.decider.id)) {
+      return { ...base, state: 'fallback', mark: 'pass', line: `${noPolicyWords(c.plan.personName ?? (c.inp.name || c.who), c.plan.appName || c.inp.appName)}.` }
+    }
     const lead = real === 0 ? 'The policy has no rules' : real === 1 ? 'Its one rule doesn’t match' : 'No rule matches'
     return { ...base, state: 'fallback', mark: 'pass', line: `${lead}, so Nothing else matched decides.` }
   }

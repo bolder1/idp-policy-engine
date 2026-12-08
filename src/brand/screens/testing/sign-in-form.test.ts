@@ -281,6 +281,7 @@ describe('changedBy', () => {
       when: 'time',
       device: 'device',
       risk: 'risk score',
+      attribute: 'attribute',
       'assume-on': 'turning it on',
       edits: 'your edits',
     })

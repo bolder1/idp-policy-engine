@@ -1,7 +1,9 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import type { AccessDecision, Rule } from '../../../data'
 import { decisionsOr } from '../../../decision-words'
-import type { EngineRule, EngineRun } from '../engine-run'
-import { ALSO_WORDS, NOT_REACHED, plainReason, viaWords, walkEnd, type CardHead, type HeadMeta, type OutcomeView, type RuleRowState } from './classic2-model'
+import { isNoPolicy } from '../../../no-global-default'
+import { noPolicyWords, type EngineRule, type EngineRun } from '../engine-run'
+import { ALSO_WORDS, NOT_REACHED, doesntCover, plainReason, viaWords, walkEnd, type CardHead, type HeadMeta, type OutcomeView, type RuleRowState } from './classic2-model'
 
 /* -----------------------------------------------------------------------------
    ONE POLICY, ONE CARD (phase.ts ONE_POLICY_CARD; owner, 20 Oct 2026: "only one
@@ -66,18 +68,24 @@ export interface OneWhy {
   /** The application's own policy: the one deciding, or the one the reason names. Null for none and no-policy. */
   policyId: string | null
   name: string | null
+  /** The no-policy stand-in decides (no-global-default.ts, CHECK_TRUTH): the person it covers nobody for, by name —
+      the reason says "AWS access · Doesn't cover Ravi Menon". Absent everywhere else. */
+  cover?: string
 }
 
 /* Why the card is the policy it is. `inPolicy` is the builder's: the policy being built is "own" even when it is the
-   Global Default itself, and when another decides, the reason names it rather than the first row. */
-export function oneWhy(plan: Pick<EngineRun, 'decider' | 'policies'>, inPolicy: string | null = null): OneWhy {
+   Global Default itself, and when another decides, the reason names it rather than the first row. Under CHECK_TRUTH
+   the no-policy stand-in is read as the Global Default is — it is never the application's own policy. */
+export function oneWhy(plan: Pick<EngineRun, 'decider' | 'policies'> & Partial<Pick<EngineRun, 'personName'>>, inPolicy: string | null = null): OneWhy {
   const d = plan.decider
   if (!d) return { kind: 'none', policyId: null, name: null }
-  if (!d.isGlobalDefault || d.id === inPolicy) return { kind: 'own', policyId: d.id, name: d.name }
+  const standIn = CHECK_TRUTH && isNoPolicy(d.id)
+  if ((!d.isGlobalDefault && !standIn) || d.id === inPolicy) return { kind: 'own', policyId: d.id, name: d.name }
+  const cover = standIn && plan.personName ? { cover: plan.personName } : null
   const others = plan.policies.filter((p) => !p.isGlobalDefault && !p.decides)
   const own = (inPolicy !== null ? others.find((p) => p.policyId === inPolicy) : undefined) ?? others[0]
-  if (!own) return { kind: 'no-policy', policyId: null, name: null }
-  const named = { policyId: own.policyId, name: own.name }
+  if (!own) return { kind: 'no-policy', policyId: null, name: null, ...cover }
+  const named = { policyId: own.policyId, name: own.name, ...cover }
   if (own.kind === 'watching' || own.status === 'monitor') return { kind: 'monitoring', ...named }
   if (own.kind === 'waiting') return { kind: own.status === 'draft' ? 'draft' : 'inactive', ...named }
   return { kind: 'outside', ...named }
@@ -94,12 +102,16 @@ export interface OneReasonWords {
 export function oneReasonWords(why: OneWhy, app: string): OneReasonWords | null {
   switch (why.kind) {
     case 'no-policy':
+      /* The stand-in on an application with no policy at all: the head says it all, so no second line. */
+      if (why.cover !== undefined) return null
       return { before: noSignInPolicy(app), name: null, after: '' }
     case 'inactive':
     case 'draft':
     case 'monitoring':
       return { before: '', name: why.name, after: ` · ${ONE_STATUS[why.kind]}` }
     case 'outside':
+      /* The stand-in decides: the application's own policy, and whom it doesn't cover — "AWS access · Doesn't cover Ravi Menon". */
+      if (why.name && why.cover !== undefined) return { before: '', name: why.name, after: ` · ${doesntCover(why.cover)}` }
       return why.name ? { before: 'Outside ', name: why.name, after: '' } : null
     default:
       return null
@@ -115,13 +127,20 @@ export interface OneHead extends CardHead {
    "Policy 1 of 2 applies" is drawn. `resolveAt: 'lock'` (the run's motion, phase.ts RUN_MOTION, 20 Oct 2026): it says
    the row that decided as that row locks (its rule's end), not at the walk's end, where it spun "Reading rules" for a
    beat under a row that already said Matches. Without a row that decides, the walk's end as before. */
-export function oneHead(plan: Pick<EngineRun, 'decider' | 'rules' | 'landing' | 'outcome' | 'at' | 'steps'>, s: number, opts: { resolveAt?: 'lock' } = {}): OneHead {
-  const title = plan.decider?.name ?? ONE_NO_POLICY
+export function oneHead(
+  plan: Pick<EngineRun, 'decider' | 'rules' | 'landing' | 'outcome' | 'at' | 'steps'> & Partial<Pick<EngineRun, 'appName' | 'personName'>>,
+  s: number,
+  opts: { resolveAt?: 'lock' } = {},
+): OneHead {
+  /* The stand-in decides (CHECK_TRUTH): the head says no policy covers the person, as Basics' does — it has no rules,
+     so no "No rule matched" under it; the reason line names the policy that doesn't cover them. */
+  const standIn = CHECK_TRUTH && !!plan.decider && isNoPolicy(plan.decider.id) && !!plan.personName && !!plan.appName
+  const title = standIn && plan.personName && plan.appName ? noPolicyWords(plan.personName, plan.appName) : (plan.decider?.name ?? ONE_NO_POLICY)
   if (!plan.decider) return { kicker: ONE_KICKER, title, meta: null, reading: false }
   const land = opts.resolveAt === 'lock' && plan.landing !== null ? plan.rules[plan.landing] : undefined
   const end = land && land.endAt >= 0 ? Math.min(land.endAt, walkEnd(plan)) : walkEnd(plan)
   if (s < end) return { kicker: ONE_KICKER, title, meta: { tone: 'work', mark: 'spin', text: ONE_READING }, reading: true }
-  return { kicker: ONE_KICKER, title, meta: oneMeta(plan), reading: false }
+  return { kicker: ONE_KICKER, title, meta: standIn ? null : oneMeta(plan), reading: false }
 }
 
 /** A rule that cannot be told, said by the check the sign-in leaves unstated: "Can’t tell · Device not stated". The one

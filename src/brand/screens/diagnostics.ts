@@ -1,3 +1,4 @@
+import { shows } from '../rollout'
 import {
   FALLBACK_NAME,
   conditionType,
@@ -44,8 +45,8 @@ export type Severity = 'error' | 'warning' | 'info'
 
 const DECISION_WORD: Record<AccessDecision, string> = {
   deny: 'Deny',
-  '1fa': '1 factor',
-  '2fa': '2 factors',
+  '1fa': shows('factorWords') ? 'First factor' : '1 factor',
+  '2fa': shows('factorWords') ? 'Multifactor' : '2 factors',
 }
 
 export interface Diagnostic {

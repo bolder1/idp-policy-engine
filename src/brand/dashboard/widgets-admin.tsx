@@ -39,6 +39,7 @@ import { viewOf } from './model'
 import { ADMIN_ACTIVITY, CONNECTIONS, DORMANT, LICENSE, REQUESTS, SYNCS, agoWord, answer, registrations, useAnswered } from './seed'
 import { NOW, personAt, pickAt, timeAxis, useActivity, usePolicyFacts } from './sources'
 import { HIDE_CHECKS } from '../tester'
+import { SIMULATOR_NAME, SIMULATOR_OPEN } from '../screens/sign-in-tests/names'
 import { useTile } from './tile-context'
 import { BarList, Clear, Count, Fit, Head, Legend, Mark, More, Row, Table } from './widget-kit'
 
@@ -182,7 +183,7 @@ export function CheckAccess() {
           </span>
         </div>
       </div>
-      {!HIDE_CHECKS && <More onClick={() => store.go({ name: 'sign-in-tests' })}>Access checks</More>}
+      {!HIDE_CHECKS && <More onClick={() => store.go({ name: 'sign-in-tests' })}>{SIMULATOR_NAME ? SIMULATOR_OPEN : 'Access checks'}</More>}
     </>
   )
 }
@@ -550,7 +551,7 @@ export function Shortcuts() {
   const rest: { label: string; icon: LucideIcon; to: BrandScreen }[] = [
     { label: 'Add application', icon: AppWindow, to: { name: 'application-new' } },
     { label: 'Add user', icon: UserPlus, to: { name: 'users' } },
-    ...(HIDE_CHECKS ? [] : [{ label: 'Check access', icon: ScanSearch, to: { name: 'sign-in-tests' } as BrandScreen }]),
+    ...(HIDE_CHECKS ? [] : [{ label: SIMULATOR_OPEN, icon: ScanSearch, to: { name: 'sign-in-tests' } as BrandScreen }]),
     { label: 'Add zone', icon: MapPin, to: { name: 'zones' } },
     { label: 'Add device profile', icon: MonitorSmartphone, to: { name: 'fingerprint' } },
   ]

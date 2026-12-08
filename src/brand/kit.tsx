@@ -180,6 +180,7 @@ export function IconButton({
   size = 'md',
   tone = 'neutral',
   pressed,
+  expanded,
 }: {
   icon: LucideIcon
   label: string
@@ -191,6 +192,9 @@ export function IconButton({
      Button; the icon variant was the gap. */
   tone?: 'neutral' | 'ghost' | 'danger'
   pressed?: boolean
+  /** An icon button that opens a popover says whether it is open (`aria-expanded`). Only when given: one that leaves it
+   *  out draws exactly as before. */
+  expanded?: boolean
 }) {
   return (
     <Tip text={label}>
@@ -198,6 +202,7 @@ export function IconButton({
         type="button"
         aria-label={label}
         aria-pressed={pressed}
+        aria-expanded={expanded}
         disabled={disabled}
         onClick={onClick}
         className={`bx-iconbtn bx-iconbtn--${size} bx-iconbtn--${tone} ${pressed ? 'is-on' : ''}`}
@@ -982,6 +987,7 @@ export function Chip({
   onClick,
   removable,
   onRemove,
+  pressed,
 }: {
   children: ReactNode
   active?: boolean
@@ -990,10 +996,13 @@ export function Chip({
      list it filters (owner: no toolbar counts). */
   removable?: boolean
   onRemove?: () => void
+  /** A chip that is a toggle says whether it is on, for a screen reader (`aria-pressed`). Only when given: a chip
+   *  that leaves it out draws exactly as before. */
+  pressed?: boolean
 }) {
   return (
     <span className={`bx-chip ${active ? 'is-on' : ''} ${onClick ? 'is-clickable' : ''}`}>
-      <button type="button" onClick={onClick} disabled={!onClick} className="bx-chip__main">
+      <button type="button" onClick={onClick} disabled={!onClick} className="bx-chip__main" aria-pressed={pressed}>
         {children}
       </button>
       {removable && (

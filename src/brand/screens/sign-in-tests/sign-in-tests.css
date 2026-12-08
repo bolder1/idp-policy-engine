@@ -128,6 +128,13 @@
   width: calc(min(var(--bb-insp), 46cqw) - var(--space-5));
   animation: none;
 }
+/* A fact's popover from the panel (TryPanel `FactRow`, Design only: `.chk-pop`) stops short of the panel's foot, so
+   Run stays in view under it. FactRow writes the room as `--chk-pop-room` once the popover is placed; until then,
+   and when it opens above its row, the popover keeps its own cap. Over the popover's inline max-height, hence the
+   !important. */
+.bx-apop.chk-pop[style*='--chk-pop-room'] {
+  max-height: var(--chk-pop-room) !important;
+}
 /* The body's scroll keeps a thin bar in the console's own grey. */
 .sit-panel .bb__inspbody { scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
 
@@ -677,3 +684,16 @@
 .sit-whypanel .tj-why__changes { gap: var(--space-4); }
 .sit-whypanel .tj-why__changehead { order: -1; font-size: var(--fs-xs); color: var(--text-tertiary); }
 .sit-whypanel .tj-why__changelines { font-size: var(--fs-sm); color: var(--text-primary); }
+
+/* Design only (rollout signInConditions): the If menu's names, "Trusted device" with its info mark the longest, fit the
+   label column whole. */
+.sit-panel .sit-facts.is-menu .cp__stackrow > .cp__fld.sit-fact__what { flex-basis: 156px; }
+/* Design only (`conditionsOnDemand`): Add condition sits under the rows at their start, as on the builder. */
+.sit-panel .sit-facts.is-menu > .sit-facts__add { align-self: flex-start; }
+/* Design only (`conditionsOnDemand`): Add condition's two ways in, and a preset rule's number as on the canvas cards. */
+.tsent-pop .sit-addways { margin: var(--space-4) var(--space-4) 0; }
+.tsent-pop .sit-rulenum {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 var(--space-2);
+  border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary);
+  font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}

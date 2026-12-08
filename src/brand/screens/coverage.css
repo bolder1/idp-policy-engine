@@ -121,6 +121,12 @@
   box-shadow: var(--el-low);
 }
 
+/* Worded (the All policies Access switch, Design only): an icon and a word per side, so it is found at a glance. */
+.bviewswitch.bviewswitch--text button {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  width: auto; height: auto;
+}
+
 @media (max-width: 720px) {
   .bcov__note { text-align: left; }
   .bcov__corner, .bcov__rowhead { min-width: 130px; }
@@ -136,3 +142,120 @@
    matching rows. */
 .btable-wrap > .bempty { border-top: 1px solid var(--table-rule, var(--border-subtle)); }
 .btable-wrap > .bempty:first-child { border-top: none; }
+
+/* Access view, Design only (flipAccess; owner, 7 Dec 2026): group headings centred over their cells. */
+.bcov.is-centred .bcov__colhead { text-align: center; }
+.bcov.is-centred .bcov__colhead span { justify-content: center; }
+
+/* Flip axes in the corner (Design only, flipAccess; owner 7 Dec 2026): a bordered button where the axes meet. */
+.bcov__corner.has-flip::after { content: none; }
+.bcov__corner.has-flip { white-space: nowrap; }
+.bcov__flipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.bcov__flipbtn:hover { border-color: var(--border-strong); background: var(--surface-hover, var(--surface-sunken)); }
+.bcov__flipbtn:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); }
+
+/* --- Access cells (rollout `accessCells`, Design only; owner 7 Dec 2026) ------------------------------------------- */
+
+/* The Applications filter over the matrix. */
+.bcov__tools { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+
+/* The pressed cell keeps a ring while its peek is open, so the panel reads as about it. */
+.bcov__cell.is-peeked { background: var(--accent-soft); box-shadow: inset 0 0 0 var(--bw-thin) var(--accent-strong); }
+
+/* The peek: one panel for the whole grid, placed by access-cell-peek.tsx. */
+.bacp {
+  position: fixed;
+  z-index: var(--z-popover);
+  box-sizing: border-box;
+  width: 340px; max-width: calc(100vw - 16px);
+  max-height: min(520px, calc(100vh - 16px));
+  overflow: auto;
+  display: flex; flex-direction: column;
+  background: var(--surface-overlay, var(--surface-raised));
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--el-high);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.bacp *, .bacp *::before, .bacp *::after { box-sizing: border-box; }
+
+.bacp__head {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.bacp__pair { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bacp__pair strong { font-weight: var(--fw-semibold, 600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bacp__pair span { font-size: var(--fs-xs); color: var(--text-tertiary); }
+.bacp__close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+}
+.bacp__close:hover { background: var(--surface-sunken); color: var(--text-primary); }
+
+.bacp__outcome { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3) var(--space-4) 0; }
+.bacp__hint { font-size: var(--fs-xs); color: var(--text-tertiary); }
+
+.bacp__section { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
+.bacp__label { font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-tertiary); }
+.bacp__policy { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.bacp__policyname { font-weight: var(--fw-medium); }
+.bacp__why { color: var(--text-secondary); }
+
+.bacp__rules { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.bacp__rule {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunken);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+/* The rule whose outcome the cell draws, when several can apply. */
+.bacp__rule.is-strictest { border-color: var(--border-strong); }
+.bacp__rulehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.bacp__rulename { display: flex; flex-direction: column; min-width: 0; font-weight: var(--fw-medium); }
+.bacp__ruleno { font-size: var(--fs-xs); font-weight: var(--fw-regular, 400); color: var(--text-tertiary); }
+.bacp__fact { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-xs); }
+.bacp__fact svg { flex: none; margin-top: 2px; color: var(--text-tertiary); }
+.bacp__fact.is-quiet { color: var(--text-tertiary); }
+.bacp__more { font-size: var(--fs-xs); color: var(--text-tertiary); }
+.bacp__else {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--bw-thin) dashed var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-xs); color: var(--text-secondary);
+}
+
+.bacp__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+.bacp__foot:empty { display: none; }
+.bacp :focus-visible { outline: var(--bw-thin) solid var(--focus-ring); outline-offset: 2px; }
+/* The outcome is a few words long; the kit's badge cap cut "Allow on first factor" in half here. */
+.bacp .bx-badge { max-width: none; flex: none; }
+
+/* Sticky heads stay opaque when lit (owner, 7 Dec 2026: "major issue check the table"). `--accent-soft` is a see-through
+   tint, so a lit row or column head let the cells scrolling under it show through: "Allow" inside "Sales", half of
+   "Outlook" beside the corner. The tint is laid over the solid surface instead. Design only by `.has-cells`. */
+.bcov.has-cells .bcov__rowhead.is-hot { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-raised); }
+.bcov.has-cells .bcov__colhead.is-hot { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--table-head-bg); }
+/* The sticky column sits above every cell it passes over, with a rule that marks its edge while scrolled. */
+.bcov.has-cells .bcov__rowhead { z-index: 2; background-clip: padding-box; }
+.bcov.has-cells .bcov__corner { z-index: 4; }

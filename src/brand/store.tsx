@@ -609,6 +609,13 @@ export interface BrandStore {
   /** Records an acceptance, or with null restores the card's own expectation. */
   acceptBreakIn: (policyId: string, cardId: string, a: BreakInAcceptance | null) => void
 
+  /* When each policy was last marked reviewed, ISO 8601 by policy id: the Everyone view's Mark as reviewed
+     (Access checks, All in; sign-in-tests/views/EveryoneView.tsx, through the page's PhaseExtras), which
+     shows Reviewed once it is set. In memory like the acceptances above: the prototype has no accounts, so
+     "by whom" is the signed-in admin ("You"). */
+  policyReviews: Record<string, string>
+  markPolicyReviewed: (policyId: string) => void
+
   /* Sign-ins the tenant expects a decision for (saved-sign-ins.ts). Tenant
      data, on the store for the reason zones are: the checks before a policy is
      saved or turned on read them with no testing screen mounted. Reset per
@@ -1040,6 +1047,7 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
   const toastSeq = useRef(0)
   const [gauntletOverrides, setOverrides] = useState<Record<string, Record<string, AccessDecision>>>({})
   const [breakInAccepted, setBreakInAccepted] = useState<Record<string, Record<string, BreakInAcceptance>>>({})
+  const [policyReviews, setPolicyReviews] = useState<Record<string, string>>({})
   const [methodSets, setMethodSets] = useState<MethodSet[]>(() => seed.methodSets)
   /* Fingerprint profiles live here rather than on the screen: policy rules
      name them, so the linter and the simulator have to be able to resolve
@@ -1657,6 +1665,8 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
         }),
 
       breakInAccepted,
+      policyReviews,
+      markPolicyReviewed: (policyId) => setPolicyReviews((all) => ({ ...all, [policyId]: new Date().toISOString() })),
       changeLog,
       /* Null removes the entry rather than storing the card's own
          expectation, as the overrides above do: "not accepted" is one state. */
@@ -1817,7 +1827,7 @@ export function BrandProvider({ children }: { children: ReactNode; fresh?: boole
       policies, scenarios, zones, fingerprints, riskProfiles, activeRiskProfileId, scale, hooks, apps, groups, directory, edition,
       persona, setPersona, role, setRole, methodSets, methods, hardwareTokens, commitTokens, screen, visit, go,
       registerLeaveGuard, releaseLeaveGuard, requestLeave, pendingLeave, leaveSave, leaveDiscard, leaveStay, showToast, dismissToast, holdToast,
-      gauntletOverrides, breakInAccepted, changeLog, legacy, movedLegacy, activity, touch, builderStart, setBuilderStart, deadlineView, intro, moveDialog, reviewOpen, setupDone, moveTour, moveApps, moveJob, moved, imported, migrationStarted, held, landing, activating, migrationDone, moveMinimized, staged, recovery, mfaBehaviour, defaultMethodId, methodConfig, setupChoice, enrolment, usersMayTurnOffTwoStep, twoStepOff, savedSignIns,
+      gauntletOverrides, breakInAccepted, policyReviews, changeLog, legacy, movedLegacy, activity, touch, builderStart, setBuilderStart, deadlineView, intro, moveDialog, reviewOpen, setupDone, moveTour, moveApps, moveJob, moved, imported, migrationStarted, held, landing, activating, migrationDone, moveMinimized, staged, recovery, mfaBehaviour, defaultMethodId, methodConfig, setupChoice, enrolment, usersMayTurnOffTwoStep, twoStepOff, savedSignIns,
       visibleFingerprints, userDash,
       setPolicies, setZones, setScenarios, setFingerprints, setRiskProfiles, setHooks, setSavedSignIns, setDirectory, setApps,
       policiesRef, zonesRef, scenariosRef, fingerprintsRef, riskProfilesRef, hooksRef, savedSignInsRef, appsRef,

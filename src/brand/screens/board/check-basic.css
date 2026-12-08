@@ -1,0 +1,372 @@
+/* -----------------------------------------------------------------------------
+   Check access v1, the builder's basic panel (CheckBasicPanel.tsx,
+   CheckBasicResult.tsx; spec 6 Dec 2026, §1). Only `.bbchk-basic*`: the sheet
+   loads for every line, and only Design's builder draws these classes.
+   The panel's chrome — the floating card, its head, sections and foot — is
+   the Inspector's and TryPanel's; this styles the result inside it. Tokens
+   only. No orange: the badge carries the colour, green, red or amber.
+   -------------------------------------------------------------------------- */
+
+/* The result's body takes the body's place, scrolling as the form's does. */
+.bbchk-basic__swap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bbchk-basic__swap > .bbchk-basic {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Changes not run yet: a quiet line with Run again, never a rerun of its own. */
+.bbchk-basic__stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-5) var(--space-5) 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border: 1px solid var(--fb-neutral-border);
+  border-radius: var(--radius-md);
+  background: var(--fb-neutral-bg);
+  font-size: var(--fs-sm);
+  color: var(--fb-neutral-fg);
+}
+
+/* The answer: the question, the reply with its badge, Decided by. */
+.bbchk-basic__answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.bbchk-basic__ask {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}
+.bbchk-basic__replyrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.bbchk-basic__reply {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+.bbchk-basic__badge { flex: none; }
+.bbchk-basic__by,
+.bbchk-basic__note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.bbchk-basic__note { color: var(--text-tertiary); }
+/* Live: Allow · Same — the version beside the draft, run in the same Run (simulatorBuilder). */
+.bbchk-basic__live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Why and Rules: the Inspector's sections, set in a little tighter. */
+.bbchk-basic__sec { padding: var(--space-5) var(--space-5) var(--space-4); }
+.bbchk-basic__why {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-md);
+  color: var(--text-body);
+}
+.bbchk-basic__ref {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}
+
+.bbchk-basic__rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.bbchk-basic__rule {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--fs-md);
+  color: var(--text-body);
+}
+.bbchk-basic__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: var(--radius-full);
+  background: var(--fb-neutral-bg);
+  color: var(--fb-neutral-fg);
+}
+.bbchk-basic__rule.is-decided .bbchk-basic__mark {
+  background: var(--fb-positive-bg);
+  color: var(--fb-positive-fg);
+}
+.bbchk-basic__ruletext {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.bbchk-basic__rulename {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bbchk-basic__rule.is-decided .bbchk-basic__rulename { font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bbchk-basic__n {
+  flex: none;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+.bbchk-basic__ruleline {
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+/* Not reached: grey, one line for all of them. */
+.bbchk-basic__rule.is-unreached {
+  padding-left: calc(18px + var(--space-3));
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}
+
+/* The result's foot: Change sign-in alone, at the start. */
+.bbchk-basic__foot { justify-content: flex-start; }
+
+/* -----------------------------------------------------------------------------
+   THE RESULT'S LOOK ON DESIGN (CheckBasicResult.tsx `ResultLook`, rollout.ts `checkPanelLook`). Only `.bbchk-look*`.
+   Round 3, owner 7 Dec 2026: "Can't distinguish the difference between the result, the preview and the rules… use the
+   slider we have in the rules slider". The sections are the rule panel's own (`.bb__insp .bb__sec*` in board.css: the
+   heading with its brand mark, the inset hairline, the body against a guide line); this sheet only says what is
+   particular to a result. One decision tone, as two marks on the guide lines: beside the decision, beside the rule
+   that made it. Motion is Motion's (opacity, y, scaleY), set in CheckBasicResult.tsx.
+   -------------------------------------------------------------------------- */
+
+/* The sections own the rhythm. */
+.bbchk-basic.bbchk-look {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 0 var(--space-8);
+}
+/* The body scrolls; its parts keep their height rather than squeeze to fit. */
+.bbchk-look > * { flex: none; }
+.bbchk-look__sec { min-width: 0; }
+
+/* A tone mark: 2px of the decision's colour over the 1px guide line (the offset is the body's own padding, so the
+   mark sits centred on the line). */
+.bbchk-look__mark,
+.bbchk-look__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * (var(--space-4) + 4px) - 1.5px);
+  width: 2px;
+  border-radius: var(--radius-full);
+  background: var(--text-tertiary);
+}
+.bbchk-look.is-positive :is(.bbchk-look__mark, .bbchk-look__tick) { background: var(--fb-positive-fg); }
+.bbchk-look.is-negative :is(.bbchk-look__mark, .bbchk-look__tick) { background: var(--fb-negative-fg); }
+.bbchk-look.is-notice :is(.bbchk-look__mark, .bbchk-look__tick) { background: var(--fb-notice-fg); }
+
+/* --- Result ------------------------------------------------------------------ */
+
+/* The decision leads: the largest words on the panel, in the decision's colour, with its mark. */
+.bbchk-look__verdict {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: 24px;
+  color: var(--text-primary);
+}
+.bbchk-look__verdict svg { flex: none; }
+.bbchk-look.is-positive .bbchk-look__verdict { color: var(--fb-positive-fg); }
+.bbchk-look.is-negative .bbchk-look__verdict { color: var(--fb-negative-fg); }
+.bbchk-look.is-notice .bbchk-look__verdict { color: var(--fb-notice-fg); }
+
+/* The sign-in: the person, an arrow, the application. One line, each name ellipsised. */
+.bbchk-look__signin {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-sm);
+  line-height: 20px;
+  color: var(--text-primary);
+}
+.bbchk-look__side { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.bbchk-look__side > :not(.bbchk-look__name) { flex: none; }
+.bbchk-look__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bbchk-look__arrow { flex: none; color: var(--text-tertiary); }
+
+/* The facts: a label beside its value, one line each, the labels in one column. */
+.bbchk-look__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.bbchk-look__fact { display: contents; }
+.bbchk-look__fact dt { font-size: var(--fs-xs); line-height: 20px; color: var(--text-tertiary); }
+.bbchk-look__fact dd { margin: 0; min-width: 0; font-size: var(--fs-sm); line-height: 20px; color: var(--text-primary); overflow-wrap: anywhere; }
+.bbchk-look__fact dd.bbchk-look__cause { font-weight: var(--fw-semibold); }
+.bbchk-look__fact dd.bbchk-look__ref { font-size: var(--fs-xs); color: var(--text-tertiary); }
+.bbchk-look__fact dd.bbchk-look__live { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+/* A sentence that is not a fact (rare): said alone. */
+.bbchk-look__sentence { margin: var(--space-3) 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* Stale: an old answer looks old where the answer is. The decision and its marks grey, and the line with Run again
+   closes the Result. */
+.bbchk-look.is-stale .bbchk-look__verdict { color: var(--text-tertiary); }
+.bbchk-look.is-stale :is(.bbchk-look__mark, .bbchk-look__tick) { background: var(--border-strong); }
+.bbchk-look__stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}
+
+/* --- Rules --------------------------------------------------------------------- */
+
+/* No box: the rows sit on the guide line, a hairline between them from the name column. */
+.bbchk-look__rules { margin: 0; padding: 0; list-style: none; }
+.bbchk-look__rule {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+}
+.bbchk-look__rule:first-child { padding-top: 0; }
+.bbchk-look__rule + .bbchk-look__rule::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(var(--space-6) + var(--space-3));
+  right: 0;
+  height: 1px;
+  background: var(--border-subtle);
+}
+.bbchk-look__rule:first-child .bbchk-look__tick { top: 0; }
+.bbchk-look__row {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+}
+.bbchk-look__n { font-size: var(--fs-xs); line-height: 20px; font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.bbchk-look__rulename { font-size: var(--fs-sm); line-height: 20px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.bbchk-look__ruleline {
+  padding-left: calc(var(--space-6) + var(--space-3));
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+.bbchk-look__fate { display: inline-flex; align-items: center; height: 20px; color: var(--text-tertiary); }
+
+/* The deciding rule: said by weight and ink, its check and its mark in the tone. */
+.bbchk-look__rule.is-decided .bbchk-look__n,
+.bbchk-look__rule.is-decided .bbchk-look__rulename { color: var(--text-primary); }
+.bbchk-look__rule.is-decided .bbchk-look__rulename { font-weight: var(--fw-semibold); }
+.bbchk-look__rule.is-decided .bbchk-look__ruleline { color: var(--text-secondary); }
+.bbchk-look.is-positive .bbchk-look__rule.is-decided .bbchk-look__fate { color: var(--fb-positive-fg); }
+.bbchk-look.is-negative .bbchk-look__rule.is-decided .bbchk-look__fate { color: var(--fb-negative-fg); }
+.bbchk-look.is-notice .bbchk-look__rule.is-decided .bbchk-look__fate { color: var(--fb-notice-fg); }
+.bbchk-look.is-stale .bbchk-look__rule.is-decided .bbchk-look__fate { color: var(--text-tertiary); }
+
+/* Past the decision the guide line has ended: the rules never reached are a quiet line under it, at the name column.
+   (7px + the line + the body's padding, as board.css sets the body in.) */
+.bbchk-look__unreached {
+  margin: 0;
+  padding: var(--space-1) 0 0 calc(7px + 1px + var(--space-4) + 4px + var(--space-6) + var(--space-3));
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+/* This draft did not decide: why, where its rules would be. */
+.bbchk-look__note { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* --- What they see ------------------------------------------------------------ */
+
+/* One plate: the player's own sunken stage, its outline dropped. The caption is the heading's ⓘ. */
+.bbchk-look__see .tplay__stage { border-color: transparent; }
+.bbchk-look__see .tplay { gap: var(--space-3); }
+.bbchk-look__see .tsee__caption { display: none; }
+/* The steps as words under the plate, not a row of boxes: the one playing in ink with a blue line under it that fills
+   as it plays (the player's own fill, drawn as a line), and the replay kept clear of them. */
+.bbchk-look__see .tplay__bar { gap: var(--space-5); }
+.bbchk-look__see .tplay__chips { gap: var(--space-1) var(--space-4); }
+.bbchk-look__see .tplay__chip {
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 transparent;
+}
+.bbchk-look__see .tplay__chip:hover { color: var(--text-primary); }
+.bbchk-look__see .tplay__chip.is-on { color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--fb-info-border); }
+.bbchk-look__see .tplay__chip:focus-visible { border-radius: var(--radius-xs); box-shadow: 0 0 0 3px var(--focus-halo); }
+.bbchk-look__see .tplay__fill { top: auto; height: 2px; background: var(--fb-info-fg); }
+
+/* What they see folds (owner 7 Dec 2026: "on click can expand or remove"). The heading is the button: it reads as the
+   heading (the board's heading rule colours its mark), with a chevron that turns; hover is the board's quiet surface. */
+.bbchk-look .bbchk-look__fold {
+  display: inline-flex; align-items: center; gap: var(--space-3);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: 0; border-radius: var(--radius-sm);
+  background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.bbchk-look .bbchk-look__fold:hover { background: var(--int-ghost-bg-hover); }
+.bbchk-look .bbchk-look__fold:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.bbchk-look .bbchk-look__chev { display: inline-flex; color: var(--text-tertiary); }
+.bbchk-look .bb__sec__head h3 .bbchk-look__chev svg { color: var(--text-tertiary); }
+.bbchk-look .bbchk-look__foldbody { overflow: hidden; }
+.bbchk-look .bbchk-look__seesec.is-folded .bb__sec__head { margin-bottom: 0; }

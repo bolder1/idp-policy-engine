@@ -46,6 +46,7 @@
    the surfaces Aruna's warm black). */
 .sit.is-jarvis[data-stage='dark'] > .bbtop,
 .sit.is-jarvis[data-stage='dark'] .sit__stage .hiw,
+.sit.is-jarvis[data-stage='dark'] .chk-door,
 .sit.is-jarvis[data-stage='dark'] .sit-reason {
   --surface-page: var(--jx-navy);
   --surface-raised: var(--jx-navy-3);
@@ -100,6 +101,15 @@
 .sit.is-jarvis[data-stage='dark'] > .bbtop .bbtop__title { color: var(--jx-text); }
 .sit.is-jarvis[data-stage='dark'] > .bbtop .bbtop__sl { color: rgba(255, 180, 140, 0.4); }
 .sit.is-jarvis[data-stage='dark'] .sit-bar__sep { background: var(--jx-cyan-faint); }
+/* Check access's Phase · View · Version on the dark bar (round 1, J1): the chosen segment in the HUD's neutral pressed
+   fill under its light ink, never orange. Only where the phases are drawn (Design): the Version switch is reached
+   after the Phase switch, so the other lines keep the bar as it was. */
+.sit.is-jarvis[data-stage='dark'] > .bbtop .sit-phase .bseg,
+.sit.is-jarvis[data-stage='dark'] > .bbtop .chk-view .bseg,
+.sit.is-jarvis[data-stage='dark'] > .bbtop .sit-phase ~ .sit-version .bseg {
+  --accent-soft: var(--int-neutral-bg-active);
+  --accent-strong: var(--jx-text);
+}
 
 /* The Aruna button, pressed: a kindled core — an ember-dark fill, a flare rim, a glow. */
 .sit.is-jarvis[data-stage='dark'] .sit-jx-btn.is-on {

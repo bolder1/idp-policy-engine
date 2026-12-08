@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Archive, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, FolderInput, History, Pencil, Rocket, X } from 'lucide-react'
+import { Archive, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, FolderInput, History, LogIn, Pencil, Rocket, X } from 'lucide-react'
 import { Button, Modal } from '../kit'
 import type { Policy } from '../data'
 import { useBrand } from '../store'
@@ -10,6 +10,9 @@ import { markWalkPublished, useWalkPublished } from './walk-published'
 import { OldLoginView } from './old-login-view'
 import { clearRejected, isBuilt, useExperience, useReviewFacts } from './experience'
 import { RejectDialog, ReviewBar } from './migration-results'
+import { ReviewCaseRows } from './ReviewCases'
+import { SIMULATOR_REVIEW, reviewCases, reviewCasesTitle } from '../screens/sign-in-tests/review-sim'
+import { useSimEnv } from '../screens/sim-env'
 import './move-dialog.css'
 import './review-v2.css'
 import './review-split.css'
@@ -168,7 +171,7 @@ export function PublishMovedConfirm({ ids, onClose, onDone, approving = false }:
   const store = useBrand()
   const [ack, setAck] = useState(false)
   useEffect(() => setAck(false), [ids])
-  const list = (ids ?? []).map((id) => store.policies.find((p) => p.id === id)).filter((p): p is Policy => !!p)
+  const list = useMemo(() => (ids ?? []).map((id) => store.policies.find((p) => p.id === id)).filter((p): p is Policy => !!p), [ids, store.policies])
   const unreviewed = approving ? 0 : list.filter((p) => !store.moved[p.id]?.reviewed).length
   const one = list.length === 1
   const name = one ? list[0].name : `${list.length} policies`
@@ -178,11 +181,19 @@ export function PublishMovedConfirm({ ids, onClose, onDone, approving = false }:
   /* Each line opens to the whole of it (owner, 10 Nov 2026: "make this an accordion, show everything about what moves and
      what stays"): the policies that go live, and the old policies behind them. */
   const reduce = useReducedMotion() === true
-  const [open, setOpen] = useState<'moves' | 'stays' | null>(null)
+  const [open, setOpen] = useState<'moves' | 'stays' | 'cases' | null>(null)
   useEffect(() => setOpen(null), [ids])
   const appNames = (p: Policy) => p.appIds.map((id) => store.appById(id).name).join(', ')
   const oldOf = (p: Policy) => (store.moved[p.id]?.sourceIds ?? []).map((id) => store.legacy.policies.find((lp) => lp.id === id)).filter((lp): lp is NonNullable<typeof lp> => !!lp)
-  const facts = [
+  /* Example sign-ins (owner, 6 Dec 2026, spec 2.5; rollout `simulatorReview`, Design only): each example case on these
+     applications, as the draft answers it. It informs and never blocks Publish. Off: not run, not drawn. */
+  const env = useSimEnv()
+  const caseRows = useMemo(
+    () => (SIMULATOR_REVIEW ? reviewCases(list, { policies: store.policies, zones: store.zones, env, savedSignIns: store.savedSignIns }) : []),
+    [list, store.policies, store.zones, env, store.savedSignIns],
+  )
+  const caseNames = list.length > 1 ? Object.fromEntries(list.map((p) => [p.id, p.name])) : undefined
+  const facts: { id: 'moves' | 'stays' | 'cases'; icon: typeof Archive; tone: string; title: string; rows: { key: string; name: string; note: string }[]; foot: string | null; body?: ReactNode; still?: boolean }[] = [
     {
       id: 'moves' as const,
       icon: FolderInput,
@@ -199,6 +210,20 @@ export function PublishMovedConfirm({ ids, onClose, onDone, approving = false }:
       rows: list.flatMap((p) => oldOf(p).map((lp) => ({ key: `${p.id}-${lp.id}`, name: lp.name, note: `in ${p.name}` }))),
       foot: 'They stay in Old policies, unchanged. Nothing is deleted.',
     },
+    ...(SIMULATOR_REVIEW
+      ? [
+          {
+            id: 'cases' as const,
+            icon: LogIn,
+            tone: 'rvsim__ico',
+            title: reviewCasesTitle(caseRows.length),
+            rows: [],
+            foot: null,
+            body: <ReviewCaseRows rows={caseRows} names={caseNames} />,
+            still: caseRows.length === 0,
+          },
+        ]
+      : []),
   ]
   const confirm = () => {
     onClose()
@@ -225,25 +250,36 @@ export function PublishMovedConfirm({ ids, onClose, onDone, approving = false }:
         <ul className="bsm__facts">
           {facts.map((f) => (
             <li key={f.id} className={open === f.id ? 'is-open' : ''}>
-              <button type="button" className="bsm__fact" aria-expanded={open === f.id} onClick={() => setOpen(open === f.id ? null : f.id)}>
-                <span className={`bsm__ico ${f.tone}`} aria-hidden>
-                  <f.icon size={18} strokeWidth={2} />
-                </span>
-                <span className="bsm__facttitle">{f.title}</span>
-                <ChevronDown size={16} strokeWidth={2} className="bsm__chev" aria-hidden />
-              </button>
+              {f.still ? (
+                <div className="bsm__fact rvsim__static">
+                  <span className={`bsm__ico ${f.tone}`} aria-hidden>
+                    <f.icon size={18} strokeWidth={2} />
+                  </span>
+                  <span className="bsm__facttitle">{f.title}</span>
+                </div>
+              ) : (
+                <button type="button" className="bsm__fact" aria-expanded={open === f.id} onClick={() => setOpen(open === f.id ? null : f.id)}>
+                  <span className={`bsm__ico ${f.tone}`} aria-hidden>
+                    <f.icon size={18} strokeWidth={2} />
+                  </span>
+                  <span className="bsm__facttitle">{f.title}</span>
+                  <ChevronDown size={16} strokeWidth={2} className="bsm__chev" aria-hidden />
+                </button>
+              )}
               <AnimatePresence initial={false}>
                 {open === f.id && (
                   <motion.div key="body" className="bsm__factbody" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduce ? undefined : { height: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }}>
-                    <ul>
-                      {f.rows.map((r) => (
-                        <li key={r.key}>
-                          <b>{r.name}</b>
-                          <span>{r.note}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p>{f.foot}</p>
+                    {f.body ?? (
+                      <ul>
+                        {f.rows.map((r) => (
+                          <li key={r.key}>
+                            <b>{r.name}</b>
+                            <span>{r.note}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {f.foot && <p>{f.foot}</p>}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -275,7 +311,18 @@ export function PublishMovedConfirm({ ids, onClose, onDone, approving = false }:
 }
 
 /** The builder's bar on a moved draft: Approve (or Approved, to take back), and Approve and publish. */
-export function PublishMoved({ policy, onEdit }: { policy: Policy; /** Unlocks the draft for changes before it goes active. */ onEdit?: () => void }) {
+export function PublishMoved({
+  policy,
+  onEdit,
+  quiet = false,
+}: {
+  policy: Policy
+  /** Unlocks the draft for changes before it goes active. */
+  onEdit?: () => void
+  /** The builder's Check access form is open with its own orange Run: Approve and publish steps down to secondary, so
+      the view keeps one orange (check access spec 6 Dec 2026, §5). */
+  quiet?: boolean
+}) {
   const store = useBrand()
   const [ask, setAsk] = useState<string[] | null>(null)
   const reduce = useReducedMotion() === true
@@ -354,7 +401,7 @@ export function PublishMoved({ policy, onEdit }: { policy: Policy; /** Unlocks t
       </span>
       {!rejected && (
         <Button
-          variant="brand"
+          variant={quiet ? 'secondary' : 'brand'}
           size="sm"
           icon={Rocket}
           onClick={() => setAsk([policy.id])}

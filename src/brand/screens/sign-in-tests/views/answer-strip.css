@@ -1,0 +1,50 @@
+/* -----------------------------------------------------------------------------
+   The answer strip (AnswerStrip.tsx): one line at the top of a phase view, on the stage like the cards under it, so
+   it takes the raised card's surface, edge and radius. The decision is the kit's own badge (or Can't tell's grey
+   words), then the line, which clips with an ellipsis rather than wrap (a screen reader still reads it whole).
+
+   Scoped to .chk-strip: every sheet loads on every line, and only the Design line draws the phase views. Tokens
+   only; the text is --fs-sm, never under the 12 px floor in any theme.
+   -------------------------------------------------------------------------- */
+
+.chk-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+/* The decision, and in a preview the "Preview" badge beside it: they keep their width, the line gives way. */
+.chk-strip__answer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chk-strip__line {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Who signed in to what: the subject of the line. */
+.chk-strip__who {
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+}
+
+.chk-strip__arrow {
+  margin-inline: var(--space-2);
+  color: var(--text-tertiary);
+  vertical-align: middle;
+}

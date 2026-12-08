@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MIGRATION_FIRST, MIGRATION_PICKERS } from '../migrate/phase'
 import { OldPoliciesTab } from '../migrate/old-tab'
@@ -13,8 +14,10 @@ import {
   Eye,
   Grid3x3,
   ListFilter,
+  Activity,
   ListChecks,
   LogIn,
+  ScanSearch,
   Pencil,
   Plus,
   Power,
@@ -25,6 +28,7 @@ import {
   ShieldCheck,
   ShieldPlus,
   Trash2,
+  UserCheck,
   Waypoints,
   Undo2,
   Headset,
@@ -36,8 +40,9 @@ import { TemplateIcon } from '../template-icon'
 
 import { PageHead } from '../Shell'
 import { Coverage } from './Coverage'
+import { FlipAccess } from './FlipAccess'
 import { AppsPeek } from './apps-peek'
-import { Badge, Button, Confirm, Modal, RowMenu, SearchBox, StatusPill, Tabs, Tip, type MenuItem } from '../kit'
+import { Badge, Button, Confirm, IconButton, Modal, RowMenu, SearchBox, StatusPill, Tabs, Tip, type MenuItem } from '../kit'
 import { LibraryRows, ViewSwitch, type LibRow } from './library-view'
 import type { LibView, ViewOption } from './library-view-state'
 import { PageBar } from './page-bar'
@@ -45,7 +50,8 @@ import { MoreFilters } from './more-filters'
 import { shows } from '../rollout'
 import { NO_FILTERS, anySet, policyMatches, type PolicyFilters } from './more-filters-model'
 import { Picker } from '../picker'
-import { appsOf, blankPolicy, enforces, evaluates, type Policy } from '../data'
+import { appsOf, blankPolicy, blankRule, enforces, evaluates, type Policy } from '../data'
+import { ACCESS_CELLS, cellPolicyName } from './access-cell'
 import { useBrand } from '../store'
 import { ChangeState, DraftTag } from '../leave-guard'
 import { DRAFT_TAG } from '../draft-tag'
@@ -71,7 +77,7 @@ import { TESTER } from '../tester'
 import { NO_GLOBAL_DEFAULT } from '../no-global-default'
 import { screenOffered } from '../edition-screens'
 import { ReadAsTextDrawer } from './board/ReadAsTextPanel'
-import { ACCESS_CHECK } from './sign-in-tests/names'
+import { ACCESS_CHECK, SIMULATOR_OPEN } from './sign-in-tests/names'
 import { DENIAL_REASONS } from './sign-in-tests/phase'
 import { PolicyDetailsDrawer } from './policy-details-drawer'
 import { blankPostSignInPolicy, isPostSignIn } from '../post-sign-in'
@@ -146,6 +152,30 @@ const DIRECT_OPEN: boolean = shows('directOpen')
 /* The slider back, with the status in its head and Open in builder beside the row's options (rollout.ts `policyDrawer`). */
 const POLICY_DRAWER: boolean = shows('policyDrawer')
 const TABLE_CLASS = NAME_FIT ? 'btable btable--names' : 'btable'
+/* The Access view, a standing overview of who gets in to each application (owner, 7 Dec 2026): Design only (rollout.ts
+   `flipAccess`). Where it shows, the head's switch is Table · Access whatever the edition, and the Coverage matrix lives
+   inside it as All applications. */
+const FLIP_ACCESS: boolean = shows('flipAccess')
+/* The bar in three groups, View · Find · Act, its tools as icon buttons (owner, 7 Dec 2026): Design only (rollout.ts
+   `policyBarTidy`). */
+const BAR_TIDY: boolean = shows('policyBarTidy')
+const ACCESS_VIEW_KEY = 'idp.policies.access-view'
+function readAccessView(): boolean {
+  try {
+    return sessionStorage.getItem(ACCESS_VIEW_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function writeAccessView(on: boolean) {
+  try {
+    sessionStorage.setItem(ACCESS_VIEW_KEY, on ? '1' : '0')
+  } catch {
+    /* Storage refused: the view just starts on the table next time. */
+  }
+}
+/* A new rule's Then starts open (board/rule-gaps.ts); the Access cell's first rule does too. */
+const RULE_GAPS: boolean = shows('ruleGaps')
 
 const KIND_KEY = 'brand-policies-type'
 let lastKind: PolicyKind | null = null
@@ -218,10 +248,15 @@ const POLICY_VIEW: LibView = 'table'
 /* Coverage is not one of the three library views; it is the matrix, and only
    where the product has it. Where it does, the switch is the two options the
    page had before today: the table, and Coverage. */
-type PolicyView = 'table' | 'coverage'
+type PolicyView = 'table' | 'coverage' | 'access'
 const POLICY_VIEWS: ViewOption<PolicyView>[] = [
   { id: 'table', label: 'Table view', icon: Table2 },
   { id: 'coverage', label: 'Coverage view', icon: Grid3x3 },
+]
+/* Under `flipAccess`: the table, and Access (FlipAccess.tsx). */
+const ACCESS_VIEWS: ViewOption<PolicyView>[] = [
+  { id: 'table', label: 'Table view', icon: Table2, text: 'Table' },
+  { id: 'access', label: 'Access view', icon: UserCheck, text: 'Access' },
 ]
 
 /* The preview switch (owner, 3 Nov 2026: "two dropdowns, one for the empty state, one with content"): the new builder
@@ -252,6 +287,8 @@ export function Policies() {
   const store = useBrand()
   const [kind, setKind] = useState<PolicyKind>(readKind)
   const [sub, setSub] = useState<NewSub>(() => (readKind() === 'moved' ? 'moved' : 'new'))
+  /* Where the list's view switch goes when the sub tabs show (BAR_TIDY): beside them. */
+  const [viewSlot, setViewSlot] = useState<HTMLSpanElement | null>(null)
   /* Two tabs: a stored Migrated tab is New policies' second list. */
   const shown = kind === 'moved' ? 'sign-in' : kind
   const kinds = POLICY_KINDS.filter((k) => k.value !== 'moved')
@@ -329,14 +366,23 @@ export function Policies() {
         <div className={MAIN_CLASS}>
           {/* Live and In review (owner, 12 Nov 2026: "segregate both types of policies inside the new policy"): a segment
               control over two lists. It appears once something has migrated; before that there is one list. */}
-          {hasMoved && <Tabs<NewSub> className="bpol__sub" name="Policies by state" value={sub} onChange={setSub} options={isBuilt(experience) ? NEW_SUBS : NEW_SUBS_REVIEW} />}
+          {hasMoved && (BAR_TIDY ? (
+            /* One row (owner, 7 Dec 2026: the view switch "with this"): which policies, then how to see them, at its end.
+               The list's own bar puts its Table · Access switch in the slot (a portal), so it is not a second row. */
+            <div className="bpol__subrow">
+              <Tabs<NewSub> className="bpol__sub" name="Policies by state" value={sub} onChange={setSub} options={isBuilt(experience) ? NEW_SUBS : NEW_SUBS_REVIEW} />
+              <span className="bpol__viewslot" ref={setViewSlot} />
+            </div>
+          ) : (
+            <Tabs<NewSub> className="bpol__sub" name="Policies by state" value={sub} onChange={setSub} options={isBuilt(experience) ? NEW_SUBS : NEW_SUBS_REVIEW} />
+          ))}
           {hasMoved && sub === 'moved' && !isBuilt(experience) ? (
             !(running && !store.moveMinimized) && <MigrationResults />
           ) : (
             <>
               {/* The Review and Approve cards are the Under review list's own (owner, 12 Nov 2026). */}
               {hasMoved && sub === 'moved' && !(running && !store.moveMinimized) && <MoveFinale place="review" />}
-              <SignInPolicies key={hasMoved ? sub : 'new'} origin={hasMoved ? sub : 'new'} />
+              <SignInPolicies key={hasMoved ? sub : 'new'} origin={hasMoved ? sub : 'new'} viewSlot={hasMoved && BAR_TIDY ? viewSlot : null} />
             </>
           )}
         </div>
@@ -359,12 +405,28 @@ const waitingMoved = (p: Policy) => !!p.movedFrom?.length && p.status === 'draft
 /* Two lists over one store (owner, 6 Nov 2026): 'new' is every policy made here, with Save draft and the rest; 'moved' is
    every policy that came over from the old console, kept as a review queue (view, approve, publish) so a tenant with
    fifty of them can do five a weekend and come back. */
-function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved' | 'all'; /** New policies in two sections: the migrated drafts to review, then the policies made here. */ sectioned?: boolean }) {
+function SignInPolicies({
+  origin,
+  sectioned = false,
+  viewSlot = null,
+}: {
+  origin: 'new' | 'moved' | 'all'
+  /** New policies in two sections: the migrated drafts to review, then the policies made here. */
+  sectioned?: boolean
+  /** The page's slot beside Live · Under review: the view switch renders there instead of in the bar (BAR_TIDY). */
+  viewSlot?: HTMLElement | null
+}) {
   const store = useBrand()
   /* Mark as template: one click, no dialog (owner, 18 Nov 2026). */
   const markTemplate = useSaveAsTemplate()
   const libView = POLICY_VIEW
-  const [coverageOn, setCoverageOn] = useState(false)
+  /* Access cells (rollout `accessCells`): the view survives a trip into a policy opened from a cell and Back, for this
+     tab only (sessionStorage, so no other tab's view changes). Elsewhere it starts on the table, as before. */
+  const [coverageOn, setCoverageOnRaw] = useState(() => ACCESS_CELLS && origin !== 'moved' && readAccessView())
+  const setCoverageOn = (on: boolean) => {
+    setCoverageOnRaw(on)
+    if (ACCESS_CELLS && origin !== 'moved') writeAccessView(on)
+  }
   const [status, setStatus] = useState<StatusFilter>('all')
   const [query, setQuery] = useState('')
   const [more, setMore] = useState<PolicyFilters>(NO_FILTERS)
@@ -449,6 +511,28 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
         store.go({ name: 'board', policyId: id })
       },
     })
+
+  /* From an Access cell's `+` (rollout `accessCells`): that application, and a first rule for that group, filled in.
+     The rule's Then stays open, as the builder's own new rule's does, so nothing is decided for the admin; the Note
+     says where the two came from, and the toast says it again on arrival in the builder. */
+  const startDraftFor = (appId: string, groupId: string) => {
+    const app = store.apps.find((a) => a.id === appId)
+    const group = store.groups.find((g) => g.id === groupId)
+    if (!app || !group) return startDraft()
+    newOne.ask({
+      seedName: cellPolicyName(app.name, group.name, store.policies.map((p) => p.name)),
+      note: {
+        title: 'From the Access view',
+        body: `${app.name} and ${group.name} are filled in. Change either in the builder.`,
+      },
+      onCreate: (name) => {
+        const first = { ...blankRule(group.name), pristine: undefined, who: { groupIds: [group.id], userIds: [] }, ...(RULE_GAPS ? { outcomeOpen: true as const } : null) }
+        const id = store.addPolicy(newPolicy(blankPolicy(name, [app.id]), { rules: [first] }))
+        store.go({ name: 'board', policyId: id })
+        store.showToast(`${app.name} and ${group.name} added from the Access view`)
+      },
+    })
+  }
 
   const showExposure = store.features.exposure
 
@@ -668,7 +752,11 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
     )
   }
 
-  const isCoverage = store.features.coverage && coverageOn
+  /* Access replaces Coverage view where it shows; the review list (moved) keeps neither. */
+  const accessOn = FLIP_ACCESS && origin !== 'moved'
+  const isAccess = accessOn && coverageOn
+  const isCoverage = !accessOn && store.features.coverage && coverageOn
+  const offTable = isCoverage || isAccess
 
   /* No matches, or no policies at all — the same two states in every view. */
   const empty = (
@@ -831,6 +919,29 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
   /* The dialog's policy as it is now, or as it was when it was deleted. */
   const current = dialog ? (store.policies.find((p) => p.id === dialog.policy.id) ?? dialog.policy) : null
 
+  /* The Table · Access (or Coverage) switch, drawn once: beside Live / Under review when that row has a slot for it,
+     else first in the bar. */
+  const viewSwitches = (
+    <>
+      {accessOn && (
+        <ViewSwitch<PolicyView>
+          value={isAccess ? 'access' : 'table'}
+          views={ACCESS_VIEWS}
+          label="Policy view"
+          onChange={(v) => setCoverageOn(v === 'access')}
+        />
+      )}
+      {/* Where Access is off (Under review), the Coverage switch is the View group instead, still first. */}
+      {!accessOn && store.features.coverage && (
+        <ViewSwitch<PolicyView>
+          value={isCoverage ? 'coverage' : 'table'}
+          views={POLICY_VIEWS}
+          label="Policy view"
+          onChange={(v) => setCoverageOn(v === 'coverage')}
+        />
+      )}
+    </>
+  )
   return (
     <>
       {/* The migration's banner, whatever stage it is at; then, with nothing here yet, the builder's own empty state
@@ -849,9 +960,74 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
       {/* The row every list page has — see `PageBar`: the search box, then the
           filter; the view and New on the right. Coverage has no rows to search
           or filter. */}
+      {BAR_TIDY ? (
+      /* Three groups, left to right (owner, 7 Dec 2026: "distinguish the difference between the filters and the other
+         buttons"): VIEW, the worded Table · Access switch; FIND, the field family that narrows the list (search, Status,
+         More filters) with Columns, a table tool, as an icon button at its end; ACT on the right, Sign-in activity and
+         the simulator as icon buttons, then New policy, the one orange button. Thin rules split View | Find | Act. In
+         the Access view Find goes and Act stays put. screens.css `.bpol__tidy`. */
+      <PageBar
+        className="bpol__tidy"
+        left={
+          <>
+            {viewSlot ? createPortal(viewSwitches, viewSlot) : viewSwitches}
+            {(accessOn || store.features.coverage) && !offTable && !viewSlot && <span className="bpol__barsep" aria-hidden />}
+            {!offTable && (
+              <div className="bpol__find" role="group" aria-label="Find policies">
+                <SearchBox
+                  value={query}
+                  onChange={setQuery}
+                  inputRef={searchRef}
+                  placeholder="Search policies or applications…"
+                  label="Search policies"
+                />
+                <span className={`btoolbar__filter bbar__filter ${status !== 'all' ? 'is-set' : ''}`}>
+                  <Picker
+                    label="Filter by status"
+                    size="md"
+                    icon={ListFilter}
+                    prefix="Status"
+                    value={status}
+                    options={STATUS_TABS}
+                    onChange={(v) => setStatus(v as StatusFilter)}
+                  />
+                </span>
+                {MORE_FILTERS && <MoreFilters value={more} onChange={setMore} apps={store.apps} users={store.users} groups={store.groups} />}
+                {MANAGE_COLUMNS && libView === 'table' && <ManageColumns columns={cols} iconOnly />}
+              </div>
+            )}
+          </>
+        }
+        right={
+          <>
+            {origin !== 'moved' && DENIAL_REASONS && screenOffered({ name: 'sign-in-tests' }, store.features) && (
+              <IconButton icon={Activity} label="Sign-in activity" tone="neutral" size="md" onClick={() => store.go({ name: 'sign-in-activity' })} />
+            )}
+            {origin !== 'moved' && screenOffered({ name: 'sign-in-tests' }, store.features) && (
+              <IconButton icon={ScanSearch} label={SIMULATOR_OPEN} tone="neutral" size="md" onClick={() => store.go({ name: 'sign-in-tests' })} />
+            )}
+            {origin !== 'moved' && (
+              <Button variant="brand" icon={Plus} onClick={startDraft}>
+                New policy
+              </Button>
+            )}
+          </>
+        }
+      />
+      ) : (
       <PageBar
         left={
-          !isCoverage && (
+          <>
+            {/* Access first in the bar, in words (owner, 7 Dec 2026: "move the flip access, make it prominent"). */}
+            {accessOn && (
+              <ViewSwitch<PolicyView>
+                value={isAccess ? 'access' : 'table'}
+                views={ACCESS_VIEWS}
+                label="Policy view"
+                onChange={(v) => setCoverageOn(v === 'access')}
+              />
+            )}
+          {!offTable && (
             <>
               <SearchBox
                 value={query}
@@ -873,21 +1049,24 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
               </span>
               {MORE_FILTERS && <MoreFilters value={more} onChange={setMore} apps={store.apps} users={store.users} groups={store.groups} />}
             </>
-          )
+          )}
+          </>
         }
         right={
           <>
             {/* Which columns the table draws (rollout `manageColumns`), first among the bar's tools. */}
-            {MANAGE_COLUMNS && !isCoverage && libView === 'table' && <ManageColumns columns={cols} />}
+            {MANAGE_COLUMNS && !offTable && libView === 'table' && <ManageColumns columns={cols} />}
             {/* No table/list/card switch — the table is the only view. The switch
                 is drawn only where there is a second thing to switch to. */}
-            {store.features.coverage && (
-              <ViewSwitch<PolicyView>
-                value={isCoverage ? 'coverage' : 'table'}
-                views={POLICY_VIEWS}
-                label="Policy view"
-                onChange={(v) => setCoverageOn(v === 'coverage')}
-              />
+            {accessOn ? null : (
+              store.features.coverage && (
+                <ViewSwitch<PolicyView>
+                  value={isCoverage ? 'coverage' : 'table'}
+                  views={POLICY_VIEWS}
+                  label="Policy view"
+                  onChange={(v) => setCoverageOn(v === 'coverage')}
+                />
+              )
             )}
             {/* The tenant's Access checks page opens from here, not the rail
                 (owner, 30 Sep 2026: "move Sign-in tests inside the All Policies
@@ -903,8 +1082,8 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
               </Button>
             )}
             {origin !== 'moved' && screenOffered({ name: 'sign-in-tests' }, store.features) && (
-              <Button variant="secondary" icon={LogIn} title={ONE_LINE_BAR ? ACCESS_CHECK : undefined} onClick={() => store.go({ name: 'sign-in-tests' })}>
-                <span className="bbar__label">{ACCESS_CHECK}</span>
+              <Button variant="secondary" icon={LogIn} title={ONE_LINE_BAR ? SIMULATOR_OPEN : undefined} onClick={() => store.go({ name: 'sign-in-tests' })}>
+                <span className="bbar__label">{SIMULATOR_OPEN}</span>
               </Button>
             )}
             {origin !== 'moved' && (
@@ -915,12 +1094,14 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
           </>
         }
       />
+      )}
 
       {isCoverage && <Coverage onNew={startDraft} />}
+      {isAccess && <FlipAccess onNew={startDraft} onNewFor={ACCESS_CELLS ? startDraftFor : undefined} />}
 
       {/* The global selection bar (bulk-bar.tsx, owner 9 Nov 2026): floats at the foot of the window. */}
       <BulkBar
-        count={!isCoverage && libView === 'table' ? picked.size : 0}
+        count={!offTable && libView === 'table' ? picked.size : 0}
         label="Selected policies"
         onClear={clearPicked}
         actions={
@@ -1005,7 +1186,7 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
       >
         The old policy decides sign-ins for its applications again. This policy becomes inactive and stays here to fix. Nothing is deleted.
       </Confirm>
-      {!isCoverage && libView === 'table' && (
+      {!offTable && libView === 'table' && (
         <div className="btable-wrap">
           {rows.length > 0 && (twoSections ? (
             <>
@@ -1025,7 +1206,7 @@ function SignInPolicies({ origin, sectioned = false }: { origin: 'new' | 'moved'
       {/* List and card: the libraries' own two shapes, drawn by the component
           Zones, Device profiles and Risk signal profiles use. The table stays
           the policies' own — it sorts, and it grades. */}
-      {!isCoverage && libView !== 'table' && (
+      {!offTable && libView !== 'table' && (
         <>
           {rows.length > 0 && (
             <LibraryRows
@@ -1583,7 +1764,7 @@ function withViewEditSwitches(items: RowMenuItem[], policy: Policy, monitor: boo
 function reviewMenu(review: 'review' | 'approved' | 'rejected'): MenuItem[] {
   return [
     { id: 'review', label: 'Review', icon: Eye },
-    ...(TESTER ? [] : [{ id: 'test', label: 'Check access', icon: LogIn }]),
+    ...(TESTER ? [] : [{ id: 'test', label: ACCESS_CHECK, icon: LogIn }]),
     ...(review === 'approved' ? [{ id: 'unapprove', label: 'Take back approval', icon: Undo2, divide: true }] : [{ id: 'approve', label: 'Approve', icon: Check, divide: true }]),
     ...(review === 'rejected' ? [] : [{ id: 'reject', label: 'Reject', icon: X }]),
   ]

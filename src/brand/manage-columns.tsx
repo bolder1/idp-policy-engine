@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Columns3 } from 'lucide-react'
 
 import type { Columns } from './columns'
-import { Button } from './kit'
+import { Button, IconButton } from './kit'
 import { AnchoredPopover } from './screens/testing/AnchoredPopover'
 import './manage-columns.css'
 
@@ -14,15 +14,21 @@ import './manage-columns.css'
    differs. A tick shows or hides its column at once; there is nothing to save.
    -------------------------------------------------------------------------- */
 
-export function ManageColumns({ columns, label = 'Columns' }: { columns: Columns; label?: string }) {
+/* `iconOnly` (All policies' tidy bar, rollout `policyBarTidy`): the kit's icon button, its name the tooltip and the
+   accessible name. Off by default, so every other page keeps the worded button. */
+export function ManageColumns({ columns, label = 'Columns', iconOnly = false }: { columns: Columns; label?: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement | null>(null)
   return (
     <>
       <span ref={anchor} className="bcols__anchor">
-        <Button variant="secondary" icon={Columns3} title="Manage columns" expanded={open} onClick={() => setOpen((o) => !o)}>
-          <span className="bbar__label">{label}</span>
-        </Button>
+        {iconOnly ? (
+          <IconButton icon={Columns3} label={label} tone="neutral" size="md" expanded={open} onClick={() => setOpen((o) => !o)} />
+        ) : (
+          <Button variant="secondary" icon={Columns3} title="Manage columns" expanded={open} onClick={() => setOpen((o) => !o)}>
+            <span className="bbar__label">{label}</span>
+          </Button>
+        )}
       </span>
       <AnchoredPopover anchor={anchor} open={open} onClose={() => setOpen(false)} label="Manage columns" width={260} align="end" className="bcols">
         <div className="bcols__in">

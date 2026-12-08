@@ -1,0 +1,66 @@
+/* -----------------------------------------------------------------------------
+   Everyone (EveryoneView.tsx): a phase view, drawn inside TryJourney's canvas (journey.css `.tj-canvas`, a size
+   container that clips). The view is its own scroller over the whole canvas, as a layout root is; the page in it is
+   one column, centred to a reading measure: the answer strip, the head, then the groups (who-list.css).
+
+   Scoped to .chk-every: every sheet loads on every line, and only the Design line draws the view. Tokens only; the
+   title is a view's h2 (as HowItWorks' head), the facts line --fs-sm in tertiary ink.
+   -------------------------------------------------------------------------- */
+
+.chk-every {
+  /* The page's measure: wide enough for a row of chips, narrow enough to read as one column. */
+  --chk-every-measure: 880px;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* The canvas's top fade (journey.css `.tj-canvas::after`) is for the engine line's row, and this view has none: the
+   fade would ghost the answer strip. */
+.tj-canvas:has(.chk-every)::after {
+  content: none;
+}
+
+.chk-every__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  width: min(100%, var(--chk-every-measure));
+  margin: 0 auto;
+  padding: var(--space-8);
+}
+
+.chk-every__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+}
+
+.chk-every__title {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+/* Mark as reviewed, or the "Reviewed" badge it becomes: at the end of the title's line. */
+.chk-every__end {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.chk-every__facts {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}

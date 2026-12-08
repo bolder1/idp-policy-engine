@@ -32,7 +32,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { CHECK_TRUTH } from "../../../check-truth";
 import { DECISION_WORDS } from "../../../decision-words";
+import { isNoPolicy } from "../../../no-global-default";
 import { useBrand } from "../../../store";
 import type { LineStatus } from "../../testing/evidence";
 import type { FormField } from "../../testing/sign-in-form";
@@ -48,9 +50,11 @@ import {
   policyFound,
   policyOpen,
   policyPhase,
+  stepUpSaid,
   type EnginePolicy,
   type EngineRule,
 } from "../engine-run";
+import { CHECK_PHASES } from "../check-phase";
 import { eachGroupRows, expectMark, traceResult } from "../journey";
 import { stepMs } from "../use-engine-run";
 import { DockButton } from "./assistant/AssistantDock";
@@ -67,6 +71,7 @@ import {
 import { noticeOf } from "./jarvis1-notice";
 import { JARVIS_PERSONA, useNarrator } from "./assistant/voice";
 import { Decode } from "./jarvis-decode";
+import { arunaGreeting } from "./jarvis-greeting";
 import {
   CHECK_H,
   CY,
@@ -210,6 +215,15 @@ import "./jarvis.css";
    -------------------------------------------------------------------------- */
 
 const EASE = [0.2, 0, 0, 1] as const;
+/* Access checks phases (spec 5 Dec, 2.3): Aruna is silent there. Her narrator never speaks and her bar draws no
+   Voice button. Read once. */
+const VOICE_OFF = CHECK_PHASES;
+/** The last row's words. Under CHECK_TRUTH the engine row's own: "Denied by Corporate offices · Before any rule" for a
+ *  zone's deny list (engine-run.ts `blacklistWords`), else its name ("Nothing else matched"). Otherwise as it was. */
+function lastRowWords(r: { name: string; detail?: string }): string {
+  if (!CHECK_TRUTH) return "Nothing else matched";
+  return r.detail ? `${r.name} · ${r.detail}` : r.name;
+}
 /* The sign-ins this page has already shown here: a remount on one of them (a
    revisit, the canvas switched back) says nothing again. */
 const SEEN = new Set<string>();
@@ -430,6 +444,16 @@ interface RowProps {
   stepDur: number;
   onPeek: (id: string, el: HTMLElement | null, pin: boolean) => void;
   onUnpeek: (id: string) => void;
+  /** CHECK_TRUTH: the landing row is a zone's deny list refusing the sign-in before any rule (`plan.blacklist`). */
+  refusal?: boolean;
+  /** CHECK_TRUTH: the landing row's rule decided by a device risk step-up, with the words and the decision it led to. */
+  stepUp?: StepUpThen | null;
+}
+
+/** A step-up's Then, as the verdict says it: "Score 86 · Deny" (engine-run.ts `stepUpSaid`), and its decision. */
+interface StepUpThen {
+  said: string;
+  decision: EngineRule["decision"];
 }
 
 function RuleRow({
@@ -445,6 +469,8 @@ function RuleRow({
   stepDur,
   onPeek,
   onUnpeek,
+  refusal = false,
+  stepUp = null,
 }: RowProps) {
   const res = traceResult(r, s, opened);
   const look = rowLook(r, s, all, opened);
@@ -464,11 +490,12 @@ function RuleRow({
   const matched = res === "matched";
   const unknown = res === "unknown";
   const possible = res === "possible";
-  /* Its colour: blue while read; the decision's tone once it matches (the route's, once landed); red a miss; amber can't tell. */
+  /* Its colour: blue while read; the decision's tone once it matches (the route's, once landed); red a miss; amber can't tell.
+     A step-up's row takes the decision the score led to, never the rule's own (round 1, J1). */
   const ruleTone = matched
     ? landed
       ? tone
-      : decisionTone(r.decision)
+      : decisionTone(stepUp?.decision ?? r.decision)
     : possible
       ? "notice"
       : null;
@@ -488,10 +515,13 @@ function RuleRow({
                 ? "is-quiet"
                 : "is-waiting";
   const ref = useRef<HTMLDivElement | null>(null);
+  /* A refusal by a zone's deny list denies: the deny mark in the row's deny tone, never the green Matches (round 1, J1). */
   const head = reading ? (
     rowWorking ? null : (
       <Busy label="Reading" />
     )
+  ) : matched && refusal ? (
+    <Mark status="fail" label="Denied" draw={play} />
   ) : matched ? (
     <Mark status="pass" label="Matches" draw={play} />
   ) : missed ? (
@@ -506,18 +536,20 @@ function RuleRow({
       : res === "folded"
         ? r.miss || c?.say || "No match"
         : "";
-  const then =
-    r.index === null && r.state === "possible"
+  /* A step-up's Then says the score and the step it led to, as the verdict does: "Score 86 · Deny" (round 1, J1). */
+  const then = stepUp
+    ? stepUp.said
+    : r.index === null && r.state === "possible"
       ? `If not · ${DECISION_WORDS[r.decision]}`
       : unknown
         ? `${DECISION_WORDS[r.decision]} · if it matches`
         : DECISION_WORDS[r.decision];
   const glitch = play && res === "missed";
-  const label = `${n === null ? "Nothing else matched" : `Rule ${n}, ${r.name}`}: ${matched ? "matches" : missed ? "no match" : unknown ? "can't tell" : possible ? "if not" : res === "not-reached" ? "not reached" : res === "off" ? "switched off" : "waiting"}. Details`;
+  const label = `${n === null ? lastRowWords(r) : `Rule ${n}, ${r.name}`}: ${matched ? (refusal ? "denied" : "matches") : missed ? "no match" : unknown ? "can't tell" : possible ? "if not" : res === "not-reached" ? "not reached" : res === "off" ? "switched off" : "waiting"}. Details`;
   return (
     <motion.div
       ref={ref}
-      className={`rl-jarvis__rule ${cls}${lit ? " is-lit" : ""}`}
+      className={`rl-jarvis__rule ${cls}${refusal ? " is-refusal" : ""}${lit ? " is-lit" : ""}`}
       data-node={r.node}
       data-jv={r.node}
       data-card
@@ -557,8 +589,11 @@ function RuleRow({
           <span className="rl-jarvis__num">
             {n === null ? <Lock size={11} strokeWidth={2.2} aria-hidden /> : n}
           </span>
-          <span className="rl-jarvis__rulename" title={r.name}>
-            {r.index === null ? "Nothing else matched" : r.name}
+          <span
+            className="rl-jarvis__rulename"
+            title={r.index === null && CHECK_TRUTH ? lastRowWords(r) : r.name}
+          >
+            {r.index === null ? lastRowWords(r) : r.name}
           </span>
           {head}
         </button>
@@ -1320,6 +1355,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
     jumped,
     reduced,
     persona: JARVIS_PERSONA,
+    silent: VOICE_OFF,
   });
   const narratorRef = useRef(narrator);
   useLayoutEffect(() => {
@@ -1381,9 +1417,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
     const on = window.setTimeout(() => {
       if (greeted() || greetFor.current.running) return;
       markGreeted();
-      const line = greetFor.current.empty
-        ? `I'm ${COPILOT_NAME}. Run a sign-in and I'll walk you through it.`
-        : `I'm ${COPILOT_NAME}. Ask me why, or what would change it.`;
+      const line = arunaGreeting(greetFor.current.empty);
       setGreeting(line);
       const hide = () => setGreeting((g) => (g === line ? null : g));
       /* On show for the length of the line (about 6 s when muted), then it fades. A say that returns at
@@ -1840,6 +1874,20 @@ export default function JarvisLayout(props: RunLayoutProps) {
     return decider ? `Not reached in this run: policy ${decider.order} decided first.` : "Not reached in this run.";
   })();
 
+  /* The landing row's own words under CHECK_TRUTH (round 1, J1): a zone's deny list refusing the sign-in before any
+     rule denies, and a device risk step-up's Then is the verdict's ("Score 86 · Deny"), never the rule's own decision. */
+  const refusalId =
+    CHECK_TRUTH && plan.blacklist && landing && landing.index === null
+      ? landing.id
+      : null;
+  const stepUpThen: StepUpThen | null =
+    CHECK_TRUTH && landing && plan.outcome.stepUp && plan.outcome.decision
+      ? {
+          said: stepUpSaid(plan.outcome.stepUp.score, plan.outcome.stepUp.step),
+          decision: plan.outcome.decision,
+        }
+      : null;
+
   const peekBody = (id: string): ReactNode => {
     if (id.startsWith("policy:")) {
       const i = plan.policies.findIndex((p) => p.node === id);
@@ -1861,7 +1909,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
           lines.push({
             text:
               landing.index === null
-                ? "Nothing else matched"
+                ? lastRowWords(landing)
                 : `Rule ${landing.index + 1} · ${landing.name}`,
             quiet: true,
           });
@@ -1903,7 +1951,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
         {
           text:
             r.index === null
-              ? "Nothing else matched"
+              ? lastRowWords(r)
               : `Rule ${r.index + 1} · ${r.name}`,
         },
       ];
@@ -1937,7 +1985,10 @@ export default function JarvisLayout(props: RunLayoutProps) {
             mark: c.status,
           }),
         );
-      lines.push({ text: `Then · ${DECISION_WORDS[r.decision]}`, quiet: true });
+      lines.push({
+        text: `Then · ${stepUpThen && r === landing ? stepUpThen.said : DECISION_WORDS[r.decision]}`,
+        quiet: true,
+      });
       return <PeekLines lines={lines} />;
     }
     return null;
@@ -1958,21 +2009,35 @@ export default function JarvisLayout(props: RunLayoutProps) {
     : o.status === "depends"
       ? `Depends on the ${o.view.needs.map((n) => n.toLowerCase()).join(" and ") || "facts"}`
       : "No policy decides";
-  const factors = factorsOf(screens, decided);
+  /* The factors asked for, only on an allow (CHECK_TRUTH, round 1, J1): a Deny draws no factor chip, the score's too. */
+  const factors =
+    CHECK_TRUTH && decided !== "1fa" && decided !== "2fa"
+      ? []
+      : factorsOf(screens, decided);
   const denyMsg = decided === "deny" ? denyMessageOf(screens) : "";
+  /* The sign-in no policy covers (CHECK_TRUTH): the engine's own line names the person and the application ("No policy
+     covers Ravi Menon on AWS Console"), where "No policy" stood as the policy's name. */
+  const standIn = CHECK_TRUTH && isNoPolicy(o.policyId);
+  /* The rules panel's title: the policy that decides, or for the stand-in the same line. */
+  const deciderName =
+    decider && CHECK_TRUTH && isNoPolicy(decider.policyId)
+      ? o.view.line
+      : (decider?.name ?? "");
   const where = landing
     ? landing.index === null
-      ? "Nothing else matched"
+      ? lastRowWords(landing)
       : `Rule ${landing.index + 1}`
     : "";
-  const by = o.policyName
-    ? `${o.policyName}${where && decided ? ` · ${where.replace(" ", " ")}` : ""}`
-    : "";
+  const by = standIn
+    ? o.view.line
+    : o.policyName
+      ? `${o.policyName}${where && decided ? ` · ${where.replace(" ", " ")}` : ""}`
+      : "";
   /* The rule under the policy, its name with it: which rule decided, read at a glance. */
   const byRule =
-    decided && landing
+    decided && landing && !standIn
       ? landing.index === null
-        ? "Nothing else matched"
+        ? lastRowWords(landing)
         : `Rule ${landing.index + 1} · ${landing.name}`
       : "";
   const openDecider = () => {
@@ -2063,6 +2128,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
               narrator={narrator}
               theme={dark ? "jarvis" : "jarvis-light"}
               lead={<CopilotMark state={presence} />}
+              lenses={props.lenses}
               runNote={runNote}
               onAnswer={onAnswer}
               onCite={onCite}
@@ -2375,7 +2441,9 @@ export default function JarvisLayout(props: RunLayoutProps) {
                 </div>
               </section>
             )}
-            {!viewPol && !panelOpen && (
+            {/* The sign-in no policy covers (CHECK_TRUTH, round 1, J1): once it lands there are no rules to read, and
+                the verdict says whom no policy covers, so no empty frame says otherwise beside it. */}
+            {!viewPol && !panelOpen && !(standIn && landed) && (
               <Frame
                 label={
                   decider ? "Rules" : landed ? "No policy decides" : "Rules"
@@ -2388,7 +2456,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
               <motion.section
                 className={`rl-jarvis__panel${landed ? " has-open" : ""}`}
                 data-node="which"
-                aria-label={`Rules in ${decider.name}`}
+                aria-label={`Rules in ${deciderName}`}
                 initial={
                   play
                     ? { clipPath: "inset(0% 100% 0% 0%)", opacity: 0.4 }
@@ -2413,8 +2481,8 @@ export default function JarvisLayout(props: RunLayoutProps) {
                   style={{ height: PANEL_HEAD - 8 }}
                 >
                   <span className="rl-jarvis__kicker">Rules in</span>
-                  <span className="rl-jarvis__paneltitle" title={decider.name}>
-                    <Decode text={decider.name} play={play} ms={400} />
+                  <span className="rl-jarvis__paneltitle" title={deciderName}>
+                    <Decode text={deciderName} play={play} ms={400} />
                   </span>
                   {landed && (
                     <button
@@ -2446,6 +2514,8 @@ export default function JarvisLayout(props: RunLayoutProps) {
                       stepDur={dur}
                       onPeek={onPeek}
                       onUnpeek={onUnpeek}
+                      refusal={r.id === refusalId}
+                      stepUp={r === landing ? stepUpThen : null}
                     />
                   ))}
                 </div>
@@ -2474,7 +2544,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
                 data-jv="outcome"
                 data-card
                 role="group"
-                aria-label={`Decision: ${word}${o.policyName ? `, by ${o.policyName}` : ""}`}
+                aria-label={`Decision: ${word}${standIn ? `, ${o.view.line}` : o.policyName ? `, by ${o.policyName}` : ""}`}
                 initial={play ? { opacity: 0 } : false}
                 animate={{ opacity: 1 }}
                 transition={{ duration: play ? 0.2 : 0 }}
@@ -2650,7 +2720,7 @@ export default function JarvisLayout(props: RunLayoutProps) {
                       >
                         <span className="rl-jarvis__bytext">
                           <span className="rl-jarvis__bypolicy">
-                            {o.policyName}
+                            {standIn ? o.view.line : o.policyName}
                           </span>
                           {byRule && (
                             <span className="rl-jarvis__byrule">{byRule}</span>

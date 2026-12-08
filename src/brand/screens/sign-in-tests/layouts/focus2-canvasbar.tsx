@@ -1,10 +1,21 @@
 import { ArrowLeft, ChevronsDownUp, ShieldAlert, ChevronsUpDown, Columns3, MessageCircleQuestion, PanelRight, Rows3, Square, TextQuote, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import type { ReactNode } from 'react'
+
+import { shows } from '../../../rollout'
 
 import { foldAllWord } from './classic2-model'
 import { EASE_OUT } from './focus-shared'
 import type { FocusView } from './focus2-view'
 import './focus2-canvasbar.css'
+
+/** Break-in attempts at the bar's end, as a quiet function (owner, 7 Dec 2026: "move it"; rollout.ts `breakInLast`). Read once. */
+const BREAK_IN_LAST = shows('breakInLast')
+/** Questions waits for the result, as Break-in attempts does (owner, 7 Dec 2026: "until we get the result inside the canvas
+ *  then only both buttons should visible"; rollout.ts `barToolsAfterResult`). Read once. */
+const TOOLS_AFTER_RESULT = shows('barToolsAfterResult')
+/** The slim simulator's order: Questions · Break-in attempts, then Expand all (rollout `simulatorSlim`). Read once. */
+const SLIM_BAR = shows('simulatorSlim')
 
 /* -----------------------------------------------------------------------------
    THE CANVAS'S OWN BAR, AT ITS FOOT (owner, 5 Oct 2026, pointing at the top row
@@ -56,6 +67,9 @@ export const CANVASBAR_LANE = 760
     (Details too, behind DETAILS_IN_BAR); no pair, no voice, no Back. Measured 578 wide with Details and its words at 1440
     (6 Oct 2026), so about 490 without it, and a step of air either side. */
 export const CANVASBAR_FNS_LANE = 530
+/** What the lens switch adds to that lane (Access checks, spec 5 Dec, 2.2): its five sides at --fs-md, about 410 wide
+    by cases.css's sizes, and a divider, less the Brief toggle it stands in for. */
+export const CANVASBAR_LENS_LANE = 340
 /** The bar's own height (`--space-10`), for the room the view keeps clear under its cards. */
 export const CANVASBAR_H = 40
 /** The line being said: at most this wide, then it ellipses — narrower in a tight lane. */
@@ -68,6 +82,9 @@ export interface Focus2CanvasBarProps {
   onView: (v: FocusView) => void
   /** Draw the Vertical | Horizontal pair. Off while Focus has one view (HORIZONTAL_VIEW, 5 Oct 2026). */
   pair?: boolean
+  /** Access checks' lens switch (spec 5 Dec, 2.2), drawn in the pair's slot. When set, the pair and the bar's own Brief
+      toggle are not drawn: Brief is one of the lenses. */
+  lenses?: ReactNode
   brief: boolean
   onBrief: () => void
   questions: { open: boolean; onToggle: () => void }
@@ -75,6 +92,10 @@ export interface Focus2CanvasBarProps {
   fold?: { any: boolean; can: boolean; onPress: () => void } | null
   /** Break-in attempts on the application, once the run has landed: a prominent press that opens the attempts panel at the right. Null where there are none (the builder). `holes`: some got through, so it is drawn as a warning. */
   breakIn?: { holes: boolean; onPress: () => void } | null
+  /** The run's answer has landed on the canvas: Questions shows from then on, Design only (`barToolsAfterResult`). */
+  landed?: boolean
+  /** The bar's own Brief toggle; off where the page head holds it (`simulatorSlim`). */
+  briefButton?: boolean
   /** Details, once the run has landed: the policy that decided — or the application, when none did — in the page's
       right-hand panel, where every name on the run can be read without leaving (inspect-model.ts). A place, not a toggle. */
   details?: { onPress: () => void } | null
@@ -107,7 +128,8 @@ const SIDES: readonly ViewSide[] = [
   { key: 'horizontal', icon: Columns3, word: 'Horizontal' },
 ]
 
-export function Focus2CanvasBar({ view, onView, pair = true, breakIn = null, details = null, brief, onBrief, questions, fold = null, onBack, backAfter, voice, narrow, tight, reduced, left, right, bottom }: Focus2CanvasBarProps) {
+export function Focus2CanvasBar({ landed = true, briefButton = true, view, onView, pair = true, lenses, breakIn = null, details = null, brief, onBrief, questions, fold = null, onBack, backAfter, voice, narrow, tight, reduced, left, right, bottom }: Focus2CanvasBarProps) {
+  const showQ = !TOOLS_AFTER_RESULT || landed
   const said = voice?.line ?? null
   const move = { duration: reduced ? 0 : 0.24, ease: EASE_OUT }
   return (
@@ -135,7 +157,7 @@ export function Focus2CanvasBar({ view, onView, pair = true, breakIn = null, det
         </AnimatePresence>
         {/* Break-in attempts, first and prominent (owner, 5 Oct 2026: "move the break-in button to the bottom bar and make it
             prominent; on click open the right side tab"): it opens the attempts panel, which is a place, not a toggle. */}
-        {breakIn && (
+        {breakIn && !BREAK_IN_LAST && (
           <>
             <button
               type="button"
@@ -152,8 +174,13 @@ export function Focus2CanvasBar({ view, onView, pair = true, breakIn = null, det
           </>
         )}
         {/* One always pressed. Over the cards one at a time Horizontal stays pressed: they are not a view. Not drawn
-            while Focus has one view (HORIZONTAL_VIEW off, 5 Oct 2026). */}
-        {pair && (
+            while Focus has one view (HORIZONTAL_VIEW off, 5 Oct 2026). Access checks' lenses take its slot. */}
+        {lenses ? (
+          <>
+            {lenses}
+            <span className="f2cb__div" aria-hidden />
+          </>
+        ) : pair && (
         <>
         <span className="f2cb__pair" role="group" aria-label="View">
           {SIDES.map((v) => {
@@ -177,17 +204,39 @@ export function Focus2CanvasBar({ view, onView, pair = true, breakIn = null, det
             )
           })}
         </span>
-        <span className="f2cb__div" aria-hidden />
+        {(showQ || details) && <span className="f2cb__div" aria-hidden />}
         </>
         )}
-        <button type="button" className={`f2cb__btn f2cb__fn${brief ? ' is-on' : ''}`} data-fn="brief" aria-label={narrow ? 'Brief' : undefined} aria-pressed={brief} title={brief ? 'Hide the brief' : 'Show the brief'} onClick={onBrief}>
-          <TextQuote size={15} strokeWidth={2} aria-hidden />
-          {!narrow && 'Brief'}
-        </button>
+        {!lenses && briefButton && (
+          <button type="button" className={`f2cb__btn f2cb__fn${brief ? ' is-on' : ''}`} data-fn="brief" aria-label={narrow ? 'Brief' : undefined} aria-pressed={brief} title={brief ? 'Hide the brief' : 'Show the brief'} onClick={onBrief}>
+            <TextQuote size={15} strokeWidth={2} aria-hidden />
+            {!narrow && 'Brief'}
+          </button>
+        )}
+        {showQ && (
         <button type="button" className={`f2cb__btn f2cb__fn f2cb__q${questions.open ? ' is-on' : ''}`} data-fn="questions" aria-label={narrow ? 'Questions' : undefined} aria-pressed={questions.open} title={questions.open ? 'Hide the questions' : 'Show the questions'} onClick={questions.onToggle}>
           <MessageCircleQuestion size={15} strokeWidth={2} aria-hidden />
           {!narrow && 'Questions'}
         </button>
+        )}
+        {/* Questions and Break-in attempts side by side, the bar's two main functions, before Expand all (owner, 7 Dec
+            2026: "Questions and Break-in attempts are two main functions, I want a better position for these two"). */}
+        {breakIn && SLIM_BAR && (
+          <>
+            <span className="f2cb__div" aria-hidden />
+            <button
+              type="button"
+              className={`f2cb__btn f2cb__fn f2cb__breakq${breakIn.holes ? ' is-holes' : ''}`}
+              data-fn="break-in"
+              aria-label={narrow ? 'Break-in attempts' : undefined}
+              title="Review break-in attempts"
+              onClick={breakIn.onPress}
+            >
+              <ShieldAlert size={15} strokeWidth={2} aria-hidden />
+              {!narrow && 'Break-in attempts'}
+            </button>
+          </>
+        )}
         {details && (
           <button type="button" className="f2cb__btn f2cb__fn" data-fn="details" aria-label={narrow ? 'Details' : undefined} title="Policy and rule details" onClick={details.onPress}>
             <PanelRight size={15} strokeWidth={2} aria-hidden />
@@ -216,6 +265,24 @@ export function Focus2CanvasBar({ view, onView, pair = true, breakIn = null, det
                   </span>
                 </span>
               )}
+            </button>
+          </>
+        )}
+        {/* Break-in attempts at the end on Design (owner, 7 Dec 2026: "move it"): a function like the others, quiet; where
+            some attempts got through, only its mark takes the warning's tone. */}
+        {breakIn && BREAK_IN_LAST && !SLIM_BAR && (
+          <>
+            <span className="f2cb__div" aria-hidden />
+            <button
+              type="button"
+              className={`f2cb__btn f2cb__fn f2cb__breakq${breakIn.holes ? ' is-holes' : ''}`}
+              data-fn="break-in"
+              aria-label={narrow ? 'Break-in attempts' : undefined}
+              title="Review break-in attempts"
+              onClick={breakIn.onPress}
+            >
+              <ShieldAlert size={15} strokeWidth={2} aria-hidden />
+              {!narrow && 'Break-in attempts'}
             </button>
           </>
         )}

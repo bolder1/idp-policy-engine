@@ -120,6 +120,12 @@ export interface RunLayoutProps {
   identities?: readonly RunIdentity[]
   /** Switch the canvas to another identity of the same Run (loads its form; never a new Run of the picks). */
   onPickIdentity?: (key: string) => void
+
+  /** The phase host's lens switch: a canvas drawn as a lens puts it at the start of its own dock, and drops step and zoom. */
+  lenses?: ReactNode
+  /** Steps and Brief from the page head (rollout `simulatorSlim`): the chain shown or faded away, the brief shown once the
+      run lands. Absent, the canvas keeps its own Brief toggle. */
+  show?: { steps: boolean; brief: boolean; onSteps?: () => void }
 }
 
 /** One identity of a Run of several: its pick (`key`, a person's id or `group:<id>`), what it is, and its own plan. */

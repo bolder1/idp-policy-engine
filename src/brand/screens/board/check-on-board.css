@@ -1,0 +1,1171 @@
+/* -----------------------------------------------------------------------------
+   TEST SIGN-IN, PLAYED ON THE BOARD (rollout.ts `checkOnBoard`, Design only;
+   BoardCheck.tsx, BoardCheckRun.tsx, CheckBoardResult.tsx).
+
+     .bcr-ground  the test's own ground over the canvas: an accent-tinted dot
+                  grid in an inset frame, with a quiet "Test sign-in" tag
+     .bcr-slider  the form's own panel (TryPanel) in the right-hand track: the
+                  form, the running state, then the result (`.bcrp__*`)
+     .bcr         the run over the board's middle track: the start pill, the
+                  column of the policy's own cards (`.bbr`, board-run.css), the band
+
+   Tokens only, never the brand orange. Nothing here sets a transform: Motion
+   moves the band, the pill, the progress line and the reason's lines; every
+   keyframe below is on a plain element or a pseudo-element, and the running
+   ones play only under `.bcr.is-play` or `.is-pulse`, so a settled run draws
+   its last frame. Every rule is scoped to these classes (or `.bb.is-board-run`),
+   so no other line's screen changes.
+   -------------------------------------------------------------------------- */
+
+/* --- The board under the run: hidden as it was left (check-access.css's `is-checking`, under a name of its own) ---- */
+
+.bb.is-board-run > .bb__stage,
+.bb.is-board-run > .bb__empty { visibility: hidden; }
+.bb.is-board-run > .bb__stage .bb__card .bb__idx__grip { visibility: hidden; }
+
+/* --- The test's ground: the canvas reads as its own place while the test is up ---------------------------------- */
+
+/* A grid item over the middle track, under the stage (positioned) and the run (z-index 1): it never takes a press.
+   Inset from the canvas's edges, so the region's own dots run on round a framed, tinted ground. Its dots follow the
+   pan as the region's do (`--bb-x`, `--bb-y`, `--bb-z`, written on `.bb`), less its inset. */
+.bb > .bcr-ground {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+  border: var(--bw-thin) solid var(--accent-soft-border);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in srgb, var(--accent-soft) 55%, var(--bb-stage));
+  background-image: radial-gradient(circle, var(--accent-soft-border) 1px, transparent 1.4px);
+  background-size: calc(22px * var(--bb-z, 1)) calc(22px * var(--bb-z, 1));
+  background-position: calc(var(--bb-x, 0px) - var(--space-4) - var(--bw-thin)) calc(var(--bb-y, 0px) - var(--space-4) - var(--bw-thin));
+  box-shadow: inset 0 0 0 var(--space-1) color-mix(in srgb, var(--accent-soft) 70%, transparent);
+}
+.bcr-ground .bcr-ground__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--accent);
+}
+
+/* --- The slider: the form's own panel, a grid item of `.bb` as the rule panel is ---------------------------------- */
+
+.bb > .bcr-slider { display: contents; }
+/* Scrolls by wheel, keys and focus, with no bar (owner, 7 Dec 2026: "hide any other visible scrollbar"). */
+.bcr-slider .bb__inspbody { scrollbar-width: none; }
+.bcr-slider .bb__inspbody::-webkit-scrollbar { display: none; }
+
+/* --- The run over the board ----------------------------------------------------------------------------------------- */
+
+.bb > .bcr {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Scrolls by wheel and by the run's own follow, with no bar (owner, 7 Dec 2026: "this extra scroll bar is a little
+     bit ugly, hide it"). */
+  scrollbar-width: none;
+}
+.bb > .bcr::-webkit-scrollbar { display: none; }
+.bcr .bcr__col { position: relative; padding-top: var(--space-8); }
+/* Read by the run, a card is pressed to ring it once landed; while the run plays nothing on it is a target, and its head
+   keeps no fold button. */
+.bcr.is-play .bcr__col .bb__card { cursor: default; }
+.bcr.is-play .bcr__col .bb__acts { visibility: hidden; }
+
+/* The start pill (Board.tsx `bb__start`, its classes as they are): sticky at the top of the canvas, the test's sign-in in
+   the builder's own grammar, its pencil the Change sign-in. A quiet progress line along its foot while the run plays. */
+.bcr .bcr__head {
+  position: sticky;
+  top: var(--space-5);
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-6);
+  pointer-events: none;
+}
+.bcr .bcr__start {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  align-self: auto;
+  max-width: min(calc(100% - var(--space-12)), calc(var(--space-16) * 8));
+  padding-block: var(--space-2);
+  padding-inline-end: var(--space-2);
+}
+.bcr .bcr__start.is-editing { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--focus-halo); }
+.bcr .bcr__startwords { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcr .bcr__startfacts { font-weight: var(--fw-regular); color: var(--text-tertiary); }
+.bcr .bcr__tone { flex: none; display: inline-flex; }
+.bcr .bcr__tone.is-positive { color: var(--fb-positive-fg); }
+.bcr .bcr__tone.is-negative { color: var(--fb-negative-fg); }
+.bcr .bcr__tone.is-notice { color: var(--fb-notice-fg); }
+.bcr .bcr__tone.is-neutral { color: var(--text-tertiary); }
+.bcr .bcr__pencil { flex: none; display: inline-flex; }
+.bcr .bcr__progress {
+  position: absolute;
+  inset-inline: var(--space-8);
+  bottom: 0;
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+}
+.bcr .bcr__progressin { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* The connectors: dashed ahead of the walk, solid as it passes (filled top to bottom), dashed below the card that decided. */
+.bcr .bb__link.is-ahead::before {
+  background: repeating-linear-gradient(to bottom, var(--border-default) 0 var(--space-2), transparent var(--space-2) var(--space-4));
+}
+.bcr.is-play .bb__link.is-taken::before { animation: bcr-link-fill 160ms var(--ease-standard) both; }
+@keyframes bcr-link-fill { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+/* The lock, a little quicker than the Simulator's: the only change to board-run.css's own look. */
+.bcr .bb__card.is-r-lock,
+.bcr .bb__card.is-r-lock > .bb__cardhead,
+.bcr .bb__card.is-r-lock::after { animation-duration: 600ms; }
+
+/* --- The band: the row the run is reading ------------------------------------------------------------------------- */
+
+.bcr .bcr__band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-inline-start: var(--bw-thick) solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  /* Over the card, tinting the row under it without hiding a word: the light console only. */
+  mix-blend-mode: multiply;
+  overflow: hidden;
+}
+/* One sweep across each row as it is read (the span is drawn again for each row, so it plays once per row). */
+.bcr .bcr__sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--accent-soft-border), transparent) no-repeat;
+  background-size: 40% 100%;
+  background-position: 160% 0;
+}
+.bcr.is-play .bcr__sweep { animation: bcr-sweep 320ms var(--ease-standard) 80ms both; }
+@keyframes bcr-sweep {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+
+/* --- A row's mark, and what the sign-in showed beside it ---------------------------------------------------------- */
+
+.bcr .bb__ifrow > .bcr__mk,
+.bcr .bb__ifwho > .bcr__mk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  min-width: 0;
+  max-width: 48%;
+  margin-left: auto;
+}
+.bcr .bcr__mk[data-bcr-mark='wait'] { min-width: var(--space-6); }
+.bcr .bcr__val {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+/* A row that failed: its ✕ in the negative ink on the neutral ground; the row keeps the faint negative ground. */
+.bcr .bcr__mk > .bb__tmark.is-fail { background: var(--fb-neutral-bg); color: var(--fb-negative-fg); }
+.bcr .bb__card.is-open .bb__ifrow.is-cond:has(> .bcr__mk[data-bcr-mark='fail']),
+.bcr .bb__card.is-open .bb__ifwho:has(> .bcr__mk[data-bcr-mark='fail']) { background: var(--fb-negative-bg); }
+/* The ticks are neutral while the rule is read; on the card that decides they take its tone together, top to bottom. */
+.bcr .bcr__mk > .bb__tmark.is-pass {
+  transition: background-color 120ms var(--ease-standard), color 120ms var(--ease-standard);
+  transition-delay: calc(var(--bcr-i, 0) * 30ms);
+}
+.bcr .bb__card.is-r-decided .bcr__mk > .bb__tmark.is-pass { background: var(--bbr-ground); color: var(--bbr-fg); }
+
+/* --- The result, in the slider ------------------------------------------------------------------------------------ */
+
+.bcrp__body { min-height: 0; display: flex; flex-direction: column; gap: var(--space-6); }
+
+/* The hero: the decision large, in its tone, on the tone's own soft ground; person → app; the deciding rule. */
+.bcrp__body .bcrp__hero {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  border: var(--bw-thin) solid var(--fb-neutral-border);
+  border-radius: var(--radius-lg);
+  background: var(--fb-neutral-bg);
+  outline: none;
+}
+.bcrp__body.is-positive .bcrp__hero { border-color: var(--fb-positive-border); background: var(--fb-positive-bg); }
+.bcrp__body.is-negative .bcrp__hero { border-color: var(--fb-negative-border); background: var(--fb-negative-bg); }
+.bcrp__body.is-notice .bcrp__hero { border-color: var(--fb-notice-border); background: var(--fb-notice-bg); }
+.bcrp__body .bcrp__hero:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); }
+.bcrp__body .bcrp__verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+.bcrp__body.is-positive .bcrp__verdict { color: var(--fb-positive-fg); }
+.bcrp__body.is-negative .bcrp__verdict { color: var(--fb-negative-fg); }
+.bcrp__body.is-notice .bcrp__verdict { color: var(--fb-notice-fg); }
+.bcrp__body .bcrp__verdict > svg { flex: none; }
+.bcrp__body .bcrp__route { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; font-size: var(--fs-md); color: var(--text-primary); }
+.bcrp__body .bcrp__side { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.bcrp__body .bcrp__name { min-width: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.bcrp__body .bcrp__arrow { flex: none; color: var(--text-tertiary); }
+.bcrp__body .bcrp__rule,
+.bcrp__body .bcrp__ref { margin: 0; font-size: var(--fs-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* The deciding rule: a press that rings its card on the board. */
+.bcrp__body .bcrp__cite {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.bcrp__body .bcrp__cite > span:not(.bcrp__no) { min-width: 0; overflow-wrap: anywhere; }
+.bcrp__body .bcrp__cite > svg { flex: none; color: var(--text-tertiary); }
+.bcrp__body .bcrp__cite:hover > span { color: var(--text-primary); text-decoration: underline; text-underline-offset: var(--space-1); }
+.bcrp__body .bcrp__cite.is-on > span { color: var(--text-primary); }
+.bcrp__body .bcrp__cite.is-on > svg { color: var(--accent); }
+.bcrp__body .bcrp__cite:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); border-radius: var(--radius-sm); }
+
+/* Why this result: one fold; opened, the reason's lines build one after another. */
+.bcrp__body .bcrp__why { display: grid; gap: var(--space-3); }
+.bcrp__body .bcrp__whyhead { margin: 0; font: inherit; }
+.bcrp__body .bcrp__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.bcrp__body .bcrp__fold:hover { color: var(--accent); }
+.bcrp__body .bcrp__fold:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); }
+.bcrp__body .bcrp__chev { display: inline-flex; color: var(--text-tertiary); }
+.bcrp__body .bcrp__chevin { rotate: 90deg; }
+.bcrp__body .bcrp__lines { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+/* A line: its mark, the row, the sign-in's value, and under the value what the rule asks for. */
+.bcrp__body .bcrp__line {
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(var(--space-14), auto) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken, var(--fb-neutral-bg));
+  font-size: var(--fs-sm);
+}
+.bcrp__body .bcrp__line.is-above { display: block; padding-block: var(--space-2); background: none; color: var(--text-tertiary); }
+.bcrp__body .bcrp__mk {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border-radius: var(--radius-full);
+  background: var(--fb-neutral-bg);
+  color: var(--fb-neutral-fg);
+}
+.bcrp__body .bcrp__mk.is-pass { background: var(--fb-positive-bg); color: var(--fb-positive-fg); }
+.bcrp__body.is-negative .bcrp__mk.is-pass { background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
+.bcrp__body .bcrp__mk.is-fail { background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
+.bcrp__body .bcrp__mk.is-unknown { background: var(--fb-notice-bg); color: var(--fb-notice-fg); }
+.bcrp__body .bcrp__mk.is-then { background: var(--accent-soft); color: var(--accent); }
+.bcrp__body .bcrp__mk.is-fact { background: none; }
+.bcrp__body .bcrp__word { font-size: var(--fs-sm); color: var(--text-tertiary); white-space: nowrap; }
+.bcrp__body .bcrp__said { min-width: 0; font-weight: var(--fw-medium); color: var(--text-primary); overflow-wrap: anywhere; }
+.bcrp__body .bcrp__needs { grid-column: 3; min-width: 0; font-size: var(--fs-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* The sign-in preview: folded, last; the section marks in ink. */
+.bcrp__body .bcrp__seesec .bb__sec__head h3 svg { color: var(--text-tertiary); }
+
+/* While the run plays: the result's shape, quiet. */
+.bcrp__body .bcrp__hero.is-waiting { gap: var(--space-4); }
+.bcrp__body .bcrp__ghost { display: block; height: var(--space-5); border-radius: var(--radius-full); background: var(--border-subtle); }
+.bcrp__body .bcrp__ghost.is-verdict { width: 55%; height: var(--space-8); }
+.bcrp__body .bcrp__ghost.is-route { width: 70%; }
+.bcrp__body .bcrp__ghost.is-rule { width: 45%; }
+.bcrp__body .bcrp__hero.is-pulse .bcrp__ghost { animation: bcrp-pulse 1100ms var(--ease-standard) infinite alternate; }
+@keyframes bcrp-pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+.bcrp__foot { display: flex; gap: var(--space-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bcr .bcr__sweep,
+  .bcr .bb__link.is-taken::before,
+  .bcrp__body .bcrp__hero.is-pulse .bcrp__ghost { animation: none; }
+  .bcr .bcr__mk > .bb__tmark.is-pass { transition: none; }
+}
+
+/* =====================================================================================================================
+   7 Dec 2026, the redo (owner: "this looks sucks… the colour and all"; "still broken and feels useless"). Direction
+   "Graphite frame, marked cards": the builder's own ground and column, one neutral frame, colour only on the deciding
+   card and the panel's hero. No accent blue on the canvas, the pill or the hero (blue stays for focus and editing).
+   ================================================================================================================== */
+
+/* --- The panel ----------------------------------------------------------------------------------------------------- */
+
+/* Nothing touches the slider's edge: the hero, the reason and the preview sit inside the panel's own inset. */
+.bcr-slider .bcrp__body { padding: var(--space-6) var(--space-6) var(--space-8); gap: var(--space-7); }
+.bcrp__body .bcrp__vtile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--space-9);
+  height: var(--space-9);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+}
+.bcrp__body .bcrp__verdict { gap: var(--space-4); line-height: 1.25; overflow-wrap: anywhere; }
+.bcrp__body.is-positive .bcrp__vtile { color: var(--fb-positive-dot); }
+.bcrp__body.is-negative .bcrp__vtile { color: var(--fb-negative-dot); }
+.bcrp__body.is-notice .bcrp__vtile { color: var(--fb-notice-fg); }
+.bcrp__body .bcrp__fold:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: var(--space-1); }
+
+/* A reason line: [the builder's icon or the app's logo] [the row] [the sign-in's value, what the rule asks under it]
+   [its tick]. Separated by a hairline, not tiles, so it scans as one list. */
+.bcrp__body .bcrp__lines { gap: 0; border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcrp__body .bcrp__line {
+  grid-template-columns: calc(var(--space-7) + var(--space-4)) minmax(var(--space-14), auto) minmax(0, 1fr) var(--space-6);
+  align-items: center;
+  column-gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.bcrp__body .bcrp__line.is-above { border-bottom: 0; padding-block: var(--space-4); }
+.bcrp__body .bcrp__tile {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-7) + var(--space-4));
+  height: calc(var(--space-7) + var(--space-4));
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  border: var(--bw-thin) solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.bcrp__body .bcrp__tile.is-app { background: var(--surface-raised); border-color: var(--border-default); }
+.bcrp__body .bcrp__word { color: var(--text-tertiary); }
+.bcrp__body .bcrp__said { display: grid; gap: var(--space-1); font-size: var(--fs-md); }
+.bcrp__body .bcrp__said > .bcrp__needs { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--text-secondary); }
+.bcrp__body .bcrp__mk { width: var(--space-6); height: var(--space-6); justify-self: end; }
+.bcrp__body .bcrp__mk.is-then { background: none; color: var(--text-tertiary); }
+.bcrp__body .bcrp__line.is-fail .bcrp__said { color: var(--fb-negative-fg); }
+
+/* The preview's heading: icon, words, chevron, spaced (it was jammed). */
+.bcrp__body .bcrp__seesec .bb__sec__head h3 { display: inline-flex; align-items: center; gap: var(--space-3); }
+.bcrp__body .bcrp__seesec .bb__sec__head h3 > svg { flex: none; width: var(--space-6); height: var(--space-6); }
+
+/* --- The board, graphite ------------------------------------------------------------------------------------------- */
+
+/* The frame: a hairline round the canvas, no tint, no dots of its own, no tag. */
+.bb > .bcr-ground.is-graphite {
+  margin: var(--space-3);
+  padding: 0;
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The pill: the builder's own, the test's words; the progress line in neutral ink. */
+.bcr.is-graphite .bcr__start { display: inline-flex; align-items: center; gap: var(--space-4); max-width: min(100%, calc(var(--space-16) * 8)); }
+.bcr.is-graphite .bcr__flask { flex: none; color: var(--text-tertiary); }
+.bcr.is-graphite .bcr__words { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.bcr.is-graphite .bcr__sentence { flex: none; white-space: nowrap; color: var(--text-secondary); }
+.bcr.is-graphite .bcr__sentence b { color: var(--text-primary); font-weight: var(--fw-semibold); }
+.bcr.is-graphite .bcr__facts { display: flex; flex-wrap: wrap; min-width: 0; height: 1lh; overflow: hidden; color: var(--text-tertiary); white-space: nowrap; }
+.bcr.is-graphite .bcr__progress { background: var(--border-subtle); }
+.bcr.is-graphite .bcr__progressin { background: var(--text-secondary); }
+
+/* The reading band: neutral, no accent. */
+.bcr.is-graphite .bcr__band {
+  border-inline-start-color: var(--border-strong);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  mix-blend-mode: normal;
+}
+.bcr.is-graphite .bcr__sweep { background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-raised) 60%, transparent), transparent); }
+
+/* The taken path in neutral ink; the link into the card that decided takes its tone. */
+.bcr.is-graphite .bb__link.is-taken::before { background: var(--border-strong); width: var(--bw-thick); }
+
+/* The card being read. */
+.bcr.is-graphite .bb__card.is-r-reading { border-color: var(--border-strong); box-shadow: var(--el-mid); }
+
+/* The card that decided, kept after landing: its edge, head and index in its tone. */
+.bcr.is-graphite .bb__card.is-r-decided {
+  position: relative;
+  border: var(--bw-default) solid var(--bbr-edge);
+  box-shadow: var(--el-mid);
+  transition: border-color 200ms var(--ease-standard), background-color 200ms var(--ease-standard);
+}
+.bcr.is-graphite .bb__card.is-r-decided > .bb__cardhead { background: var(--bbr-ground); transition: background-color 200ms var(--ease-standard); }
+.bcr.is-graphite .bb__card.is-r-decided .bb__idx { background: var(--surface-raised); color: var(--bbr-fg); }
+.bcr.is-graphite .bb__card.is-r-decided .bb__titlebtn strong { color: var(--bbr-fg); font-weight: var(--fw-semibold); }
+.bcr.is-graphite .bcr__edge {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: var(--space-2);
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+  background: var(--bbr-hit);
+  pointer-events: none;
+}
+
+/* A rule read and missed: plain, its failing row tinted with an inset bar. */
+.bcr.is-graphite .bb__card.is-r-miss { box-shadow: none; }
+.bcr.is-graphite .bb__card.is-r-miss .bb__titlebtn strong { color: var(--text-secondary); font-weight: var(--fw-medium); }
+.bcr.is-graphite .bb__card.is-open .bb__ifrow:has(> .bcr__mk[data-bcr-mark='fail']),
+.bcr.is-graphite .bb__card.is-open .bb__ifwho:has(> .bcr__mk[data-bcr-mark='fail']) { box-shadow: inset var(--space-1) 0 0 var(--fb-negative-dot); }
+
+/* Not reached: sunken, dashed, quiet ink; "Not reached" at the head's end. Colour and stroke, never opacity. */
+.bcr.is-graphite .bb__card.is-r-not-reached {
+  position: relative;
+  background: var(--surface-sunken);
+  border: var(--bw-thin) dashed var(--border-default);
+  box-shadow: none;
+}
+.bcr.is-graphite .bb__card.is-r-not-reached > .bb__cardhead { background: transparent; }
+.bcr.is-graphite .bb__card.is-r-not-reached .bb__titlebtn strong { color: var(--text-tertiary); font-weight: var(--fw-regular); }
+.bcr.is-graphite .bb__card.is-r-not-reached .bb__idx { background: var(--surface-inset); color: var(--text-tertiary); }
+.bcr.is-graphite .bcr__nr {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-6);
+  z-index: 1;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+/* A row's value against the rule's: the sign-in's value legible (12px floor up to small), the marks in one column. */
+.bcr.is-graphite .bcr__mk.is-g { display: inline-flex; align-items: center; gap: var(--space-3); max-width: 52%; margin-left: auto; }
+.bcr.is-graphite .bcr__mk.is-g .bcr__val { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+.bcr.is-graphite .bcr__mk.is-g .bcr__val.is-none { color: var(--text-tertiary); font-weight: var(--fw-regular); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='fail'] .bcr__val { color: var(--fb-negative-fg); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='unknown'] .bcr__val { color: var(--text-tertiary); }
+.bcr.is-graphite .bcr__track { flex: none; display: inline-grid; place-items: center; width: var(--space-6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bcr.is-graphite .bb__card.is-r-decided,
+  .bcr.is-graphite .bb__card.is-r-decided > .bb__cardhead { transition: none; }
+}
+
+/* --- The running state (owner: "the loader can be better") -------------------------------------------------------- */
+.bcrp__body .bcrp__wait { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-sunken); }
+.bcrp__body .bcrp__waithead { display: flex; align-items: center; gap: var(--space-4); margin: 0; font-size: var(--fs-lg, var(--fs-md)); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bcrp__body .bcrp__spin {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  border: var(--bw-thick) solid var(--border-default);
+  border-top-color: var(--text-secondary);
+}
+.bcrp__body .bcrp__waitlist { margin: 0; padding: 0; list-style: none; display: grid; border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcrp__body .bcrp__waitrow {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+}
+.bcrp__body .bcrp__waitidx {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-7) + var(--space-2));
+  height: calc(var(--space-7) + var(--space-2));
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+.bcrp__body .bcrp__waitname { min-width: 0; overflow-wrap: anywhere; }
+/* A shimmer passes each rule in turn, top to bottom, on a plain pseudo-element. */
+.bcrp__body .bcrp__waitlist.is-live .bcrp__waitrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text-primary) 5%, transparent), transparent) no-repeat;
+  background-size: 45% 100%;
+  background-position: -60% 0;
+  animation: bcrp-wait 1400ms var(--ease-standard) infinite;
+  animation-delay: calc(var(--i, 0) * 220ms);
+  pointer-events: none;
+}
+@keyframes bcrp-wait { 0% { background-position: -60% 0; } 60%, 100% { background-position: 160% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .bcrp__body .bcrp__waitlist.is-live .bcrp__waitrow::after { animation: none; display: none; }
+}
+
+/* --- Second look (owner, 7 Dec 2026: "both look awful") ------------------------------------------------------------ */
+/* The card that decided: its tone border, a light head, no stripe. */
+.bcr.is-graphite .bb__card.is-r-decided { border-width: var(--bw-thin); }
+.bcr.is-graphite .bb__card.is-r-decided > .bb__cardhead { background: color-mix(in srgb, var(--bbr-ground) 70%, var(--surface-raised)); }
+.bcr.is-graphite .bb__card.is-r-decided .bb__idx { background: var(--bbr-ground); color: var(--bbr-fg); }
+.bcr.is-graphite .bb__card.is-r-decided .bb__titlebtn strong { color: var(--text-primary); }
+/* The sign-in's value beside the rule's: a hairline between them, quieter type, so the rule stays the subject. */
+.bcr.is-graphite .bcr__mk.is-g { padding-left: var(--space-5); border-left: var(--bw-thin) solid var(--border-subtle); }
+.bcr.is-graphite .bcr__mk.is-g .bcr__val { font-weight: var(--fw-regular); color: var(--text-secondary); }
+/* The pill's facts drop whole: each fact keeps its words, the row wraps out of sight. */
+.bcr.is-graphite .bcr__facts { white-space: normal; }
+.bcr.is-graphite .bcr__fact { white-space: nowrap; }
+
+/* --- The hero, roomy (owner, 7 Dec 2026: "this is the main card, make it spacious, the layout better") ------------- */
+/* Two zones in one card: the decision on its tone, then the facts on white in a two-column grid. */
+.bcr-slider .bcrp__body .bcrp__hero { display: block; padding: 0; gap: 0; overflow: hidden; }
+.bcrp__body .bcrp__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-8) var(--space-7);
+}
+.bcrp__body .bcrp__top .bcrp__verdict { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: 1.2; }
+.bcrp__body .bcrp__top .bcrp__vtile { width: var(--space-10); height: var(--space-10); }
+.bcrp__body .bcrp__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7) var(--space-8);
+  margin: 0;
+  padding: var(--space-7) var(--space-8) var(--space-8);
+  background: var(--surface-raised);
+  border-top: var(--bw-thin) solid var(--fb-neutral-border);
+}
+.bcrp__body.is-positive .bcrp__facts { border-top-color: var(--fb-positive-border); }
+.bcrp__body.is-negative .bcrp__facts { border-top-color: var(--fb-negative-border); }
+.bcrp__body.is-notice .bcrp__facts { border-top-color: var(--fb-notice-border); }
+.bcrp__body .bcrp__fact { display: grid; gap: var(--space-3); min-width: 0; }
+.bcrp__body .bcrp__fact > dt { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.bcrp__body .bcrp__fact > dd { display: flex; align-items: center; gap: var(--space-4); min-width: 0; margin: 0; font-size: var(--fs-md); color: var(--text-primary); }
+.bcrp__body .bcrp__fact .bcrp__name { font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.bcrp__body .bcrp__theni { flex: none; color: var(--text-secondary); }
+.bcrp__body .bcrp__fact .bcrp__cite { gap: var(--space-4); font-size: var(--fs-md); color: var(--text-primary); }
+.bcrp__body .bcrp__no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: var(--space-8);
+  height: var(--space-8);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fb-neutral-bg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+.bcrp__body.is-positive .bcrp__no { background: var(--fb-positive-bg); color: var(--fb-positive-fg); }
+.bcrp__body.is-negative .bcrp__no { background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
+.bcrp__body .bcrp__hero > .bcrp__ref { padding: 0 var(--space-8) var(--space-6); background: var(--surface-raised); }
+/* The panel's sections keep their height: the body scrolls, nothing is squeezed (the hero's facts were cut). */
+.bcr-slider .bcrp__body > * { flex-shrink: 0; }
+/* The hero takes focus for the screen reader as it lands; it is not a control, so no ring. */
+.bcrp__body .bcrp__hero:focus,
+.bcrp__body .bcrp__hero:focus-visible { outline: none; }
+/* "needs …" under the value, in the value's own column. */
+.bcrp__body .bcrp__said > .bcrp__needs { grid-column: auto; }
+
+/* --- 7 Dec 2026, owner: "the simulator animation looks terrible… the selected card looks AI generic, just green at the
+   top with no proper border radius". Graphite only. The corner brackets go (their square stubs never matched the card's
+   radius); the deciding card locks with one soft halo that follows its radius; once landed it keeps a quiet ring in its
+   tone and a white head, the index chip carrying the colour. The reading band loses its left bar. --- */
+.bcr.is-graphite .bb__card.is-r-lock::after { display: none; }
+.bcr.is-graphite .bb__card.is-r-lock { animation: bcr-g-lock 640ms var(--ease-standard) both; }
+.bcr.is-graphite .bb__card.is-r-lock > .bb__cardhead { animation: none; }
+@keyframes bcr-g-lock {
+  0% { border-color: var(--border-strong); box-shadow: var(--el-mid), 0 0 0 0 color-mix(in srgb, var(--bbr-hit) 28%, transparent); }
+  45% { border-color: var(--bbr-hit); box-shadow: var(--el-mid), 0 0 0 var(--space-3) color-mix(in srgb, var(--bbr-hit) 10%, transparent); }
+  100% { border-color: var(--bbr-edge); box-shadow: var(--el-mid), 0 0 0 var(--space-2) var(--bbr-ground); }
+}
+.bcr.is-graphite .bb__card.is-r-decided {
+  border: var(--bw-thin) solid var(--bbr-edge);
+  box-shadow: var(--el-mid), 0 0 0 var(--space-2) var(--bbr-ground);
+}
+.bcr.is-graphite .bb__card.is-r-decided > .bb__cardhead { background: transparent; }
+.bcr.is-graphite .bb__card.is-r-decided .bb__idx { background: var(--bbr-ground); color: var(--bbr-fg); box-shadow: inset 0 0 0 var(--bw-thin) var(--bbr-edge); }
+.bcr.is-graphite .bb__card.is-r-decided .bb__titlebtn strong { color: var(--text-primary); font-weight: var(--fw-semibold); }
+.bcr.is-graphite .bb__card.is-r-reading { transition: border-color 160ms var(--ease-standard), box-shadow 160ms var(--ease-standard); }
+.bcr.is-graphite .bcr__band {
+  border-inline-start: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcr.is-graphite .bb__card.is-r-lock { animation: none; }
+}
+
+/* --- The loader: the result's shape, greyed, one slow shimmer; no words (owner, 7 Dec 2026). --- */
+.bcr-slider .bcrp__body.bcrp__skel { gap: var(--space-7); }
+.bcrp__skel .bcrp__sk {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.bcrp__skel.is-live .bcrp__sk {
+  background-image: linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--surface-raised) 85%, transparent) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: bcrp-sk 1400ms var(--ease-standard) infinite;
+}
+@keyframes bcrp-sk { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.bcrp__skel .bcrp__skhero { border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.bcrp__skel .bcrp__sktop { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-8); background: var(--surface-inset); }
+.bcrp__skel .bcrp__skcol { display: grid; gap: var(--space-3); flex: 1 1 auto; min-width: 0; }
+.bcrp__skel .bcrp__sk--tile { flex: none; width: var(--space-12); height: var(--space-12); border-radius: var(--radius-full); background-color: var(--surface-raised); }
+.bcrp__skel .bcrp__sk--title { width: 58%; height: var(--space-7); }
+.bcrp__skel .bcrp__sk--sub { width: 34%; height: var(--space-4); }
+.bcrp__skel .bcrp__skfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7) var(--space-8); padding: var(--space-7) var(--space-8) var(--space-8); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcrp__skel .bcrp__skfact { display: grid; gap: var(--space-3); }
+.bcrp__skel .bcrp__skfact:nth-child(n + 3) { grid-column: 1 / -1; }
+.bcrp__skel .bcrp__sk--label { width: 30%; height: var(--space-4); }
+.bcrp__skel .bcrp__sk--value { width: 62%; height: var(--space-5); }
+.bcrp__skel .bcrp__sklines { display: grid; }
+.bcrp__skel .bcrp__sk--head { width: 34%; height: var(--space-5); margin-bottom: var(--space-5); }
+.bcrp__skel .bcrp__skline { display: flex; align-items: center; gap: var(--space-5); padding-block: var(--space-5); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcrp__skel .bcrp__sk--icon { flex: none; width: var(--space-9, var(--space-8)); height: var(--space-9, var(--space-8)); border-radius: var(--radius-md); }
+.bcrp__skel .bcrp__sk--word { flex: none; width: var(--space-12); height: var(--space-4); }
+.bcrp__skel .bcrp__sk--said { height: var(--space-5); }
+.bcrp__skel .bcrp__sk--needs { width: 44%; height: var(--space-4); }
+.bcrp__skel .bcrp__sk--mark { flex: none; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-full); }
+@media (prefers-reduced-motion: reduce) {
+  .bcrp__skel.is-live .bcrp__sk { animation: none; background-image: none; }
+}
+
+/* --- Hero facts: Decided by and Asked for each take the full row (owner, 7 Dec 2026). --- */
+.bcrp__body .bcrp__fact.is-wide { grid-column: 1 / -1; }
+
+/* The pill's run line: a hairline inside its rounded ends, not an underline (owner, 7 Dec 2026). */
+.bcr.is-graphite .bcr__progress { inset-inline: var(--space-10); height: var(--bw-thick); background: transparent; }
+.bcr.is-graphite .bcr__progressin { background: var(--border-strong); }
+
+/* The start pill never wider than the canvas (owner, 7 Dec 2026: "this part is broken"): it shrinks, the sentence
+   ellipsises and the facts drop first. */
+.bcr.is-graphite .bcr__start { min-width: 0; max-width: min(calc(100% - var(--space-8)), calc(var(--space-16) * 8)); }
+.bcr.is-graphite .bcr__words { flex: 0 1 auto; overflow: hidden; }
+.bcr.is-graphite .bcr__sentence { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bcr.is-graphite .bcr__facts { flex: 0 100 auto; }
+
+/* =====================================================================================================================
+   Test sign-in's looks (rollout `testPanelLooks`, Design only; owner, 7 Dec 2026). After a run the form folds into the
+   sign-in's summary; the loader and the result sit under it. Scoped to `.sit-stack` / `.sit-sum` / `.bcr-look` and the
+   hero's `is-look-*`, so the swap (and every other line) draws as before.
+   ===================================================================================================================== */
+
+/* The Panel look dropdown, beside the title. */
+.bcr-slider .bcr-look { margin-inline-start: auto; display: inline-flex; }
+.bcr-slider .bcr-look + .bb__act { margin-inline-start: var(--space-2); }
+
+/* The stacked body: the sign-in, then what the run said. The body scrolls; the folded sign-in stays put at its top. */
+.bcr-slider .sit-stack { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6); }
+.bcr-slider .sit-stack > * { flex-shrink: 0; }
+.bcr-slider .sit-stack__form, .bcr-slider .sit-sum__fold { overflow: hidden; }
+.bcr-slider .sit-stack__below { display: flex; flex-direction: column; min-width: 0; }
+.bcr-slider .sit-stack__below > .bcrp__body { padding: 0; overflow: visible; }
+/* While the form is open again, the result under it is of the run before: quieter until Run. */
+.bcr-slider .sit-stack.is-open .sit-stack__below { opacity: 0.5; }
+.bcr-slider .sit-stack__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bcr-slider .sit-sum__toggle { flex: none; display: inline-flex; margin-inline-start: auto; }
+
+/* The sign-in card: the list folded, or the form opened under the same head. */
+.bcr-slider .sit-sum { border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.bcr-slider .sit-sum__text { min-width: 0; overflow-wrap: anywhere; }
+.bcr-slider .sit-sum__as { color: var(--text-tertiary); font-weight: var(--fw-regular); }
+.bcr-slider .sit-sum .is-unset, .bcr-slider .sit-sum .is-unset dd { color: var(--text-tertiary); }
+
+/* list: a labelled list, one fact a line, hairlines between. */
+.bcr-slider .sit-sum.is-list { overflow: hidden; transition: border-color var(--dur-fast, 120ms) ease; }
+.bcr-slider .sit-sum__head { display: flex; align-items: center; gap: var(--space-4); min-height: var(--space-11, 44px); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6); }
+.bcr-slider .sit-sum__rows { padding: 0 var(--space-6) var(--space-2); }
+/* Open: the card is the form's frame; its sections sit flush under the head, with one hairline between. */
+.bcr-slider .sit-sum.is-open { border-color: var(--border-default, var(--border-subtle)); }
+.bcr-slider .sit-sum.is-open .sit-stack__form { border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .sit-sum.is-open .sit-stack__form .bb__sec:first-child { border-top: 0; }
+.bcr-slider .sit-sum__rows { margin: 0; display: grid; }
+.bcr-slider .sit-sum__row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5); align-items: center; padding-block: var(--space-4); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .sit-sum__row > dt { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); color: var(--text-secondary); }
+.bcr-slider .sit-sum__row > dt > svg { flex: none; color: var(--text-tertiary); }
+.bcr-slider .sit-sum__row > dd { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+
+/* --- The result's head in the stacked looks: no circle. --- */
+/* list: the result as steps — the rule, what was asked, then the decision — on one guide line. */
+.bcr-slider .bcrp__hero.is-look-list { padding: var(--space-6) var(--space-7); background: var(--surface-raised); }
+.bcr-slider .bcrp__steps { position: relative; display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.bcr-slider .bcrp__steps::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-5);
+  inset-inline-start: calc(var(--space-9) / 2 - var(--bw-thin) / 2);
+  border-inline-start: var(--bw-thin) solid var(--border-default);
+}
+.bcr-slider .bcrp__step { position: relative; display: grid; grid-template-columns: var(--space-9) minmax(0, 1fr); column-gap: var(--space-5); align-items: center; }
+.bcr-slider .bcrp__stepmk {
+  grid-row: span 2;
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-9);
+  height: var(--space-9);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+.bcr-slider .bcrp__steplabel { font-size: var(--fs-sm); color: var(--text-tertiary); }
+.bcr-slider .bcrp__stepval { display: flex; align-items: center; gap: var(--space-3); min-width: 0; font-size: var(--fs-md); color: var(--text-primary); }
+.bcr-slider .bcrp__step.is-verdict .bcrp__stepmk { grid-row: auto; }
+.bcr-slider .bcrp__step.is-verdict .bcrp__verdict { margin: 0; font-size: var(--fs-xl, var(--fs-lg)); font-weight: var(--fw-semibold); }
+.bcr-slider .bcrp__body.is-positive .bcrp__stepmk.is-tone { border-color: var(--fb-positive-border); background: var(--fb-positive-bg); color: var(--fb-positive-fg); }
+.bcr-slider .bcrp__body.is-negative .bcrp__stepmk.is-tone { border-color: var(--fb-negative-border); background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
+.bcr-slider .bcrp__body.is-notice .bcrp__stepmk.is-tone { border-color: var(--fb-notice-border); background: var(--fb-notice-bg); color: var(--fb-notice-fg); }
+.bcr-slider .bcrp__body.is-positive .bcrp__step.is-verdict .bcrp__verdict { color: var(--fb-positive-fg); }
+.bcr-slider .bcrp__body.is-negative .bcrp__step.is-verdict .bcrp__verdict { color: var(--fb-negative-fg); }
+.bcr-slider .bcrp__body.is-notice .bcrp__step.is-verdict .bcrp__verdict { color: var(--fb-notice-fg); }
+
+/* The skeleton in the stacked looks: no circle, no person or application. */
+.bcrp__skel:not(.is-look-swap) .bcrp__sk--tile { display: none; }
+.bcrp__skel:not(.is-look-swap) .bcrp__skfact:nth-child(-n + 2) { display: none; }
+.bcrp__skel:not(.is-look-swap) .bcrp__sktop { padding-block: var(--space-6); }
+.bcr-slider .sit-stack__below > .bcrp__skel { padding: 0; }
+
+/* Audit, 7 Dec 2026: the rule's own value chip never cut mid-word (the sign-in's value drops to its own line), and
+   avatar initials at the 12px floor. */
+.bcr.is-graphite .bb__ifrow.is-cond { flex-wrap: wrap; row-gap: var(--space-2); }
+.bcr.is-graphite .bb__ifrow.is-cond > .bb__ifchip.is-val { flex: none; }
+.bcr-slider .bcrp__fact .bx-face,
+.bcr-slider .sit-sum .bx-face.is-sm,
+.bcr.is-graphite .bcr__start .bx-face { font-size: var(--fs-xs); letter-spacing: 0; }
+.bcr-slider .bcrp__foot { padding-inline: var(--space-6); }
+.bcrp__body .bcrp__fact .bcrp__rule { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bcr.is-graphite .bcr__facts { column-gap: var(--space-2); }
+.bcr-slider .bb__act:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--bw-thick); }
+
+/* The run's card heads as the builder's (owner, 7 Dec 2026): one line, the standing as a pill at its end, centred on
+   the head; the pill family's own shape. */
+.bcr.is-graphite .bcr__nr.is-pill {
+  top: var(--space-5);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-8);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-tertiary);
+}
+.bcr.is-graphite .bcr__nr.is-pill.is-miss { pointer-events: auto; cursor: default; color: var(--text-secondary); }
+.bcr.is-graphite .bcr__nr.is-pill.is-miss > svg { color: var(--fb-negative-fg); }
+/* The hero takes focus only so the verdict is read first: no ring on a container that is not a control. */
+.bcr-slider .bcrp__body .bcrp__hero[tabindex='-1']:focus { outline: none; box-shadow: none; }
+
+/* Test sign-in, Design only (owner, 7 Dec 2026: "bring back the application select, disabled, with all the applications
+   attached"): the picker's trigger, greyed, holding every application the policy is on. */
+.bcr-slider .sit-appsfixed { flex-wrap: wrap; height: auto; min-height: var(--space-10, 40px); row-gap: var(--space-2); column-gap: var(--space-5); padding-block: var(--space-2); cursor: not-allowed; background: var(--surface-sunken); color: var(--text-secondary); }
+.bcr-slider .sit-appsfixed__app { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-sm); }
+
+/* The run's start as a card head (Design only, Graphite; owner, 7 Dec 2026): the cards' width and surface, the flask in
+   the number's tile, one status pill at the end. Replaces the sentence pill, whose who and where the panel already says. */
+.bcr.is-graphite .bcr__startcard {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(var(--bb-card), calc(100% - var(--space-12)));
+  min-height: var(--space-11);
+  padding: var(--space-3) var(--space-4);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low, none);
+}
+.bcr.is-graphite .bcr__startcard.is-editing { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--focus-halo); }
+.bcr.is-graphite .bcr__startmk {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.bcr.is-graphite .bcr__starttitle { flex: 1 1 auto; min-width: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcr.is-graphite .bcr__startstate { position: static; flex: none; }
+.bcr.is-graphite .bcr__startcard .bcr__progress { position: absolute; inset-inline: 0; bottom: 0; }
+
+/* --- Test sign-in's two parts (Design only; owner, 7 Dec 2026): the sign-in and the result, each with its own heading.
+   The sign-in folds like Why this result: the heading is the toggle and the form is what folds. --- */
+.bcr-slider .sit-stack { gap: var(--space-7); }
+.bcr-slider .sit-part { display: grid; gap: var(--space-4); min-width: 0; }
+.bcr-slider .sit-part__head { display: flex; align-items: center; gap: var(--space-4); min-width: 0; margin: 0; font: inherit; }
+.bcr-slider .sit-part__fold {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.bcr-slider .sit-part__fold:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: var(--space-1); }
+.bcr-slider .sit-part__fold:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); }
+.bcr-slider .sit-part__chev { display: inline-flex; color: var(--text-tertiary); }
+.bcr-slider .sit-part__peek { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; margin-inline-start: auto; font-size: var(--fs-sm); color: var(--text-secondary); }
+.bcr-slider .sit-part__peek .bx-face { font-size: var(--fs-xs); letter-spacing: 0; }
+.bcr-slider .sit-part__peektext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The form sits in a card of its own, so it never reads as part of the result under it. */
+.bcr-slider .sit-part.is-signin .sit-stack__form { border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.bcr-slider .sit-part.is-signin .sit-stack__form .bb__sec:first-child { border-top: 0; }
+.bcr-slider .sit-part.is-signin:not(.is-open) { padding-bottom: var(--space-5); border-bottom: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .sit-part__label { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+/* While the sign-in is open again, the result is of the run before: quieter until Run. */
+.bcr-slider .sit-stack.is-open .sit-part.is-result { opacity: 0.5; }
+.bcr-slider .sit-stack.is-open .sit-stack__below { opacity: 1; }
+
+/* The guide line draws down as the steps arrive, and the decision's mark rings once as it lands. */
+.bcr-slider .bcrp__steps.is-live::before { transform-origin: top; animation: bcrp-guide 0.5s 0.08s cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes bcrp-guide { from { scale: 1 0; } to { scale: 1 1; } }
+.bcr-slider .bcrp__steps.is-live .bcrp__stepmk.is-tone { position: relative; }
+.bcr-slider .bcrp__steps.is-live .bcrp__stepmk.is-tone::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--bw-thin) * -1);
+  border-radius: inherit;
+  border: var(--bw-thick) solid currentColor;
+  opacity: 0;
+  animation: bcrp-ring 0.7s 0.62s ease-out both;
+  pointer-events: none;
+}
+@keyframes bcrp-ring { 0% { opacity: 0.55; scale: 1; } 100% { opacity: 0; scale: 1.9; } }
+@media (prefers-reduced-motion: reduce) {
+  .bcr-slider .bcrp__steps.is-live::before, .bcr-slider .bcrp__steps.is-live .bcrp__stepmk.is-tone::after { animation: none; }
+}
+
+/* The sign-in that ran, read back in a card under its dropdown; Change sign-in at the card's foot. */
+.bcr-slider .sit-part__details { overflow: hidden; }
+.bcr-slider .sit-part__card { border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.bcr-slider .sit-part__card .sit-sum__rows { padding: var(--space-2) var(--space-6) 0; }
+.bcr-slider .sit-part__card .sit-sum__row:first-child { border-top: 0; }
+.bcr-slider .sit-part__cardfoot { display: flex; justify-content: flex-end; padding: var(--space-4) var(--space-6); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .sit-part.is-signin.is-open { padding-bottom: var(--space-2); border-bottom: 0; }
+
+/* --- The match, under its condition (Design only, Graphite; owner 7 Dec 2026). The sign-in's value takes its own line
+   at the row's start, as one pill: the mark, then the value, tinted by the mark. No divider, no float to the edge:
+   every card reads rule above, evidence below, down one left edge. --- */
+.bcr.is-graphite .bb__ifrow:has(> .bcr__mk.is-g),
+.bcr.is-graphite .bb__ifwho:has(> .bcr__mk.is-g) { flex-wrap: wrap; row-gap: var(--space-2); }
+.bcr.is-graphite .bcr__mk.is-g {
+  flex: 0 0 100%;
+  display: flex;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='wait'] { display: none; }
+.bcr.is-graphite .bcr__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--space-8);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.bcr.is-graphite .bcr__pill .bcr__track { width: auto; }
+.bcr.is-graphite .bcr__pill .bb__tmark { background: transparent; }
+.bcr.is-graphite .bcr__mk.is-g .bcr__pill .bcr__val { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='pass'] .bcr__pill { border-color: var(--fb-positive-border); background: var(--fb-positive-bg); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='pass'] .bb__tmark.is-pass { background: transparent; color: var(--fb-positive-fg); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='fail'] .bcr__pill { border-color: var(--fb-negative-border); background: var(--fb-negative-bg); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='fail'] .bb__tmark.is-fail { background: transparent; color: var(--fb-negative-fg); }
+.bcr.is-graphite .bcr__mk.is-g[data-bcr-mark='fail'] .bcr__pill .bcr__val { color: var(--fb-negative-fg); }
+.bcr.is-graphite .bcr__mk.is-g:is([data-bcr-mark='unknown'], [data-bcr-mark='skipped']) .bcr__pill .bcr__val { color: var(--text-tertiary); font-weight: var(--fw-regular); }
+
+/* Asked for: each factor with its method mark, joined by a quiet arrow (Design only: list look). */
+.bcr-slider .bcrp__meths { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.bcr-slider .bcrp__meth { display: inline-flex; align-items: center; gap: var(--space-1); }
+.bcr-slider .bcrp__meth > svg:not(.bcrp__methsep) { color: var(--text-secondary); }
+.bcr-slider .bcrp__methsep { color: var(--text-tertiary); margin-inline-end: var(--space-1); }
+
+/* The start pill hands straight into card 1, as on the builder (owner, 7 Dec 2026: "what is wrong with this"): the
+   head's margin and the column's top padding stacked a blank gap above the first link. The link itself is the gap. */
+.bcr.is-graphite .bcr__head { margin-bottom: 0; }
+.bcr.is-graphite .bcr__col { padding-top: 0; }
+/* One link's length (24px) from the pill to card 1, the same as between cards; the pill covers the link's top. */
+.bcr.is-graphite .bcr__col { padding-top: var(--space-3); }
+/* No frame of its own over the canvas in test mode (owner, 7 Dec 2026: "can remove the background"): the builder's
+   own ground shows, as when building. */
+.bb > .bcr-ground.is-graphite { border-color: transparent; }
+
+/* The standing rides right after the rule's name, in the title row (owner, 7 Dec 2026), so the fold keeps the row's
+   end as on the builder. */
+.bcr.is-graphite .bb__titlerow > .bcr__nr.is-pill { position: static; flex: none; }
+
+/* Decided by rule: the rule as a small card, the canvas card's number tile and name, pressed to show it there. */
+.bcr-slider .bcrp__cite.is-card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+  text-align: start;
+}
+.bcr-slider .bcrp__cite.is-card:hover { border-color: var(--border-strong); }
+.bcr-slider .bcrp__cite.is-card > svg { flex: none; color: var(--text-tertiary); }
+.bcr-slider .bcrp__cite.is-card .bcrp__no { flex: none; }
+
+/* Expand all / Collapse all on the run, the builder's own button, at the head's end once landed. */
+/* The start pill scrolls with the cards, as on the builder (owner, 7 Dec 2026: "this part sticks to the top… things
+   got overlapped"). */
+.bcr.is-graphite .bcr__head { position: static; padding-top: var(--space-8); }
+.bb > .bcr__dock {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 2;
+  align-self: end;
+  justify-self: end;
+  margin: 0 var(--space-6) var(--space-5) 0;
+}
+.bb > .bcr__dock > .bb__float { position: static; }
+/* A failing row is said by its own pill alone (owner, 7 Dec 2026: "fix the spacing"): no tinted band or edge bar
+   behind it, so every row keeps the builder's spacing and the red is only on the pill. */
+.bcr.is-graphite .bb__card.is-open .bb__ifrow:has(> .bcr__mk[data-bcr-mark='fail']),
+.bcr.is-graphite .bb__card.is-open .bb__ifwho:has(> .bcr__mk[data-bcr-mark='fail']) { background: transparent; box-shadow: none; }
+
+/* The run sits centred in the canvas, as the builder's chain does (owner, 7 Dec 2026: "make it center aligned"); a
+   run taller than the canvas starts at the top and scrolls (`safe`). */
+.bb > .bcr.is-graphite { display: flex; flex-direction: column; justify-content: safe center; }
+.bb > .bcr.is-graphite > .bcr__head, .bb > .bcr.is-graphite > .bcr__col { flex: none; }
+
+/* No rules between the panel's parts or under Why this result (owner, 7 Dec 2026: "remove these extra borders"): the
+   headings and the space set the parts apart. */
+.bcr-slider .sit-part.is-signin:not(.is-open) { border-bottom: 0; }
+.bcr-slider .bcrp__body .bcrp__lines { border-top: 0; }
+.bcr-slider .bcrp__body .bcrp__line { border-bottom: 0; }
+
+/* Sign-in and Why this result as one kind of card (owner, 7 Dec 2026: "a one-liner card like we have in sign-in… those
+   cards can expand to explain the whole part"): folded, the card is one row (the label, its gist on the right, the
+   chevron); open, the rows read under it in the Sign-in summary's grammar. */
+.bcr-slider .is-foldcard { gap: 0; border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.bcr-slider .sit-part.is-signin.is-foldcard { padding: 0; border: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .is-foldcard > h3 { display: block; margin: 0; }
+.bcr-slider .is-foldcard .sit-part__fold,
+.bcr-slider .bcrp__body .is-foldcard .bcrp__fold { display: flex; align-items: center; gap: var(--space-4); width: 100%; min-width: 0; padding: var(--space-4) var(--space-6); border-radius: var(--radius-lg); font-size: var(--fs-md); text-align: start; }
+.bcr-slider .is-foldcard .sit-part__fold:hover,
+.bcr-slider .bcrp__body .is-foldcard .bcrp__fold:hover { color: var(--text-primary); text-decoration: none; background: var(--surface-sunken); }
+.bcr-slider .is-foldcard.is-open .sit-part__fold,
+.bcr-slider .bcrp__body .is-foldcard.is-open .bcrp__fold { border-end-start-radius: 0; border-end-end-radius: 0; }
+.bcr-slider .is-foldcard .sit-part__peek { margin-inline-start: auto; font-weight: var(--fw-regular); }
+.bcr-slider .is-foldcard .sit-part__chev,
+.bcr-slider .is-foldcard .bcrp__chev { flex: none; color: var(--text-tertiary); }
+/* The chevron keeps one place, open or folded: the card's end (owner, 8 Dec 2026: "don't move… fix the chevron position for both"). */
+.bcr-slider .is-foldcard .sit-part__chev,
+.bcr-slider .is-foldcard .bcrp__chev { margin-inline-start: auto; }
+.bcr-slider .is-foldcard .sit-part__peek + .sit-part__chev,
+.bcr-slider .is-foldcard .sit-part__peek + .bcrp__chev { margin-inline-start: 0; }
+.bcr-slider .is-foldcard .sit-part__details .sit-part__card { border: 0; border-top: var(--bw-thin) solid var(--border-subtle); border-radius: 0; background: none; }
+.bcr-slider .bcrp__body .is-foldcard .bcrp__whybody { margin: 0; }
+.bcr-slider .bcrp__body .is-foldcard .bcrp__whyrows { margin: 0; padding: var(--space-2) var(--space-6); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .bcrp__whyrows .sit-sum__row:first-child { border-top: 0; }
+.bcr-slider .bcrp__whyrow > dd { justify-content: space-between; }
+.bcr-slider .bcrp__whyval { display: grid; gap: var(--space-1); min-width: 0; }
+.bcr-slider .bcrp__whyneeds { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--text-tertiary); }
+.bcr-slider .bcrp__whyrow.is-above > dd,
+.bcr-slider .bcrp__whyrow.is-fact > dd { font-weight: var(--fw-regular); color: var(--text-secondary); }
+.bcr-slider .bcrp__whyrow.is-fail .bcrp__whyhas { color: var(--fb-negative-fg); }
+.bcr-slider .bcrp__whyrow .bcrp__mk { flex: none; }
+
+/* Landed, the reading band is gone from the layout too: left where it last stood (opacity 0, absolute), it held the
+   canvas taller than the run and gave a scroll with nothing under it (owner, 7 Dec 2026: "why this extra scroll"). */
+.bb > .bcr.is-graphite.is-landed .bcr__band { display: none; }
+
+/* Why this result opens on its brief: the run said as one sentence, who, what and why (owner, 7 Dec 2026: "add a brief
+   here about why this result and how we got it"), then the checks row by row. */
+.bcr-slider .bcrp__body .is-foldcard .bcrp__whybrief { margin: 0; padding: var(--space-5) var(--space-6) var(--space-4); border-top: var(--bw-thin) solid var(--border-subtle); font-size: var(--fs-sm); color: var(--text-primary); }
+.bcr-slider .bcrp__body .is-foldcard .bcrp__whybrief + .bcrp__whyrows { border-top: var(--bw-thin) dashed var(--border-subtle); }
+
+/* The result's story (owner, 8 Dec 2026: "the result should be smarter"): under the verdict, a rule above it. */
+.bcr-slider .bcrp__hero .bcrp__story { margin: var(--space-5) 0 0; padding-top: var(--space-5); border-top: var(--bw-thin) solid var(--border-subtle); font-size: var(--fs-sm); color: var(--text-secondary); }
+/* The deny Ref under the story lines up with it, not with the steps above. */
+.bcr-slider .bcrp__body .bcrp__hero > .bcrp__story + .bcrp__ref { padding-inline: 0; padding-top: var(--space-2); background: none; }
+
+/* A rule opened on the canvas, said on its own (owner, 8 Dec 2026). */
+.bcr-slider .bcrp__ruleread .bcrp__rrhead { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--space-6); }
+.bcr-slider .bcrp__ruleread .bcrp__rrname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bcr-slider .bcrp__ruleread .bcrp__rrstate { flex: none; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--text-tertiary); }
+.bcr-slider .bcrp__ruleread .bcrp__rrstate.is-miss { color: var(--fb-negative-fg); }
+.bcr-slider .bcrp__ruleread .bcrp__rrstate.is-match { color: var(--fb-positive-fg); }
+.bcr-slider .bcrp__ruleread .bcrp__rrstate.is-unknown, .bcr-slider .bcrp__ruleread .bcrp__rrstate.is-possible { color: var(--fb-notice-fg); }
+.bcr-slider .bcrp__ruleread .bcrp__rrclose { flex: none; display: inline-grid; place-items: center; margin-inline-start: auto; width: var(--space-8); height: var(--space-8); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
+.bcr-slider .bcrp__ruleread .bcrp__rrclose:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.bcr-slider .bcrp__ruleread .bcrp__rrclose:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); }
+.bcr-slider .bcrp__ruleread .bcrp__whyrow.is-skip .bcrp__whyhas { font-weight: var(--fw-regular); color: var(--text-tertiary); }
+
+/* The story in chunks, brief-style (owner, 8 Dec 2026): one line per sentence; named things in ink, each with its mark
+   before it; the colour lives on the mark, as in Access checks' brief. */
+.bcr-slider .bcrp__chunks { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding-inline: 0; list-style: none; }
+.bcr-slider .bcrp__hero .bcrp__chunks.bcrp__story { font-size: var(--fs-md); color: var(--text-secondary); }
+.bcr-slider .bcrp__chunk { margin: 0; text-wrap: pretty; }
+.bcr-slider .bcrp__ent { color: var(--text-primary); font-weight: var(--fw-medium); }
+.bcr-slider .bcrp__lead { white-space: nowrap; }
+.bcr-slider .bcrp__mark { display: inline-flex; align-items: center; justify-content: center; margin-inline-end: 0.28em; vertical-align: -0.16em; line-height: 0; }
+.bcr-slider .bcrp__mark .bx-face { width: 18px; height: 18px; font-size: var(--fs-xs); box-shadow: none; background: var(--fb-info-bg); color: var(--fb-info-fg); }
+.bcr-slider .bcrp__mark.is-person { vertical-align: -0.28em; }
+.bcr-slider .bcrp__mark.is-group { color: var(--fb-info-fg); }
+.bcr-slider .bcrp__mark.is-network,
+.bcr-slider .bcrp__mark.is-device,
+.bcr-slider .bcrp__mark.is-risk,
+.bcr-slider .bcrp__mark.is-time,
+.bcr-slider .bcrp__mark.is-cond { color: var(--cond-fg); }
+.bcr-slider .bcrp__mark.is-rule,
+.bcr-slider .bcrp__mark.is-policy { color: var(--text-tertiary); }
+.bcr-slider .bcrp__ent.is-allow,
+.bcr-slider .bcrp__ent.is-twofa,
+.bcr-slider .bcrp__mark.is-allow,
+.bcr-slider .bcrp__mark.is-twofa { color: var(--fb-positive-fg); }
+.bcr-slider .bcrp__ent.is-deny,
+.bcr-slider .bcrp__mark.is-deny { color: var(--fb-negative-fg); }
+.bcr-slider .bcrp__body .is-foldcard .bcrp__chunks.bcrp__whybrief { gap: var(--space-2); }
+
+/* "How it was decided": the story folded behind one quiet button, as the brief's (owner, 8 Dec 2026). */
+.bcr-slider .bcrp__hero .bcrp__storyfold { margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .bcrp__storybtn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--text-secondary); cursor: pointer; }
+.bcr-slider .bcrp__storybtn:hover { color: var(--text-primary); }
+.bcr-slider .bcrp__storybtn svg { transition: rotate var(--dur-fast) ease; }
+.bcr-slider .bcrp__storyfold.is-open .bcrp__storybtn svg { rotate: 180deg; }
+.bcr-slider .bcrp__storybody { overflow: hidden; }
+.bcr-slider .bcrp__storyfold .bcrp__chunks.bcrp__story { margin: var(--space-3) 0 0; padding-top: 0; border-top: 0; }
+.bcr-slider .bcrp__body .bcrp__hero > .bcrp__storyfold + .bcrp__ref { padding-inline: 0; padding-top: var(--space-2); background: none; }
+
+/* --- The result first (owner, 8 Dec 2026): the verdict heads the steps, a little apart from what decided it. --- */
+.bcr-slider .bcrp__step.is-verdict { padding-bottom: var(--space-1); }
+
+/* --- How it was decided, one sentence to a line (owner, 8 Dec 2026): a gutter on the steps' own mark column holds
+   each line's mark, the words start on the steps' label edge, and the lines breathe. --- */
+.bcr-slider .bcrp__storyfold .bcrp__storybtn { margin-inline-start: calc(var(--space-9) + var(--space-5)); }
+.bcr-slider .bcrp__storyfold .bcrp__chunks.bcrp__story { gap: var(--space-4); margin-top: var(--space-4); line-height: 1.55; }
+.bcr-slider .bcrp__chunks .bcrp__chunk { display: grid; grid-template-columns: var(--space-9) minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
+.bcr-slider .bcrp__gut { display: inline-flex; align-items: center; justify-content: center; height: 1.55em; color: var(--text-tertiary); line-height: 0; }
+.bcr-slider .bcrp__gut .bx-face { width: 18px; height: 18px; font-size: var(--fs-xs); box-shadow: none; background: var(--fb-info-bg); color: var(--fb-info-fg); }
+.bcr-slider .bcrp__gut.is-group { color: var(--fb-info-fg); }
+.bcr-slider .bcrp__gut.is-network,
+.bcr-slider .bcrp__gut.is-device,
+.bcr-slider .bcrp__gut.is-risk,
+.bcr-slider .bcrp__gut.is-time,
+.bcr-slider .bcrp__gut.is-cond { color: var(--cond-fg); }
+.bcr-slider .bcrp__gut.is-allow,
+.bcr-slider .bcrp__gut.is-twofa { color: var(--fb-positive-fg); }
+.bcr-slider .bcrp__gut.is-deny { color: var(--fb-negative-fg); }
+.bcr-slider .bcrp__sline { display: block; min-width: 0; text-wrap: pretty; }
+/* A rule or an outcome that goes to its card: a quiet dotted underline, solid on hover. */
+.bcr-slider .bcrp__ent.is-link { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: var(--fw-medium); text-align: start; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--border-strong); text-underline-offset: 0.24em; }
+.bcr-slider .bcrp__ent.is-link.is-rule { color: var(--text-primary); }
+.bcr-slider .bcrp__ent.is-link:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
+.bcr-slider .bcrp__ent.is-link:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--space-1); border-radius: var(--radius-sm); }
+
+/* --- How it was decided, the lines told apart (owner, 8 Dec 2026: "first rule doesn't match and the line why both
+   should have some spacing and some distinction… the icons look terrible"). A passed-over rule reads quieter with a
+   minus in its gutter; the deciding line keeps full ink with its outcome's tick, a hairline above it. Every mark in the
+   line is one 13px line icon, nudged onto the text's x-height, none an initials bubble. --- */
+.bcr-slider .bcrp__storyfold .bcrp__chunks.bcrp__story { gap: var(--space-5); }
+.bcr-slider .bcrp__story .bcrp__chunk.is-passed { color: var(--text-tertiary); }
+.bcr-slider .bcrp__story .bcrp__chunk.is-passed .bcrp__ent { color: var(--text-secondary); }
+.bcr-slider .bcrp__story .bcrp__chunk.is-passed .bcrp__ent.is-link.is-rule { color: var(--text-secondary); }
+.bcr-slider .bcrp__story .bcrp__chunk.is-passed .bcrp__gut { color: var(--text-tertiary); }
+.bcr-slider .bcrp__story .bcrp__chunk.is-said { color: var(--text-secondary); }
+.bcr-slider .bcrp__story .bcrp__chunk + .bcrp__chunk.is-said { padding-top: var(--space-5); border-top: var(--bw-thin) solid var(--border-subtle); }
+.bcr-slider .bcrp__story .bcrp__mark { margin-inline-end: var(--space-2); vertical-align: -0.12em; }
+.bcr-slider .bcrp__story .bcrp__mark.is-person { color: var(--fb-info-fg); vertical-align: -0.12em; }
+
+/* The fixed Applications field says why it can't be changed (owner, 8 Dec 2026): one quiet line under it. */
+.bcr-slider .sit-appsfixed__note { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--fs-sm); color: var(--text-tertiary); }
+.bcr-slider .sit-appsfixed__note svg { flex: none; }
+
+/* Test sign-in's Phase dropdown, in the bar beside the title (test-phase.tsx, owner 8 Dec 2026). */
+.bcr-slider .bcr-phase { display: inline-flex; margin-inline-start: auto; }
+
+/* Test sign-in Phase 1 (answer-note.ts, Design only): the note under the verdict when the test left details out: generic, info only, the fix in its words; in the info colours so it is read (owner, 8 Dec 2026). */
+.bcr-slider .bcrp__step.is-note > .bcrp__note { grid-column: 2; }
+.bcr-slider .bcrp__note { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-5); border: var(--bw-thin) solid var(--fb-info-border); border-radius: var(--radius-sm); background: var(--fb-info-bg); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-info-fg); }
+.bcr-slider .bcrp__noteicon { flex: none; margin-top: var(--space-1); color: var(--fb-info-fg); }
+.bcr-slider .bcrp__note > p { margin: 0; min-width: 0; }
+
+/* Sign-in summary, stated only (rollout `summaryStatedOnly`, Design only): the person's groups under their name. */
+.bcr-slider .sit-sum__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bcr-slider .sit-sum__groups {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}

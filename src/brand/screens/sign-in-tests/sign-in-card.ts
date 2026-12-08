@@ -1,3 +1,4 @@
+import { shows } from '../../rollout'
 import { TENANT_TZ } from '../sign-in-facts'
 import type { RowsRead } from '../testing/rows-read'
 import { personOptions, type FieldOption } from '../testing/sign-in-fields'
@@ -76,7 +77,27 @@ export function nowIn(timeZone: string = TENANT_TZ, now: Date = new Date()): str
 /* The panel as a visit opens it: nobody and no application, and every other
    fact at its default, so whichever tokens the chosen application asks for
    arrive filled. */
+/** Design only (rollout `conditionsOnDemand`, 8 Dec 2026): the form's Sign-in conditions start empty, and nothing is
+    stated for a condition nobody added (condition-picks.ts). */
+export const ON_DEMAND: boolean = shows('conditionsOnDemand')
+
 export function emptyDraft(today: string, time: string): SignInForm {
+  if (ON_DEMAND)
+    return {
+      personId: null,
+      appId: null,
+      origin: null,
+      address: '',
+      addressSource: 'typed',
+      place: { kind: 'from-address' },
+      date: '',
+      time: '',
+      timeZone: TENANT_TZ,
+      device: { kind: 'none' },
+      risk: '',
+      assumeOn: null,
+      added: [],
+    }
   return {
     personId: null,
     appId: null,
@@ -165,6 +186,14 @@ export function askedFields(rows: RowsRead): AskedField[] {
 /* Defaults, put only into a field that is asked, empty, and was not emptied
    by hand. */
 export function withDefaults(form: SignInForm, rows: RowsRead, touched: readonly FormField[], today: string, time: string): SignInForm {
+  /* Design only: nothing is stated for the admin; a condition is there when it is added. */
+  if (ON_DEMAND) return form
+  return statedDefaults(form, rows, touched, today, time)
+}
+
+/** The defaults themselves, whatever the line: an office address, a registered Windows laptop, today and now, a low
+    risk score, each where it is asked. A test of a fully stated sign-in calls this directly. */
+export function statedDefaults(form: SignInForm, rows: RowsRead, touched: readonly FormField[], today: string, time: string): SignInForm {
   const next = { ...form }
   const free = (f: FormField) => !touched.includes(f)
   if (!next.address.trim() && free('address')) Object.assign(next, originPatch('office'))
@@ -185,7 +214,17 @@ export function forRun(form: SignInForm, rows: RowsRead): SignInForm {
     risk: rows.rows.has('risk') ? form.risk : '',
     place: rows.rows.has('place') || rows.rows.has('distance') ? form.place : { kind: 'from-address' },
     assumeOn: null,
+    ...attrsFor(form, rows),
   }
+}
+
+/* The attribute values a run keeps: those a rule on the application reads. An Email stated for one policy says nothing
+   to another's, as a device does not. Nothing at all when the form states none, so a form without them runs as before. */
+function attrsFor(form: SignInForm, rows: RowsRead): Pick<SignInForm, 'attributes'> {
+  if (!form.attributes) return {}
+  const read = new Set((rows.attrs ?? []).map((a) => a.key))
+  const kept = Object.fromEntries(Object.entries(form.attributes).filter(([k]) => read.has(k)))
+  return { attributes: kept }
 }
 
 const CHOOSE_PERSON = 'Choose a person'

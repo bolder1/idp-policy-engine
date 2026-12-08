@@ -1,15 +1,18 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type MouseEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, ChevronRight, Globe, MonitorSmartphone, UserRound, Users, Webhook } from 'lucide-react'
+import { ArrowRight, ChevronRight, Globe, MonitorSmartphone, PanelRight, UserRound, Users, Webhook } from 'lucide-react'
 
 import { DENY_ALERT_EVENTS, conditionName, conditionType, denyKey, isDenied, type Condition, type Rule, type Zone } from '../../data'
 import { shows } from '../../rollout'
-import { attrOf, modeLabel, reachLabel } from '../../fingerprint'
+import { attrOf, isRuleValue, modeLabel, reachLabel, valueLabel, versionOp, type Attribute, type AttrConfigValue } from '../../fingerprint'
+import { checkName } from '../device-profile-choices'
 import { riskOf, riskWords } from '../../risk-level'
 import { normaliseWho } from '../../rule-who'
 import { daysWords, hoursWords, scheduleGroups, zoneWords } from '../../schedule'
 import { useBrand } from '../../store'
-import { Badge } from '../../kit'
+import { Badge, Button } from '../../kit'
+import { setPeek } from './card-peek-store'
+import { PeekInspectCtx } from './peek-inspect'
 import { FirstRows, FirstSetting } from '../checked-first-mark'
 import { profileKindLabel, profileKindOf } from '../../condition-trim'
 import { equalsKind, opWord } from '../library-equals'
@@ -18,6 +21,9 @@ import { zoneShape } from '../ConditionPopover'
 import { DECISION_NAME, journeyOf } from './model'
 import { RISK_LADDER, activeLadder, bandRange, stepWords } from '../../risk-ladder'
 import { rememberLabel } from '../../remember'
+import { BrandMark } from '../../logos/BrandMark'
+import { CHECK_BRAND } from '../../logos/check-brands'
+import { profileModeIcon } from './tones'
 
 /* -----------------------------------------------------------------------------
    What a card peek says (card-peek.tsx, rollout `cardPeeks`): the thing behind a chip, at a glance and no more. A
@@ -111,6 +117,23 @@ export function WhoPeek({ rule }: { rule: Rule }) {
       )}
     </>
   )
+}
+
+/* A device profile's checks WITH their values (rollout `profileValues`). Owner, 8 Dec 2026: "when i hover I can see
+   the list of compliance checks and all but not their values so can add windows greater then 10." Each row is named
+   as the profile page names it (`checkName`: a floor stored as "at least" is named by its platform) and carries what
+   the profile stores, as the page's row reads it: "≥" and the release's own label for a version, the answer for a
+   choice. Eight rows before "N more", since a health profile rarely holds more and each row is now worth reading. */
+const PROFILE_VALUES: boolean = shows('profileValues')
+/* Design only (`peekCheckLogos`): a check's own logo, else its profile kind's mark, in place of one generic device glyph. */
+const PEEK_CHECK_LOGOS: boolean = shows('peekCheckLogos')
+const CHECK_LIST = 8
+
+function checkValue(a: Attribute, v: AttrConfigValue | undefined): string {
+  const c = a.config
+  if (c?.kind !== 'version') return valueLabel(a, v)
+  const r = isRuleValue(v) ? v : c.value
+  return `${versionOp(r.op).symbol} ${c.versions?.find((o) => o.value === r.value)?.label ?? r.value}`
 }
 
 /* --- If: one condition ---------------------------------------------------------------------------------------------- */
@@ -234,8 +257,32 @@ function FirstSection({ check }: { check: FirstCheck | null }) {
   )
 }
 
+/** The zone peek's Details (peek-inspect.ts): one press per zone the condition names, into the page's inspector. */
+function ZoneDetails({ zones, open }: { zones: Zone[]; open: (zoneId: string) => void }) {
+  if (zones.length === 0) return null
+  const press = (id: string) => {
+    setPeek(null)
+    open(id)
+  }
+  /* The press is the peek's, not the card's under it: React carries a click up through the popover's portal, and the
+     card's own press would fold it. */
+  const hold = (e: MouseEvent) => e.stopPropagation()
+  return (
+    <div className="bpeek__sec" onClick={hold}>
+      {zones.map((z) => (
+        <div key={z.id}>
+          <Button variant="ghost" size="sm" icon={PanelRight} onClick={() => press(z.id)}>
+            {zones.length === 1 ? 'Details' : `${z.name} details`}
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) {
   const { zones, fingerprints, groups, users, hooks } = useBrand()
+  const inspect = useContext(PeekInspectCtx)
   const t = conditionType(c.typeId)
   /* Named by its kind, and compared with "=", as the card and the panel say it (condition-trim.ts, library-equals.ts). */
   const name = profileKindLabel(profileKindOf(c, (id) => fingerprints.find((p) => p.id === id)?.mode)) ?? conditionName(c, post)
@@ -264,6 +311,7 @@ export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) 
             </Section>
           )
         })}
+        {inspect && <ZoneDetails zones={vals.map((id) => zones.find((x) => x.id === id)).filter((z): z is Zone => !!z)} open={inspect} />}
       </>
     )
 
@@ -275,15 +323,35 @@ export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) 
           const p = fingerprints.find((x) => x.id === id)
           if (!p) return <p key={id} className="bpeek__line">A device profile that no longer exists.</p>
           const checks = p.enabled.map((a) => attrOf(p.mode, a)?.name).filter((l): l is string => !!l)
+          const valued = p.enabled.map((a) => attrOf(p.mode, a)).filter((a): a is Attribute => !!a)
           /* This profile's own risk level (rollout `profileRisk`, per profile). */
           const level = riskOf(c, id)
           return (
             <Section key={id} title={vals.length > 1 ? p.name : `${modeLabel(p)} · ${reachLabel(p.reach)}`}>
-              <Rows more={checks.length - LIST}>
-                {checks.slice(0, LIST).map((l) => (
-                  <Row key={l} icon={<MonitorSmartphone size={13} strokeWidth={2} />} name={l} />
-                ))}
-              </Rows>
+              {PROFILE_VALUES ? (
+                <ul className="bpeek__rows">
+                  {valued.slice(0, CHECK_LIST).map((a) => {
+                    const brand = PEEK_CHECK_LOGOS ? CHECK_BRAND[a.id] : undefined
+                    const KindMark = PEEK_CHECK_LOGOS ? profileModeIcon(p.mode, MonitorSmartphone) : MonitorSmartphone
+                    return (
+                    <li key={a.id} className="bpeek__row is-valued">
+                      <span className={`bpeek__ico${brand ? ' is-brand' : ''}`}>
+                        {brand ? <BrandMark brand={brand} size={13} /> : <KindMark size={13} strokeWidth={2} />}
+                      </span>
+                      <span className="bpeek__name">{checkName(a, p.config)}</span>
+                      {a.config && <span className="bpeek__meta">{checkValue(a, p.config[a.id])}</span>}
+                    </li>
+                    )
+                  })}
+                  {valued.length > CHECK_LIST && <li className="bpeek__more">{valued.length - CHECK_LIST} more</li>}
+                </ul>
+              ) : (
+                <Rows more={checks.length - LIST}>
+                  {checks.slice(0, LIST).map((l) => (
+                    <Row key={l} icon={<MonitorSmartphone size={13} strokeWidth={2} />} name={l} />
+                  ))}
+                </Rows>
+              )}
               {level && <p className={`bpeek__risk is-${level}`}>{riskWords(level)}</p>}
             </Section>
           )

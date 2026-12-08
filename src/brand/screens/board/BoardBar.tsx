@@ -1,6 +1,6 @@
 import { ArrowLeft, Check } from 'lucide-react'
 import { TemplateIcon } from '../../template-icon'
-import { AlignLeft, Headset, Undo2, ChevronRight, CopyPlus, GraduationCap, LogIn, Mail, Pencil } from 'lucide-react'
+import { AlignLeft, X, Headset, Undo2, ChevronRight, CopyPlus, GraduationCap, LogIn, Mail, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { DemoButton } from '../../tour/DemoButton'
@@ -12,13 +12,14 @@ import { isUntitled, type RuleSet } from '../../policy-draft'
 import { POLICY_NAME_MAX, policyNameIssue } from '../../policy-name'
 import { isPostSignIn } from '../../post-sign-in'
 import { useBrand } from '../../store'
-import { ACCESS_CHECK } from '../sign-in-tests/names'
+import { BUILDER_CHECK, CHECK_EXIT } from '../sign-in-tests/names'
 import { StatusControl } from '../status-control'
 import { BAR_DEMO, BAR_READ, BAR_TOUR } from './bar-tools'
 import { BuilderVersionSwitch } from './BuilderVersionSwitch'
 import { DraftModelSwitch, WhoPlaceSwitch } from './draft-fix'
 import { PolicyCard } from './policy-card'
 import { useShows } from './builder-version'
+import { BUILDER_CHECK_PANEL } from './check-basic'
 import { MARK_LABEL, UNMARK_LABEL } from '../../tester'
 import { shows } from '../../rollout'
 
@@ -31,6 +32,10 @@ const NEW_POLICY_UNSAVED: boolean = shows('newPolicyUnsaved')
 const STOPPED_KEEPS_LOOK: boolean = shows('stoppedKeepsLook')
 /* Discard is in the bar while a policy is being edited, whatever the builder version (rollout.ts discardInEdit; owner, 1 Dec 2026: 'add a discard button, we had one before'). */
 const DISCARD_IN_EDIT: boolean = shows('discardInEdit')
+/** While a sign-in test is open the bar holds one way out, and the saves and the ⋯ step away (rollout `checkModeBar`). */
+/* Off since the owner's revert (7 Dec 2026: "showcase all the buttons as we used to have and Test sign-in in active");
+   shows('checkModeBar') is the switch for a later phase. */
+const CHECK_MODE_BAR: boolean = false
 /* The pill is a plain status and the switches are in the ⋯ (rollout.ts `statusInMenu`). */
 const STATUS_IN_MENU: boolean = shows('statusInMenu')
 /** A saved draft reads on Save draft, not as a pill beside the status (rollout `draftOffPill`). */
@@ -91,6 +96,7 @@ export function BoardBar({
   onOpenBreakIn,
   turnOnAsk,
   actions,
+  locked = false,
   onLearn,
   onWatchDemo,
   chip,
@@ -138,8 +144,36 @@ export function BoardBar({
   noRename?: boolean
   /** The new name goes to the builder's draft instead of the stored policy ("View and edit", a published policy in draft mode). */
   onRename?: (name: string) => void
+  /** Test mode (rollout.ts `testModeCanvas`): the policy's actions stay where they are, greyed and out of reach, all but
+      Test sign-in, which still ends the test (owner, 7 Dec 2026: "add all the buttons, keep disabled those not needed"). */
+  locked?: boolean
 }) {
   const store = useBrand()
+  const actsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = actsRef.current
+    if (!root) return
+    const held: HTMLElement[] = []
+    /* Every branch without Test sign-in in it goes inert; the branch that holds it is opened one level further. */
+    const lock = (el: Element) => {
+      for (const child of Array.from(el.children)) {
+        if (!(child instanceof HTMLElement)) continue
+        if (child.matches('.bbtop__try')) continue
+        if (child.querySelector('.bbtop__try')) lock(child)
+        else {
+          child.inert = true
+          child.classList.add('is-test-locked')
+          held.push(child)
+        }
+      }
+    }
+    if (locked) lock(root)
+    return () =>
+      held.forEach((el) => {
+        el.inert = false
+        el.classList.remove('is-test-locked')
+      })
+  })
   /* Renaming in place, as on the library pages: the heading and an
      always-shown pencil, and the kit's NameField while it is open.
 
@@ -326,7 +360,7 @@ export function BoardBar({
       {/* Demo · 1:16 and Learn the board are hidden (owner, 1 Oct 2026:
           "Hide this 3 as of now"; bar-tools.ts): the flags, not the callers,
           decide, so turning one back on brings its button back as it was. */}
-      <div className="bbtop__acts">
+      <div className={`bbtop__acts${locked ? ' is-locked' : ''}`} ref={actsRef}>
         {BAR_DEMO && onWatchDemo && <DemoButton onClick={onWatchDemo} />}
         {BAR_TOUR && onLearn && (
           <button
@@ -357,9 +391,10 @@ export function BoardBar({
    markup and classes as `BoardBar`, so the two rows cannot drift apart; the
    builder's bar is untouched. */
 
-export function BoardBarPlain({ title, actions }: { title: string; actions?: ReactNode }) {
+export function BoardBarPlain({ title, actions, onBack }: { title: string; actions?: ReactNode; onBack?: () => void }) {
   const store = useBrand()
-  const back = () => store.go({ name: 'policies' })
+  /* A page may hold the way out (the Sign-in simulator asks first, `simulatorSlim`). */
+  const back = onBack ?? (() => store.go({ name: 'policies' }))
   return (
     <header className="bbtop">
       <nav className="bbtop__crumbs" aria-label="Where this page sits">
@@ -407,9 +442,11 @@ export function BoardBarActions({
   canTest,
   offerTest = true,
   onTest,
+  testOff = null,
   testRef,
   views,
   quietSave = false,
+  quietForCheck = false,
   toPublish,
   unsaved,
   draftSaved = false,
@@ -461,6 +498,9 @@ export function BoardBarActions({
      19 Oct 2026: "no need to add Check access in an empty policy"). */
   offerTest?: boolean
   onTest: () => void
+  /** Why Test sign-in cannot run now (test-availability.ts, Design only): the button is disabled with this as its title.
+      Null when it may run, and never while a test is open (its button closes it). */
+  testOff?: string | null
   /** The button's wrapper, so focus can come back to it when test mode closes. */
   testRef?: Ref<HTMLSpanElement>
   /* The views of their own (Past sign-ins), before Check access with a hairline between: a different thing
@@ -470,6 +510,9 @@ export function BoardBarActions({
   /* Check access's sign-in panel is open, and its Run is the view's one
      orange: the policy's save steps down to secondary until it shuts. */
   quietSave?: boolean
+  /** Check access v1's form is open in the builder (check-basic.ts `BUILDER_CHECK_PANEL`): its Run is the orange, so the
+      save steps down the same way. */
+  quietForCheck?: boolean
   /** Something differs from live, or the policy has never been published. */
   toPublish: boolean
   /** Edits since the last save or draft. */
@@ -516,6 +559,19 @@ export function BoardBarActions({
   /* On every builder version on the Design line, 'View and edit' included (rollout.ts discardInEdit). */
   const discard = useShows('discard') || DISCARD_IN_EDIT
   const features = useBrand().features
+  /* In test mode (owner, 7 Dec 2026: "while inside check access we might not need all this… the button trail can change
+     based on the status of check access"): the panel is the work, so the bar says only how to leave it. The saves, the
+     mode actions and the ⋯ come back the moment it closes; nothing unsaved is lost, since closing the panel saves or
+     discards nothing. */
+  if (CHECK_MODE_BAR && testing && !post) {
+    return (
+      <span className="bbtop__try" data-tour="try-sign-in" ref={testRef}>
+        <Button variant="secondary" size="sm" icon={X} keys="T" title={`${CHECK_EXIT} (T)`} onClick={onTest}>
+          {CHECK_EXIT}
+        </Button>
+      </span>
+    )
+  }
   return (
     <>
       {/* Read as text (describe spec, §7.2): the whole policy as numbered
@@ -542,7 +598,9 @@ export function BoardBarActions({
       {/* On a wrapper, for the reason the review button's anchor is: `Button`
           passes no extra props, and the walkthrough and the focus return both
           need a real box to find. */}
-      {showTesting && features.trySignIn && !post && offerTest && (
+      {/* Check access v1 (check-basic.ts `BUILDER_CHECK_PANEL`, Design only): the button at every builder version; the
+          views above stay on the ladder. */}
+      {(showTesting || BUILDER_CHECK_PANEL) && features.trySignIn && !post && offerTest && (
         <span className="bbtop__try" data-tour="try-sign-in" ref={testRef}>
           <Button
             variant="secondary"
@@ -551,10 +609,12 @@ export function BoardBarActions({
             pressed={testing}
             keys="T"
             disabled={!canTest}
-            title={canTest ? `${ACCESS_CHECK} (T)` : 'Only app access policies decide sign-ins'}
+            /* Not yet, with a reason worth reaching (a rule unsaved or unfinished): aria-disabled, as Save draft's stop. */
+            blocked={canTest && testOff && !testing ? testOff : undefined}
+            title={!canTest ? 'Only app access policies decide sign-ins' : testOff && !testing ? testOff : `${BUILDER_CHECK} (T)`}
             onClick={onTest}
           >
-            {ACCESS_CHECK}
+            {BUILDER_CHECK}
           </Button>
         </span>
       )}
@@ -597,7 +657,7 @@ export function BoardBarActions({
       {!publish && !viewOnly && (
       <span className="bbtop__reviewwrap" data-tour="review">
         <Button
-          variant={(quietSave && !(STOPPED_KEEPS_LOOK && stop)) || publish ? 'secondary' : 'brand'}
+          variant={((quietSave || quietForCheck) && !(STOPPED_KEEPS_LOOK && stop)) || publish ? 'secondary' : 'brand'}
           size="sm"
           disabled={!toPublish || saveBlocked || checking}
           blocked={stop && toPublish ? stop : undefined}

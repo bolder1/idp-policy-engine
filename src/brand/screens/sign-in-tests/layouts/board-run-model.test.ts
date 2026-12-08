@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { blankRule, type Policy } from '../../../data'
 import { showcaseTenant } from '../../../fixtures'
@@ -30,6 +30,7 @@ import {
   runGroups,
   runLane,
   runLink,
+  tailLabel,
   tailWords,
   tokensOf,
   wordText,
@@ -409,5 +410,27 @@ describe('ids', () => {
     expect(end.index).toBeNull()
     expect(boardIdOf(end)).toBe('fallback')
     expect(boardIdOf(AISHA.rules[0])).toBe(GW.rules[0].id)
+  })
+})
+
+/* --- Check truth (the Design line; round 1 of 5 Dec): the tail lists its rows, never a clause ----------------------- */
+
+describe('the tail\'s words on the Design line (check truth)', () => {
+  it('off it, tailLabel is tailWords as it was, a refusal included', () => {
+    expect([tailLabel(2, 7), tailLabel(5, 7), tailLabel(6, 7), tailLabel(0, 7, true)]).toEqual([tailWords(2, 7), tailWords(5, 7), tailWords(6, 7), tailWords(0, 7)])
+  })
+
+  it('on it, the rows listed: "Not reached · Rules 3–6 · Last rule", "… · Rule 3 · Last rule", "… · Last rule"', async () => {
+    vi.resetModules()
+    vi.doMock('../../../lines', async (o) => ({ ...(await o<typeof import('../../../lines')>()), LINE: 'design' }))
+    const { CHECK_TRUTH } = await import('../../../check-truth')
+    const on = await import('./board-run-model')
+    expect(CHECK_TRUTH).toBe(true)
+    const tails = (plan: EngineRun, person: string) => on.runGroups(plan, policyOf(plan), { person, resolve }).map((g) => g.words)
+    expect(tails(MAYA, 'Maya Iyer')).toEqual(['Not reached · Rules 3–6 · Last rule'])
+    expect(tails(SOFIA, 'Sofia Marchetti')).toEqual(['Not reached · Rule 3 · Last rule'])
+    expect(tails(EMILY, 'Emily Carter')).toEqual(['Not reached · Last rule'])
+    expect(on.tailLabel(0, 7, true)).toBe('Not reached · denied before any rule')
+    vi.doUnmock('../../../lines')
   })
 })

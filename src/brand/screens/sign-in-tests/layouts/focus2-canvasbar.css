@@ -149,3 +149,7 @@
 .f2cb__break:hover { background: var(--fc-text); color: var(--surface-raised); opacity: 0.88; }
 .f2cb__break.is-holes { background: var(--fc-bad-fg); }
 .f2cb__break.is-holes:hover { background: var(--fc-bad-fg); }
+
+/* Break-in attempts at the bar's end on Design (breakInLast): a quiet function; where attempts got through, the mark alone
+   takes the warning's tone. */
+.f2cb__breakq.is-holes > svg { color: var(--fc-bad-fg); }

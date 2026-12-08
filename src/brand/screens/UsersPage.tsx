@@ -16,7 +16,7 @@ import { PAGINATION } from '../pager-state'
 import { PageBar } from './page-bar'
 import { usePagedList } from './paged-list'
 import { PEOPLE_ROW_H, directoryRows, groupFilterOptions, type GroupFilter } from './sign-in-tests/library'
-import { ACCESS_CHECK } from './sign-in-tests/names'
+import { SIMULATOR_DOOR } from './sign-in-tests/names'
 import { useTestingSession } from './testing/session-state'
 import { formOf } from './testing/sign-in-form'
 import { UserDrawer } from './UserDrawer'
@@ -59,7 +59,7 @@ const ROLE_ROW_H = 52
 
 const USER_MENU: MenuItem[] = [
   { id: 'details', label: 'View details', icon: PanelRight },
-  ...(CHECKS_WITHHELD ? [] : [{ id: 'check', label: ACCESS_CHECK, icon: LogIn }]),
+  ...(CHECKS_WITHHELD ? [] : [{ id: 'check', label: SIMULATOR_DOOR, icon: LogIn }]),
   { id: 'edit', label: 'Edit user', icon: Pencil },
   { id: 'delete', label: 'Delete user', icon: Trash2, danger: true, divide: true },
 ]

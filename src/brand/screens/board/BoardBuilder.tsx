@@ -1,7 +1,7 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronsDownUp, ChevronsUpDown, CircleCheck, CirclePause, CopyPlus, Eye, History as PastIcon, Keyboard, ListChecks, ListOrdered, LogIn, PanelRightClose, PenLine, Plus, Radar, Redo2, ShieldAlert, Trash2, Undo2, Users, Wrench, type LucideIcon } from 'lucide-react'
+import { Check, FlaskConical, ChevronsDownUp, ChevronsUpDown, CircleCheck, CirclePause, CopyPlus, Eye, History as PastIcon, Keyboard, ListChecks, ListOrdered, LogIn, PanelRightClose, PenLine, Plus, Radar, Redo2, ShieldAlert, Trash2, Undo2, Users, Wrench, type LucideIcon } from 'lucide-react'
 
 import { Confirm, Modal, Tip, type MenuItem } from '../../kit'
 import { appsOf, enforces, fallbackRule, reidRule, blankRule, type Policy, type Rule, type Scenario } from '../../data'
@@ -33,7 +33,7 @@ import { boardPagesAllowed } from '../testing/board-views'
 import { useTestingSession } from '../testing/session-state'
 import { formOf, todayIn } from '../testing/sign-in-form'
 import { DOCK_TAB_LABEL } from '../testing/test-dock'
-import { ACCESS_CHECK } from '../sign-in-tests/names'
+import { BUILDER_CHECK } from '../sign-in-tests/names'
 import type { SignInFacts } from '../sign-in-facts'
 import { Board } from './Board'
 import { BAR_COPY_RULES, BAR_DEMO, BAR_TEMPLATE, BAR_TOUR, COPY_RULES, INHERIT_START, PICKER_LOOK, RULE_ON_OFF, TEMPLATE_PICKER } from './bar-tools'
@@ -74,6 +74,9 @@ import {
 } from './describe-session'
 import { Inspector } from './Inspector'
 import { CheckBarViews, PolicyCheck, type CheckKept, type CheckPanel } from './PolicyCheck'
+import { BUILDER_CHECK_PANEL, CHECK_ON_BOARD } from './check-basic'
+import { CheckBasicPanel, type BasicKept } from './CheckBasicPanel'
+import { BoardCheck, type BoardCheckPhase } from './BoardCheck'
 import { ReadAsTextPanel } from './ReadAsTextPanel'
 import { FixesPanel } from './FixesPanel'
 import { applyConflictFixes, type FixItem } from '../sign-in-tests/conflict-fix'
@@ -94,6 +97,10 @@ import { EmailAlertsPopup } from './email-alerts-card'
 import type { EmailAlertsScope } from './email-alerts-scope'
 /* A refused save's reason in the rule panel as a small card (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
 const GAP_CARDS: boolean = shows('gapCards')
+/** Design only: in Test sign-in the canvas reads only, and the bar is a test-mode bar (rollout `testModeCanvas`). */
+const TEST_MODE_CANVAS: boolean = shows('testModeCanvas')
+/* The v1 test panel's roomier width on Design (owner 7 Dec 2026), tied to its three-section look. */
+const CHECK_PANEL_ROOMY: boolean = shows('checkPanelLook')
 
 /* Leaving a canvas that holds no rule asks first (owner, 20 Nov 2026). rollout.ts `noRuleAlert`. */
 const NO_RULE_ALERT: boolean = shows('noRuleAlert')
@@ -153,6 +160,7 @@ import { FLIP_IN_CARD, setCardFlip } from './flip-in-card-store'
 import { CanvasViewPick, FirstPublishAsk, FixChip, LiveDraftSwitch, LiveViewTag, type CanvasView, type FirstStatus } from './draft-fix'
 import { useDraftV3, type V3Calls } from './draft-v3'
 import { GAPS_BY_PANEL, GAPS_LOUD, RULE_GAPS, RuleGapsContext, WHO_STARTS_EMPTY, gapForPanel, gapPart, gapsForCards, noteRefusedSave, policyGaps, type RuleGap } from './rule-gaps'
+import { TEST_SIGN_IN_GATE, testAvailability } from './test-availability'
 
 /* Lazy, the way the trail loads its own.
 
@@ -408,7 +416,21 @@ export function BoardBuilder({
   /* Check access — test mode, the Sign-in tests page's experience inside the
      policy (owner, 1 Oct 2026; PolicyCheck.tsx). Seeded from the route: the
      row menu's and the page's Open policy land here with it on. */
-  const [testing, setTesting] = useState(!!openTest)
+  const [testing, setTesting] = useState(!!openTest && !BUILDER_CHECK_PANEL)
+  /* Check access v1 (check-basic.ts `BUILDER_CHECK_PANEL`, Design only; spec 6 Dec 2026, §1): the bar's Check access
+     opens a form in the one right panel, and Run shows the result in it. The canvas run above is never set then (no
+     `testOn`); a route that arrives in Check access opens this panel instead. Its form is kept for the life of the
+     builder (`basicKept`), and which body it shows quiets the bar's Save while Run is the orange. */
+  const [basicOpen, setBasicOpen] = useState(!!openTest && BUILDER_CHECK_PANEL)
+  const basicKept = useRef<BasicKept | null>(null)
+  const [basicView, setBasicView] = useState<'form' | 'result'>('form')
+  /* Test sign-in on the board (check-basic.ts `CHECK_ON_BOARD`, Design only, 7 Dec 2026): where BoardCheck is — the
+     popup, the run over the board, the result on the right — and whether its run stands over the board. */
+  const [boardCheck, setBoardCheck] = useState<{ phase: BoardCheckPhase; over: boolean }>({ phase: 'form', over: false })
+  const onBoardPhase = useCallback((phase: BoardCheckPhase, over: boolean) => {
+    setBoardCheck((was) => (was.phase === phase && was.over === over ? was : { phase, over }))
+    setBasicView(phase === 'form' ? 'form' : 'result')
+  }, [])
   const testButton = useRef<HTMLSpanElement | null>(null)
   /* Which panel it has open beside its canvas — the sign-in, or a view from
      the bar — and at which of its two widths. Here, not in PolicyCheck: the
@@ -918,8 +940,26 @@ export function BoardBuilder({
   /* Only an app access policy decides sign-ins, so only one can be tried. And only from the version that shows
      Check access (V3): before it, T, the palette and a route that arrives in Check access (the Policies row menu,
      Access checks' Open policy) all open the builder on its chain, as the bar has no button to close it with. */
-  const canTest = features.trySignIn && draft.type === 'App Access' && showTesting
-  const testOn = testing && canTest && !!saved
+  /* Check access v1 (`BUILDER_CHECK_PANEL`) shows the button at every version, and never the canvas run. */
+  const canTest = features.trySignIn && draft.type === 'App Access' && (showTesting || BUILDER_CHECK_PANEL)
+  const testOn = testing && canTest && !!saved && !BUILDER_CHECK_PANEL
+  /* When Test sign-in may run (test-availability.ts, rollout `testSignInGate`, Design only): every rule whole and saved
+     first. The reason, or null when it may run: the bar's button is disabled with it as its title, T does nothing, and
+     an open test closes the moment it stops holding (a rule being edited). */
+  const testOff = useMemo(() => {
+    if (!TEST_SIGN_IN_GATE) return null
+    const numsOf = (ids: readonly string[]) => [...new Set(ids)].map((id) => draft.rules.findIndex((r) => r.id === id) + 1).filter((n) => n > 0)
+    const found = policyGaps(draft, post)
+    const a = testAvailability({
+      canTest,
+      ruleCount: draft.rules.length,
+      gapRules: numsOf(found.map((g) => g.at).filter((at) => at !== 'fallback')),
+      fallbackGap: found.some((g) => g.at === 'fallback'),
+      unsavedRules: numsOf(unsavedIds),
+      fallbackUnsaved: FALLBACK_SAVES_RULE && fallbackUnsaved,
+    })
+    return a.on ? null : a.reason
+  }, [draft, post, canTest, unsavedIds, fallbackUnsaved])
   /* The commit that opens or closes test mode switches the grid's columns
      without their transition (`.bb.is-snap`), so the canvas that takes the
      middle track has its final width at once — and the board hidden under
@@ -929,6 +969,19 @@ export function BoardBuilder({
   /* Describe it's left track switches the same way (V4 §4.1): the panel's
      own slide-in is the motion, and the canvas refits once beside it. */
   const describeOpen = describing && !testOn
+  /* Check access v1's panel, in the right-hand column: it gives the column up to Describe it, which closes it. */
+  const basicOn = BUILDER_CHECK_PANEL && basicOpen && canTest && !describeOpen
+  /* Test sign-in on the board, Design only: the canvas reads, and the bar is the test's (TEST_MODE_CANVAS). */
+  const testRead = TEST_MODE_CANVAS && basicOn
+  /* On the board (Design only): the run stands over the middle track, the board hidden under it as it was left. No right
+     panel with the popup up; the right track is kept from the run's first frame, so the cards never shift sideways when
+     the result slides into it. */
+  const boardRun = CHECK_ON_BOARD && basicOn && boardCheck.over
+  /* The test's slider is up from the first press: the form, the running state and the result are one panel. */
+  const basicPanel = basicOn
+  useEffect(() => {
+    if (!basicOn) setBoardCheck((was) => (was.phase === 'form' && !was.over ? was : { phase: 'form', over: false }))
+  }, [basicOn])
   /* Guided setup stands left, right, or left beside the rule panel. Left or right, the canvas is its output and the
      rule panel is closed; beside, the rule panel is open and the canvas can be edited as ever (guided-setup.css). */
   const guidedOpen = GUIDED_SETUP && describeOpen
@@ -974,6 +1027,12 @@ export function BoardBuilder({
      one for applications"). The rule panel's size, 600, is the largest the panel goes ("this size looks good as a max"). */
   const appsSmall = !arrange && selection.kind === 'apps'
   const colW = testOn ? (checkWide ? CHECK_PANEL_WIDE : CHECK_PANEL_NARROW) : appsSmall ? 400 : inspW
+  /* Check access v1's panel is always the narrow width, with no >< (spec 6 Dec 2026, §1.1 step 8). */
+  /* Design (checkPanelLook, owner 7 Dec 2026: "increase the width, this view feels very congested"): the three-section
+     result takes the rule panel's narrow end, 480, so its preview and rule names breathe. Other lines keep 380. */
+  /* On the board (Design only): the test's slider is the rule panel's width, with its grip (owner, 7 Dec 2026: "it
+     should open similar to how we open other forms like apps or rules"). */
+  const trackW = basicOn ? (CHECK_ON_BOARD ? inspW : CHECK_PANEL_ROOMY ? 480 : CHECK_PANEL_NARROW) : colW
   /* Check access takes the board first: `T` closes the panel as × does (`describeOpen`, above). */
   /* Read as text gives the column up to either of them. */
   const readOpen = reading && !testOn && !describeOpen
@@ -1114,6 +1173,12 @@ export function BoardBuilder({
   })
   /* Fix's Live view; V3 locks the canvas the same way in review and while a version is viewed. */
   const fixLive = liveOffered && canvasView === 'live' && !v3s.historyOpen
+  /* Check access v1's panel gives the right-hand column up to whatever is opened there after it: the Fixes panel, the
+     published policy beside the draft, Version history. (Read as text, Describe it and the gaps close it at their own
+     doors, as they close the canvas run.) */
+  useEffect(() => {
+    if (fixesOpen || (pubOpen && !PUBLISHED_LEFT) || v3s.historyOpen) setBasicOpen(false)
+  }, [fixesOpen, pubOpen, v3s.historyOpen])
   const liveView = fixLive || v3s.readOnly || viewShown
   /* Option A (owner, 24 Nov 2026: "draft can't be active inactive but published can"; status always from Published).
      The status is the published version's alone: shown with Published, never with the draft. Published on screen reads
@@ -1330,6 +1395,8 @@ export function BoardBuilder({
        under its canvas. Nor before the version with the dock's Undo and Redo
        (V1, `showHistory`): a toast's own Undo still takes a removal back. */
     const blocking = !!document.querySelector('[role="dialog"]:not([aria-modal="false"]), .bx-scrim')
+    /* Nor under Test sign-in's run on the board: the board is hidden under it. */
+    if (action && boardRun && !typing) return
     if (action && showHistory && !typing && !blocking && !testOn && !liveView) {
       e.preventDefault()
       if (action === 'redo') redoStep()
@@ -1352,7 +1419,9 @@ export function BoardBuilder({
        the bar offers the button: from V3 (`canTest`), on a policy with a rule
        (`offerTest`, owner 19 Oct 2026). */
     if (e.key.toLowerCase() === 't' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.defaultPrevented && !inControl) {
-      if (!canTest || (!testOn && draft.rules.length === 0)) return
+      if (!canTest || (!testOn && !basicOn && draft.rules.length === 0)) return
+      /* Not while the policy cannot be tested (a rule unsaved or unfinished): the bar's button says why. */
+      if (testOff && !testOn && !basicOn) return
       if (t instanceof Element && !t.closest(CHECK_PANELS) && !!t.closest(`.bb__insp, ${DESCRIBE_SURFACE}`)) return
       e.preventDefault()
       toggleTest()
@@ -1413,6 +1482,8 @@ export function BoardBuilder({
        below — each acts on the selected rule — reaches it: only the
        shortcut sheet, and Escape, which closes Check access. */
     if (testOn && e.key !== 'Escape' && e.key !== '?') return
+    /* Test sign-in on the board: the board is hidden under its run, so nothing below reaches it either. */
+    if (boardRun && e.key !== 'Escape' && e.key !== '?') return
     /* Everything below acts on the selected rule, or is a single key. Escape
        still reaches the board from the panel; it has its own test at the end. */
     if (owned && e.key !== 'Escape') return
@@ -1724,6 +1795,8 @@ export function BoardBuilder({
       setReading(false)
       setReadHover(null)
     }
+    /* Check access v1's panel the same way: a card chosen opens its editor in the column (one right panel). */
+    if (basicOpen && s.kind !== 'none') setBasicOpen(false)
     setSelection(s)
     if (s.kind !== 'none') setInspOpen(true)
     /* Selecting a card unfolds it, and folds whatever was unfolded. The start
@@ -1754,7 +1827,7 @@ export function BoardBuilder({
     /* Out of whatever keeps the rule panel shut, so the reason can be said where it belongs: Check access, Fix's Live
        view, the Fixes panel (23 Nov 2026 audit). Where something still covers it (Describe it, Guided setup beside the
        canvas), the first reason is said in a toast as well. */
-    if (testOn) leaveTest()
+    if (testOn || basicOn) leaveTest()
     setCanvasView('draft')
     setFixesOpen(false)
     if (describeOpen && !guidedBeside) store.showToast(first.text, undefined, { tone: 'warning' })
@@ -1793,7 +1866,7 @@ export function BoardBuilder({
      free. */
   /* Describe it closes the rule panel while it is open; Guided setup does too, except beside it. */
   /* "View and edit": Show published policy holds the slot while it is open in draft mode (`pubPanel`, below). */
-  const inspBlocked = (describeOpen && !guidedBeside) || movedLocked || liveView || (inEdit && pubOpen && !PUBLISHED_LEFT)
+  const inspBlocked = (describeOpen && !guidedBeside) || movedLocked || liveView || (inEdit && pubOpen && !PUBLISHED_LEFT) || basicOn
   const panelShown = hasSubject && inspOpen && !inspBlocked
 
   /* The panel outlives its own close by one animation.
@@ -1845,6 +1918,13 @@ export function BoardBuilder({
     if (describing) finishDescribe(true)
     setReading(false)
     setReadHover(null)
+    /* Check access v1: its panel, on its form, in the right-hand column it takes from Fixes and the published policy. */
+    if (BUILDER_CHECK_PANEL) {
+      setFixesOpen(false)
+      if (!PUBLISHED_LEFT) setPubOpen(false)
+      setBasicOpen(true)
+      return
+    }
     setTesting(true)
     setCheckPanel(panel)
   }
@@ -1856,12 +1936,22 @@ export function BoardBuilder({
   const leaveTest = () => {
     setTesting(false)
     setCheckPanel(null)
+    setBasicOpen(false)
   }
   const closeTest = () => {
     leaveTest()
     focusSoon(() => testButton.current?.querySelector<HTMLElement>('button') ?? null)
   }
-  const toggleTest = () => (testOn ? closeTest() : startTest())
+  const toggleTest = () => (testOn || basicOn ? closeTest() : startTest())
+  /* The policy stopped holding while the test was open (a rule edited, unsaved or unfinished): the test closes cleanly,
+     focus back on the bar's button, which now says why (test-availability.ts). */
+  const closeRef = useRef(closeTest)
+  useLayoutEffect(() => {
+    closeRef.current = closeTest
+  })
+  useEffect(() => {
+    if (testOff && basicOn) closeRef.current()
+  }, [testOff, basicOn])
   /* A view's button on the bar (Past sign-ins), a thing of its own (owner, 19 Oct 2026): from anywhere it opens its
      view; pressed again it closes the whole check, since it was what opened it. */
   const toggleView = (v: CheckView) => {
@@ -1883,7 +1973,7 @@ export function BoardBuilder({
   }
   const openRead = () => {
     if (describing) finishDescribe(true)
-    if (testOn) leaveTest()
+    if (testOn || basicOn) leaveTest()
     setFixesOpen(false)
     setReading(true)
   }
@@ -1967,10 +2057,13 @@ export function BoardBuilder({
     ...((canUndo(hist) || backToChooser) && editing && showHistory ? ([{ id: 'undo', label: 'Undo', kbd: chord(['mod'], 'Z', MAC), icon: Undo2 }] as Cmd[]) : []),
     ...(canRedo(hist) && editing && showHistory ? ([{ id: 'redo', label: 'Redo', kbd: chord(['mod', 'shift'], 'Z', MAC), icon: Redo2 }] as Cmd[]) : []),
     /* Not in test mode, where the column is never hidden (the ⌘\ handler says why). */
-    ...(hasSubject && !testOn ? ([{ id: 'panel', label: inspOpen ? 'Hide the panel' : 'Show the panel', kbd: chord(['mod'], '\\', MAC), icon: PanelRightClose }] as Cmd[]) : []),
+    ...(hasSubject && !testOn && !basicOn ? ([{ id: 'panel', label: inspOpen ? 'Hide the panel' : 'Show the panel', kbd: chord(['mod'], '\\', MAC), icon: PanelRightClose }] as Cmd[]) : []),
     { id: 'keys', label: 'Keyboard shortcuts', kbd: '?', icon: Keyboard },
     /* Where the bar offers its button: from V3, on a policy with a rule (T's own test, above). */
-    ...(canTest && (draft.rules.length > 0 || testOn) ? ([{ id: 'try', label: testOn ? `Close ${ACCESS_CHECK}` : ACCESS_CHECK, kbd: 'T', icon: LogIn }] as Cmd[]) : []),
+    /* Check access v1's panel open: the same command closes it, and says so. */
+    ...(basicOn
+      ? ([{ id: 'try', label: `Close ${BUILDER_CHECK}`, kbd: 'T', icon: LogIn }] as Cmd[])
+      : canTest && (draft.rules.length > 0 || testOn) && (testOn || !testOff) ? ([{ id: 'try', label: testOn ? `Close ${BUILDER_CHECK}` : BUILDER_CHECK, kbd: 'T', icon: LogIn }] as Cmd[]) : []),
     ...(testOn ? views.map((v) => ({ id: `view:${v}`, label: DOCK_TAB_LABEL[v], icon: VIEW_ICON[v] }) as Cmd) : []),
     ...(describeDoorCmd ? ([{ id: 'describe', label: GUIDED_SETUP ? 'Guide me' : 'Describe it', icon: GUIDED_SETUP ? ListChecks : PenLine }] as Cmd[]) : []),
     ...(editing ? draft.rules.map((r, i) => ({ id: `rule:${i}`, label: `Go to rule ${i + 1} · ${r.name}`, icon: ListOrdered }) as Cmd) : []),
@@ -2214,7 +2307,7 @@ export function BoardBuilder({
      keeps it, and the door on the canvas reopens it as it was. Opening closes
      Check access and Read as text; Check access closes it (`enterTest`). */
   const openDescribe = () => {
-    if (testOn) leaveTest()
+    if (testOn || basicOn) leaveTest()
     /* Guided setup keeps the selection — the card it opens on is its context — and writes nothing on opening. */
     if (GUIDED_SETUP) {
       setReading(false)
@@ -2876,7 +2969,7 @@ export function BoardBuilder({
     offerUndo(out.toast)
     if (out.reveal !== 'fallback' && !base.rules.some((r) => r.id === out.reveal)) setFixedNew((f) => [...f, out.reveal])
     if (out.draft.rules.length === 0) setScratch(true)
-    if (testOn) leaveTest()
+    if (testOn || basicOn) leaveTest()
     select(out.select)
     setFlash({ id: out.reveal, key: Date.now() })
     focusSoon(out.reveal === 'fallback' ? () => document.getElementById('bb-terminal-title') : byId(`bb-rule-${out.reveal}-title`))
@@ -2924,7 +3017,7 @@ export function BoardBuilder({
   }
 
   /* V3's Version history takes the right-hand slot unless Check access, Read as text or Fixes has it. */
-  const v3Panel = v3s.historyOpen && !testOn && !readOpen && !fixesShown
+  const v3Panel = v3s.historyOpen && !testOn && !readOpen && !fixesShown && !basicOn
   /* The applications the canvas names: the stored list in "View and edit"'s view (and Fix's Live), the draft's otherwise. */
   const shownApps: Policy = (fixLive || viewShown) && saved ? { ...draft, appIds: saved.appIds } : draft
   /* "View and edit": Show published policy, in the same slot, in draft mode only (view-edit.tsx `PublishedPanel`). */
@@ -2991,6 +3084,7 @@ export function BoardBuilder({
            name only; Save draft, Save policy and the ⋯ menu arrive once a path is picked (owner, 20 Nov 2026: "only back
            button is enough … go inside and only then they can see the draft and save option"). The same test as
            BoardEmpty's below. rollout.ts `emptyStartBar`. */
+        locked={testRead}
         actions={
           onChooser ? undefined : (
           <>
@@ -3001,13 +3095,17 @@ export function BoardBuilder({
             reading={readOpen}
             onRead={toggleRead}
             readRef={readButton}
-            testing={testOn && !viewOn}
+            testing={(testOn && !viewOn) || basicOn}
             canTest={canTest}
-            offerTest={draft.rules.length > 0 || testOn}
+            offerTest={draft.rules.length > 0 || testOn || basicOn}
             onTest={pressTest}
+            testOff={testOff}
             testRef={testButton}
-            views={views.length > 0 ? <CheckBarViews views={views} panel={checkPanel} onToggle={toggleView} /> : undefined}
+            /* Check access v1 has no views (Past sign-ins and the rest belong to the canvas run). */
+            views={views.length > 0 && !BUILDER_CHECK_PANEL ? <CheckBarViews views={views} panel={checkPanel} onToggle={toggleView} /> : undefined}
             quietSave={(testOn && checkPanel === 'form') || ruleSaveLeads}
+            /* Check access v1's form: its Run is the orange, so the policy's save steps down while it shows. */
+            quietForCheck={basicOn && basicView === 'form'}
             toPublish={toPublish}
             unsaved={unsaved}
             canDiscard={edited || hasDraft}
@@ -3065,6 +3163,7 @@ export function BoardBuilder({
               movedLocked ? (
                 <PublishMoved
                   policy={saved}
+                  quiet={basicOn && basicView === 'form'}
                   onEdit={
                     walkPublished.has(saved.id)
                       ? undefined
@@ -3178,8 +3277,8 @@ export function BoardBuilder({
          under Check access is only hidden (check-access.css). */
       /* Describe it opens its own leading track and keeps the right one
          closed (V4 §4.1): the inspector never stands beside it. */
-      className={`bb ${testOn ? 'is-checking' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
-      style={{ '--bb-insp': `${guidedRight ? GUIDED_W : colW}px` } as React.CSSProperties}
+      className={`bb ${testOn ? 'is-checking' : ''}${testRead ? ' is-test-read' : ''}${boardRun ? ' is-board-run' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || basicPanel || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
+      style={{ '--bb-insp': `${guidedRight ? GUIDED_W : trackW}px` } as React.CSSProperties}
       data-cond-link={condLink ?? undefined}
     >
       {/* Fix's Live view names where the policy is deciding sign-ins, once (draft-fix.tsx). */}
@@ -3228,6 +3327,37 @@ export function BoardBuilder({
         />
       )}
       {/* Closed, the old policies come back from a button where the panel stood (owner, 9 Nov 2026). */}
+      {/* Test mode, said on the canvas it applies to (owner, 7 Dec 2026: "move this inside the canvas… an interactive way
+          to show this is a test canvas"): a tag that settles in when the test opens, its flask tipping once, and a tip
+          on hover saying edits are off here. Reduced motion: it simply shows. */}
+      <AnimatePresence>
+        {testRead && (
+          <motion.div
+            key="testflag"
+            className="bb__testflag"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8, transition: { duration: 0.14 } }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+          >
+            <Tip text="Edits are off while testing" placement="top">
+              <span className="bb__testflag__pill" tabIndex={0}>
+                <motion.span
+                  className="bb__testflag__mk"
+                  aria-hidden
+                  initial={{ rotate: 0 }}
+                  animate={{ rotate: [0, -14, 10, -4, 0] }}
+                  transition={{ duration: 0.9, delay: 0.25, ease: 'easeInOut' }}
+                >
+                  <FlaskConical size={14} strokeWidth={2} />
+                </motion.span>
+                Test mode
+                <span className="bb__testflag__sub">Read only</span>
+              </span>
+            </Tip>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {oldShut && !!saved?.movedFrom?.length && !guidedOpen && !testOn && (
         <button type="button" className="bb__oldopen" onClick={() => setOldShut(false)}>
           <PastIcon size={15} strokeWidth={2} aria-hidden />
@@ -3269,7 +3399,7 @@ export function BoardBuilder({
             key="cooking"
             className="bb__cooking"
             aria-hidden
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
@@ -3384,12 +3514,18 @@ export function BoardBuilder({
         fitKey={describeOpen ? layout : 'edit'}
         /* Beside the rule panel the canvas is never shrunk below its own size: it pans instead (12 px type floor). */
         fitFloor={guidedBeside ? 1 : undefined}
-        locked={canvasLocked || liveView}
+        locked={canvasLocked || liveView || testRead}
+        /* Test sign-in reads the policy, it does not edit it (owner, 7 Dec 2026): no `+`, no state pills, the start pill
+           a sentence, and a press folds a card instead of opening the editor. */
+        bareLinks={testRead}
+        still={testRead}
+        foldOnPress={testRead || undefined}
+        cardHead={testRead ? () => false : undefined}
         flash={flash}
         fresh={v3s.fresh ?? fixedNew}
         resolve={resolve}
         /* Live is a view: a card there is read, never selected for editing (draft-model.ts). */
-        onSelect={liveView ? () => undefined : select}
+        onSelect={liveView || testRead ? () => undefined : select}
         expandedOf={expandedOf}
         onToggleExpand={toggleExpand}
         /* Read-only while Describe it is open (V4 §4.1): the board is the
@@ -3482,7 +3618,7 @@ export function BoardBuilder({
 
       {/* The inspector's alone: Check access's panels take the page's two
           widths from their own button, and no grip. */}
-      {!testOn && selection.kind !== 'apps' && (panelShown || readOpen || fixesShown) && (
+      {!testOn && ((selection.kind !== 'apps' && (panelShown || readOpen || fixesShown)) || (CHECK_ON_BOARD && basicOn)) && (
         /* Not beside Applications in any version: it is a short form, as tall as its list, so a full-height grip ran
            past it over nothing (owner, 23 Oct 2026: "remove the drag function from here"). */
         <div
@@ -3537,6 +3673,22 @@ export function BoardBuilder({
           focusBar={focusTestButton}
         />
       )}
+
+      {/* Check access v1 (CheckBasicPanel.tsx, Design only): the form, then the result, in the right-hand track beside
+          the board, which stays as it is. A policy never saved runs its draft with no stored twin. */}
+      <AnimatePresence initial={false}>
+        {basicOn && !CHECK_ON_BOARD && (
+          <CheckBasicPanel key="check-basic" saved={saved.provisional ? undefined : saved} draft={draft} kept={basicKept} onClose={closeTest} onShowing={setBasicView} />
+        )}
+      </AnimatePresence>
+      {/* Test sign-in on the board (BoardCheck.tsx, Design only, 7 Dec 2026): the form in a popup, the run on the
+          board's own cards over the middle track, then the detailed result in the right-hand track. */}
+      {/* In AnimatePresence, so the popup, the run and the result play their own exits on a full close. */}
+      <AnimatePresence>
+        {basicOn && CHECK_ON_BOARD && (
+          <BoardCheck key="check-board" saved={saved.provisional ? undefined : saved} draft={draft} kept={basicKept} onClose={closeTest} onPhase={onBoardPhase} />
+        )}
+      </AnimatePresence>
 
       {/* And the way back to it while it is closed: its thread is kept. */}
       {describeDoor && !DESCRIBE_BAR && (draft.rules.length > 0 || scratch) && (

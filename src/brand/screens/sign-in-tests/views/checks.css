@@ -1,0 +1,505 @@
+/* -----------------------------------------------------------------------------
+   Zones and Devices (ZonesView.tsx, DevicesView.tsx), their what-ifs (WhatIfStrip.tsx), the tracks (tracks/*.tsx)
+   and the inspector's This sign-in block (ThisSignIn.tsx).
+
+   The views are phase views, drawn inside TryJourney's canvas (journey.css `.tj-canvas`, a size container that
+   clips): each is its own scroller over the canvas, one column centred to a reading measure, as Everyone is. A card
+   is the raised card (`.insp__hero`'s surface, edge, radius and shadow); its rows are PeekViews' Facts
+   (`.insp__facts`, inspect.css). A preview's edge is dashed in --border-strong; selection is the kit Chip's own.
+
+   Scoped to .chk-*: every sheet loads on every line, and only the Design line draws these. Tokens only; nothing
+   under --fs-xs, the 12 px floor in the applied theme. No transform or transition on what Motion moves: the cards'
+   rise is on their list item, the marker and its label are positioned by `left` alone, and the label centres itself
+   with `translate` on an element Motion does not move.
+   -------------------------------------------------------------------------- */
+
+/* --- The view ------------------------------------------------------------------------------------------------- */
+
+.chk-checks {
+  /* The page's measure, as Everyone's: wide enough for a card's rows and a track, narrow enough to read. */
+  --chk-checks-measure: 880px;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* The canvas's top fade (journey.css `.tj-canvas::after`) is for the engine line's row, and these views have none: it
+   would ghost the answer strip. */
+.tj-canvas:has(.chk-checks)::after {
+  content: none;
+}
+
+.chk-checks__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  width: min(100%, var(--chk-checks-measure));
+  margin: 0 auto;
+  padding: var(--space-8);
+}
+
+.chk-checks__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Other zones / Other profiles: a press that folds the rest away. Two classes, because the kit's
+   `.brand-root :where(button)` reset has one and loads later. */
+.chk-checks .chk-checks__more {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.chk-checks .chk-checks__more:hover {
+  color: var(--text-primary);
+}
+.chk-checks .chk-checks__more:focus-visible {
+  outline: var(--bw-thick) solid var(--focus-ring);
+  outline-offset: var(--space-1);
+}
+
+/* Try a device: the picker, and while a device is tried its Run and Back. */
+.chk-checks__try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.chk-checks__tryacts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* --- A zone's or a profile's card ------------------------------------------------------------------------------ */
+
+.chk-check {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+}
+.chk-check:hover {
+  border-color: var(--border-default);
+}
+
+/* A preview: the dashed edge fades in over the card's own, which gives way under it. */
+.chk-check::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--bw-thin));
+  border: var(--bw-thin) dashed var(--border-strong);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.chk-check.is-preview {
+  border-color: transparent;
+}
+.chk-check.is-preview::after {
+  opacity: 1;
+}
+
+.chk-check__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* A block head (section 13): --fs-base, semibold, as `.insp__blockhead h3`. */
+.chk-check__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A track, or the Add press, under the rows: set off by a hairline. */
+.chk-check__part {
+  padding-top: var(--space-5);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+.chk-check__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* The rows' label column, sized for the card's width (the inspector's own is a share of a narrow panel). */
+.chk-check .chk-rows .insp__fact {
+  grid-template-columns: calc(var(--space-16) * 2) minmax(0, 1fr);
+}
+
+/* A folded card (spec 4.3; DevicesView `folded`): a profile the application's policy does not read. One line, its
+   name and a quiet Not read, flat on the page: the run never asked it, so it has no rows and no tone. */
+.chk-check.is-folded {
+  padding-block: var(--space-4);
+  box-shadow: none;
+}
+.chk-check.is-folded .chk-check__name {
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+}
+.chk-notread {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}
+
+/* --- The verdict ------------------------------------------------------------------------------------------------ */
+
+.chk-verdict {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+.chk-verdict__icon {
+  flex: none;
+}
+.chk-verdict.is-positive .chk-verdict__icon {
+  color: var(--fb-positive-fg);
+}
+.chk-verdict.is-neutral .chk-verdict__icon {
+  color: var(--fb-neutral-fg);
+}
+.chk-verdict.is-negative .chk-verdict__icon {
+  color: var(--fb-negative-fg);
+}
+.chk-verdict.is-notice .chk-verdict__icon {
+  color: var(--fb-notice-fg);
+}
+/* A preview's word, and its icon, in grey. */
+.chk-verdict.is-preview,
+.chk-verdict.is-preview .chk-verdict__icon {
+  color: var(--text-tertiary);
+}
+.chk-verdict__needs {
+  font-weight: var(--fw-regular);
+  color: var(--text-tertiary);
+}
+
+/* --- Rows ------------------------------------------------------------------------------------------------------- */
+
+/* A deny-list refusal (ThisSignIn `zoneRows`): the Deny list row leads as the answer, in the deny tone; the zone's
+   halves beside it are context, quiet. Before the preview's grey, which wins over both. */
+.chk-rows .insp__fact.is-deny dd {
+  font-weight: var(--fw-medium);
+  color: var(--fb-negative-fg);
+}
+.chk-rows .insp__fact.is-quiet dd {
+  color: var(--text-tertiary);
+}
+
+/* A previewed row's value, in grey. */
+.chk-rows .insp__fact dd.is-preview {
+  color: var(--text-tertiary);
+}
+.chk-rows__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+}
+/* The application's own policy, which the run met. */
+.chk-rows__lines .is-here {
+  color: var(--text-primary);
+}
+.chk-rows .insp__fact dd.is-preview .chk-rows__lines,
+.chk-rows .insp__fact dd.is-preview .is-here {
+  color: var(--text-tertiary);
+}
+
+/* --- What-ifs ---------------------------------------------------------------------------------------------------- */
+
+/* The label keeps its place at the start of the chips' first row, however many rows the chips wrap to: on its own
+   line above them when they wrapped, and beside them when they did not, it read as two layouts. */
+.chk-whatif {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+.chk-whatif__label {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}
+.chk-whatif__chips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The banner a chip opens: the strip's box with a previewed card's dashed edge. */
+.chk-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border: var(--bw-thin) dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.chk-banner__what {
+  color: var(--text-tertiary);
+}
+.chk-banner__label {
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+.chk-banner__arrow {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.chk-banner__answer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.chk-banner__acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+/* --- A track ---------------------------------------------------------------------------------------------------- */
+
+.chk-track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* What the track measures: a row label, as a fact's `dt`. */
+.chk-track__name {
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+.chk-track__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The marker's label rides its own row above the ticks, so it never sits on an edge's label. */
+.chk-track__vals {
+  position: relative;
+  height: var(--space-7);
+}
+.chk-track__at {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.chk-track__val {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  translate: -50% 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.chk-track__val.is-start {
+  translate: calc(var(--space-6) / -2) 0;
+}
+.chk-track__val.is-end {
+  translate: calc(-100% + var(--space-6) / 2) 0;
+}
+.chk-track__val.is-unplaced {
+  font-weight: var(--fw-medium);
+  color: var(--text-tertiary);
+}
+
+/* BandStrip (testing.css `.tband`) under the marker. Its ticks' row, its strip and the room between its rows are said
+   here in tokens, so the rail laid over the strip lines up with it whatever else changes. The rows stand apart by
+   half a thumb, so the thumb never sits on an edge's number above it or a band's words under it. */
+.chk-track__bands {
+  position: relative;
+}
+.chk-track .tband {
+  gap: var(--space-4);
+}
+.chk-track .tband__ticks {
+  height: var(--space-6);
+}
+.chk-track .tband__strip {
+  height: var(--space-2);
+}
+
+/* The rail: laid over the strip (under the ticks' row and the room after it), the width of the bands; a press
+   anywhere on it moves the marker there. */
+.chk-track__rail {
+  position: absolute;
+  top: calc(var(--space-6) + var(--space-4));
+  right: 0;
+  left: 0;
+  height: var(--space-2);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+/* A taller hit area than the line, so a press near it lands. */
+.chk-track__rail::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) 0;
+}
+
+/* The marker: a round thumb in --accent on the strip, centred by its margins (Motion owns its position). Two
+   classes, because the kit's `.brand-root :where(button)` reset has one and loads later. */
+.chk-track__rail > .chk-track__thumb {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: calc(var(--space-6) / -2) 0 0 calc(var(--space-6) / -2);
+  padding: 0;
+  border: var(--bw-thick) solid var(--surface-raised);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: var(--el-low);
+  cursor: grab;
+  touch-action: none;
+}
+.chk-track__rail > .chk-track__thumb:hover {
+  box-shadow: var(--el-low), 0 0 0 var(--space-3) var(--focus-halo);
+}
+.chk-track__rail > .chk-track__thumb:active {
+  cursor: grabbing;
+}
+/* The kit's focus ring (kit.css `.brand-root :focus-visible`) also squares a focused control's corners; the marker
+   stays round, as the kit keeps its toggle round (`.brand-root .bx-toggle:focus-visible`). */
+.chk-track__rail > .chk-track__thumb:focus-visible {
+  border-radius: var(--radius-full);
+  outline: var(--bw-thick) solid var(--focus-ring);
+  outline-offset: var(--bw-thick);
+}
+/* A marker that stands for no answer: the place has no point to measure from. */
+.chk-track__rail > .chk-track__thumb.is-unplaced {
+  background: var(--text-tertiary);
+}
+/* No marker yet (no score stated): still reachable by keyboard, and seen only when focused. */
+.chk-track__rail > .chk-track__thumb.is-empty {
+  opacity: 0;
+}
+.chk-track__rail > .chk-track__thumb.is-empty:focus-visible {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+  opacity: 1;
+}
+
+/* What decided (checkTruth; RiskTrack `decided`): the run's answer came from this profile's step-up, so the marker,
+   its label and the rung it stands on take the answer's tone, as the decision badge wears it (DECISION_BADGE_TONE).
+   The rung is BandStrip's own segment and words, picked by their place (`data-rung`, counted from 0), never drawn
+   again; the other rungs keep their light band. */
+.chk-track.is-decided.is-positive {
+  --chk-decided: var(--fb-positive-fg);
+}
+.chk-track.is-decided.is-positive-strong {
+  --chk-decided: var(--fb-positive-strong-fg);
+}
+.chk-track.is-decided.is-negative {
+  --chk-decided: var(--fb-negative-fg);
+}
+.chk-track.is-decided .chk-track__rail > .chk-track__thumb {
+  background: var(--chk-decided);
+}
+.chk-track.is-decided .chk-track__val {
+  color: var(--chk-decided);
+}
+.chk-track.is-decided[data-rung='0'] .tband__seg:nth-child(1),
+.chk-track.is-decided[data-rung='1'] .tband__seg:nth-child(2),
+.chk-track.is-decided[data-rung='2'] .tband__seg:nth-child(3),
+.chk-track.is-decided[data-rung='3'] .tband__seg:nth-child(4),
+.chk-track.is-decided[data-rung='4'] .tband__seg:nth-child(5),
+.chk-track.is-decided[data-rung='5'] .tband__seg:nth-child(6) {
+  background: var(--chk-decided);
+}
+.chk-track.is-decided[data-rung='0'] .tband__label:nth-child(1),
+.chk-track.is-decided[data-rung='1'] .tband__label:nth-child(2),
+.chk-track.is-decided[data-rung='2'] .tband__label:nth-child(3),
+.chk-track.is-decided[data-rung='3'] .tband__label:nth-child(4),
+.chk-track.is-decided[data-rung='4'] .tband__label:nth-child(5),
+.chk-track.is-decided[data-rung='5'] .tband__label:nth-child(6) {
+  font-weight: var(--fw-medium);
+  color: var(--chk-decided);
+}
+
+/* Run at this … and Back, while a preview is on. */
+.chk-track__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* --- The inspector's This sign-in block -------------------------------------------------------------------------- */
+
+.chk-tsi {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-5);
+}
+.chk-tsi > .chk-verdict {
+  align-self: flex-start;
+}
+.chk-tsi__try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.chk-tsi__acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

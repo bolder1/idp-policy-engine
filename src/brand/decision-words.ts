@@ -1,6 +1,7 @@
 import { Ban, KeyRound, ShieldCheck, type LucideIcon } from 'lucide-react'
 
 import type { AccessDecision } from './data'
+import { shows } from './rollout'
 import type { FactorStrength } from './screens/factor-strength'
 import type { FactKey } from './screens/sign-in-facts'
 
@@ -29,22 +30,25 @@ export const DECISION_ICON: Record<AccessDecision, LucideIcon> = { '1fa': Shield
    -------------------------------------------------------------------------- */
 
 /** A decision, as a badge or a heading says it. */
+/* Design only (rollout `factorWords`, owner 7 Dec 2026): "first factor", never "1 factor". */
+const FIRST = shows('factorWords')
+
 export const DECISION_WORDS: Record<AccessDecision, string> = {
-  '1fa': 'Allow on 1 factor',
+  '1fa': FIRST ? 'Allow on first factor' : 'Allow on 1 factor',
   '2fa': 'Allow with 2FA',
   deny: 'Deny',
 }
 
 /** Mid-sentence: "Monitoring: would allow with 2FA". */
 export const DECISION_PHRASE: Record<AccessDecision, string> = {
-  '1fa': 'allow on 1 factor',
+  '1fa': FIRST ? 'allow on first factor' : 'allow on 1 factor',
   '2fa': 'allow with 2FA',
   deny: 'deny',
 }
 
 /** What a policy that is only watching would have decided. */
 export const WOULD_WORDS: Record<AccessDecision, string> = {
-  '1fa': 'Would allow on 1 factor',
+  '1fa': FIRST ? 'Would allow on first factor' : 'Would allow on 1 factor',
   '2fa': 'Would allow with 2FA',
   deny: 'Would deny',
 }

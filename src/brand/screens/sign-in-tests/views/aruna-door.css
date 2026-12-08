@@ -1,0 +1,296 @@
+/* -----------------------------------------------------------------------------
+   Aruna's door (ArunaDoor.tsx; spec 5 Dec, 2.3): a host view, drawn on the stage in place of the run
+   (sign-in-tests.css `.sit__stage`, a flex column) over her dark ground. Its own scroller; the page in it is one
+   column at a reading measure, centred while it fits: her mark and nameplate, the Run chips, Noticed, Drafts, then
+   Leave Aruna.
+
+   Dark by the console's own tokens: the door's root joins jarvis-chrome.css's dark token block, which INT-2 extends
+   with `.sit.is-jarvis[data-stage='dark'] .chk-door`, so every kit piece in it reads dark by what it already reads.
+   This sheet restates no --jx-* value. What that block does not carry is pointed here, token to token, on the same
+   dark stage: the marks' tones (the --fb-<tone>-dot ramp, which holds 3:1 on the dark raised surface where the -fg
+   ramp does not), the neutral badge, and the icon press's hover and press fills.
+
+   Her mark and nameplate are her canvas's (jarvis1-presence.tsx, styled by jarvis.css, which the door imports): they
+   read --jv-* and --ad-glow-a, which only her canvas defines, so the root points them at the theme. Her mark keeps
+   her orange (the brand on a light stage, the dark block's ember on the dark one): her identity, not a button.
+
+   Scoped to .chk-door: every sheet loads on every line, and only the Design line draws the door. Tokens only: type
+   from --fs-*, never under the 12 px floor (--fs-xs); space on the 2 px base; durations --dur-fast + --ease-standard,
+   which tokens.css zeroes under reduced motion. Motion moves the chips' and rows' items, the greeting's rings and the
+   flip's faces, so none of them carries a transform or a transition here.
+   -------------------------------------------------------------------------- */
+
+/* Named constants, where the theme has none:
+     --chk-door-measure  the page's measure: the design's column, inside the room the narrow form leaves at 1440
+     --chk-door-depth    the flip's perspective: enough depth that a 14 px mark turns over rather than shears */
+.chk-door {
+  --chk-door-measure: 720px;
+  --chk-door-depth: 48px;
+  /* Her pieces, pointed at the theme. */
+  --jv-ground: var(--surface-page);
+  --jv-text: var(--text-primary);
+  --jv-text-2: var(--text-secondary);
+  --ad-glow-a: var(--brand);
+  /* The marks' tones: the ramp the decisions are said in (This week's rows); the dark stage's below. */
+  --chk-door-positive: var(--fb-positive-fg);
+  --chk-door-positive-strong: var(--fb-positive-strong-fg);
+  --chk-door-negative: var(--fb-negative-fg);
+  --chk-door-notice: var(--fb-notice-fg);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  color: var(--text-primary);
+}
+
+.sit.is-jarvis[data-stage='dark'] .chk-door {
+  --ad-glow-a: var(--accent);
+  --chk-door-positive: var(--fb-positive-dot);
+  --chk-door-positive-strong: var(--fb-positive-strong-dot);
+  --chk-door-negative: var(--fb-negative-dot);
+  --chk-door-notice: var(--fb-notice-dot);
+  --fb-neutral-bg: var(--surface-inset);
+  --fb-neutral-fg: var(--text-secondary);
+  --fb-neutral-border: var(--border-default);
+  --state-hover-bg: var(--int-ghost-bg-hover);
+  --state-press-bg: var(--int-ghost-bg-active);
+}
+
+/* Centred while it fits; from the top, scrolling, once it does not (auto margins give way where centring would cut). */
+.chk-door__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+  box-sizing: border-box;
+  width: min(100%, var(--chk-door-measure));
+  margin: auto;
+  padding: var(--space-10) var(--space-8);
+}
+
+/* --- Her presence: the mark, then the nameplate under it ----------------------------------- */
+
+.chk-door__presence {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+/* The mark at the door's scale; the greeting's rings breathe out from behind it. */
+.chk-door__core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-11);
+  height: var(--space-11);
+}
+
+.chk-door__core .jv1-mark {
+  width: 100%;
+  height: 100%;
+}
+
+.chk-door__wave {
+  position: absolute;
+  inset: 0;
+  border: var(--bw-default) solid var(--ad-glow-a);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+
+/* Her nameplate in the page's flow: on her canvas it is placed under the ring (jarvis.css `.jv1-np`). */
+.chk-door__plate .jv1-np {
+  position: static;
+}
+
+/* --- The Run chips ------------------------------------------------------------------------- */
+
+.chk-door__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chk-door__chipitem {
+  display: flex;
+}
+
+/* A chip acts, so it is her question pill (jarvis1-ask.css `.jv1-ask__q`) in tokens: an outline pill, a 13 px leading
+   icon, a fill on hover. Its colours change here, on the button: Motion moves the item round it. */
+.chk-door__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-9);
+  padding: var(--space-2) var(--space-6);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.chk-door__chip svg {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.chk-door__chip:hover {
+  border-color: var(--border-strong);
+  background: var(--int-ghost-bg-hover);
+}
+
+.chk-door__chip:active {
+  background: var(--int-ghost-bg-active);
+}
+
+/* Focus keeps the pill: the kit's ring (kit.css `.brand-root :focus-visible`) gives every control the small radius. */
+.chk-door .chk-door__chip:focus-visible {
+  border-radius: var(--radius-full);
+}
+
+/* --- Noticed and Drafts ---------------------------------------------------------------------- */
+
+.chk-door__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.chk-door__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* A block head is an h3 at the block head's type (inspect.css `.insp__blockhead h3`), as This week's. */
+.chk-door__subhead {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+/* The raised card (`.bx-card`), one line to a row, as This week's changes. */
+.chk-door__rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  list-style: none;
+}
+
+.chk-door__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.chk-door__row + .chk-door__row {
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+
+.chk-door__said {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A Noticed line: the finding, then its policy under it. */
+.chk-door__title {
+  display: block;
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+
+.chk-door__sub {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+/* A draft's change, said as a noun: the row's subject. */
+.chk-door__kind {
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+
+/* A row's mark, in its tone; Can't tell's is grey. */
+.chk-door__mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.chk-door__mark.is-notice {
+  color: var(--chk-door-notice);
+}
+
+.chk-door__mark.is-negative {
+  color: var(--chk-door-negative);
+}
+
+.chk-door__mark.is-positive {
+  color: var(--chk-door-positive);
+}
+
+.chk-door__mark.is-positive-strong {
+  color: var(--chk-door-positive-strong);
+}
+
+.chk-door__mark.is-quiet {
+  color: var(--text-tertiary);
+}
+
+/* A draft's flip: today's mark on the front face, the draft's on the back. Motion turns the faces' holder; the back
+   face is turned half over here, on a plain element, so it reads the right way up once the holder has turned. */
+.chk-door__flip {
+  display: inline-flex;
+  flex: none;
+  perspective: var(--chk-door-depth);
+}
+
+.chk-door__faces {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.chk-door__face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.chk-door__face.is-back {
+  transform: rotateX(180deg);
+}
+
+/* --- The foot ---------------------------------------------------------------------------------- */
+
+.chk-door__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}

@@ -5,10 +5,14 @@ import { Face } from '../../faces'
 import { StatusPill, Tip } from '../../kit'
 import { AppLogo } from '../../logos/AppLogo'
 import { useBrand } from '../../store'
+import type { SignInFacts } from '../sign-in-facts'
+import type { FormField, SignInForm } from '../testing/sign-in-form'
+import { CHECK_PHASES } from './check-phase'
 import type { EngineRun } from './engine-run'
 import { factsOf, heroFacts, type Fact } from './inspect-facts'
 import { PEEK_FALLBACK, type InspectTarget, type PeekKind, type PeekTarget } from './inspect-model'
 import { usedByPolicies } from './peek-model'
+import { ThisSignIn } from './views/ThisSignIn'
 
 /* -----------------------------------------------------------------------------
    The details panel's parts, and its pages for everything that is not a policy
@@ -171,8 +175,31 @@ export function Facts({ rows }: { rows: Fact[] }) {
 
 const USED_HEAD: Record<PeekKind, string> = { zone: 'Used by', device: 'Used by', risk: 'Used by', hook: 'Used by', app: 'Policies on it', person: 'Policies for them' }
 
-/** A zone, a device profile, a risk profile, a hook, a person or an application, on one page. */
-export function PeekPage({ target, plan }: { target: PeekTarget; plan: EngineRun }) {
+/* This sign-in (spec 5 Dec, 4.6): the ran sign-in against the zone or device profile on the page, at its top, Design
+   only (rollout.ts `checkPhases`). Drawn only where the panel is handed the sign-in's facts and a way to run, so every
+   other caller and line sees the page as it was. */
+const THIS_SIGN_IN: boolean = CHECK_PHASES
+const THIS_SIGN_IN_HEAD = 'This sign-in'
+
+/** A zone, a device profile, a risk profile, a hook, a person or an application, on one page. A zone or a device
+ *  profile opens with This sign-in when `facts` and `onRunWith` are given: it previews in place and runs only on its
+ *  own Run press. */
+export function PeekPage({
+  target,
+  plan,
+  facts = null,
+  onRunWith,
+  reduced = false,
+}: {
+  target: PeekTarget
+  plan: EngineRun
+  /** The ran sign-in's facts; absent or null, no This sign-in. */
+  facts?: SignInFacts | null
+  /** Runs a change from This sign-in (its Run press only); absent, no This sign-in. */
+  onRunWith?: (patch: Partial<SignInForm>, field: FormField) => void
+  /** Reduced motion, for This sign-in's marker (the panel's own `reduced`). */
+  reduced?: boolean
+}) {
   const lib = useBrand()
   const rows = factsOf(target, lib)
   if (!rows) return <p className="insp__gone">This is no longer there.</p>
@@ -190,8 +217,14 @@ export function PeekPage({ target, plan }: { target: PeekTarget; plan: EngineRun
               : lib.riskProfiles.find((r) => r.id === target.id)?.name) ?? PEEK_FALLBACK[target.kind]
   const note = target.kind === 'zone' && !rows.slice(1).some(([, v]) => v) ? 'Matches any address and any place.' : ''
   const used = usedByPolicies(lib.policies, target, lib.activeRiskProfileId, lib.users)
+  const signIn = THIS_SIGN_IN && facts && onRunWith && (target.kind === 'zone' || target.kind === 'device')
   return (
     <>
+      {signIn && (
+        <Block title={THIS_SIGN_IN_HEAD}>
+          <ThisSignIn target={target} facts={facts} onRunWith={onRunWith} reduced={reduced} />
+        </Block>
+      )}
       <Hero target={target} kicker={PEEK_FALLBACK[target.kind]} name={name} facts={heroFacts(rows)} strip={note ? <p className="insp__herostrip is-neutral">{note}</p> : undefined} />
       <Block title={USED_HEAD[target.kind]} aside={used.length > 0 ? (used.length === 1 ? '1 policy' : `${used.length} policies`) : undefined}>
         {used.length === 0 ? (

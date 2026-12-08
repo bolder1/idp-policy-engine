@@ -1,3 +1,4 @@
+import { CHECK_TRUTH } from '../../../check-truth'
 import type { User } from '../../../data'
 import { DECISION_WORDS } from '../../../decision-words'
 import { watchingSentence } from '../../watching-words'
@@ -498,6 +499,8 @@ export const PREVIEW_NOTE = 'Previews only. Nothing runs until you press Run wit
  * with "(An approximation of the sign-in page.)" of its own, and a break-in answer is counts, never a grade.
  */
 export function noteOf(a: Answer): string | null {
+  /* Check truth: PREVIEW_NOTE is a sentence explaining the UI, so it is not drawn; the Run with button says it. */
+  if (CHECK_TRUTH) return null
   if (a.kind === 'what-if' || a.kind === 'what-if-value') return PREVIEW_NOTE
   if (a.kind === 'depends' && a.actions.some((x) => x.kind === 'runWith')) return PREVIEW_NOTE
   return null

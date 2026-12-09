@@ -1169,3 +1169,31 @@
   color: var(--text-tertiary);
   overflow-wrap: anywhere;
 }
+
+/* Sign-in summary, the groups as pills on the name's line (rollout `summaryGroupPills`, Design only). */
+.bcr-slider .sit-sum__line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.bcr-slider .sit-sum__member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.bcr-slider .sit-sum__memberlabel {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-secondary);
+}
+
+.bcr-slider .sit-sum__pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}

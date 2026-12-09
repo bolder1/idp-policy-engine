@@ -4,10 +4,10 @@
 import type { LucideIcon } from 'lucide-react'
 
 import { kindFrom } from '../../condition-trim'
-import { conditionName, type Condition, type Rule } from '../../data'
+import { conditionName, conditionType, type Condition, type Rule } from '../../data'
 import { leaves } from '../../predicate'
 import { useBrand } from '../../store'
-import { conditionIcon, profileKindIcon } from '../board/tones'
+import { conditionIcon, conditionTone, profileKindIcon } from '../board/tones'
 
 const TESTABLE = new Set(['zone', 'fingerprint', 'schedule'])
 const NEGATED = /not|outside/
@@ -17,6 +17,8 @@ export interface Pill {
   label: string
   icon: LucideIcon
   not: boolean
+  /** The condition's family colour, as its field and the canvas wear it (`.is-tone-*`). */
+  tone?: string
 }
 
 export interface Entry {
@@ -33,6 +35,10 @@ export function useRuleEntries(rules: readonly Rule[], attrs = false): Entry[] {
   const { zones, fingerprints } = useBrand()
   const modeOf = (id: string) => fingerprints.find((p) => p.id === id)?.mode
   const pillsOf = (c: Condition, at: string): Pill[] => {
+    const tone = conditionTone(c.typeId, conditionType(c.typeId).group)
+    return bare(c, at).map((p) => ({ ...p, tone }))
+  }
+  const bare = (c: Condition, at: string): Pill[] => {
     const not = NEGATED.test(c.operator)
     if (c.typeId === 'zone') {
       const icon = conditionIcon('zone', 'Library')

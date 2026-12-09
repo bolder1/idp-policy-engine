@@ -73,6 +73,9 @@ const LOCK = [
    belong under the field). */
 /* `setting` is the key search (Ctrl+K) scrolls to: a data attribute, nothing visible, and only on the lines that see the
    Proposed console. */
+/* The users' switch row, hidden on the Design line (owner, 9 Dec 2026: "hide this, no need"). */
+const HIDE_USER_TWO_STEP_ROW = shows('hideUserTwoStepRow')
+
 function Row({ title, hint, error, errorId, setting, children }: { title: string; hint: string; error?: string; errorId?: string; setting?: string; children: React.ReactNode }) {
   return (
     <div className="bm8__grow" data-setting={SEARCH_TARGETS ? setting : undefined}>
@@ -126,7 +129,7 @@ export function GeneralSettings({
         {/* Owner, 28 Nov 2026: users may turn two-step verification off, "if the admin allows it". With the other
             two-step verification switches, off by default, and saved as it is flicked like them. On the store rather
             than in `value`: the user's own page reads it, and that page is another mount. */}
-        {USER_TWO_STEP_SWITCH && (
+        {USER_TWO_STEP_SWITCH && !HIDE_USER_TWO_STEP_ROW && (
           <Row title="Let users turn off two-step verification" hint="Each user decides for their own account.">
             {/* Taking the permission back turns it on again for everyone, for good: allowing it later does not bring a
                 person's old "off" back. */}

@@ -29,7 +29,7 @@ import {
 import type { AccessDecision } from '../../data'
 import { DecisionBadge } from '../../decision-badge'
 import { FOCUSABLE } from '../../dialog-chrome'
-import { Button, SearchBox, Tabs, TipDot } from '../../kit'
+import { Badge, Button, SearchBox, Tabs, TipDot } from '../../kit'
 import { AppLogo } from '../../logos/AppLogo'
 import { Face } from '../../faces'
 import { Picker, type PickerOption } from '../../picker'
@@ -67,6 +67,9 @@ import { appPolicyOf } from '../testing/zone-check'
 import { TryIfConditions } from './try-if'
 import { FillFromRule } from './try-cond-fill'
 import { TryCondPick } from './try-cond-pick'
+import { TryCondRows } from './try-cond-rows'
+import { SHOWCASE } from '../../showcase'
+import { TryCondDirect, type CondLook } from './try-cond-direct'
 import { TRY_COND_ALL } from './try-if-host'
 
 /* -----------------------------------------------------------------------------
@@ -224,10 +227,32 @@ const CONDITIONS: boolean = shows('signInConditions')
 const APPS_FIXED_NOTE: boolean = shows('appsFixedNote')
 /** Design only (summaryGroups): the Sign-in summary says which groups the person is in, under Person. */
 const SUMMARY_GROUPS: boolean = shows('summaryGroups')
+/** Design only (summaryGroupPills): the person's groups on the name's line, as pills (two, then "+N"). */
+const SUMMARY_GROUP_PILLS: boolean = shows('summaryGroupPills')
 /** Design only (tryIfConditions): Sign-in conditions are the builder's If part (try-if.tsx), not the from-a-rule form. */
 const TRY_IF_CONDITIONS: boolean = shows('tryIfConditions')
 /* Design only (`tryConditionsPick`): pick a zone or profile, or type an IP or describe a device; Fill from a rule in the head. */
 const TRY_COND_PICK: boolean = shows('tryConditionsPick')
+const TRY_COND_ROWS: boolean = TRY_COND_ALL && shows('tryCondRows')
+/* Rows, Direct or Direct + fill, picked in the section's head (Design only, `tryCondLooks`). */
+const TRY_COND_LOOKS = shows('tryCondLooks')
+const LOOK_KEY = 'idp.try-cond-look'
+const LOOKS: { value: CondLook; label: string }[] = [
+  { value: 'direct', label: 'Direct' },
+  { value: 'fill', label: 'Direct + fill' },
+  { value: 'rows', label: 'Rows' },
+]
+function readLook(): CondLook {
+  try {
+    const v = localStorage.getItem(LOOK_KEY)
+    return LOOKS.some((l) => l.value === v) ? (v as CondLook) : 'direct'
+  } catch {
+    return 'direct'
+  }
+}
+function CondLookPick({ value, onChange }: { value: CondLook; onChange: (v: CondLook) => void }) {
+  return <Picker label="Conditions look" prefix="Look" size="sm" value={value} options={LOOKS} onChange={(v) => onChange(v as CondLook)} />
+}
 /* Design only (`summaryStatedOnly`): the Sign-in summary shows the person (their groups under the name), the application,
    and only the conditions the test states. */
 const SUMMARY_STATED: boolean = shows('summaryStatedOnly')
@@ -251,6 +276,18 @@ function factOf(token: TokenId, rows: RowsRead): { label: string; icon: LucideIc
 export function TryPanel(props: TryPanelProps) {
   const { title, form, rows, issues, boundaries, tips, reduced, identities, onIdentities, onPatch, onRun, saved, onUseSaved, savedOpen, onSavedOpen } = props
   const { ran, saveOpen, onSaveOpen, wide = false, onToggleWidth, onClose, onReset, scope = GLOBAL_SCOPE, unrun = false, result, appsFixed, stack, barExtra } = props
+  const [savedLook, setCondLookState] = useState<CondLook>(readLook)
+  /* Picked (owner, 9 Dec 2026: "keep Direct + fill"). The showcase pins it and hides the picker; flipping SHOWCASE
+     gives the picker and the saved look back. */
+  const condLook: CondLook = SHOWCASE ? 'fill' : savedLook
+  const setCondLook = (v: CondLook) => {
+    setCondLookState(v)
+    try {
+      localStorage.setItem(LOOK_KEY, v)
+    } catch {
+      /* storage off: the pick lasts for this visit */
+    }
+  }
   /* On its way out (AnimatePresence): inert, so it keeps no focus and takes no press. */
   const present = useIsPresent()
   const { users, groups, apps } = useBrand()
@@ -393,8 +430,13 @@ export function TryPanel(props: TryPanelProps) {
         </PanelSection>
 
         {ON_DEMAND ? (
-          <PanelSection id="where" title={TRY_COND_ALL ? 'Additional conditions' : 'Sign-in conditions'} icon={MapPin} aside={TRY_COND_ALL ? undefined : TRY_COND_PICK ? <FillFromRule rules={props.rules} onPatch={onPatch} /> : undefined}>
-            {TRY_COND_ALL || TRY_COND_PICK ? (
+          <PanelSection id="where" title={TRY_COND_ALL ? 'Additional conditions' : 'Sign-in conditions'} icon={MapPin} aside={TRY_COND_LOOKS && TRY_COND_ROWS ? SHOWCASE ? undefined : <CondLookPick value={condLook} onChange={setCondLook} /> : TRY_COND_ALL ? undefined : TRY_COND_PICK ? <FillFromRule rules={props.rules} onPatch={onPatch} /> : undefined}>
+            {TRY_COND_LOOKS && TRY_COND_ROWS && condLook !== 'rows' ? (
+              <TryCondDirect key={condLook} look={condLook} rows={rows} rules={props.rules} form={form} onPatch={onPatch} />
+            ) : TRY_COND_ROWS ? (
+              /* Design only (`tryCondRows`): the If part's rows, no operator, several values each. */
+              <TryCondRows rules={props.rules} form={form} onPatch={onPatch} />
+            ) : TRY_COND_ALL || TRY_COND_PICK ? (
               <TryCondPick {...condProps} />
             ) : TRY_IF_CONDITIONS ? (
               /* Design only (`tryIfConditions`): the builder's own If part, its value menus offering the policy's own. */
@@ -612,7 +654,24 @@ function SignInSummary({
         </dt>
         <dd>
           {person.unset ? null : <Face kind="user" name={person.text} size="sm" decorative />}
-          {SUMMARY_STATED && member ? (
+          {SUMMARY_STATED && member && SUMMARY_GROUP_PILLS ? (
+            /* The groups under the name, said as Identity says them (owner, 9 Dec 2026: "hard to understand… move it
+               under the name for scale"): "Member of", two pills, then +N. */
+            <span className="sit-sum__line">
+              <span className="sit-sum__text">{person.text}</span>
+              <span className="sit-sum__member">
+                <span className="sit-sum__memberlabel">{memberOf.length > 0 ? 'Member of' : 'In no group'}</span>
+                {memberOf.length > 0 && (
+                  <span className="sit-sum__pills" title={memberOf.join(', ')}>
+                    {memberOf.slice(0, 2).map((g) => (
+                      <Badge key={g}>{g}</Badge>
+                    ))}
+                    {memberOf.length > 2 && <Badge>{`+${memberOf.length - 2}`}</Badge>}
+                  </span>
+                )}
+              </span>
+            </span>
+          ) : SUMMARY_STATED && member ? (
             <span className="sit-sum__who">
               <span className="sit-sum__text">{person.text}</span>
               <span className="sit-sum__groups" title={memberOf.join(', ')}>

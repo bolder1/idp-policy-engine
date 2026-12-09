@@ -98,6 +98,8 @@ import { HEALTH_VERSIONS, readHealthVersion, writeHealthVersion, type HealthVers
 /* Device health v2 beside today's form, by a Stable / v2 dropdown on the head (owner, 4 Dec 2026). Design only, and
    shown in the showcase build too, because the owner asked for the dropdown. */
 const HEALTH_V2 = shows('deviceHealthV2')
+/** Design only (healthV2Final): v2 is the one device health, and its picker goes. */
+const HEALTH_V2_FINAL = HEALTH_V2 && shows('healthV2Final')
 import { SHOWCASE } from '../showcase'
 import { TESTER } from '../tester'
 import { DevicesArt } from '../empty-art'
@@ -167,7 +169,7 @@ export function DeviceFingerprintV2() {
     setHealthVersionState(v)
     writeHealthVersion(v)
   }
-  const healthV2 = HEALTH_V2 && healthVersion === 'v2'
+  const healthV2 = HEALTH_V2_FINAL || (HEALTH_V2 && healthVersion === 'v2')
   /* Versions 1 and 3: the wizard page, in place of the list. */
   const [wizard, setWizard] = useState(false)
   /* Version 2: the name-and-type dialog, then an unsaved profile. Held here
@@ -629,9 +631,9 @@ function ProfileList({
         caption="Device health checks and trusted devices, for policy rules to use."
         headRef={head}
         preview={
-          SHOWCASE ? (HEALTH_V2 ? healthPick : undefined) : (
+          SHOWCASE ? (HEALTH_V2 && !HEALTH_V2_FINAL ? healthPick : undefined) : (
           <>
-            {HEALTH_V2 && healthPick}
+            {HEALTH_V2 && !HEALTH_V2_FINAL && healthPick}
             <Picker
               label="Create flow"
               size="md"

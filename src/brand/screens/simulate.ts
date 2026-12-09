@@ -29,7 +29,7 @@ import {
 } from '../fingerprint'
 import type { AuthMethod } from '../methods'
 import { CHECK_TRUTH } from '../check-truth'
-import { healthAttr } from '../device-health-v2'
+import { healthAttr, healthNounName } from '../device-health-v2'
 import { sameName, type PlaceKind } from '../places'
 import { riskBand, riskOf, riskWords, type RiskLevel } from '../risk-level'
 import { activeLadder, ladderDecision, type LadderResult } from '../risk-ladder'
@@ -1442,7 +1442,9 @@ function profileWords(p: FingerprintProfile, m: ProfileMatch, device: SignInDevi
   const v2 = CHECK_TRUTH && c.id.includes(':') ? healthAttr(c.id) : undefined
   if (v2 && v2.dbName !== 'min_os_version') return `${p.name}: this device ${c.actual.startsWith('no ') ? 'has' : 'is'} ${c.actual}${tag}`
   const need = /^[A-Z][a-z]/.test(c.required) ? c.required.charAt(0).toLowerCase() + c.required.slice(1) : c.required
-  return `${p.name}: ${c.label} is ${c.actual}${tag}, and it needs ${need}`
+  /* The version floor under Okta's words (rollout `deviceHealthOkta`) keeps its noun name in this sentence. */
+  const label = v2 ? (healthNounName(c.id) ?? c.label) : c.label
+  return `${p.name}: ${label} is ${c.actual}${tag}, and it needs ${need}`
 }
 
 // --- One condition -----------------------------------------------------------

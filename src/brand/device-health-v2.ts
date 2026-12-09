@@ -244,6 +244,10 @@ export const HEALTH_V2_ATTRIBUTES: HealthAttr[] = HEALTH_OKTA_WORDS
   ? CATALOGUE.map((a) => (OKTA[a.id] ? { ...a, name: OKTA[a.id][0], purpose: OKTA[a.id][1] } : a))
   : CATALOGUE
 
+/** A check's name as a noun ("Minimum Android version"), for a sentence that states it: Okta's sentence names
+   ("OS version must be at least") read wrong inside "… is 12, and it needs ≥ 13". */
+export const healthNounName = (id: string): string | undefined => CATALOGUE.find((a) => a.id === id)?.name
+
 export const healthChecksFor = (os: HealthOs): HealthAttr[] => HEALTH_V2_ATTRIBUTES.filter((a) => a.os === os)
 
 export const healthAttr = (id: string): HealthAttr | undefined => HEALTH_V2_ATTRIBUTES.find((a) => a.id === id)

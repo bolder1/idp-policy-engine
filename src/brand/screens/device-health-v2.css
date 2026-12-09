@@ -94,3 +94,31 @@
 .dh3__req > span:first-child { display: block; }
 .dh3__req .bx-picker, .dh3__req .bx-picker__trigger { width: 100%; justify-content: space-between; }
 .dh3__req .bfp2__expr { display: flex; width: 100%; }
+
+/* Design only (rollout `healthV2Final`): the check's icon alone, as the profile page shows it; no tinted tile. */
+.dh3.is-final .dh3__tile,
+.dh3.is-final .dh3__row.is-on .dh3__tile {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: none;
+  color: var(--text-secondary);
+}
+.dh3.is-final .dh3__row.is-on .dh3__tile.is-os { background: none; }
+
+/* Two sources: their logos side by side, each in the policy table's small app frame. */
+.dh3.is-final .dh3__src.is-logos { gap: var(--space-2); }
+.dh3.is-final .dh3__srclogo {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+.dh3.is-final .dh3__srclogo img,
+.dh3.is-final .dh3__srclogo svg { display: block; }
+
+/* Reported by needs a logo and one short word now, so the check's name gets the room. */
+.dh3.is-final .dh3__row { grid-template-columns: minmax(0, 1fr) 96px 200px; }

@@ -13,6 +13,13 @@ import { leaves } from '../../predicate'
 export interface ConditionHost {
   offers?: (menuValue: string) => boolean
   tag?: (c: Condition, value: string) => ReactNode
+  /** Drawn at the top of a value list, under its search (Test sign-in: "Enter an IP or place", "Describe a device"). */
+  lead?: (c: Condition) => ReactNode
+  /** An attribute (its menu value) that already has a row and cannot be added again. */
+  taken?: (menuValue: string) => boolean
+  /** The heading a value is listed under ("In this policy", "Other zones"), groups in the order first met once sorted
+      by `groupRank`. Absent, the list is one run. */
+  groupOf?: (c: Condition, value: string) => { label: string; rank: number } | null
 }
 export const ConditionHostContext = createContext<ConditionHost | null>(null)
 

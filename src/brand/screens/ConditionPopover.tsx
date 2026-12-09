@@ -383,6 +383,8 @@ export function ConditionPopover({
   onFooter,
   autoOpen,
   stacked,
+  noOp,
+  valueSlot,
 }: {
   /** Device profile's risk level (risk-level.ts, rollout `profileRisk`); undefined is any risk. */
   onRisk?: (profileId: string, r: RiskLevel | undefined) => void
@@ -428,6 +430,10 @@ export function ConditionPopover({
      every keyboard path are shared — what differs is how the three triggers are
      arranged, which is the only thing that should differ. */
   stacked?: boolean
+  /** No operator cell: the attribute, then its values (Test sign-in's Additional conditions, rollout `tryCondRows`). */
+  noOp?: boolean
+  /** Drawn in the value cell in place of the type's own (Test sign-in's Sign-in time: a date and a time). */
+  valueSlot?: ReactNode
 }) {
   const t = conditionType(c.typeId)
   /* On a post sign-in policy an attribute is called by its post sign-in name
@@ -456,7 +462,7 @@ export function ConditionPopover({
      rollout `profileRisk`) is drawn as text, so a fresh row starts at its values instead. */
   const fixedOp = (typeId: string, op: string) =>
     fixedEquals(typeId, op) || (!LIBRARY_EQUALS && PROFILE_RISK && conditionType(typeId).valueKind === 'fingerprint' && op === 'matches')
-  const [open, setOpen] = useState<Part | null>(autoOpen ? (fixedOp(c.typeId, c.operator) ? 'val' : 'op') : null)
+  const [open, setOpen] = useState<Part | null>(autoOpen ? (noOp || fixedOp(c.typeId, c.operator) ? 'val' : 'op') : null)
   const values = c.values.filter(Boolean)
   const rowRef = useRef<HTMLDivElement | null>(null)
 
@@ -533,7 +539,9 @@ export function ConditionPopover({
      this is the one behaviour the two arrangements do differently, and it is
      the arrangement with room doing less work rather than more. */
   const typedValue =
-    t.valueKind === 'time' ? (
+    valueSlot !== undefined ? (
+      <div className="cp__inline">{valueSlot}</div>
+    ) : t.valueKind === 'time' ? (
       <div className="cp__inline">
         <input
           type="time"
@@ -689,7 +697,7 @@ export function ConditionPopover({
             keeps its dropdown, so it can be put right. */}
         {/* A zone or a profile reads "=" with nothing to pick (library-equals.ts); a stored negation reads "≠" and keeps
             its dropdown. */}
-        {fixedOp(c.typeId, c.operator) ? (
+        {noOp ? null : fixedOp(c.typeId, c.operator) ? (
           <span className="cp__fld is-op is-idle is-fixed">
             {/* One word (owner, 3 Dec 2026: "simplify the text and call it equals straight"), rollout `opEquals`. */}
             {OP_EQUALS ? (
@@ -847,7 +855,7 @@ export function ConditionPopover({
                 onRetype(id)
                 /* A retype takes the type's first operator, the affirmative one. */
                 const nextType = id.split(':')[0]
-                setOpen(fixedOp(nextType, conditionType(nextType).operators[0]) ? 'val' : 'op')
+                setOpen(noOp || fixedOp(nextType, conditionType(nextType).operators[0]) ? 'val' : 'op')
               }}
             />
           )}
@@ -1142,8 +1150,12 @@ function AttributeMenu({ picked, menu, onPick }: { picked: string[]; menu?: bool
   /* A post sign-in policy's If offers its own attributes and the shared
      ones; a sign-in policy's never offers those (data.ts `phase`). */
   const post = usePostBoard().on
-  const offers = useContext(ConditionHostContext)?.offers
-  const items = attributeOptions(version, post)
+  const host = useContext(ConditionHostContext)
+  const offers = host?.offers
+  /* One row per attribute where the host says so (Test sign-in): one already added is shown and not choosable. */
+  const items = attributeOptions(version, post).map((o) =>
+    host?.taken?.(o.value) && !picked.includes(o.value) ? { ...o, disabled: true, meta: 'Added' } : o,
+  )
   return (
     <>
       <AttrMenuSwitch value={version} onChange={setVersion} />
@@ -1210,9 +1222,19 @@ export function ConditionDraft({
   label,
   onPick,
   onCancel,
+  noOp,
+  placeholder = 'Choose attribute',
+  menu,
 }: {
   /** What is being added, and to where — the row's accessible name. */
   label: string
+  /** No operator cell, as `ConditionPopover`'s `noOp`. */
+  noOp?: boolean
+  /** The field's word before a pick. */
+  placeholder?: string
+  /** Another list in the same dropdown, in place of the attributes (Test sign-in's "Add from a rule"); the row is
+      then one field, with no operator or value cells. */
+  menu?: ReactNode
   onPick: (typeId: string) => void
   onCancel: () => void
 }) {
@@ -1236,18 +1258,22 @@ export function ConditionDraft({
             label="Choose what is checked"
             onOpen={() => setOpen((o) => !o)}
           >
-            <span className="cp__fldph">Choose attribute</span>
+            <span className="cp__fldph">{placeholder}</span>
           </Field>
           {/* The two parts that depend on the first, shown and not yet
               pressable — so the row has the shape it is about to have. */}
-          <span className="cp__fld is-op is-idle" aria-hidden>
-            <span className="cp__fldtext">Operator</span>
-            <ChevronDown size={13} strokeWidth={2} />
-          </span>
-          <span className="cp__fld is-val is-idle" aria-hidden>
-            <span className="cp__fldtext">Value</span>
-            <ChevronDown size={13} strokeWidth={2} />
-          </span>
+          {!noOp && !menu && (
+            <span className="cp__fld is-op is-idle" aria-hidden>
+              <span className="cp__fldtext">Operator</span>
+              <ChevronDown size={13} strokeWidth={2} />
+            </span>
+          )}
+          {!menu && (
+            <span className="cp__fld is-val is-idle" aria-hidden>
+              <span className="cp__fldtext">Value</span>
+              <ChevronDown size={13} strokeWidth={2} />
+            </span>
+          )}
         </div>
       </div>
       <button type="button" className="cp__del is-solo" aria-label="Discard this condition" title="Discard" onClick={onCancel}>
@@ -1265,7 +1291,7 @@ export function ConditionDraft({
             whatRef.current?.focus()
           }}
         >
-          <AttributeMenu picked={[]} menu onPick={onPick} />
+          {menu ?? <AttributeMenu picked={[]} menu onPick={onPick} />}
         </Pop>
       )}
     </>
@@ -1320,7 +1346,9 @@ function Seg({
 }
 
 /* --- The anchored panel -------------------------------------------------------
-   One implementation, used by all three menus. */
+   One implementation, used by all three menus, and by Test sign-in's "Add from
+   a rule" under its Add button (`AnchoredPop`). */
+export { Pop as AnchoredPop }
 function Pop({
   anchor,
   onClose,
@@ -1670,7 +1698,10 @@ function List({
   onClear,
   rowExtra,
   rowTag,
+  groupOf,
 }: {
+  /** The heading a row is listed under; a heading is drawn where it changes (Test sign-in's host). */
+  groupOf?: (o: ValueOption) => string | null
   items: ValueOption[]
   picked: string[]
   single?: boolean
@@ -1695,7 +1726,9 @@ function List({
         /* The full no-match state, with the way back, rather than a bare line. */
         <NoMatches compact noun={noun} query={q} onClear={onClear} />
       ) : menu ? (
-        items.map((o) => {
+        items.map((o, i) => {
+          const g = groupOf?.(o) ?? null
+          const head = g && (i === 0 || groupOf?.(items[i - 1]) !== g) ? <div className="tcp-menu__head" role="presentation">{g}</div> : null
           const on = picked.includes(o.value)
           /* This row is picked alone: the whole list, or just it (a Trusted device, library-equals.ts). */
           const one = single || !!o.single
@@ -1703,6 +1736,7 @@ function List({
           const extra = rowExtra?.(o, on)
           return (
             <Fragment key={o.value}>
+            {head}
             <button
               type="button"
               className={`bx-menu__item cp__mrow ${on ? 'is-on' : ''} ${o.tone ? `is-tone-${o.tone}` : ''}`}
@@ -1936,7 +1970,8 @@ function ValueBody({
      not an empty library, and "No hooks yet" would be wrong about it. */
   const { hooks, zones } = useBrand()
   const hookCount = hooks.length
-  const tag = useContext(ConditionHostContext)?.tag
+  const host = useContext(ConditionHostContext)
+  const tag = host?.tag
   const [q, setQ] = useState('')
   const search = useRef<HTMLInputElement | null>(null)
   const armed = useRef(false)
@@ -2021,9 +2056,12 @@ function ValueBody({
     )
   }
 
-  const shown = q.trim()
+  const found = q.trim()
     ? options.filter((o) => `${o.label} ${o.meta ?? ''} ${o.note ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
     : options
+  /* A host's groups (Test sign-in: this policy's values first): stable within a group. */
+  const groupOf = host?.groupOf
+  const shown = groupOf ? [...found].sort((a, b) => (groupOf(c, a.value)?.rank ?? 0) - (groupOf(c, b.value)?.rank ?? 0)) : found
 
   return (
     <>
@@ -2032,9 +2070,11 @@ function ValueBody({
           where a setting of the condition read as a filter on which zones to
           show. It is asked below now, once there is a zone to ask it about. */}
       <SearchField value={q} onChange={setQ} label={`Search ${name ?? t.label}`} inputRef={search} />
+      {host?.lead?.(c)}
       <List
         items={shown}
         rowTag={tag ? (o) => tag(c, o.value) : undefined}
+        groupOf={groupOf ? (o) => groupOf(c, o.value)?.label ?? null : undefined}
         picked={values}
         single={single}
         q={q}

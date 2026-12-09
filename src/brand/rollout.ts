@@ -1271,6 +1271,31 @@ export const ROLLOUT = {
    *  (the rule's rows, with values that meet it). Rows have Remove; a run with none states nothing.
    *  sign-in-tests/try-cond-pick.tsx, rule-entries.ts, TryPanel.tsx. */
   tryConditionsAll: ['design'],
+  /** 9 Dec 2026, owner ("reuse the button we already use… the after-select part is also very bad, redo that… just like
+   *  the If part, things can hold multiple values at once"; with the If part's "+ Add" menu: "can use this, only in a
+   *  better way"): Additional conditions are the If part's own rows without an operator, added from its Add menu (Add
+   *  condition, Add from a rule); zones and device profiles take several values, all holding for the one sign-in.
+   *  sign-in-tests/try-cond-rows.tsx, try-cond-state.ts; ConditionPopover `noOp` / `valueSlot`. */
+  tryCondRows: ['design'],
+  /** 9 Dec 2026, owner ("go one liner… or 2 pills for the groups", pointing at Identity's "Member of" pills): the
+   *  Sign-in summary's Person row is one line, the name then the groups as neutral pills, two at most and "+N" for the
+   *  rest (all named on hover). sign-in-tests/TryPanel.tsx `SUMMARY_GROUP_PILLS`. */
+  summaryGroupPills: ['design'],
+  /** 9 Dec 2026, owner ("fix the whole device health part based on the new, so v2 will be the permanent solution…
+   *  don't like this background and colours, only icons are enough like other page… add the logos before the app name,
+   *  not together, or can hide the app names"): device health is v2 only (the Stable / v2 picker goes); each check's
+   *  mark is its icon alone, no tinted tile; Reported by shows one source as its logo then its name, and two sources as
+   *  their two logos only, named on hover, as the policy table shows several applications.
+   *  screens/DeviceFingerprintV2.tsx, device-health-v2-checks.tsx, device-health-v2.css (`.dh3.is-final`). */
+  healthV2Final: ['design'],
+  /** 9 Dec 2026, owner, on General settings' "Let users turn off two-step verification" row: "hide this, no need".
+   *  The row goes; with no way to allow it, users keep two-step verification on. screens/auth-general-settings.tsx. */
+  hideUserTwoStepRow: ['design'],
+  /** 9 Dec 2026, owner ("two more variants… only show the raw values directly: IP, location, device health and type,
+   *  and an attribute to select or add; the user just wants to test directly"): Additional conditions gets a look
+   *  picker in its head: Rows (the If part's rows), Direct (the raw fields), Direct + fill (the raw fields, each group
+   *  filled from a zone or a device profile). screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx. */
+  tryCondLooks: ['design'],
   /** 8 Dec 2026, owner ("show what the user adds in the test form, so if they select a user only show user, and
    *  application by default will be shown; inside user can show the groups the user is associated with"): the
    *  result's Sign-in summary lists the person with their groups under the name, the application, and only the

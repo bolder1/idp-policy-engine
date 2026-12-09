@@ -3,6 +3,7 @@ import { Apple, BadgeCheck, Bug, Check, CornerDownRight, Fingerprint, KeyRound, 
 import { BrandMark, type Brand } from '../logos/BrandMark'
 import { Picker } from '../picker'
 import { Badge, TipMark } from '../kit'
+import { shows } from '../rollout'
 import type { AttrConfigValue, ProfileMode } from '../fingerprint'
 import { HEALTH_OKTA_WORDS, HEALTH_OSES, healthChecksFor, savedRows, type HealthAttr, type HealthOs, type HealthSource } from '../device-health-v2'
 import { LIST_COLUMNS, checkName, versionError, type Choice } from './device-profile-choices'
@@ -92,6 +93,9 @@ const CHECK_LOOK: Record<string, { icon: LucideIcon; family: Family }> = {
   require_app_attest: { icon: PackageCheck, family: 'attest' },
 }
 
+/** Design only (healthV2Final): the check's icon alone, and Reported by as logos. */
+const FINAL = shows('healthV2Final')
+
 function CheckTile({ attr, os }: { attr: HealthAttr; os: HealthOs }) {
   const look = CHECK_LOOK[attr.dbName] ?? { icon: BadgeCheck, family: 'attest' as const }
   /* Face ID is a face on an iPhone. */
@@ -123,6 +127,19 @@ const SOURCE_MARKS: Record<HealthSource, ('app' | 'google' | 'apple')[]> = {
 }
 
 function SourceCell({ source }: { source: HealthSource }) {
+  const marks = SOURCE_MARKS[source]
+  if (FINAL && marks.length > 1) {
+    /* Two sources, two logos and no names (as the policy table shows several applications); named on hover. */
+    return (
+      <span className="dh3__src is-logos" title={source} aria-label={source}>
+        {marks.map((m) => (
+          <span key={m} className="dh3__srclogo" aria-hidden>
+            {m === 'app' ? <BrandMark brand="miniorange" size={14} /> : m === 'google' ? <GoogleMark /> : <BrandMark brand="apple" size={14} />}
+          </span>
+        ))}
+      </span>
+    )
+  }
   return (
     <span className="dh3__src">
       <span className="dh3__srcmarks" aria-hidden>
@@ -210,7 +227,7 @@ function HealthCheckTable({
 }) {
   const checks = healthChecksFor(os)
   return (
-    <div className="dh3">
+    <div className={`dh3${FINAL ? ' is-final' : ''}`}>
       <ul className="dh3__list">
         <li className="dh3__row dh3__head" aria-hidden>
           <span>{LIST_COLUMNS.os.left}</span>

@@ -1,0 +1,275 @@
+/* Test sign-in's Additional conditions as the If part's rows (try-cond-rows.tsx, rollout `tryCondRows`, Design only).
+   Every rule is under `.tcr`: the rows, the empty row and the menus are the builder's own and keep its styles. */
+
+/* One column, the If part's spacing between rows. */
+.tcr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The foot holds Add alone, at the start, like the If part's. */
+.tcr-foot {
+  display: flex;
+  align-items: center;
+}
+
+/* Sign-in time in the value cell: the date takes the room, the time what it needs. */
+.tcr .cp__inline {
+  gap: var(--space-3);
+}
+
+.tcr .tcr-date {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tcr .tcr-time {
+  flex: 0 0 auto;
+}
+
+/* Each field's chevron at its end, so the attribute and value columns line up row under row (owner, 9 Dec 2026:
+   "move the dropdown to the end, use the space wisely… consistent and scalable"). */
+.tcr .cp__stackrow > .cp__fld .cp__fldtext {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tcr .cp__stackrow > .cp__fld > svg:last-child {
+  flex: none;
+  margin-left: auto;
+}
+
+/* --- Add from a rule: the draft row's dropdown, as Add condition's (try-cond-rules.tsx) ---------------------------- */
+
+.tcrp {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-width: 100%;
+  min-height: 0;
+}
+.cp__pop:has(> .tcrp) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+
+.tcrp__search { padding: var(--space-3) var(--space-3) var(--space-2); }
+
+.tcrp__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-3) var(--space-3);
+}
+
+/* A rule: tick, number and name, then what it checks in its families' colours. Ticked is blue, never orange. */
+.tcrp__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+}
+.tcrp__card:hover { border-color: var(--border-default); background: var(--surface-sunken); }
+.tcrp__card:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); }
+.tcrp__card.is-on { border-color: var(--fb-info-border); background: var(--fb-info-bg); }
+
+.tcrp__head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.tcrp__card .bx-tick { flex: none; }
+.tcrp__card:not(.is-on) .bx-tick svg { visibility: hidden; }
+
+.tcrp__num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+
+.tcrp__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--fw-medium);
+}
+
+.tcrp__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-left: calc(16px + var(--space-3)); }
+
+.tcrp__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 var(--space-3);
+  border: var(--bw-thin) solid var(--cond-border);
+  border-radius: var(--radius-sm);
+  background: var(--cond-bg);
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+}
+.tcrp__chip > svg { flex: none; color: var(--cond-fg); }
+.tcrp__chip > b { font-weight: var(--fw-semibold); color: var(--cond-fg); }
+.tcrp__chiptext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tcrp__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+
+/* --- A row stated by hand: the way in, first in its value list, and the fields under the row ---------------------- */
+
+/* First in the list, set apart from the values under it. */
+.tcr-lead {
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: var(--bw-thin) solid var(--border-subtle);
+}
+.tcr-lead__btn {
+  width: 100%;
+  border: var(--bw-thin) dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-link);
+  font-weight: var(--fw-medium);
+}
+.tcr-lead__btn > svg { color: var(--text-link); }
+
+/* What the row states, in its value cell. */
+.tcr-typed {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+}
+.tcr-typed.is-empty { color: var(--text-tertiary); }
+
+/* The fields, joined to the row above as its lower half: one control, not a box floating under it. */
+.tcr-row:has(> .bb__cond__body > .tcr-widget) .cp__stack {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.tcr-widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: calc(var(--bw-thin) * -1) var(--tcr-del-w, 34px) 0 0;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border: var(--bw-thin) solid var(--border-default);
+  border-top-style: dashed;
+  border-top-color: var(--border-subtle);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--surface-raised);
+}
+/* Label | control, the label centred on its control; no empty source track, so the controls take the width. */
+.tcr-widget .tfields__row {
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+}
+.tcr-widget .tfields__source { display: none; }
+.tcr-widget .tfields__label { min-height: 0; }
+.tcr-widget__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  margin-left: calc(88px + var(--space-4));
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-link);
+  cursor: pointer;
+}
+.tcr-widget__back:hover { text-decoration: underline; }
+.tcr-widget__back:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); border-radius: var(--radius-sm); }
+
+/* What a rule would change in the form: its rows take the rule's values. */
+.tcrp__swap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: calc(16px + var(--space-3));
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.tcrp__swap > svg { flex: none; color: var(--text-tertiary); }
+
+/* --- Raw values, no rows to add (try-cond-direct.tsx, rollout `tryCondLooks`) ------------------------------------- */
+
+.tcd { display: flex; flex-direction: column; gap: var(--space-5); }
+.tcd__group { display: flex; flex-direction: column; gap: var(--space-3); }
+.tcd__group + .tcd__group { padding-top: var(--space-5); border-top: var(--bw-thin) solid var(--border-subtle); }
+.tcd__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--ctl-height-sm); }
+.tcd__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+.tcd__title > svg { color: var(--text-tertiary); }
+.tcd__fields { gap: var(--space-3); }
+/* Label | control, no empty source track: the controls take the width. */
+.tcd .tfields__row { grid-template-columns: 148px minmax(0, 1fr); align-items: center; }
+.tcd .tfields__label { gap: var(--space-2); }
+.tcd .tfields__icon { flex: none; color: var(--text-tertiary); }
+.tcd .tfields__source { display: none; }
+.tcd .tfields__label { min-height: 0; }
+.tcd__attr { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-items: center; gap: var(--space-2); }
+.tcd__remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.tcd__remove:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.tcd__remove:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); }
+.tcd__add { padding-left: calc(96px + var(--space-4)); }
+/* The device picker has Edit details under it: its label sits by the picker, not between the two. */
+.tcd .tfields__row:has(.tfields__device) { align-items: start; }
+.tcd .tfields__row:has(.tfields__device) > .tfields__label { min-height: var(--ctl-height-sm); display: flex; align-items: center; }
+/* An added attribute: the attribute | its value | remove, under the label | control columns. */
+.tcd__pair { display: grid; grid-template-columns: 148px minmax(0, 1fr) 28px; align-items: center; gap: var(--space-2); }
+.tcd__value {
+  min-width: 0;
+  height: var(--ctl-height-sm);
+  padding: 0 var(--space-3);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+}
+.tcd__value:focus-visible { outline: none; border-color: var(--border-focus, var(--accent)); box-shadow: 0 0 0 4px var(--focus-halo); }
+.tcd__value:disabled { background: var(--surface-sunken); cursor: not-allowed; }
+.tcd__more { display: flex; }

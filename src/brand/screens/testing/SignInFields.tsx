@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { FieldIconContext, OptionIconContext } from './field-icons'
 
 import { CHECK_TRUTH } from '../../check-truth'
 import type { Audience } from '../../data'
@@ -246,9 +247,11 @@ export function Row({
   errorId?: string
   children: ReactNode
 }) {
+  const Icon = useContext(FieldIconContext)?.[label]
   return (
     <div id={id} className="tfields__row">
       <span className="tfields__label">
+        {Icon && <Icon className="tfields__icon" size={14} strokeWidth={1.9} aria-hidden />}
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span>{label}</span>}
         {tip && <TipDot text={tip} label={`About ${label.toLowerCase()}`} />}
       </span>
@@ -563,14 +566,27 @@ export function DeviceRows({
   rows,
   size,
   onPatch,
+  alwaysOpen,
+  toggle = ['Edit details', 'Hide details'],
+  platformFirst,
+  detailsShown = true,
 }: {
   id: string
   form: SignInForm
   rows: ReadonlySet<DeviceRowId>
   size: 'sm' | 'md'
   onPatch: (p: Partial<SignInForm>, field: FormField) => void
+  /** The detail rows shown, with no button (Test sign-in's Direct conditions). */
+  alwaysOpen?: boolean
+  /** The button's words, shut and open. */
+  toggle?: readonly [string, string]
+  /** Platform above Device, and Device offering that platform's sample devices only (Test sign-in's Direct conditions). */
+  platformFirst?: boolean
+  /** With `alwaysOpen`, whether the detail rows show yet: Test sign-in shows them once a device is chosen. */
+  detailsShown?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [opened, setOpen] = useState(false)
+  const open = alwaysOpen ? detailsShown : opened
   const facts = deviceFactsOf(form.device)
   const presets = useMemo<PickerOption[]>(
     () =>
@@ -582,17 +598,26 @@ export function DeviceRows({
     [],
   )
   const set = (row: DeviceRowId, value: string) => onPatch({ device: withDevice(withDetail(facts, row, value)) }, 'device')
-  const shown = DEVICE_ROWS.filter((r) => rows.has(r))
+  const shown = DEVICE_ROWS.filter((r) => rows.has(r) && !(platformFirst && r === 'platform'))
+  /* With Platform first, Device offers that platform's samples (and Not stated). */
+  const onPlatform =
+    platformFirst && facts.platform
+      ? presets.filter((o) => {
+          const p = DEVICE_PRESETS.find((x) => x.id === o.value)
+          return !p || p.platform === facts.platform
+        })
+      : presets
 
   return (
     <>
+      {platformFirst && <DetailRow row="platform" facts={facts} size={size} onSet={(v) => set('platform', v)} onVersion={() => undefined} />}
       <Row id={id} label="Device" source={form.device.kind === 'none' ? null : 'stated'}>
         <div className="tfields__device is-stack">
           <Picker
             label="Device"
             value={deviceValue(form.device)}
             summary={form.device.kind === 'custom' ? CUSTOM_DEVICE : undefined}
-            options={presets}
+            options={onPlatform}
             onChange={(v) => {
               const preset = DEVICE_PRESETS.find((p) => p.id === v)
               onPatch({ device: preset ? { kind: 'preset', id: preset.id } : { kind: 'none' } }, 'device')
@@ -600,9 +625,9 @@ export function DeviceRows({
             width="fill"
             size={size}
           />
-          {shown.length > 0 && (
+          {shown.length > 0 && !alwaysOpen && (
             <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
-              {open ? 'Hide details' : 'Edit details'}
+              {open ? toggle[1] : toggle[0]}
             </Button>
           )}
         </div>
@@ -638,6 +663,8 @@ export function DetailRow({
   const label = DEVICE_ROW_LABEL[row]
   const value = detailValue(facts, row)
   const inputId = useId()
+  const withIcons = useContext(FieldIconContext) !== null
+  const optionIcons = useContext(OptionIconContext)
   const os = useIdleText(facts.osVersion ?? '', (v) => onSet(v))
   const version = row === 'authenticator' ? (facts.authenticatorVersion ?? '') : (facts.agentVersion ?? '')
   const typed = useIdleText(version, (v) => {
@@ -678,7 +705,13 @@ export function DetailRow({
       </Row>
     )
   }
-  const options = DETAIL_OPTIONS[row] ?? []
+  /* Each platform with its logo, and each answer with its mark, where icons are on (Test sign-in's Direct conditions). */
+  const options = (DETAIL_OPTIONS[row] ?? []).map((o) => {
+    if (withIcons && row === 'platform' && o.value && o.value !== 'linux' && o.value !== 'other') return { ...o, art: <PlatformMark platform={o.value as 'windows'} /> }
+    /* As art, not `icon`: the closed picker shows an option's art, so the chosen answer keeps its mark. */
+    const Icon = optionIcons?.[`${row}:${o.value}`]
+    return Icon ? { ...o, art: <Icon size={14} strokeWidth={1.9} aria-hidden /> } : o
+  })
   return (
     <Row label={label}>
       <div className="tfields__device">

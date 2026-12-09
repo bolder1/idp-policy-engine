@@ -5,7 +5,7 @@ import { Check, ChevronDown, ListX, type LucideIcon, SearchX } from 'lucide-reac
 
 import { appRoot } from './dialog-chrome'
 import { EmptyState } from './empty'
-import { Button } from './kit'
+import { Badge, Button } from './kit'
 
 /* The stylesheet is imported from main.tsx, in cascade order — see the note
    there. Importing it from this module put it before kit.css and let the
@@ -66,6 +66,8 @@ export interface PickerOption {
   /** Section heading. Emitted when it changes, so caller order is preserved. */
   group?: string
   disabled?: boolean
+  /** A pill at the option's end: a fact that should stand out, such as "In this policy". */
+  pill?: string
 }
 
 export function Picker({
@@ -499,6 +501,11 @@ export function Picker({
                         <strong>{o.label}</strong>
                         {o.meta && <em>{o.meta}</em>}
                       </span>
+                      {o.pill && (
+                        <Badge tone="info" className="bx-picker__pill">
+                          {o.pill}
+                        </Badge>
+                      )}
                     </li>
                   </Fragment>
                 )

@@ -4,6 +4,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 /* The Design line turns CHECK_TRUTH on (rollout `checkTruth: ['design']`), and with it the blacklist seed kavya-denied needs. */
 vi.mock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: 'design' }))
+/* These scenes are the September showcase's (Compliant devices, the office readers, its saved sign-ins): pinned to the
+   seed before the data sweep (rollout `seedSweep`), which seed-sweep.test.ts covers on its own. */
+vi.mock('../../rollout', async (o) => {
+  const actual = await o<typeof import('../../rollout')>()
+  return { ...actual, shows: (c: Parameters<typeof actual.shows>[0]) => c !== 'seedSweep' && actual.shows(c) }
+})
 /* Brief's How it was decided is drawn into the page's panel through a portal; drawn in place here, so static markup can read it. */
 vi.mock('react-dom', async (o) => ({ ...(await o<typeof import('react-dom')>()), createPortal: (node: ReactNode) => node }))
 /* Directions's stage as Aruna leaves the shared key: dark, its toggle a press that says so (the real toggle draws nothing

@@ -93,7 +93,7 @@ import { RemediationForm } from './device-profile-remediation'
 import { useShows } from './board/builder-version'
 import { NewProfileDialog } from './new-profile-dialog'
 import { CREATE_VERSIONS, readCreateVersion, writeCreateVersion, type CreateVersion } from './device-profile-version'
-import { HEALTH_VERSIONS, readHealthVersion, writeHealthVersion, type HealthVersion } from '../device-health-v2'
+import { HEALTH_VERSIONS, readHealthVersion, writeHealthVersion, type HealthOs, type HealthVersion } from '../device-health-v2'
 
 /* Device health v2 beside today's form, by a Stable / v2 dropdown on the head (owner, 4 Dec 2026). Design only, and
    shown in the showcase build too, because the owner asked for the dropdown. */
@@ -104,6 +104,7 @@ import { SHOWCASE } from '../showcase'
 import { TESTER } from '../tester'
 import { DevicesArt } from '../empty-art'
 import { shows } from '../rollout'
+import { HealthV2Checks, PlatformPill } from './device-health-v2-checks'
 import { DEVICE_STEP_UP, takeWantedProfile } from '../device-step-up'
 import { MANAGE_COLUMNS, libraryColumns, useColumns } from '../columns'
 import { ManageColumns } from '../manage-columns'
@@ -738,7 +739,7 @@ function ProfileList({
                 attrs: uses?.id === p.id ? { 'data-id': p.id, 'data-docked': 'true' } : { 'data-id': p.id },
                 onOpen: () => onOpen(p.id),
                 facts: [
-                  { label: 'Type', value: <ModeBadge mode={p.mode} /> },
+                  { label: 'Type', value: <ModeBadge mode={p.mode} os={p.os} /> },
                   { label: 'Includes', value: countLabel(p.mode, chosenAttributes(p).length) },
                 ],
                 menu: <RowMenu label={`Actions for ${p.name}`} items={ROW_ITEMS} onSelect={(id) => choose(p, id)} />,
@@ -754,8 +755,17 @@ function ProfileList({
 
 /* The profile's type as a tinted pill, on the list row and the page heading. */
 const MODE_TONE = { info: 'lime', accent: 'magenta' } as const
-export function ModeBadge({ mode }: { mode: ProfileMode }) {
-  return <Badge tone={MODE_TONE[MODE_META[mode].tint]}>{modeLabel({ mode })}</Badge>
+/** Design only (rollout.ts `healthProfilePage`): a one-platform health profile says its platform, and edits in place. */
+const HEALTH_PAGE = shows('healthProfilePage')
+export function ModeBadge({ mode, os }: { mode: ProfileMode; os?: HealthOs }) {
+  const badge = <Badge tone={MODE_TONE[MODE_META[mode].tint]}>{modeLabel({ mode })}</Badge>
+  if (!HEALTH_PAGE || mode !== 'os' || !os) return badge
+  return (
+    <span className="bfp2__modepills">
+      {badge}
+      <PlatformPill os={os} />
+    </span>
+  )
 }
 
 /* `UsedByDrawer` stood here — "Used by" as a modal drawer over the list. It is
@@ -1038,6 +1048,21 @@ function ProfilePage({
      saved — and the SaveBar, the leave guard and "Unsaved changes" all follow. */
   const removeCheck = (id: string) => applyPicks(draft.enabled.filter((x) => x !== id))
 
+  /* A one-platform health profile (rollout.ts `healthProfilePage`): every check its platform offers, ticked and set in
+     place, as the wizard's Checks step. Each tick works on the latest draft, so a parent's untick that unticks the
+     check inside it is two in a row. */
+  const toggleCheck = (id: string) =>
+    setDraft((d) => pruneValues({ ...d, enabled: d.enabled.includes(id) ? d.enabled.filter((x) => x !== id) : [...d.enabled, id] }))
+  const healthList =
+    HEALTH_PAGE && draft.mode === 'os' && draft.os ? (
+      <section className="bfp2__checks">
+        <header className="bfp2__checkshead">
+          <h2>Checks</h2>
+        </header>
+        <HealthV2Checks os={draft.os} picked={draft.enabled} config={draft.config} onToggle={toggleCheck} onConfig={setConfig} />
+      </section>
+    ) : null
+
   /* --- The agent question, answered from Signals -------------------------------
 
      A trusted-device profile draws on a different catalogue depending on this
@@ -1190,7 +1215,7 @@ function ProfilePage({
               tip of its own — its `title` only fires when a label is clipped —
               so the sentence hangs off a TipDot, and comes from the model
               rather than being retyped here. */}
-          <ModeBadge mode={draft.mode} />
+          <ModeBadge mode={draft.mode} os={draft.os} />
           <TipDot label="Profile type" text={modeFixedTip(draft)} />
           <ChangeState unsaved={dirty} />
         </div>
@@ -1295,17 +1320,19 @@ function ProfilePage({
           <div className="bz7__work">
             {/* A new health profile has no checks yet, and that list is the
                 whole page, so its empty state is drawn as a page's is. */}
-            <ChosenList
-              draft={draft}
-              fullEmpty={isNew}
-              /* While the footer is up it holds the view's one orange button,
-                 and the empty list then says why the save is held. */
-              saving={dirty}
-              onEdit={() => setEditing(true)}
-              onConfig={setConfig}
-              onWeight={setWeight}
-              onRemove={removeCheck}
-            />
+            {healthList ?? (
+              <ChosenList
+                draft={draft}
+                fullEmpty={isNew}
+                /* While the footer is up it holds the view's one orange button,
+                   and the empty list then says why the save is held. */
+                saving={dirty}
+                onEdit={() => setEditing(true)}
+                onConfig={setConfig}
+                onWeight={setWeight}
+                onRemove={removeCheck}
+              />
+            )}
           </div>
           {/* How the checks work, in the wizard's words — the same panel a new
               profile's empty state gets, since neither reads the draft. */}
@@ -1322,17 +1349,19 @@ function ProfilePage({
           <div className="bz7__work">
             {/* A new health profile has no checks yet, and that list is the
                 whole page, so its empty state is drawn as a page's is. */}
-            <ChosenList
-              draft={draft}
-              fullEmpty={isNew}
-              /* While the footer is up it holds the view's one orange button,
-                 and the empty list then says why the save is held. */
-              saving={dirty}
-              onEdit={() => setEditing(true)}
-              onConfig={setConfig}
-              onWeight={setWeight}
-              onRemove={removeCheck}
-            />
+            {healthList ?? (
+              <ChosenList
+                draft={draft}
+                fullEmpty={isNew}
+                /* While the footer is up it holds the view's one orange button,
+                   and the empty list then says why the save is held. */
+                saving={dirty}
+                onEdit={() => setEditing(true)}
+                onConfig={setConfig}
+                onWeight={setWeight}
+                onRemove={removeCheck}
+              />
+            )}
           </div>
           {/* How the checks work, in the wizard's words — the same panel a new
               profile's empty state gets, since neither reads the draft. */}

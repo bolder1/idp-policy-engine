@@ -273,3 +273,9 @@
 .tcd__value:focus-visible { outline: none; border-color: var(--border-focus, var(--accent)); box-shadow: 0 0 0 4px var(--focus-halo); }
 .tcd__value:disabled { background: var(--surface-sunken); cursor: not-allowed; }
 .tcd__more { display: flex; }
+
+/* "In this policy" on a picker option (Test sign-in's Direct conditions): a pill at the option's end. */
+.bx-picker__pill { margin-left: auto; flex: none; }
+
+/* The Trusted device note, above its fields, on the group's full width. */
+.tcd .tcd__note { margin-bottom: var(--space-2); }

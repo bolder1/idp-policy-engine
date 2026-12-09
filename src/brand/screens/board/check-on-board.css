@@ -1197,3 +1197,16 @@
   gap: var(--space-2);
   min-width: 0;
 }
+
+/* Sign-in preview's fold in the board's result (resultSeePreview, Design only): the side panel's fold has its spacing
+   under `.bbchk-look` (check-basic.css); the board's result is not inside one, so it says the same here. */
+.bcrp__body .bcrp__seesec .bbchk-look__fold {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: 0; border-radius: var(--radius-sm);
+  background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.bcrp__body .bcrp__seesec .bbchk-look__fold:hover { background: var(--int-ghost-bg-hover); }
+.bcrp__body .bcrp__seesec .bbchk-look__fold:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.bcrp__body .bcrp__seesec .bbchk-look__chev { display: inline-flex; color: var(--text-tertiary); }

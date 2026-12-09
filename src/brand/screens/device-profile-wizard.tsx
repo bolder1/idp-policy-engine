@@ -837,11 +837,17 @@ export function InlineRow({
   after,
   className,
   mark,
+  below,
+  fixed,
 }: {
   /** After the name and its `?`: v2's source pill. */
   after?: ReactNode
   /** In place of the check's own mark: device health's icon. */
   mark?: ReactNode
+  /** A line under the name, inside the row: a check that belongs to this one. */
+  below?: ReactNode
+  /** For a check with nothing to set: what it requires, shown view-only where a value would be. */
+  fixed?: ReactNode
   className?: string
   attr: Attribute
   mode: ProfileMode
@@ -867,7 +873,9 @@ export function InlineRow({
       />
     ) : attr.config ? (
       <AttrControl attr={attr} values={config} onChange={onConfig} />
-    ) : null
+    ) : (
+      fixed ?? null
+    )
 
   const label = (
     <>
@@ -929,6 +937,7 @@ export function InlineRow({
 
       {/* The always-on lock stood here (owner, 23 Sep 2026: "remove lock icon,
           not needed"): the row's tick is already on and refuses to turn off. */}
+      {below && <div className="bdpw__below">{below}</div>}
       {error && <span className="bfp2__checkerror">{error}</span>}
     </li>
   )

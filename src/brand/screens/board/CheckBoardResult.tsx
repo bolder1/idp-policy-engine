@@ -56,7 +56,8 @@ const EASE: [number, number, number, number] = [0.2, 0, 0, 1]
 
 /* The sign-in preview is not wanted for now (owner, 7 Dec 2026: "as of now no need sign-in preview, hide that"). Kept
    behind this one value, not deleted. */
-const SEE_PREVIEW: boolean = false
+/* Back in the result, open, on Design (owner, 9 Dec 2026: "add the preview part in the right panel for quick preview"). */
+const SEE_PREVIEW: boolean = shows('resultSeePreview')
 
 type Tone = ResultModel['tone']
 const TONE_ICON: Record<Tone, LucideIcon> = { positive: CircleCheck, negative: CircleX, notice: CircleHelp, neutral: CircleDot }
@@ -153,7 +154,7 @@ export function CheckBoardResultBody({ result, plan, walked, reduced, pinned, on
   /* A rule or an outcome named in the story goes to its card (owner, 8 Dec 2026: "make the rules or the results clickable… highlight on card"). */
   const cardOf = walked ? storyCardOf(plan) : undefined
   const decider = walked ? m.rule.id : null
-  const [seeOpen, setSeeOpen] = useState(seeOpenNow)
+  const [seeOpen, setSeeOpen] = useState(() => SEE_PREVIEW || seeOpenNow())
   const [storyOpen, setStoryOpen] = useState(false)
   const toggleSee = () => setSeeOpen((o) => rememberSeeOpen(!o))
 

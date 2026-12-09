@@ -6,6 +6,12 @@ import { describe, expect, it, vi } from 'vitest'
    handoff and Tester run (rollout `checkTruth: ['design']`). With no mock at all the seed would be off too, and this
    would prove nothing. truth-polish.test.tsx holds the same places with the flag on. */
 vi.mock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: 'design' }))
+/* These scenes are the September showcase's (Compliant devices, the office readers, its saved sign-ins): pinned to the
+   seed before the data sweep (rollout `seedSweep`), which seed-sweep.test.ts covers on its own. */
+vi.mock('../../rollout', async (o) => {
+  const actual = await o<typeof import('../../rollout')>()
+  return { ...actual, shows: (c: Parameters<typeof actual.shows>[0]) => c !== 'seedSweep' && actual.shows(c) }
+})
 vi.mock('../../check-truth', () => ({ CHECK_TRUTH: false }))
 
 import { CHECK_TRUTH } from '../../check-truth'

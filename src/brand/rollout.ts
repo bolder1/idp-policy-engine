@@ -121,6 +121,23 @@ export const ROLLOUT = {
    *  name, who reports it) with the requirement at the end; every check is its own row, and ticking one that needs
    *  another ticks that one too. screens/device-profile-wizard.tsx, device-health-v2-checks.tsx, device-profile-wizard.css. Every line on the owner's word (9 Dec push). */
   profilesAlike: ALL,
+  /** 9 Dec 2026, owner, on a device health profile's page: "device health is kind of platform based, so each device
+   *  health can only hold one of the platforms… show the user what type of device health profile this is… the edit will
+   *  be different as well". A one-platform profile says its platform in a pill beside "Device health" (the page head
+   *  and the list's Type), and its checks are the wizard's list for that platform, ticked and set in place, with no
+   *  Add checks drawer. screens/DeviceFingerprintV2.tsx, device-health-v2-checks.tsx. Every line on the owner's word (9 Dec push). */
+  healthProfilePage: ALL,
+  /** 9 Dec 2026, owner: "give me 20 zones, 10 device profiles for each device profile type, some of them device health,
+   *  some trusted devices… create some new policies around it… some of the policies are old, those hold the old type of
+   *  policy behaviour, same for zones and profiles, so fix those… give it a full data sweep based on the current
+   *  scenario". The showcase tenant gets 17 more zones (20 in all), ten device health profiles in the v2 one-OS shape
+   *  (Compliant devices split into one per OS) and ten trusted device profiles, six new policies built on them, and the
+   *  older rules brought to today's builder; Test sign-in gets four more sample devices. seed-sweep.ts, showcase-seed.ts,
+   *  screens/testing/device-presets.ts. Every line on the owner's word (9 Dec push). */
+  seedSweep: ALL,
+  /* Sign-in preview back in Test sign-in's result, open by default (owner, 9 Dec 2026: "add the preview part in the right
+     panel for quick preview"). Every line on the owner's word (9 Dec push). */
+  resultSeePreview: ALL,
   /** The default rule ("Nothing else matched") counts as a rule, so a policy whose only change is its default can be
    *  saved, as a draft or a policy (23 Nov, owner: "by default rule is the first rule"). Every line on the owner's word
    *  (23 Nov: "change this to all 3 roles"), as are the six below. */

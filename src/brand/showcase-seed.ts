@@ -19,6 +19,7 @@ import {
 import { type FingerprintProfile } from './fingerprint'
 import { linkApp, type PostAction } from './post-sign-in'
 import { shows } from './rollout'
+import { SEED_SWEEP, sweepHealthProfiles, sweepPolicies, sweepPolicy, sweepSavedSignIns, sweepScenario, sweepTrustedProfiles, sweepZones, usedInOf } from './seed-sweep'
 import type { SavedSignIn } from './saved-sign-ins'
 import { devicePreset } from './screens/testing/device-presets'
 import { TENANT_TZ, type SignInDevice, type SignInFacts } from './screens/sign-in-facts'
@@ -134,7 +135,7 @@ export const showcaseUsers: User[] = [
    address block AND geolocates to an office city. CIDRs only: a single host
    beside locations raises the zone page's exact-vs-location warning.
    Addresses are the RFC 5737 documentation blocks. */
-export const showcaseZones: Zone[] = [
+const BASE_ZONES: Zone[] = [
   {
     id: 'corp-offices',
     name: 'Corporate offices',
@@ -186,7 +187,7 @@ export const showcaseZones: Zone[] = [
 
 // --- Device profiles ----------------------------------------------------------
 
-export const showcaseProfiles: FingerprintProfile[] = [
+const BASE_PROFILES: FingerprintProfile[] = [
   /* Scene 2: a trusted-device profile, agent-based, two devices a person.
      The four signals every request carries, plus hardware only the agent can
      read, at a mix of priorities (secure boot and manufacturer Medium, the
@@ -404,7 +405,7 @@ function varietyPolicies(): Policy[] {
   ]
 }
 
-export const showcasePolicies: Policy[] = [
+const BASE_POLICIES: Policy[] = [
   /* Where a sign-in lands when no application policy covers it, pinned to the
      top of the list by Policies.tsx. Still the one system policy: always on,
      every application, everyone, and it cannot be switched off or deleted.
@@ -907,7 +908,7 @@ export const showcasePostSignInPolicies: Policy[] = [
    refusal here is a rule of its own. All shipped, and every category has at
    least one, because the template sheet always offers all four. */
 
-export const showcaseScenarios: Scenario[] = [
+const BASE_SCENARIOS: Scenario[] = [
   {
     id: 'st-mfa', provided: true, name: 'Require MFA for everyone', category: 'Quick Protection',
     description: 'Every sign-in needs a password and a second factor.',
@@ -1038,7 +1039,7 @@ const UNMANAGED_MAC: SignInDevice = {
   registeredCount: 0,
 }
 
-export const showcaseSavedSignIns: SavedSignIn[] = [
+const BASE_SAVED_SIGN_INS: SavedSignIn[] = [
   {
     id: 'ssi-kavya-office',
     name: 'Kavya Menon in the office',
@@ -1377,3 +1378,31 @@ export const showcaseSavedSignIns: SavedSignIn[] = [
     ...SAVED,
   },
 ]
+
+// --- The data sweep (rollout `seedSweep`, Design only) ----------------------------
+
+/* Owner, 9 Dec 2026: "give it a full data sweep based on the current scenario" (seed-sweep.ts). Minted here, after
+   every rule above, so no other line's rule, card or condition ids move. On Design the old all-platform Compliant
+   devices profile goes: its four one-OS device health profiles stand in for it, and every rule that named it names
+   them. Zones and profiles say how many policies name them. */
+const SWEPT_POLICIES: Policy[] = SEED_SWEEP ? sweepPolicies() : []
+
+export const showcasePolicies: Policy[] = SEED_SWEEP ? [...BASE_POLICIES.map(sweepPolicy), ...SWEPT_POLICIES] : BASE_POLICIES
+
+export const showcaseScenarios: Scenario[] = SEED_SWEEP ? BASE_SCENARIOS.map(sweepScenario) : BASE_SCENARIOS
+
+const NAMED_BY: Policy[] = [...showcasePolicies, ...showcasePostSignInPolicies]
+
+export const showcaseZones: Zone[] = SEED_SWEEP
+  ? [...BASE_ZONES, ...sweepZones()].map((z) => ({ ...z, usedIn: usedInOf('zone', z.id, NAMED_BY) }))
+  : BASE_ZONES
+
+export const showcaseProfiles: FingerprintProfile[] = SEED_SWEEP
+  ? [
+      ...BASE_PROFILES.filter((p) => p.id !== 'fp-compliant'),
+      ...sweepHealthProfiles(),
+      ...sweepTrustedProfiles(),
+    ].map((p) => ({ ...p, usedIn: usedInOf('fingerprint', p.id, NAMED_BY) }))
+  : BASE_PROFILES
+
+export const showcaseSavedSignIns: SavedSignIn[] = SEED_SWEEP ? [...BASE_SAVED_SIGN_INS, ...sweepSavedSignIns()] : BASE_SAVED_SIGN_INS

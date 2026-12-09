@@ -2,6 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 /* The Design tenant answers only on the Design line: under vitest `LINE` is null, so the line is mocked (spec 5.0). */
 vi.mock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: 'design' }))
+/* These scenes are the September showcase's (Compliant devices, the office readers, its saved sign-ins): pinned to the
+   seed before the data sweep (rollout `seedSweep`), which seed-sweep.test.ts covers on its own. */
+vi.mock('../../rollout', async (o) => {
+  const actual = await o<typeof import('../../rollout')>()
+  return { ...actual, shows: (c: Parameters<typeof actual.shows>[0]) => c !== 'seedSweep' && actual.shows(c) }
+})
 
 import type { Policy } from '../../data'
 import { designTenant } from '../sign-in-tests/check-fixture'

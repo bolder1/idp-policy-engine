@@ -1,3 +1,4 @@
+import { shows } from '../../rollout'
 import { CHIP_DEVICES, type DevicePlatform, type SignInDevice } from '../sign-in-facts'
 
 /* -----------------------------------------------------------------------------
@@ -24,6 +25,10 @@ export type DevicePresetId =
   | 'win11-unregistered'
   | 'win11-no-agent'
   | 'win10'
+  | 'android-15'
+  | 'iphone-18'
+  | 'mac-registered'
+  | 'mac-personal'
 
 export interface DevicePreset {
   id: DevicePresetId
@@ -52,8 +57,36 @@ const android = (osVersion: string): SignInDevice => ({
   registeredCount: 0,
 })
 
+/* Four more for the data sweep's profiles (rollout `seedSweep`, Design only; owner, 9 Dec 2026): a phone above the
+   strict Finance Android floor of 15, an iPhone above the Executive iPhones floor of 18, and two Macs, one registered
+   with the Device Agent (Engineering Macs, macOS 15) and one personal (no agent, macOS 14). Without them Test sign-in
+   had no sample device that meets those profiles. */
+const SWEEP_PRESETS: boolean = shows('seedSweep')
+
+const mac = (osVersion: string, managed: boolean): SignInDevice => ({
+  source: 'stated',
+  platform: 'macos',
+  osVersion,
+  formFactor: 'Laptop',
+  browser: { family: 'safari', version: '18.2' },
+  integrity: null,
+  screenLock: null,
+  authenticatorVersion: null,
+  agentInstalled: managed,
+  agentVersion: managed ? '4.3' : null,
+  registeredToPerson: managed,
+  registeredCount: managed ? 1 : 0,
+})
+
+const SWEPT: readonly DevicePreset[] = [
+  { id: 'android-15', label: 'Android 15 phone', platform: 'android', facts: android('15') },
+  { id: 'iphone-18', label: 'iPhone · iOS 18.2', platform: 'ios', facts: { ...stated('Known < 90 days'), osVersion: '18.2', browser: { family: 'safari', version: '18.2' } } },
+  { id: 'mac-registered', label: 'MacBook · macOS 15 · registered', platform: 'macos', facts: mac('15.2', true) },
+  { id: 'mac-personal', label: 'MacBook · macOS 14 · personal', platform: 'macos', facts: mac('14.6', false) },
+]
+
 /** In picker order: the phones, then the laptops, newest first. */
-export const DEVICE_PRESETS: readonly DevicePreset[] = [
+const BASE_PRESETS: readonly DevicePreset[] = [
   { id: 'android-12', label: 'Android 12 phone', platform: 'android', facts: android('12') },
   { id: 'android-14', label: 'Android 14 phone', platform: 'android', facts: android('14') },
   { id: 'iphone', label: 'iPhone · iOS 17.5', platform: 'ios', facts: stated('Known < 90 days') },
@@ -82,6 +115,11 @@ export const DEVICE_PRESETS: readonly DevicePreset[] = [
   },
   { id: 'win10', label: 'Windows 10 laptop', platform: 'windows', facts: stated('Known > 90 days') },
 ]
+
+/* On Design the sweep's phones join the phones and its Macs follow the Windows laptops. */
+export const DEVICE_PRESETS: readonly DevicePreset[] = SWEEP_PRESETS
+  ? [...BASE_PRESETS.slice(0, 3), SWEPT[0], SWEPT[1], ...BASE_PRESETS.slice(3), SWEPT[2], SWEPT[3]]
+  : BASE_PRESETS
 
 /** The preset with this id. Every `DevicePresetId` has one. */
 export function devicePreset(id: DevicePresetId): DevicePreset {

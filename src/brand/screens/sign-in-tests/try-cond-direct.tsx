@@ -51,6 +51,7 @@ import {
   Hash,
   KeyRound,
   Layers,
+  PenLine,
   ListOrdered,
   Lock,
   MapPin,
@@ -66,16 +67,16 @@ import {
 
 import { USER_ATTR_KEYS, CUSTOM_ATTR_KEYS, attrLabel, type Rule } from '../../data'
 import { kindFrom, type ProfileKind } from '../../condition-trim'
-import { Button } from '../../kit'
+import { Button, Note, TipDot } from '../../kit'
 import { Picker, type PickerOption } from '../../picker'
 import { leaves } from '../../predicate'
 import { useBrand } from '../../store'
-import { AddressRow, AttrRow, DeviceRows, PlaceRow, Row, WhenControls } from '../testing/SignInFields'
+import { AddressRow, AttrRow, DetailRow, DeviceRows, PlaceRow, Row, WhenControls } from '../testing/SignInFields'
 import { DEVICE_ROWS, type DeviceRowId, type RowsRead } from '../testing/rows-read'
-import { DEVICE_ROW_LABEL } from '../testing/sign-in-fields'
+import { DEVICE_ROW_LABEL, deviceFactsOf, withDetail, withDevice } from '../testing/sign-in-fields'
+import { HEALTH_OSES } from '../../device-health-v2'
 import { FieldIconContext, OptionIconContext } from '../testing/field-icons'
-import type { FingerprintProfile } from '../../fingerprint'
-import { NO_DEVICE_TOGETHER, devicesTogether } from './try-cond-state'
+import { devicesTogether } from './try-cond-state'
 import { factsOf, typedAddressPatch, type FormField, type SignInForm } from '../testing/sign-in-form'
 import { inMenuOrder, zonePick } from './condition-picks'
 import './try-cond-rows.css'
@@ -121,7 +122,8 @@ const OPTION_ICONS: Record<string, LucideIcon> = {
 }
 const LABEL_ICONS: Record<string, LucideIcon> = {
   Zone: Globe,
-  'Fill from profiles': Layers,
+  'Device health profile': Layers,
+  'Trusted device profile': Fingerprint,
   'IP address': Network,
   Place: MapPin,
   Device: MonitorSmartphone,
@@ -129,6 +131,12 @@ const LABEL_ICONS: Record<string, LucideIcon> = {
   ...Object.fromEntries(DEVICE_ROWS.map((r) => [DEVICE_ROW_LABEL[r], ROW_ICON[r]])),
   ...Object.fromEntries(ATTR_KEYS.map((k) => [attrLabel(k), Tag])),
 }
+
+/* The pickers' first option: the fields are typed by hand, not taken from a zone or profile. */
+const CUSTOM = 'custom'
+const CUSTOM_OPTION: PickerOption = { value: CUSTOM, label: 'Custom', icon: PenLine }
+
+const TRUSTED_ROWS: readonly DeviceRowId[] = ['registered', 'registered-count']
 
 /* What the form states, as the rows name it. */
 function addedOf(f: SignInForm, keys: readonly string[], kinds: { health: boolean; trusted: boolean }): string[] {
@@ -143,13 +151,27 @@ function addedOf(f: SignInForm, keys: readonly string[], kinds: { health: boolea
   return inMenuOrder(rows)
 }
 
-function Group({ icon: Icon, title, aside, children }: { icon: LucideIcon; title: string; aside?: ReactNode; children?: ReactNode }) {
+function Group({
+  icon: Icon,
+  title,
+  tip,
+  aside,
+  children,
+}: {
+  icon: LucideIcon
+  title: string
+  /** How the thing works, behind an info mark beside the title. */
+  tip?: string
+  aside?: ReactNode
+  children?: ReactNode
+}) {
   return (
     <section className="tcd__group" aria-label={title}>
       <header className="tcd__head">
         <span className="tcd__title">
           <Icon size={14} strokeWidth={1.9} aria-hidden />
           {title}
+          {tip && <TipDot text={tip} label={`How ${title.toLowerCase()}s work`} />}
         </span>
         {aside}
       </header>
@@ -237,19 +259,21 @@ export function TryCondDirect({
   const extra = rowsAdded.map((x) => x.key).filter(Boolean)
   const keys = [...policyAttrs, ...extra]
   /* The zone, and the device profiles, the fields were last filled from in the `fill` look. */
-  const [src, setSrc] = useState<{ zone: Source }>({ zone: null })
+  const [src, setSrc] = useState<{ zone: Source; trusted: Source }>({ zone: null, trusted: null })
   const [picked, setPicked] = useState<readonly string[]>([])
   /* The picked profiles have no one sample device that meets them all: the first is met, and the row says so. */
   const [apart, setApart] = useState(false)
-  if (reset && (src.zone || picked.length > 0)) {
-    setSrc({ zone: null })
+  if (reset && (src.zone || src.trusted || picked.length > 0)) {
+    setSrc({ zone: null, trusted: null })
     setPicked([])
     setApart(false)
   }
   /* A change by hand: the fields no longer say what the picked zone or profiles did. */
-  const byHand = (k?: 'zone') => {
-    if (k === 'zone') return src.zone !== null && setSrc({ zone: null })
-    if (picked.length > 0) setPicked([])
+  /* A field edited after a pick: the picker says Custom, as the values are no longer the picked one's (owner, 9 Dec
+     2026: "whenever I edit something after selecting a zone, make sure that input turns to custom"). */
+  const byHand = (k?: 'zone' | 'trusted') => {
+    if (k) return src[k] !== null && src[k] !== CUSTOM && setSrc((x) => ({ ...x, [k]: CUSTOM }))
+    if (picked.length > 0 && picked[0] !== CUSTOM) setPicked([CUSTOM])
     if (apart) setApart(false)
   }
 
@@ -270,10 +294,16 @@ export function TryCondDirect({
       .map((x) => ({
         value: x.id,
         label: x.name,
-        ...(on.has(x.id) ? { meta: 'In this policy' } : null),
+        ...(on.has(x.id) ? { pill: 'In this policy' } : null),
       }))
   /* The group's first field in the `fill` look: Enter manually, then the library, this policy's first. */
-  const sourcePick = (k: 'zone', label: string, list: readonly { id: string; name: string }[], on: Set<string>, onPick: (id: string) => void) => (
+  const sourcePick = (
+    k: 'zone' | 'trusted',
+    label: string,
+    list: readonly { id: string; name: string }[],
+    on: Set<string>,
+    onPick: (id: string) => void,
+  ) => (
     <Row label={label}>
       <Picker
         label={label}
@@ -283,30 +313,41 @@ export function TryCondDirect({
         size="sm"
         noun={`${label.toLowerCase()}s`}
         value={src[k] ?? null}
-        options={ordered(list, on)}
+        options={[CUSTOM_OPTION, ...ordered(list, on)]}
         onChange={(id) => {
           setSrc((x) => ({ ...x, [k]: id }))
-          onPick(id)
+          if (id !== CUSTOM) onPick(id)
         }}
       />
     </Row>
   )
   const facts = factsOf(form, zones)
   const addressIssue = facts.issues.find((i) => i.field === 'address')?.message
-  /* Every check and signal the policy's profiles read, both kinds; a trusted-device check always asks about registration. */
-  const deviceRows = new Set(DEVICE_ROWS.filter((r) => read.device.has(r) || (checks.trusted && r === 'registered')))
-  /* Both kinds in one list, this policy's first, each saying which kind it is. */
-  const profileOptions: PickerOption[] = [...fingerprints]
-    .filter((p) => (p.mode === 'device' ? checks.trusted : checks.health) || checks.kinds.health.has(p.id) || checks.kinds.trusted.has(p.id))
-    .sort((a, b) => {
-      const on = (p: FingerprintProfile) => Number(checks.kinds.health.has(p.id) || checks.kinds.trusted.has(p.id))
-      return on(b) - on(a)
-    })
-    .map((p) => {
-      const on = checks.kinds.health.has(p.id) || checks.kinds.trusted.has(p.id)
-      const kind = p.mode === 'device' ? 'Trusted device' : 'Device health'
-      return { value: p.id, label: p.name, meta: on ? `${kind} · In this policy` : kind, icon: p.mode === 'device' ? Fingerprint : MonitorSmartphone }
-    })
+  const deviceFacts = deviceFactsOf(form.device)
+  /* A device that holds only Trusted device's answers is no device to Device health: its rows stay Not stated. */
+  const onlyRegistration =
+    form.device.kind === 'custom' &&
+    Object.entries(deviceFacts).every(([k, v]) => v === undefined || k === 'source' || k === 'registeredToPerson' || k === 'registeredCount')
+  const healthForm = onlyRegistration ? { ...form, device: { kind: 'none' as const } } : form
+  /* The checks the policy's health profiles read; registration is Trusted device's own. */
+  const healthRows = new Set(DEVICE_ROWS.filter((r) => read.device.has(r) && !TRUSTED_ROWS.includes(r)))
+  /* A health write keeps the registration answers, so the two groups never undo each other. */
+  const keepRegistration = (d: SignInForm['device']) => {
+    if (deviceFacts.registeredToPerson === undefined && deviceFacts.registeredCount === undefined) return d
+    return withDevice({ ...deviceFactsOf(d), registeredToPerson: deviceFacts.registeredToPerson, registeredCount: deviceFacts.registeredCount })
+  }
+  /* Health profiles only, this policy's first, each with its platform. */
+  const healthOptions: PickerOption[] = fingerprints
+    .filter((p) => p.mode !== 'device')
+    .sort((a, b) => Number(checks.kinds.health.has(b.id)) - Number(checks.kinds.health.has(a.id)))
+    .map((p) => ({
+      value: p.id,
+      label: p.name,
+      ...(p.os ? { meta: HEALTH_OSES.find((o) => o.id === p.os)?.label } : null),
+      ...(checks.kinds.health.has(p.id) ? { pill: 'In this policy' } : null),
+      icon: MonitorSmartphone,
+    }))
+  const trustedList = fingerprints.filter((p) => p.mode === 'device')
 
   return (
     <FieldIconContext.Provider value={LABEL_ICONS}>
@@ -342,52 +383,83 @@ export function TryCondDirect({
             </Group>
           )}
 
-          {/* Device health and Trusted device are one device (owner, 9 Dec 2026: "merge both together… get everything done with one
-              click or do things manually"): one Fill from profiles, both kinds, several at once, then every check and signal the
-              policy reads, registration included. */}
-          {(checks.health || checks.trusted) && (
-            <Group icon={MonitorSmartphone} title="Device">
+          {/* Device health and Trusted device apart, nothing shared (owner, 9 Dec 2026: "separate the trusted device and
+              device health options, with no connection… trusted device can hold its own settings and device holds its own").
+              Health fills the device and its checks; trusted fills the registration answers; each keeps the other's. */}
+          {checks.health && (
+            <Group icon={MonitorSmartphone} title="Device health">
               {look === 'fill' && (
-                <Row label="Fill from profiles">
+                <Row label="Device health profile">
+                  {/* One profile: each covers one platform, and a sign-in is on one device. */}
                   <Picker
-                    label="Fill from profiles"
-                    placeholder="Choose device profiles"
+                    label="Device health profile"
+                    placeholder="Choose a device health profile"
                     searchable
-                    multiple
                     width="fill"
                     size="sm"
-                    noun="device profiles"
-                    value={[...picked]}
-                    options={profileOptions}
+                    noun="device health profiles"
+                    value={picked[0] ?? null}
+                    options={[CUSTOM_OPTION, ...healthOptions]}
                     onChange={(id) => {
-                      const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]
-                      setPicked(next)
-                      const ps = next.map((x) => fingerprints.find((p) => p.id === x)).filter((p): p is FingerprintProfile => !!p)
-                      const at = devicesTogether(ps)
-                      setApart(!!at && !at.together)
-                      write({ device: at ? at.device : { kind: 'none' } }, 'device')
+                      setPicked([id])
+                      if (id === CUSTOM) return
+                      const p = fingerprints.find((x) => x.id === id)
+                      const at = p ? devicesTogether([p]) : null
+                      setApart(false)
+                      write({ device: keepRegistration(at ? at.device : { kind: 'none' }) }, 'device')
                     }}
                   />
-                  {apart && <span className="tfields__sub">{NO_DEVICE_TOGETHER}</span>}
                 </Row>
               )}
               <DeviceRows
                 id="tcd-device"
-                form={form}
-                rows={deviceRows}
+                form={healthForm}
+                rows={healthRows}
                 size="sm"
                 alwaysOpen
                 platformFirst
                 /* The checks once there is a device to check: a profile filled it, or a platform or device was chosen (owner,
                    9 Dec 2026: "only show the rest when the user selects something from the parent"). */
-                detailsShown={form.device.kind !== 'none'}
+                detailsShown={!onlyRegistration && (form.device.kind === 'preset' || deviceFacts.platform !== undefined)}
                 toggle={['Show device checks', 'Hide device checks']}
                 onPatch={(p) => {
                   if (!p.device) return
                   byHand()
-                  write({ device: p.device }, 'device')
+                  write({ device: keepRegistration(p.device) }, 'device')
                 }}
               />
+            </Group>
+          )}
+
+          {checks.trusted && (
+            <Group
+              icon={Fingerprint}
+              title="Trusted device"
+              tip="A device is trusted once the person registers it. At each sign-in its signals, such as device type, OS, browser and IP (and hardware with the Device Agent), are compared with the registered device. What changed adds up by each signal's priority, and the score decides whether the sign-in goes through or is challenged."
+            >
+              {/* Only what these fields do; how trusted devices work is in the title's tip (owner, 9 Dec 2026: "move the
+                  whole how it works into a tooltip and only keep the note that is relevant to this setting"). */}
+              <Note title="Registration only" as="h4" className="tcd__note">
+                State whether the device is registered to this person and how many they have. A profile fills these as one of its
+                registered devices would.
+              </Note>
+              {look === 'fill' &&
+                sourcePick('trusted', 'Trusted device profile', trustedList, checks.kinds.trusted, () =>
+                  write({ device: withDevice({ ...deviceFacts, registeredToPerson: true, registeredCount: 1 }) }, 'device'),
+                )}
+              {TRUSTED_ROWS.filter((r) => r === 'registered' || read.device.has(r)).map((r) => (
+                <DetailRow
+                  key={r}
+                  row={r}
+                  facts={deviceFacts}
+                  size="sm"
+                  onSet={(v) => {
+                    byHand('trusted')
+                    write({ device: withDevice(withDetail(deviceFacts, r, v)) }, 'device')
+                  }}
+                  onVersion={() => undefined}
+                />
+              ))}
             </Group>
           )}
 

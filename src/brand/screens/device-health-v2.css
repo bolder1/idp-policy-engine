@@ -134,3 +134,49 @@
 .dh4 .dh3__src { flex: none; margin-left: var(--space-3); font-size: var(--fs-sm); color: var(--text-tertiary); }
 .dh4 .dh3__src.is-logos { gap: var(--space-2); }
 .dh4 .dh3__srcmarks { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* A check that belongs to the one above it: inside that row, under its name, on the name's left edge; a smaller
+   tick, dimmed until the row's own check is ticked. */
+.dh4 .bdpw__below {
+  grid-column: 2 / -1; grid-row: 2;
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: 0 0 var(--space-3) var(--dh4-name-x, 32px);
+}
+.dh4__sub { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-sm); }
+.dh4__sub.is-off { opacity: var(--disabled-opacity); }
+.dh4__subtick {
+  display: inline-flex; align-items: center; gap: var(--space-3);
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--text-primary); text-align: left;
+}
+.dh4__subtick:disabled { cursor: not-allowed; }
+.dh4__sub .dh3__src { margin-left: var(--space-1); }
+
+/* Who reports a check: one pill per source, its logo and full name, after the name and its `?`. */
+.dh4__pills { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; margin-left: var(--space-3); }
+.dh4__pill { --badge-max: none; }
+.dh4__pill .bx-badge__label { display: inline-flex; align-items: center; gap: var(--space-1); }
+.dh4__pill img, .dh4__pill svg { display: block; flex: none; width: 12px; height: 12px; }
+.dh4__sub .dh4__pills { margin-left: var(--space-1); }
+
+/* A check with nothing to set: its one answer, view-only, where a value would be, shaped like the pickers beside it
+   (owner, 9 Dec 2026: "the right side looks empty… a view-only input box"). Dimmed with the row's fieldset when unticked. */
+.dh4__fixed {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  width: 100%; height: var(--ctl-height-sm);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--ctl-radius);
+  background: var(--surface-sunken); color: var(--text-secondary);
+  font-size: var(--fs-md); cursor: default;
+}
+.dh4__fixed > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dh4__fixed svg { flex: none; color: var(--text-tertiary); }
+
+/* A one-platform health profile's type: "Device health" and its platform, side by side (rollout.ts `healthProfilePage`). */
+.bfp2__modepills { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* The profile page's checks take 70% and the note 30%, as the wizard's (rollout.ts `healthProfilePage`); one column
+   where `.bz7__cols` folds. */
+@media (min-width: 1121px) {
+  .bz7__cols:has(> .bz7__work .dh4) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+}

@@ -48,6 +48,16 @@ const osChoices = (): Choice<HealthOs>[] =>
    "Make it a dropdown with no subheading"). Design only (rollout.ts `deviceHealthOkta`). */
 const OS_DROPDOWN = HEALTH_OKTA_WORDS
 
+/** A one-platform device health profile's platform: its mark and name, as a pill (rollout.ts `healthProfilePage`). */
+export function PlatformPill({ os }: { os: HealthOs }) {
+  return (
+    <Badge className="dh4__pill">
+      <BrandMark brand={OS_BRAND[os]} size={12} />
+      {HEALTH_OSES.find((o) => o.id === os)?.label ?? os}
+    </Badge>
+  )
+}
+
 /** The operating system, beside the name on the Profile step. */
 export function OsPick({ value, onPick }: { value: HealthOs; onPick: (os: HealthOs) => void }) {
   if (!OS_DROPDOWN) return <ChoiceTiles legend="Operating system" options={osChoices()} value={value} onPick={onPick} />
@@ -124,6 +134,22 @@ const SOURCE_MARKS: Record<HealthSource, ('app' | 'google' | 'apple')[]> = {
   Google: ['google'],
   Apple: ['apple'],
   'App / Google': ['app', 'google'],
+}
+
+/* Who reports a check, one pill each, its logo and its full name (owner, 9 Dec 2026: "two pills with full name,
+   we have space"). Every line since 9 Dec (rollout.ts `profilesAlike`). */
+const SOURCE_NAME = { app: 'miniOrange app', google: 'Google', apple: 'Apple' } as const
+function SourcePills({ source }: { source: HealthSource }) {
+  return (
+    <span className="dh4__pills">
+      {SOURCE_MARKS[source].map((m) => (
+        <Badge key={m} className="dh4__pill">
+          {m === 'app' ? <BrandMark brand="miniorange" size={12} /> : m === 'google' ? <GoogleMark /> : <BrandMark brand="apple" size={12} />}
+          {SOURCE_NAME[m]}
+        </Badge>
+      ))}
+    </span>
+  )
 }
 
 function SourceCell({ source }: { source: HealthSource }) {
@@ -257,8 +283,14 @@ const ALIKE = shows('profilesAlike')
 
 /* --- The checks as the signals list (owner, 9 Dec 2026: "the same UI as we have in trusted device… one for
    attribute, one for requirement"). Two columns: the check (tick, its icon, its name, its `?`, then who reports
-   it, quiet), and the requirement at the row end. Every check is its own row, nested ones too ("not clear"): one
-   that needs another says so in its `?`, and ticking it ticks that one; unticking that one unticks it. --- */
+   it, quiet), and the requirement at the row end. A check that only works with another ("App must be recognized by
+   Google Play" with the integrity level) sits inside that one's row, as a smaller tick under its name, dimmed
+   until that one is ticked (owner, 9 Dec 2026: as a row of its own it "can't be distinguished"; nested with an
+   elbow it was "not clear"). Unticking the parent unticks it. --- */
+/* What a check with nothing to set does, said once beside its name (owner, 9 Dec 2026: the name again was "useless,
+   same content on both sides"): a check that blocks something blocks it when the app detects it; any other is required. */
+const fixedAnswer = (a: HealthAttr) => (a.dbName.startsWith('block_') ? 'Block if detected' : 'Required')
+
 function HealthCheckList({
   os,
   picked,
@@ -273,16 +305,34 @@ function HealthCheckList({
   onConfig: (id: string, v: AttrConfigValue) => void
 }) {
   const checks = healthChecksFor(os)
-  const nameOf = (id: string) => {
-    const a = checks.find((x) => x.id === id)
-    return a ? checkName(a, config) : ''
-  }
   /* Each call toggles against the latest ticks, so a pair in one press is two calls. */
   const toggle = (a: HealthAttr) => {
     const on = picked.includes(a.id)
     onToggle(a.id)
-    if (!on && a.parent && !picked.includes(a.parent)) onToggle(a.parent)
     if (on) for (const c of checks) if (c.parent === a.id && picked.includes(c.id)) onToggle(c.id)
+  }
+  const sub = (c: HealthAttr, parentOn: boolean) => {
+    const on = parentOn && picked.includes(c.id)
+    return (
+      <span key={c.id} className={`dh4__sub${parentOn ? '' : ' is-off'}`}>
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={on}
+          disabled={!parentOn}
+          title={parentOn ? undefined : 'Tick the check above to set this'}
+          className={`dh4__subtick${on ? ' is-on' : ''}`}
+          onClick={() => onToggle(c.id)}
+        >
+          <span className="bx-tick" aria-hidden>
+            <Check size={11} strokeWidth={3.2} />
+          </span>
+          <span>{checkName(c, config)}</span>
+        </button>
+        <TipMark text={c.purpose} />
+        <SourcePills source={c.source} />
+      </span>
+    )
   }
   return (
     <div className="bfp2__checks dh4">
@@ -291,10 +341,12 @@ function HealthCheckList({
           <span className="bdpw__colhead__left">{LIST_COLUMNS.os.left}</span>
           <span className="bdpw__colhead__right">{LIST_COLUMNS.os.right}</span>
         </li>
-        {checks.map((a) => (
+        {checks.filter((a) => !a.parent).map((a) => {
+          const kids = checks.filter((c) => c.parent === a.id)
+          return (
           <InlineRow
             key={a.id}
-            attr={a.parent ? { ...a, purpose: `${a.purpose} Needs “${nameOf(a.parent)}”, which is ticked with it.` } : a}
+            attr={a}
             mode="os"
             on={picked.includes(a.id)}
             config={config}
@@ -303,9 +355,19 @@ function HealthCheckList({
             onConfig={onConfig}
             onWeight={() => {}}
             mark={<CheckTile attr={a} os={os} />}
-            after={<SourceCell source={a.source} />}
+            after={<SourcePills source={a.source} />}
+            fixed={
+              a.config ? undefined : (
+                <span className="dh4__fixed" aria-label={`${checkName(a, config)}: ${fixedAnswer(a)}`}>
+                  <span>{fixedAnswer(a)}</span>
+                  <Lock size={13} strokeWidth={2} aria-hidden />
+                </span>
+              )
+            }
+            below={kids.length > 0 ? kids.map((c) => sub(c, picked.includes(a.id))) : undefined}
           />
-        ))}
+          )
+        })}
       </ul>
     </div>
   )

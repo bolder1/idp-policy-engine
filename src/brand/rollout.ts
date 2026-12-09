@@ -114,6 +114,13 @@ export const ROLLOUT = {
    *  2026, "let the dev and tester experience this". Post sign-in, Risk signal profile and External hooks stay out of
    *  the tester build. */
   testerChecks: ALL,
+  /** 9 Dec 2026, owner, on the New device profile wizard: "70 for the left side… for both trusted devices and device
+   *  health"; the Checks list "the same UI as we have in trusted device… one for attribute, one for requirement, utilize
+   *  the space wisely… make both profile making experiences feel similar"; and the nested "App must be recognized by
+   *  Google Play" "not clear". The form takes 70% and the note 30%; the checks are the signals' own row (tick, icon,
+   *  name, who reports it) with the requirement at the end; every check is its own row, and ticking one that needs
+   *  another ticks that one too. screens/device-profile-wizard.tsx, device-health-v2-checks.tsx, device-profile-wizard.css. Every line on the owner's word (9 Dec push). */
+  profilesAlike: ALL,
   /** The default rule ("Nothing else matched") counts as a rule, so a policy whose only change is its default can be
    *  saved, as a draft or a policy (23 Nov, owner: "by default rule is the first rule"). Every line on the owner's word
    *  (23 Nov: "change this to all 3 roles"), as are the six below. */

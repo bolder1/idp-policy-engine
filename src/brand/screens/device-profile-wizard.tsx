@@ -27,6 +27,7 @@ import {
 } from '../fingerprint'
 import { footerEdge } from '../footer-edge'
 import { useShows } from './board/builder-version'
+import { shows } from '../rollout'
 import { CharCount } from '../CharCount'
 import { RemediationForm } from './device-profile-remediation'
 import { HealthV2Checks, OsPick, SavedRows } from './device-health-v2-checks'
@@ -604,7 +605,7 @@ export function DeviceProfileWizard({
           empty half. Review is that step: it is a summary of answers already
           given, so a panel beside it explains nothing. The column starts on the
           title's edge, like every other step — see `.bdpw__cols--solo`. */}
-      <div className={`bz7__cols bdpw__cols${aside ? '' : ' bdpw__cols--solo'}`}>
+      <div className={`bz7__cols bdpw__cols${aside ? '' : ' bdpw__cols--solo'}${PROFILES_ALIKE ? ' is-wide' : ''}`}>
         <div className="bz7__work bdpw__work" ref={work}>
           {body}
         </div>
@@ -821,6 +822,9 @@ function InlineChecks({
 }
 
 /* Exported for Device health v2's list (device-health-v2-checks.tsx), which adds a source pill and a nested row. */
+/** Every line since 9 Dec (rollout.ts `profilesAlike`): the form 70%, the note 30%; health checks in the signals' row. */
+const PROFILES_ALIKE = shows('profilesAlike')
+
 export function InlineRow({
   attr,
   mode,
@@ -832,9 +836,12 @@ export function InlineRow({
   onWeight,
   after,
   className,
+  mark,
 }: {
   /** After the name and its `?`: v2's source pill. */
   after?: ReactNode
+  /** In place of the check's own mark: device health's icon. */
+  mark?: ReactNode
   className?: string
   attr: Attribute
   mode: ProfileMode
@@ -867,7 +874,7 @@ export function InlineRow({
       <span className="bx-tick" aria-hidden>
         <Check size={11} strokeWidth={3.2} />
       </span>
-      <CheckMark attr={attr} />
+      {mark ?? <CheckMark attr={attr} />}
       <span className="bfp2__pickname">
         <span className="bfp2__pickword" title={name}>
           {name}

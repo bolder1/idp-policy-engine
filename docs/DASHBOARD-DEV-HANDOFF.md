@@ -153,6 +153,68 @@ Drop `Target` types: `row` (a row of its own), `column` (a column in a row), `st
 
 ---
 
+## 5b. Customize in depth (the rulebook)
+
+The artifact's section 5 has this with a grid overview and a "try the constraints" tool. Source of truth: `layout.ts`, `Board.tsx`, `drag.ts`, `splits.ts`.
+
+**How it should feel.** Always whole (every action ends in a board that passes `checkLayout`). Instant and undoable. See before you drop (a line, then after 90 ms the board opens room; what you saw is what lands). Refuse with a reason (a tip names the widget or limit). Balanced by default (joining or leaving a row evens widths; a bar makes it uneven on purpose and it stays). Smooth (one flat layer, transform only, no React work per pointer move).
+
+**Grid.** 12 columns, 16 px gap, row heights in 8 px steps up to 800, at most 6 columns per row, at most 3 stacked per column. Edge of track `s` is `round(s × (W + 16) / 12)`; width is next edge minus 16. Below 720 px the board stacks and bars and drag turn off.
+
+**Min and max tied together.**
+
+| Thing | Rule |
+|---|---|
+| Column min / max width | Largest min / smallest max of its widgets (max never under min, never over 12) |
+| Column min / max height | Sum of its widgets' min / max + 16 per gap |
+| Row min height | Tallest column's min height |
+| Row ceiling | Shortest column's max height (at most 800) |
+| Row fits | Row min ≤ row ceiling. No move may create a row that does not fit |
+| Row can hold its columns | Sum of column min widths ≤ 12 and columns ≤ 6 |
+| A bar | Moves width or height between its two neighbours only: `lo = max(minA, total − maxB)`, `hi = min(maxA, total − minB)` |
+| A lone widget | Takes all 12 columns; its max width only holds against a neighbour |
+
+Presets (`catalog.ts`): STAT width 3 (2–6), height 176 (160–200); LIST width 4 (3–8), height 368 (240–720); CHART width 8 (4–12), height 368 (240–720); strips 12 wide, 112 high; tables 12 or 8 wide.
+
+**Per row (grip in the margin).** Add a widget here (only a row with room; never a row with a strip or table; numbers only into a row of numbers). Even out widths. Row split presets (2: halves, 2/3+1/3, 1/3+2/3, 3/4+1/4, 1/4+3/4; 3: thirds, half+quarters, half in the middle; 4: quarters, wide at the ends, wide in the middle; 6: sixths), faint with the reason when a widget cannot take one. Join with the row below (`joinRows`; greyed past 6 columns, 12 of minimum width, or no common height). Make shortest, make tallest, reset height. Move to top, up, down, bottom. Remove row (Undo). Height bar (8 px steps; locked when min = max). Add a row here (+ between rows, dashed row at the foot). Pinned Migration strip: cannot be moved, nothing drops on or above it.
+
+**Per widget.** Grabber (pointer or Enter, arrows, Enter, Esc). Remove badge (last in column removes the column; last in row removes the row; Undo). Colour badge (`DASHBOARD_THEMES`). View switch (`view`), filter pick (`pick`). Stack bar between stacked widgets. New / Moved tag until the next change.
+
+**Adding.** Classes (`klass`): `full` (strips, tables) always a row of their own; `stat` joins a row made only of numbers, up to 4 across, else a row of its own; `wide` (default width ≥ 6) and `mid` join the row where they sit best. Add widgets (`addWidget`) tries every row except full rows and number rows: `joinRow` gives the newcomer its own width, taken from the columns with most to spare (first over their arrival width, then over their narrowest); refuse if 6 columns, under its min width, a widget stretched past its tallest, or the row ceiling drops under the row's height. Score: `(w − span) × 2 + width taken below arrival + height growth ÷ 48 + |row height − own height| ÷ 96`; lowest wins, ties to the lower row; best score above 3 or nothing fits means a row of its own at the foot. A chosen slot (Add here, a spot between rows, the foot) beats the algorithm. A widget carried from the panel is placed by the move rules and put back if let go over the panel or 40 px off the board.
+
+**Moving and placing.** Places: new row, new column, stack, swap.
+
+| Pointer over | Place |
+|---|---|
+| First or last 10 px of a row, or the gap between rows | New row there |
+| Gap between columns | New column |
+| Gap between stacked widgets | Stack there |
+| A widget alone in its row: left / right half | Beside it (no stack bands, so a widget coming up from the row below does not stack by accident) |
+| A widget in a busier row: outer 30% left / right | Beside it |
+| Top 25% / bottom 25% | Stack above / below |
+| Middle | Swap (each slot keeps its size) |
+| Own slot, or the pinned row | Nothing |
+
+Drag states: idle → pressed → (5 px) carrying → (rests 90 ms) previewing → let go settling (280 ms glide) → idle; Esc or 40 px off the board restores. Layouts are always worked out from the board as it was before the drag, so the result depends on where it is let go, not the path. "Replace" means swap (in place), Layouts (whole board, with Undo), or remove then add.
+
+**Refusals and their words.**
+
+| Case | Tip |
+|---|---|
+| Row has 6 | A row holds 6 widgets |
+| Min widths add past 12 | No room in this row |
+| Row would stretch a widget | {Widget} would be stretched · Too tall for this row · Too tall to stack here |
+| Stack has 3 | A stack holds 3 |
+| Narrow widget alone in a column | Too wide here for {Widget} |
+| Swap refused | {A} does not fit in {B}'s place |
+| Bar locked | {A} and {B} are both at their widest / narrowest · cannot share this width another way |
+| Height bar locked | This row is as tall as its widgets need and no taller |
+| Split disabled | {Widget} cannot be that narrow / wide |
+
+A number beside a chart is refused: the number's max height (200) is under the chart's min (240). Two numbers stacked are a chart's height. A saved board or template that breaks a rule is repaired on read by `tidyRows` (extra columns move to a row of their own below). Stored widgets that no longer exist are dropped.
+
+**Timings.** Drag starts after 5 px; preview after 90 ms rest; glide 280 ms `cubic-bezier(0.2, 0.8, 0.2, 1)`; off-board 40 px; row edge rim 10 px; skeleton after a range change 450 ms.
+
 ## 6. Widgets
 
 44 widgets in five topics (`catalog.ts`). On Design the topic "Posture" reads **Security** (`dashboardPolish`).
@@ -226,7 +288,7 @@ Wireframes are schematic. Screenshots are not included (see section 14).
 On first visit (nothing stored, Design) the page opens on New with the **gallery** (`Gallery.tsx`, mode `first`). The admin picks a layout; the first build plays a 1.1 s build animation; a one-time hint says "Customize to move, resize or add widgets".
 - Gallery modes: `first` (first visit), `new` (a new dashboard), `layout` (replace this dashboard's layout).
 - Sections by who the layout is for: Any admin, Security team, Help desk, IT admins, Policy owners, Auditors (`roleOf`).
-- Each card shows a simple animated illustration of that layout's job (`layout-art.tsx`; plays on hover or focus). Pressing a card opens a **full preview**: the board at its real size, scrolling, under a sticky bar with Back and **Use this layout** (`LayoutPreview.tsx`). Back returns to the gallery where you were.
+- **(Illustrations not confirmed yet.)** Each card shows a simple animated illustration of that layout's job (`layout-art.tsx`; plays on hover or focus). Pressing a card opens a **full preview**: the board at its real size, scrolling, under a sticky bar with Back and **Use this layout** (`LayoutPreview.tsx`). Back returns to the gallery where you were.
 - Use cases (`templates.ts` `USE_CASES`): Executive summary, Threat watch, MFA rollout, Migration progress, App coverage, Joiners/movers/leavers, Contractor and partner access, Help desk, Service health, Audit evidence. Each lists the questions it answers.
 - Xecurify layouts: Overview, Security watch, Daily operations, Service health, Access architect, Audit ready, People and lifecycle, First steps, Start blank.
 - Own layouts (**Save as template**) appear first and can be removed.
@@ -403,6 +465,7 @@ Per admin, server side:
 
 ## 14. Known gaps (as of 9 Dec 2026)
 
+- **Illustrations are not confirmed.** The animated pictures on the layout cards in the gallery (`layout-art.tsx`, flag `layoutArt`, Design only) are still the owner's to approve. Build the gallery and the card slot, but do not treat the artwork as final. The widget card pictures in Add widgets are a separate set.
 - Data is seed plus the engine's modelled sample. Nothing is real.
 - Live's beat (`arrivalsFor`) is a placeholder.
 - Share and Email report store settings only; nothing is enforced or sent.

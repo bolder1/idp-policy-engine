@@ -122,3 +122,15 @@
 
 /* Reported by needs a logo and one short word now, so the check's name gets the room. */
 .dh3.is-final .dh3__row { grid-template-columns: minmax(0, 1fr) 96px 200px; }
+
+/* --- The checks as the signals list (rollout.ts `profilesAlike`, Design only). Scoped to `.dh4`. --- */
+/* The check's icon in the mark column, as a signal's is: the icon alone, no tile. */
+.dh4 .dh3__tile {
+  flex: none; display: grid; place-items: center;
+  width: 20px; height: 20px; background: none; color: var(--text-secondary);
+}
+.dh4 .bdpw__row:not(:has(.is-on)) .dh3__tile.is-os svg { filter: grayscale(1); opacity: 0.6; }
+/* Who reports it: after the name and its `?`, quiet, never pushing the requirement. */
+.dh4 .dh3__src { flex: none; margin-left: var(--space-3); font-size: var(--fs-sm); color: var(--text-tertiary); }
+.dh4 .dh3__src.is-logos { gap: var(--space-2); }
+.dh4 .dh3__srcmarks { display: inline-flex; align-items: center; gap: var(--space-1); }

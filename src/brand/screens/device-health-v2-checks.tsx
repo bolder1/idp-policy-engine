@@ -252,6 +252,65 @@ function HealthCheckTable({
   )
 }
 
+/** Every line since 9 Dec (rollout.ts `profilesAlike`): the checks in the trusted device signals' own row. */
+const ALIKE = shows('profilesAlike')
+
+/* --- The checks as the signals list (owner, 9 Dec 2026: "the same UI as we have in trusted device… one for
+   attribute, one for requirement"). Two columns: the check (tick, its icon, its name, its `?`, then who reports
+   it, quiet), and the requirement at the row end. Every check is its own row, nested ones too ("not clear"): one
+   that needs another says so in its `?`, and ticking it ticks that one; unticking that one unticks it. --- */
+function HealthCheckList({
+  os,
+  picked,
+  config,
+  onToggle,
+  onConfig,
+}: {
+  os: HealthOs
+  picked: string[]
+  config: Record<string, AttrConfigValue>
+  onToggle: (id: string) => void
+  onConfig: (id: string, v: AttrConfigValue) => void
+}) {
+  const checks = healthChecksFor(os)
+  const nameOf = (id: string) => {
+    const a = checks.find((x) => x.id === id)
+    return a ? checkName(a, config) : ''
+  }
+  /* Each call toggles against the latest ticks, so a pair in one press is two calls. */
+  const toggle = (a: HealthAttr) => {
+    const on = picked.includes(a.id)
+    onToggle(a.id)
+    if (!on && a.parent && !picked.includes(a.parent)) onToggle(a.parent)
+    if (on) for (const c of checks) if (c.parent === a.id && picked.includes(c.id)) onToggle(c.id)
+  }
+  return (
+    <div className="bfp2__checks dh4">
+      <ul className="bfp2__checklist bdpw__list no-lock">
+        <li className="bfp2__checkrow bdpw__colhead" aria-hidden>
+          <span className="bdpw__colhead__left">{LIST_COLUMNS.os.left}</span>
+          <span className="bdpw__colhead__right">{LIST_COLUMNS.os.right}</span>
+        </li>
+        {checks.map((a) => (
+          <InlineRow
+            key={a.id}
+            attr={a.parent ? { ...a, purpose: `${a.purpose} Needs “${nameOf(a.parent)}”, which is ticked with it.` } : a}
+            mode="os"
+            on={picked.includes(a.id)}
+            config={config}
+            weights={{}}
+            onToggle={() => toggle(a)}
+            onConfig={onConfig}
+            onWeight={() => {}}
+            mark={<CheckTile attr={a} os={os} />}
+            after={<SourceCell source={a.source} />}
+          />
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function HealthV2Checks(props: {
   os: HealthOs
   picked: string[]
@@ -260,6 +319,7 @@ export function HealthV2Checks(props: {
   onToggle: (id: string) => void
   onConfig: (id: string, v: AttrConfigValue) => void
 }) {
+  if (ALIKE) return <HealthCheckList {...props} />
   return HEALTH_OKTA_WORDS ? <HealthCheckTable {...props} /> : <HealthV2ChecksStable {...props} />
 }
 

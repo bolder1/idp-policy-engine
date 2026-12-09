@@ -311,3 +311,14 @@ button.bdpw__stepbtn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--
   font-size: var(--fs-xs); font-weight: var(--fw-medium);
   line-height: 1.45; color: var(--fb-notice-fg);
 }
+
+/* --- The form 70%, the note 30% (rollout.ts `profilesAlike`, Design only; owner, 9 Dec 2026: "70 for the left
+   side… for both trusted devices and device health"). The ladder heads the form, so it takes the same 70%. Below
+   1120px the columns fold into one, as `.bz7__cols` does. --- */
+.bdpw__cols.is-wide { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+@media (min-width: 1121px) {
+  .bfp2:has(> .bdpw__cols.is-wide) > .bdpw__steps { width: calc((100% - var(--space-9)) * 0.7); }
+}
+@media (max-width: 1120px) {
+  .bdpw__cols.is-wide { grid-template-columns: minmax(0, 1fr); }
+}

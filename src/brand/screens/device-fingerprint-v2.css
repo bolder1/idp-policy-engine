@@ -1775,6 +1775,12 @@
 @media (min-width: 1121px) {
   .bfp2__panel.bz7__cols:has(.bfp2__chosen.is-builder) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
 }
+
+/* A trusted device's page, both tabs: 70 for the form or the signals, 30 for the note (rollout `trustedDeviceWide`;
+   owner, 9 Dec 2026). Below 1121px `.bz7__cols` folds to one column, as everywhere. */
+@media (min-width: 1121px) {
+  .bz7__cols.bfp2__cols--wide { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+}
 /* Builder rows fill the checks column (owner, 8 Dec 2026: "make this bigger… readable… consistent"): the attribute is as wide as its longest name
    (miniOrange Authenticator), the operator fixed, the value the rest, so every row lines up with the head. A name too long
    still ends in an ellipsis, and its title says it whole. Widths in rem, not ch: the head is set smaller than the rows, so

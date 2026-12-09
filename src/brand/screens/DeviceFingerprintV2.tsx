@@ -105,6 +105,8 @@ import { TESTER } from '../tester'
 import { DevicesArt } from '../empty-art'
 import { shows } from '../rollout'
 import { HealthV2Checks, PlatformPill } from './device-health-v2-checks'
+/** Every line since 9 Dec (rollout.ts `trustedDeviceWide`): a trusted device's page, 70 for the work, 30 for the note. */
+const TRUSTED_COLS = shows('trustedDeviceWide') ? 'bz7__cols bfp2__cols--wide' : 'bz7__cols'
 import { DEVICE_STEP_UP, takeWantedProfile } from '../device-step-up'
 import { MANAGE_COLUMNS, libraryColumns, useColumns } from '../columns'
 import { ManageColumns } from '../manage-columns'
@@ -1245,7 +1247,7 @@ function ProfilePage({
             ) : (
               /* The zone page's two columns, under the tabs as they are there:
                  the list on the left, what describes it on the right. */
-              <div className="bz7__cols">
+              <div className={TRUSTED_COLS}>
                 <div className="bz7__work">
                   {/* The question before the list it decides.
 
@@ -1574,7 +1576,7 @@ function BasicDetailsTab({
     /* The Signals tab's two columns, and the zone page's: the form on the left,
        what it means on the right. Switching tabs keeps both columns where they
        were, because they are the same grid. */
-    <div className="bz7__cols">
+    <div className={TRUSTED_COLS}>
       <div className="bz7__work">
         <BasicDetailsForm profile={draft} onChange={onChange} held={held} />
       </div>

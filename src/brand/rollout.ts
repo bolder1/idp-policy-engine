@@ -121,6 +121,10 @@ export const ROLLOUT = {
    *  name, who reports it) with the requirement at the end; every check is its own row, and ticking one that needs
    *  another ticks that one too. screens/device-profile-wizard.tsx, device-health-v2-checks.tsx, device-profile-wizard.css. Every line on the owner's word (9 Dec push). */
   profilesAlike: ALL,
+  /** 9 Dec 2026, owner: the same 70/30 on a trusted device profile's own page, which the wizard pass missed ("we forgot
+   *  to manage the 70 30 part"). Basic details and Signals: the form or the signals 70%, the note 30%; one column where
+   *  `.bz7__cols` folds. screens/DeviceFingerprintV2.tsx, device-fingerprint-v2.css. Every line on the owner's word. */
+  trustedDeviceWide: ALL,
   /** 9 Dec 2026, owner, on a device health profile's page: "device health is kind of platform based, so each device
    *  health can only hold one of the platforms… show the user what type of device health profile this is… the edit will
    *  be different as well". A one-platform profile says its platform in a pill beside "Device health" (the page head

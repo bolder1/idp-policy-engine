@@ -143,7 +143,7 @@ describe('defaults for admins', () => {
 
 describe('rollout', () => {
   it('ships to Design only, and offers nothing where no line is signed in, as in this test run', () => {
-    expect(ROLLOUT.organisation).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.organisation).toEqual(['design'])
     expect(ORGANISATION).toBe(false)
     expect(orgDefaultsNow()).toEqual(DEFAULT_ORG.defaults)
     for (const name of ['org-console', 'org-dashboard', 'org-announcements'] as const) {

@@ -69,8 +69,13 @@ export const METHODS_NEW = true
 /** How long Save rule's call to the API takes, so the admin sees it work. */
 export const RULE_SAVE_MS = 900
 
-/** The build's features with the testing surfaces off: Check access in the builder, Access checks, Break-in. */
-export const testerFeatures = (f: Features): Features => ({ ...f, policyTesting: false, trySignIn: false, breakInTest: false })
+/** The builder's Test sign-in stays where the pages are withheld (owner, 9 Dec 2026 review: Test sign-in in the builder
+ *  on every line, the Sign-in simulator and Sign-in activity Design only). rollout.ts `testSignIn`. */
+export const TEST_IN_BUILDER: boolean = shows('testSignIn')
+
+/** The build's features with the testing surfaces off: Access checks and Break-in, and the builder's own test unless
+ *  `TEST_IN_BUILDER` keeps it. */
+export const testerFeatures = (f: Features): Features => ({ ...f, policyTesting: false, trySignIn: TEST_IN_BUILDER && f.trySignIn, breakInTest: false })
 
 /** Pages the tester build withholds on top of the edition's (edition-screens.ts reads this). */
 export const TESTER_WITHHELD: ReadonlyArray<BrandScreen['name']> = TESTER_CHECKS ? ['risk-signals', 'hooks'] : ['sign-in-activity', 'risk-signals', 'hooks']

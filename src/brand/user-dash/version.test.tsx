@@ -22,7 +22,7 @@ describe('the User Dashboard switch', () => {
   })
 
   it('rollout is design only', () => {
-    expect(ROLLOUT.userDashboard).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.userDashboard).toEqual(['design'])
   })
 
   it('reads the pick safely', () => {

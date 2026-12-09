@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Line } from '../../lines'
 
-/* The testing surface's names by line (6 Dec 2026, Simulator): every signed-in line reads Simulator and the two doors
-   (Design only until 9 Dec, then every line on the owner's word); the sign-in screen reads what it read before. Each line reloads names.ts, which reads its line once. */
+/* The testing surface's names by line (6 Dec 2026, Simulator): Design reads Simulator and the two doors; every other
+   line, and the sign-in screen, reads what it read before. Each line reloads names.ts, which reads its line once. */
 
 async function namesOn(line: Line | null) {
   vi.resetModules()
@@ -17,9 +17,9 @@ describe('the testing surface names', () => {
     vi.resetModules()
   })
 
-  it.each(['design', 'handoff', 'tester'] as const)('calls the page Sign-in simulator on %s, with a door that carries nothing and one that carries a sign-in', async (line) => {
+  it('calls the page Sign-in simulator on Design, with a door that carries nothing and one that carries a sign-in', async () => {
     /* 7 Dec 2026 (rollout `signInSimulator`): "what simulator" answered in the name; the verb is Simulate sign-in. */
-    const n = await namesOn(line)
+    const n = await namesOn('design')
     expect(n.SIMULATOR_NAME).toBe(true)
     expect(n.SIGN_IN_SIMULATOR).toBe(true)
     expect(n.ACCESS_CHECKS).toBe('Sign-in simulator')
@@ -29,7 +29,7 @@ describe('the testing surface names', () => {
     expect(n.CHECK_EXIT).toBe('Exit simulation')
   })
 
-  it.each([null] as const)('keeps Access checks and Check access on %s (the sign-in screen)', async (line) => {
+  it.each(['handoff', 'tester', null] as const)('keeps Access checks and Check access on %s', async (line) => {
     const n = await namesOn(line)
     expect(n.SIMULATOR_NAME).toBe(false)
     expect(n.ACCESS_CHECKS).toBe('Access checks')

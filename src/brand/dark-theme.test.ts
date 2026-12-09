@@ -51,6 +51,6 @@ describe('the console in dark', () => {
   })
 
   it('ships to Design only', () => {
-    expect(ROLLOUT.darkSweep).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.darkSweep).toEqual(['design'])
   })
 })

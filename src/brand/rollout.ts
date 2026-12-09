@@ -33,11 +33,11 @@ export const ROLLOUT = {
    *  check (20 Nov). */
   oneLineBar: ALL,
   /** The top bar's Search, theme switch and sound switch (20 Nov). Tester never had them; the owner took them off
-   *  Dev handoff ("Search, dark theme, sound, hide this from dev"). Where they are hidden the page is light and silent. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  topBarTools: ALL,
+   *  Dev handoff ("Search, dark theme, sound, hide this from dev"). Where they are hidden the page is light and silent. Back to Design only in the owner's 9 Dec review of the day's push. */
+  topBarTools: ['design'],
   /** Policies → Risk signal profile and External Hooks in the rail (20 Nov). Tester never had them (tester.ts
-   *  TESTER_WITHHELD); the owner took them off Dev handoff ("hide these 2 from dev as well"). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  riskAndHooks: ALL,
+   *  TESTER_WITHHELD); the owner took them off Dev handoff ("hide these 2 from dev as well"). Back to Design only in the owner's 9 Dec review of the day's push. */
+  riskAndHooks: ['design'],
   /** Apps in the rail is locked, like an item with no page (20 Nov). A lock, so it lists the lines that GET it, as
    *  railLock does: Tester only (owner: "lock this for tester as of now"). Its Dashboard shortcut goes with it. */
   lockApps: ['tester'],
@@ -54,8 +54,8 @@ export const ROLLOUT = {
    *  fixed columns so they sit in the same place on every tab (20 Nov). Every line, as above. */
   policyNameFit: ALL,
   /** The empty tenant, from `npm run dev:empty` or the profile menu's Show / Hide empty states (20 and 23 Nov, empty-tenant.ts): every page's
-   *  empty state. A review tool, not product (owner: "will remove it eventually"). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  emptyTenant: ALL,
+   *  empty state. A review tool, not product (owner: "will remove it eventually"). Back to Design only in the owner's 9 Dec review of the day's push. */
+  emptyTenant: ['design'],
   /** Every page-level empty state drawn like Zones and Device profiles (20 Nov, empty-art.tsx). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   emptyArt: ALL,
   /** An application's Policies tab with no policy and no Global Default to show draws the page empty state (drawing,
@@ -108,12 +108,12 @@ export const ROLLOUT = {
    *  shortcuts, the app page's links, the user drawer and the builder (tester.ts `CHECKS_WITHHELD`). Taken off Dev
    *  handoff on the owner's word (23 Nov: "For dev hide sign-in activity and hide check access completely"). Tester
    *  withholds them on its own (TESTER) unless `testerChecks` says otherwise, so this entry only decides Dev handoff.
-   *  Back on Dev handoff on the owner's word (9 Dec 2026: "add check to developers … the dev people need this"). */
-  activityAndChecks: ALL,
+   * Back to Design only in the owner's 9 Dec review of the day's push. */
+  activityAndChecks: ['design'],
   /** The tester build stops withholding Check access and Sign-in activity (tester.ts `TESTER_CHECKS`): the owner, 9 Dec
    *  2026, "let the dev and tester experience this". Post sign-in, Risk signal profile and External hooks stay out of
-   *  the tester build. */
-  testerChecks: ALL,
+   *  the tester build. Back to Design only in the owner's 9 Dec review of the day's push. */
+  testerChecks: ['design'],
   /** 9 Dec 2026, owner, on the New device profile wizard: "70 for the left side… for both trusted devices and device
    *  health"; the Checks list "the same UI as we have in trusted device… one for attribute, one for requirement, utilize
    *  the space wisely… make both profile making experiences feel similar"; and the nested "App must be recognized by
@@ -170,24 +170,24 @@ export const ROLLOUT = {
   statusInMenu: ALL,
   /** The builder's Draft model switch, Today / Fix (23 Nov, owner: "only for me … inside the policy builder, I need a
    *  dropdown"; draft-model.ts). Fix: status kept apart from saving, Live / Draft view, a confirm before live changes.
-   *  V3: publish, review and versions. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  draftModels: ALL,
+   *  V3: publish, review and versions. Back to Design only in the owner's 9 Dec review of the day's push. */
+  draftModels: ['design'],
   /** Fix's Live / Draft moves off the bar onto the canvas (24 Nov, owner: remove "Unsaved changes", put Live / Draft on
    *  the canvas, and drop the blue Live look). The bar's change pill goes; once the policy differs from live, the
    *  canvas's top-left chip is the switch ("Draft ▾" / "Live ▾", no app name: the start node says it), and Live keeps the board's own ground with
-   *  the dots off. Fix only; V3 keeps its bar switch (draft-fix.tsx `CanvasViewPick`). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  fixViewOnCanvas: ALL,
+   *  the dots off. Fix only; V3 keeps its bar switch (draft-fix.tsx `CanvasViewPick`). Back to Design only in the owner's 9 Dec review of the day's push. */
+  fixViewOnCanvas: ['design'],
   /** Fix's save is "Save and publish", not "Save policy" (24 Nov, owner: "change the button name to save and publish"):
    *  the bar's orange button, ⌘↵ in the command menu and the shortcuts sheet, the checks page's button and the "Update
-   *  live policy?" confirm. Fix only; Today keeps Save policy, V3 its Publish. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  saveAndPublish: ALL,
+   *  live policy?" confirm. Fix only; Today keeps Save policy, V3 its Publish. Back to Design only in the owner's 9 Dec review of the day's push. */
+  saveAndPublish: ['design'],
   /** Fix's bar follows the version on screen (24 Nov, owner: "draft can't be active inactive but published can"; chose
    *  option A). The draft has no status: on it the status pill and Make active / inactive / Monitor leave the bar and
    *  the ⋯, and a never-published policy shows none. Published (the canvas chip's word for Live, with its status beside
    *  it in the menu) is read only: the pill and status rows, no saves, no Copy rules. "Update live policy?" reads
    *  "Publish this draft?" and the toasts say published. A first publish stays inactive; Discard stays out. With
-   *  `fixViewOnCanvas`, Fix only. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  versionBar: ALL,
+   *  `fixViewOnCanvas`, Fix only. Back to Design only in the owner's 9 Dec review of the day's push. */
+  versionBar: ['design'],
   /** The Draft model switch's fourth choice, "View and edit" (24 Nov, the stakeholders through the owner; artifact
    *  "Policy lifecycle states", round 2). A published policy, or a saved draft, opens view-only and Edit enters draft
    *  mode. Make active / inactive live only outside draft mode: the view, the Policies row and the application's head,
@@ -224,8 +224,8 @@ export const ROLLOUT = {
   signInTime: ALL,
   /** The builder bar's preview switches (Draft model and Builder version) hide and come back together, with every pick
    *  kept in force: Hide in the version dropdown, and Ctrl+Shift+P both ways (25 Nov, owner: "add a option to hide we
-   *  only have lock … a shortcut for hide and show", "should hide and reveal together"; builder-version.ts). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  hideSwitches: ALL,
+   *  only have lock … a shortcut for hide and show", "should hide and reveal together"; builder-version.ts). Back to Design only in the owner's 9 Dec review of the day's push. */
+  hideSwitches: ['design'],
   /** View and edit's Show published policy wears the published colour: the Active pill's green drifting between its two
    *  tints, a broadcast mark for the eye, and on hover a light across it and the signal going out (25 Nov, owner: "make it
    *  color animated, should feel like published, add a better icon, give the hover a cool interaction"). Every line on the owner's word (26 Nov, "update all 3 roles"). */
@@ -497,17 +497,17 @@ export const ROLLOUT = {
    *  the dark mode, just like we did for the dashboard"). dark-theme.css says every token again in the `--night-*`
    *  palette, over the light-only rebrand, plus the screens that hard-code a light colour. Dark is reachable only where
    *  this and `topBarTools` both show (theme-mode.ts); everywhere else the page is light. Design only. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  darkSweep: ALL,
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push. */
+  darkSweep: ['design'],
   /** The proposed User Dashboard (26 Nov, owner's demo for his manager; spec 2026-11-26-user-dashboard-design.md): a
    *  Today / Proposed switch on the end-user site, Apps + My account, Travel notice, and the admin's Requests. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  userDashboard: ALL,
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push. */
+  userDashboard: ['design'],
   /** The live console's admin pages the prototype lacked, copied for parity and working on seed data (26 Nov, owner:
    *  "in design role only try to replicate all the pages that we have in our current product first for admin").
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
-   *  Provisioning and MDM Configuration added, Impersonation gone. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  adminPages: ALL,
+   *  Provisioning and MDM Configuration added, Impersonation gone. Back to Design only in the owner's 9 Dec review of the day's push. */
+  adminPages: ['design'],
   /** The Classic Dashboard (HomeHub) in the live console's card style, measured on login.xecurify.com's Dashboard on
    *  26 Nov: borderless #f8f9fa cards, radius 6, a 38px orange outline icon beside a bold name, a muted line, a navy
    *  button and Guide / Video links (inert: guides are not built). The hub card takes the same shell (26 Nov, owner:
@@ -515,8 +515,8 @@ export const ROLLOUT = {
   /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   liveCards: ALL,
   /** The console revamp, round 1 (owner, 27-28 Nov): a Console Today / Proposed switch, the Proposed left rail and
-   *  its hub tabs (spec 2026-11-28-console-proposed-rail-design.md). Today is the live console, untouched. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  consoleProposed: ALL,
+   *  its hub tabs (spec 2026-11-28-console-proposed-rail-design.md). Today is the live console, untouched. Back to Design only in the owner's 9 Dec review of the day's push. */
+  consoleProposed: ['design'],
   /** The Appearance page, from the account menu (26 Nov, owner: "add some theming for the whole admin product in the
    *  settings part … just like Discord", then "only those colors which go well with the orange" and "a good sweep for
    *  the entire customization part"; appearance.ts, AppearancePage.tsx). The account menu's Preferences, eight tabs:
@@ -526,22 +526,22 @@ export const ROLLOUT = {
    *  library view, relative or exact times), Sounds (volume, kinds) and Region and time (zone, clock, date format,
    *  first day; how times are shown, never what a policy stores). Remembered in this browser; the top bar's theme
    *  switch picks a mode through it. The dark modes need `darkSweep` too (theme-mode.ts `CAN_BE_DARK`). Design only. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  appearance: ALL,
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push. */
+  appearance: ['design'],
   /** Organisation settings, in the rail's Customization section (26 Nov, owner: "the admin as well … a good sweep for
    *  the entire customization part"; plan agreed the same day; organisation.ts, OrganisationPages.tsx). Admin console:
    *  the environment label and colour band on every admin's top bar and tab title, and defaults for admins (soft, or
    *  locked per setting, "Set by your organisation" in Preferences). End-user dashboard: the User Dashboard's layout,
    *  labels, sort, featured apps, Recently used, heading. Announcements: banners for end users, admins or both, drafted
    *  then published to an audience. What end users may change waits for the super admin plan. Design only. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  organisation: ALL,
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push. */
+  organisation: ['design'],
   /** The User Dashboard's apps as cards or a list, each person's choice (26 Nov, owner: "Add both card and list views,
    *  and provide good cards and lists based on need, with strong content and useful functions"; plan agreed the same
    *  day; user-launcher.ts, screens/app-launcher.tsx). Cards and rows carry the description, when you last opened the
    *  app, a New mark and the sign-in type; a star, and a menu with Open, favourites, Copy link, Details and Hide.
-   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  appLauncher: ALL,
+   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Back to Design only in the owner's 9 Dec review of the day's push. */
+  appLauncher: ['design'],
   /** Decide by device risk (risk-ladder.ts; 27 Nov, owner: "remove the high, medium, low … low score allow, high score
    *  deny, the medium band is a grey zone"). The device profile condition loses its risk pick and reads "Device profile is
    *  X"; an Allow whose If names a profile gets "Device risk" in Then, set up in the rule panel itself (28 Nov: "remove the
@@ -858,8 +858,8 @@ export const ROLLOUT = {
    *  them. The tab only said "and 1 more" in the start node (1 Dec, owner: "here we can showcase the shared policy
    *  easily because of view-only mode … the sticky note that can be added here"). board/PolicyNotice.tsx
    *  `SharedPolicyNote`, screens/app-policy-view.tsx. Moved to every line on 2 Dec; back to Design only on 8 Dec (owner:
-   *  "hide it on the app page too", after the builder canvas's note, `sharedNoteOnCanvas`). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  sharedNoteOnApp: ALL,
+   *  "hide it on the app page too", after the builder canvas's note, `sharedNoteOnCanvas`). Back to Design only in the owner's 9 Dec review of the day's push. */
+  sharedNoteOnApp: ['design'],
   /** Discard is back in the builder's bar while a policy is being edited, beside Save draft. It was kept out of
    *  "View and edit" since 24 Nov; a saved draft then had no way to be thrown away from the bar (1 Dec, owner: "add a
    *  discard button, we had one before, add that"). Unsaved edits are rolled back with Undo; a saved draft asks its
@@ -1157,16 +1157,16 @@ export const ROLLOUT = {
   /** Check access in three phases, redone 5 Dec ('Can you redo both the phases … Phase 2 and Phase 3 are the same'):
    *  Basics is Classic v2's cards under the Brief sentence; Explore is example sign-ins, Focus with lenses, Zones and
    *  Devices; All in is Aruna, Everyone and This week. With this off, every line sees the page exactly as it was.
-   *  sign-in-tests/check-phase.ts `CHECK_PHASES`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  checkPhases: ALL,
+   *  sign-in-tests/check-phase.ts `CHECK_PHASES`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  checkPhases: ['design'],
   /** The run says what really happened (5 Dec: 'the zone changes, the device profile changes, and the things we can
    *  actually implement'): a blacklist refusal named before any rule, v2 device health graded, step-up keeps the
-   *  score, 'No policy covers …'. check-truth.ts `CHECK_TRUTH`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  checkTruth: ALL,
+   *  score, 'No policy covers …'. check-truth.ts `CHECK_TRUTH`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  checkTruth: ['design'],
   /** Example sign-ins on Check access (5 Dec: 'some recently added things to check the zones, check device profile,
    *  and some of the use cases'): the case shelf, Aruna's Run chips, This week. sign-in-tests/check-cases.ts
-   *  `CHECK_CASES_ON`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  checkCases: ALL,
+   *  `CHECK_CASES_ON`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  checkCases: ['design'],
   /** Check access v1 in the builder (6 Dec: 'a basic one inside policy builder … just a right side panel where we first
    *  add and then the same panel showcase the result'): the bar's Check access opens a form in the one right panel,
    *  Run swaps it for the result, at every builder version. Off: the canvas run as today. board/check-basic.ts
@@ -1174,11 +1174,11 @@ export const ROLLOUT = {
   builderCheckPanel: ALL,
   /** The testing surface is called Simulator (6 Dec: 'they want a dedicated name called simulator'): the page, its crumb
    *  and search say Simulator; doors to it say Open Simulator / Open in Simulator. Check access stays the verb.
-   *  sign-in-tests/names.ts `SIMULATOR_NAME`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorName: ALL,
+   *  sign-in-tests/names.ts `SIMULATOR_NAME`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorName: ['design'],
   /** "Sign-in simulator" for the page, "Simulate sign-in" for the verb that was "Check access" (owner, 7 Dec 2026: "this
-   *  name is no use… what simulator"; "change the name of the check access to something as well"). names.ts. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  signInSimulator: ALL,
+   *  name is no use… what simulator"; "change the name of the check access to something as well"). names.ts. Back to Design only in the owner's 9 Dec review of the day's push. */
+  signInSimulator: ['design'],
   /** While the builder's test panel is open the bar holds only "Exit simulation"; Discard, Save draft, Save and publish
    *  and the ⋯ return when it closes (owner, 7 Dec 2026: "inside check access we might not need all this… 3 dot also
    *  might not need"). board/BoardBar.tsx `CHECK_MODE_BAR`. Off on every line since later the same day (owner: "revert
@@ -1192,22 +1192,22 @@ export const ROLLOUT = {
    *  and brief is what we have in focus"; "change the name for Focus and Tree to something else"); Examples · Result ·
    *  Zones · Devices as small tools on the canvas, not page tabs ("small tools inside the canvas … like Magnific,
    *  Freepik Spaces or Figma"); a blocked sign-in, once picked, takes its list off the screen ("only the canvas will be
-   *  on focus"). check-view.ts `SIMULATOR_SLIM`, views/CanvasTools.tsx. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorSlim: ALL,
+   *  on focus"). check-view.ts `SIMULATOR_SLIM`, views/CanvasTools.tsx. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorSlim: ['design'],
   /** The Simulator's views read Examples · Result · Zones · Devices, each with a caption under the bar, and the inner
-   *  headings that repeated them drop (6 Dec, ruling d). sign-in-tests/check-view.ts `SIMULATOR_VIEWS`. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorViews: ALL,
+   *  headings that repeated them drop (6 Dec, ruling d). sign-in-tests/check-view.ts `SIMULATOR_VIEWS`. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorViews: ['design'],
   /** Live · Draft on the Simulator's Result when the deciding policy has a draft, with Same / Differs; a migrated draft
-   *  reads "Old policy decides" (6 Dec). sign-in-tests/sim-compare.ts `SIMULATOR_COMPARE`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorCompare: ALL,
+   *  reads "Old policy decides" (6 Dec). sign-in-tests/sim-compare.ts `SIMULATOR_COMPARE`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorCompare: ['design'],
   /** Example sign-ins in Approve and publish for migrated drafts, each case run with the policy as its substitute, and
    *  the Under review row menu naming Check access from names.ts (6 Dec). sign-in-tests/review-sim.ts
-   *  `SIMULATOR_REVIEW`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorReview: ALL,
+   *  `SIMULATOR_REVIEW`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorReview: ['design'],
   /** The builder's Check access result grows into the Simulator: Open in Simulator carries the sign-in to the page, and
    *  a Live / Today line compares the stored policy (6 Dec: 'we can expand the check access inside builder as well').
-   *  board/check-basic.ts `SIMULATOR_BUILDER`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorBuilder: ALL,
+   *  board/check-basic.ts `SIMULATOR_BUILDER`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorBuilder: ['design'],
   /** 7 Dec 2026, owner ("go"): a missed rule's line in the v1 panel adds what the rule needs when its fact reads like a
    *  match ("Office network is in Corporate offices · Needs not in Corporate offices"). board/check-basic.ts `missLine`.
    *  Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
@@ -1219,19 +1219,19 @@ export const ROLLOUT = {
   checkPanelLook: ALL,
   /** 7 Dec 2026, owner ("move it"): in the Simulator's Result bar, Break-in attempts moves to the end as a quiet
    *  function button instead of first and filled (supersedes the 5 Oct "first and prominent" for this bar, Design only).
-   *  sign-in-tests/layouts/focus2-canvasbar.tsx `BREAK_IN_LAST`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  breakInLast: ALL,
+   *  sign-in-tests/layouts/focus2-canvasbar.tsx `BREAK_IN_LAST`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  breakInLast: ['design'],
   /** 7 Dec 2026, owner ("both of the views doesn't feel very complete … fix the alignment, functions, complete the whole
    *  view"): the Simulator's Brief lens made whole — aligned marks, the evidence under the answer, every outcome filled.
-   *  sign-in-tests/views/BriefView.tsx `BRIEF_COMPLETE`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  briefComplete: ALL,
+   *  sign-in-tests/views/BriefView.tsx `BRIEF_COMPLETE`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  briefComplete: ['design'],
   /** 7 Dec 2026, owner (same message): the Simulator's Tree lens made whole — one row, wired end to end, no repeated
-   *  sign-in, cards aligned. sign-in-tests/layouts/TreeLayout.tsx `TREE_COMPLETE`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  treeComplete: ALL,
+   *  sign-in, cards aligned. sign-in-tests/layouts/TreeLayout.tsx `TREE_COMPLETE`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  treeComplete: ['design'],
   /** 7 Dec 2026, owner ("make this part of the simulator, not an option"): Examples · Result · Zones · Devices become the
    *  Simulator page's own tabs under its title, not a "View" picker in the bar. sign-in-tests/views/ViewSwitch.tsx
-   *  `SIMULATOR_TABS`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorTabs: ALL,
+   *  `SIMULATOR_TABS`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorTabs: ['design'],
   /** 7 Dec 2026, owner ("Test sign-in they want to call this as of now"): the builder's own button, its panel heading,
    *  its T command and its exit say Test sign-in / Exit test; the Sign-in simulator page keeps Simulate sign-in.
    *  sign-in-tests/names.ts `BUILDER_CHECK`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
@@ -1284,8 +1284,8 @@ export const ROLLOUT = {
   runWhoClear: ALL,
   /** 8 Dec 2026, owner ("sign-in also has multiple phases… phase 1 is where we don't have this why this decided and why
    *  this result… give me a dropdown and give me the phase 1 now"): a Phase dropdown in Test sign-in's bar; Phase 1 (the
-   *  default) shows the sign-in and the result only, Phase 2 today's result. board/test-phase.tsx `TEST_PHASES`. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  testPhases: ALL,
+   *  default) shows the sign-in and the result only, Phase 2 today's result. board/test-phase.tsx `TEST_PHASES`. Back to Design only in the owner's 9 Dec review of the day's push. */
+  testPhases: ['design'],
   /** 8 Dec 2026, owner (picked "Pick or type" of five looks: "the user either selects their zones or can add a custom
    *  one… a custom IP… we can also add the quick add option… the user selects the condition or can fetch from the
    *  rules inside the policy"): Test sign-in's Sign-in conditions as one field per attribute (pick a zone or profile,
@@ -1323,8 +1323,8 @@ export const ROLLOUT = {
   /** 9 Dec 2026, owner ("two more variants… only show the raw values directly: IP, location, device health and type,
    *  and an attribute to select or add; the user just wants to test directly"): Additional conditions gets a look
    *  picker in its head: Rows (the If part's rows), Direct (the raw fields), Direct + fill (the raw fields, each group
-   *  filled from a zone or a device profile). screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  tryCondLooks: ALL,
+   *  filled from a zone or a device profile). screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx. Back to Design only in the owner's 9 Dec review of the day's push. */
+  tryCondLooks: ['design'],
   /** 8 Dec 2026, owner ("show what the user adds in the test form, so if they select a user only show user, and
    *  application by default will be shown; inside user can show the groups the user is associated with"): the
    *  result's Sign-in summary lists the person with their groups under the name, the application, and only the
@@ -1340,24 +1340,24 @@ export const ROLLOUT = {
    *  simulator's result is one guided flow on one canvas. The brief fills in as the run plays, "How it was decided"
    *  opens Steps under it with an in-place Steps · Map switch (Zones · Devices beside them only when the app's policy
    *  reads one), and the brief can be hidden. No head toggles, no canvas tool rail; Examples is a button on the empty
-   *  canvas. sign-in-tests/views/ResultFlow.tsx, check-view.ts `SIMULATOR_FLOW`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  simulatorFlow: ALL,
+   *  canvas. sign-in-tests/views/ResultFlow.tsx, check-view.ts `SIMULATOR_FLOW`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  simulatorFlow: ['design'],
   /** 7 Dec 2026, owner ("Yes, build it"; plan docs/superpowers/plans/2026-12-07-flip-access.md): the All policies
    *  page's Access view, a standing overview of who gets in and how. The head's view switch reads Table · Access, shown
    *  whatever the edition; inside, a By application · All applications flip. By application lists the answers for one
    *  application, groups first and users on demand, with Depends and its reason by default and an optional conditions
    *  bar (network zone, device, sign-in time). All applications is the Coverage matrix, a cell opening By application.
    *  Replaces the full edition's Coverage view on this line only. screens/FlipAccess.tsx, flip-access.ts. Design only
-   *  until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  flipAccess: ALL,
+   *  until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  flipAccess: ['design'],
   /** 7 Dec 2026, owner ("organise the buttons … distinguish the difference between the filters and the other
    *  buttons"): the All policies bar in three groups, left to right. View (Table · Access, in words), then Find (search,
    *  Status, More filters, and Columns as an icon button on the table), then the page's actions on the right: Sign-in
    *  activity and the simulator as icon buttons with tooltips, then New policy, the one orange button. A thin rule
    *  splits View from Find, another Find from Act. With the bar under about 1040px (a window under about 1340px with
    *  the rail open, so a 1280 window) Find takes its own line under View and Act rather than overlap. Policies.tsx,
-   *  screens.css `.bpol__tidy`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  policyBarTidy: ALL,
+   *  screens.css `.bpol__tidy`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  policyBarTidy: ['design'],
   /** 7 Dec 2026, owner, on the builder's Test sign-in board ("this looks sucks… the execution is not there, the colour
    *  and all, redo it") and its result ("can add icons and logos here as well"): "Graphite frame, marked cards". The
    *  canvas stays the builder's (its dots, its column, nothing moves), framed by one graphite hairline; the start pill
@@ -1388,8 +1388,8 @@ export const ROLLOUT = {
    *  the application and a first rule for the group filled in, and a Note saying they came from the cell; a `+` on an
    *  application that already has its one policy says why the group is uncovered there and opens that policy. Also a
    *  Rows switch (Groups as rows · Applications as rows) in place of the corner Flip, sticky heads kept opaque when lit, a worded legend. The Covered applications filter was tried and removed (owner: "no use"). screens/access-cell.ts,
-   *  access-cell-peek.tsx, Coverage.tsx, coverage.css `.bacp`. Design only until he checks. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  accessCells: ALL,
+   *  access-cell-peek.tsx, Coverage.tsx, coverage.css `.bacp`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
+  accessCells: ['design'],
   /** Device health values, said where they are read (8 Dec, owner: "when i hover I can see the list of compliance
    *  checks and all but not their values", then "add a greater then before the select so its easy to read"). The
    *  card peek of a device profile condition gives each check its value ("Windows · ≥ Windows 10", "Device integrity ·
@@ -1430,8 +1430,8 @@ export const ROLLOUT = {
    *  one we don't have email for allow, only for deny, so hide it"). Every line on the owner's word (7 Dec push). */
   emailDenyOnly: ALL,
   /** The Policies list: resting on a policy's name a moment opens a quick look at it, its status, applications and rules
-   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  policyHoverPeek: ALL,
+   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Back to Design only in the owner's 9 Dec review of the day's push. */
+  policyHoverPeek: ['design'],
   /** Every field of a condition row in one size, 14px, whether or not the row has a Checked first note (owner, 7 Dec
    *  2026: "two types of font size … 14 is good for all … all the selects in a condition should feel the same"). Every line on the owner's word (7 Dec push). */
   conditionType14: ALL,
@@ -1444,8 +1444,8 @@ export const ROLLOUT = {
    *  note"; "move it to the bottom of the card above footer"). Every line on the owner's word (7 Dec push). */
   emailAlertsNote: ALL,
   /** The purple Shared policy note on the builder canvas, for a policy on more than one application: Design only
-   *  (owner, 8 Dec 2026: "hide it from developers and tester, they don't want that"). board/PolicyNotice.tsx. Every line on the owner's word (9 Dec push: "they want all the changes"). */
-  sharedNoteOnCanvas: ALL,
+   *  (owner, 8 Dec 2026: "hide it from developers and tester, they don't want that"). board/PolicyNotice.tsx. Back to Design only in the owner's 9 Dec review of the day's push. */
+  sharedNoteOnCanvas: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

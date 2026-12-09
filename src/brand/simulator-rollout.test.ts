@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Line } from './lines'
 import { ROLLOUT } from './rollout'
 
-/* Check access v1 and the Simulator shipped to Design only (spec 6 Dec, section 3) and reach every line since 9 Dec
-   (owner): the six entries resolve on for every signed-in line and off before sign-in, and so do the constants their modules read once at load. Each line reloads
+/* Check access v1 and the Simulator ship to Design only (spec 6 Dec, section 3): the six entries resolve on for
+   'design' and off for every other line, and so do the constants their modules read once at load. Each line reloads
    the modules.
 
    The constants live in files the other packages add (board/check-basic.ts, check-view.ts, sim-compare.ts,
@@ -13,7 +13,6 @@ import { ROLLOUT } from './rollout'
    start. `MODULES` is found by glob so the test compiles before those files do. */
 
 const ENTRIES = [
-  'builderCheckPanel',
   'simulatorName',
   'simulatorViews',
   'simulatorCompare',
@@ -24,7 +23,6 @@ const ENTRIES = [
 /** Each constant and the module that reads it once. */
 const CONSTANTS = [
   ['./screens/sign-in-tests/names.ts', 'SIMULATOR_NAME'],
-  ['./screens/board/check-basic.ts', 'BUILDER_CHECK_PANEL'],
   ['./screens/board/check-basic.ts', 'SIMULATOR_BUILDER'],
   ['./screens/sign-in-tests/check-view.ts', 'SIMULATOR_VIEWS'],
   ['./screens/sign-in-tests/sim-compare.ts', 'SIMULATOR_COMPARE'],
@@ -59,8 +57,12 @@ describe('simulator rollout', () => {
     vi.resetModules()
   })
 
-  it('lists each entry for every line', () => {
-    for (const e of ENTRIES) expect(ROLLOUT[e]).toEqual(['design', 'handoff', 'tester'])
+  it('lists each entry for Design and no other line', () => {
+    for (const e of ENTRIES) expect(ROLLOUT[e]).toEqual(['design'])
+  })
+
+  it('keeps the builder test panel on every line (owner, 9 Dec 2026 review)', () => {
+    expect(ROLLOUT.builderCheckPanel).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('reads names.ts from the start', async () => {
@@ -74,13 +76,7 @@ describe('simulator rollout', () => {
     for (const [name, value] of Object.entries(constants)) expect([name, value]).toEqual([name, true])
   })
 
-  it.each(['handoff', 'tester'] as const)('shows every entry, and turns on every constant, on %s too', async (line) => {
-    const { shows, constants } = await onLine(line)
-    for (const e of ENTRIES) expect(shows(e)).toBe(true)
-    for (const [name, value] of Object.entries(constants)) expect([name, value]).toEqual([name, true])
-  })
-
-  it.each([null] as const)('shows none of them on %s (before sign-in)', async (line) => {
+  it.each(['handoff', 'tester', null] as const)('shows none of them on %s', async (line) => {
     const { shows, constants } = await onLine(line)
     for (const e of ENTRIES) expect(shows(e)).toBe(false)
     for (const [name, value] of Object.entries(constants)) expect([name, value]).toEqual([name, false])

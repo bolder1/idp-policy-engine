@@ -377,7 +377,7 @@ describe('where the choices act', () => {
 
 describe('rollout and load order', () => {
   it('ships to Design only', () => {
-    expect(ROLLOUT.appearance).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.appearance).toEqual(['design'])
   })
 
   it('loads its looks after the rebrand, every area partial and the console’s dark', () => {

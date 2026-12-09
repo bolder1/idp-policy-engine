@@ -13,7 +13,7 @@ const store = (value: string | null) => vi.stubGlobal('localStorage', { getItem:
 
 describe('the console switch', () => {
   it('rollout is design only', () => {
-    expect(ROLLOUT.consoleProposed).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.consoleProposed).toEqual(['design'])
   })
 
   it('reads Today when storage throws', () => {

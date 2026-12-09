@@ -74,7 +74,7 @@ import { canSaveAsTemplate, policyTemplateHold, rowMenu, statusOptions, type Row
 import { useStatusChange } from './use-status-change'
 import { BulkBar } from '../bulk-bar'
 import { SHOWCASE } from '../showcase'
-import { TESTER } from '../tester'
+import { TESTER, TESTER_NO_CHECKS } from '../tester'
 import { NO_GLOBAL_DEFAULT } from '../no-global-default'
 import { screenOffered } from '../edition-screens'
 import { ReadAsTextDrawer } from './board/ReadAsTextPanel'
@@ -1765,7 +1765,7 @@ function withViewEditSwitches(items: RowMenuItem[], policy: Policy, monitor: boo
 function reviewMenu(review: 'review' | 'approved' | 'rejected'): MenuItem[] {
   return [
     { id: 'review', label: 'Review', icon: Eye },
-    ...(TESTER ? [] : [{ id: 'test', label: ACCESS_CHECK, icon: LogIn }]),
+    ...(TESTER_NO_CHECKS ? [] : [{ id: 'test', label: ACCESS_CHECK, icon: LogIn }]),
     ...(review === 'approved' ? [{ id: 'unapprove', label: 'Take back approval', icon: Undo2, divide: true }] : [{ id: 'approve', label: 'Approve', icon: Check, divide: true }]),
     ...(review === 'rejected' ? [] : [{ id: 'reject', label: 'Reject', icon: X }]),
   ]

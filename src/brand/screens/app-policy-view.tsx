@@ -39,7 +39,7 @@ import { Badge, Button, Chip, Drawer, Note, RowMenu, SplitButton, type MenuItem 
 import { linkedTo } from '../post-sign-in'
 import { normaliseWho } from '../rule-who'
 import { useBrand, useNameLookup, type AppTab } from '../store'
-import { HIDE_CHECKS, TESTER } from '../tester'
+import { HIDE_CHECKS, TESTER_NO_CHECKS } from '../tester'
 import { AppPolicyFocusOverride } from './app-policy-focus'
 import { AppActivity, AppBreakIn, GlanceActivity } from './app-activity'
 import { HEAD_REPLACE_ON_HOLD, HEAD_SPLIT_EDIT, HEAD_THREE_BUTTONS, DRAFT_NOTE_GENERAL, SHARED_NOTE_ON_APP, STATUS_PILL_GAP, rulesLabel } from './app-policies'
@@ -1505,7 +1505,7 @@ export function AppPolicyView({
             editable
             everyoneElseCount={coverage.everyoneElse}
           />
-          {!TESTER && <AppActivity app={app} policy={policy} globalDefault={globalDefault} onRule={chain.show} reduced={chain.reduced} />}
+          {!TESTER_NO_CHECKS && <AppActivity app={app} policy={policy} globalDefault={globalDefault} onRule={chain.show} reduced={chain.reduced} />}
         </div>
       )}
 
@@ -1665,7 +1665,7 @@ export function AppNoPolicyView({
           />
 
           <div className={`apol__band${hasRail ? '' : ' is-solo'}`}>
-            {!TESTER && <AppActivity app={app} policy={null} globalDefault={globalDefault} onRule={chain.show} reduced={chain.reduced} />}
+            {!TESTER_NO_CHECKS && <AppActivity app={app} policy={null} globalDefault={globalDefault} onRule={chain.show} reduced={chain.reduced} />}
             {hasRail && (
               <div className="apol__rail">
                 <PostSignInLinks app={app} onTab={onTab} />

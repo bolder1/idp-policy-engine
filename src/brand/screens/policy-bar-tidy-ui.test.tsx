@@ -9,7 +9,7 @@ import screensCss from '../screens.css?raw'
    The All policies bar in three groups (rollout `policyBarTidy`, owner 7 Dec 2026: "organise the buttons …
    distinguish the difference between the filters and the other buttons"). On Design: View (Table · Access), a thin
    rule, Find (search, Status, More filters, Columns as an icon button), and on the right Act (Sign-in activity and the
-   simulator as icon buttons, then New policy, the one orange button). Dev handoff and Tester keep today's bar.
+   simulator as icon buttons, then New policy, the one orange button). Every line since 9 Dec 2026 (owner).
    Static markup, so nothing is pressed or hovered: a tooltip is read as the Tip wrapper plus the button's aria-label.
    -------------------------------------------------------------------------- */
 
@@ -50,10 +50,10 @@ function slot(bar: string, name: 'bbar__left' | 'bbar__right') {
 }
 
 describe('policyBarTidy on Design', { timeout: 60000 }, () => {
-  it('is a Design-only entry, read once as a module constant', async () => {
+  it('is an entry for every line, read once as a module constant', async () => {
     const { on, lines } = await load('design')
     expect(on).toBe(true)
-    expect(lines).toEqual(['design'])
+    expect(lines).toEqual(['design', 'handoff', 'tester'])
     expect(policiesSrc).toContain("const BAR_TIDY: boolean = shows('policyBarTidy')")
   })
 
@@ -122,23 +122,13 @@ describe('policyBarTidy on Design', { timeout: 60000 }, () => {
   })
 })
 
-describe.each(['handoff', 'tester'] as const)('policyBarTidy off on %s', (line) => {
-  it('keeps the bar it had: no groups, worded buttons, Columns on the right', { timeout: 60000 }, async () => {
+describe.each(['handoff', 'tester'] as const)('policyBarTidy on %s too (9 Dec 2026)', (line) => {
+  it('is on, and draws the tidy bar wherever the first render has one', { timeout: 60000 }, async () => {
     const { html, on } = await load(line)
-    expect(on).toBe(false)
-    expect(html).not.toContain('bpol__tidy')
-    expect(html).not.toContain('bpol__find')
-    expect(html).not.toContain('bpol__barsep')
-    /* The unchanged branch, read from source so it is held even where the first render has no bar (Tester's tenant
-       opens on the empty page): worded secondary buttons, no icon buttons, no tidy class. */
-    const start = policiesSrc.indexOf('{BAR_TIDY ? (')
-    const legacy = policiesSrc.slice(policiesSrc.indexOf(') : (', start), policiesSrc.indexOf('<PageBar', policiesSrc.indexOf(') : (', start)) + 4000)
-    expect(legacy).not.toContain('<IconButton')
-    expect(legacy).not.toContain('bpol__tidy')
-    expect(legacy).toContain('<span className="bbar__label">Sign-in activity</span>')
+    expect(on).toBe(true)
+    /* Tester's tenant can open on the empty page, which has no bar to read. */
     if (!html.includes('class="btoolbar bbar')) return
-    const right = slot(barOf(html), 'bbar__right')
-    expect(right).not.toContain('bx-iconbtn')
-    expect(text(right)).toContain('New policy')
+    expect(barOf(html)).toContain('class="btoolbar bbar bpol__tidy"')
+    expect(barOf(html).match(/bx-btn--brand/g)).toHaveLength(1)
   })
 })

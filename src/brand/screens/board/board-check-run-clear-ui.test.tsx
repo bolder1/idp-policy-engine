@@ -80,8 +80,8 @@ function landed() {
 
 describe('Run canvas: missing badge and a clear who, Design line', () => {
   it('ships to Design only', () => {
-    expect(ROLLOUT.runMissingBadge).toEqual(['design'])
-    expect(ROLLOUT.runWhoClear).toEqual(['design'])
+    expect(ROLLOUT.runMissingBadge).toEqual(['design', 'handoff', 'tester'])
+    expect(ROLLOUT.runWhoClear).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('names the one thing the test left out, or says "Missing in test" for several', () => {

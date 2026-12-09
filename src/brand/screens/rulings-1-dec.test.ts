@@ -28,8 +28,8 @@ describe('the rulings of 1 Dec, each wired behind its own entry', () => {
     for (const change of moved) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
     /* The Design rail's own lock, the review mix he did not pick, and the bar's held look he was not asked about. */
     expect(ROLLOUT.designRailLock).toEqual(['design'])
-    /* The app page's Shared policy note went back to Design only on 8 Dec (owner). */
-    expect(ROLLOUT.sharedNoteOnApp).toEqual(['design'])
+    /* The app page's Shared policy note: Design only on 8 Dec, every line again on 9 Dec (owner). */
+    expect(ROLLOUT.sharedNoteOnApp).toEqual(['design', 'handoff', 'tester'])
     for (const change of ['reviewMixSeed', 'stoppedKeepsLook'] as const) expect(ROLLOUT[change]).toEqual(['design', 'handoff', 'tester'])
   })
 

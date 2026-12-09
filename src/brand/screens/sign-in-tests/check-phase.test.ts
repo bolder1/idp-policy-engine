@@ -97,8 +97,9 @@ describe('the Simulator views by line', () => {
     vi.resetModules()
   })
 
-  it('reads Examples · Result · Zones · Devices on Design, each with a caption and no count', async () => {
-    const v = await viewsOn('design')
+  /* Every line since 9 Dec 2026 (owner: "they want all the changes"); only the sign-in screen keeps the old words. */
+  it.each(['design', 'handoff', 'tester'] as const)('reads Examples · Result · Zones · Devices on %s, each with a caption and no count', async (line) => {
+    const v = await viewsOn(line)
     expect(v.SIMULATOR_VIEWS).toBe(true)
     expect(v.viewsFor(2, true).map((k) => v.CHECK_VIEW_WORD[k])).toEqual(['Examples', 'Result', 'Zones', 'Devices'])
     expect(v.captionOf('cases', null)).toBe('Ready-made sign-ins')
@@ -118,7 +119,7 @@ describe('the Simulator views by line', () => {
     }
   })
 
-  it.each(['handoff', 'tester', null] as const)('keeps Cases · Answer and no caption on %s', async (line) => {
+  it.each([null] as const)('keeps Cases · Answer and no caption on %s (the sign-in screen)', async (line) => {
     const v = await viewsOn(line)
     expect(v.SIMULATOR_VIEWS).toBe(false)
     expect(v.CHECK_VIEW_WORD.cases).toBe('Cases')

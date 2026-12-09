@@ -24,7 +24,12 @@ export const TESTER: boolean = LINE === 'tester'
    "For dev hide sign-in activity and hide check access completely. they dont need it now"). Every way in reads this. */
 /* Only where a line is open: with none (the sign-in screen, the test suite) nothing is withheld. */
 export const HIDE_CHECKS: boolean = LINE !== null && !shows('activityAndChecks')
-export const CHECKS_WITHHELD: boolean = TESTER || HIDE_CHECKS
+/* The tester build lets them through where the rollout table's `testerChecks` entry says (owner, 9 Dec 2026: "let the
+   dev and tester experience this"). */
+export const TESTER_CHECKS: boolean = shows('testerChecks')
+/** Tester withholding Check access and Sign-in activity: only while `testerChecks` leaves it out. */
+export const TESTER_NO_CHECKS: boolean = TESTER && !TESTER_CHECKS
+export const CHECKS_WITHHELD: boolean = TESTER_NO_CHECKS || HIDE_CHECKS
 /* Places that read HIDE_CHECKS rather than CHECKS_WITHHELD (the Dashboard's links, the app page's, the All Policies bar)
    were never withheld on Tester, and Tester changes only on the owner's check. */
 
@@ -68,7 +73,7 @@ export const RULE_SAVE_MS = 900
 export const testerFeatures = (f: Features): Features => ({ ...f, policyTesting: false, trySignIn: false, breakInTest: false })
 
 /** Pages the tester build withholds on top of the edition's (edition-screens.ts reads this). */
-export const TESTER_WITHHELD: ReadonlyArray<BrandScreen['name']> = ['sign-in-activity', 'risk-signals', 'hooks']
+export const TESTER_WITHHELD: ReadonlyArray<BrandScreen['name']> = TESTER_CHECKS ? ['risk-signals', 'hooks'] : ['sign-in-activity', 'risk-signals', 'hooks']
 
 /** Rule conditions the tester build withholds: they read the withheld Risk signal profile and External hooks. */
 export const TESTER_WITHHELD_CONDITIONS: readonly string[] = ['device-risk', 'ml-risk', 'webhook']

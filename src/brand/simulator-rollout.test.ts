@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Line } from './lines'
 import { ROLLOUT } from './rollout'
 
-/* Check access v1 and the Simulator ship to Design only (spec 6 Dec, section 3): the six entries resolve on for
-   'design' and off for every other line, and so do the constants their modules read once at load. Each line reloads
+/* Check access v1 and the Simulator shipped to Design only (spec 6 Dec, section 3) and reach every line since 9 Dec
+   (owner): the six entries resolve on for every signed-in line and off before sign-in, and so do the constants their modules read once at load. Each line reloads
    the modules.
 
    The constants live in files the other packages add (board/check-basic.ts, check-view.ts, sim-compare.ts,
@@ -59,8 +59,8 @@ describe('simulator rollout', () => {
     vi.resetModules()
   })
 
-  it('lists each entry for Design and no other line', () => {
-    for (const e of ENTRIES) expect(ROLLOUT[e]).toEqual(['design'])
+  it('lists each entry for every line', () => {
+    for (const e of ENTRIES) expect(ROLLOUT[e]).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('reads names.ts from the start', async () => {
@@ -74,7 +74,13 @@ describe('simulator rollout', () => {
     for (const [name, value] of Object.entries(constants)) expect([name, value]).toEqual([name, true])
   })
 
-  it.each(['handoff', 'tester', null] as const)('shows none of them on %s', async (line) => {
+  it.each(['handoff', 'tester'] as const)('shows every entry, and turns on every constant, on %s too', async (line) => {
+    const { shows, constants } = await onLine(line)
+    for (const e of ENTRIES) expect(shows(e)).toBe(true)
+    for (const [name, value] of Object.entries(constants)) expect([name, value]).toEqual([name, true])
+  })
+
+  it.each([null] as const)('shows none of them on %s (before sign-in)', async (line) => {
     const { shows, constants } = await onLine(line)
     for (const e of ENTRIES) expect(shows(e)).toBe(false)
     for (const [name, value] of Object.entries(constants)) expect([name, value]).toEqual([name, false])

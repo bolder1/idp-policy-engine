@@ -302,9 +302,9 @@ describe('check-view: the lens, kept per phase', () => {
   })
 })
 
-/* Another line: the example sign-ins are off, so Explore has no Cases view and lands on the answer. Last, because it
-   reloads the module under another mock. */
-describe('check-view: without the example sign-ins (Dev handoff)', () => {
+/* No line (the sign-in screen): the example sign-ins are off, so Explore has no Cases view and lands on the answer.
+   Every signed-in line has them since 9 Dec 2026 (owner). Last, because it reloads the module under another mock. */
+describe('check-view: without the example sign-ins (no line)', () => {
   afterAll(() => {
     vi.doUnmock('../../lines')
     vi.resetModules()
@@ -312,7 +312,7 @@ describe('check-view: without the example sign-ins (Dev handoff)', () => {
 
   beforeEach(() => {
     vi.resetModules()
-    vi.doMock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: 'handoff' }))
+    vi.doMock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: null }))
   })
 
   it('drops Cases and This week, lands Explore on the answer, and never sends to a view it does not offer', async () => {

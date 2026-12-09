@@ -1,41 +1,24 @@
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: 'tester' }))
+/* Test sign-in on the board: Design only until 9 Dec 2026, then every line on the owner's word ("they want all the changes"). This file
+   held the old look the other lines kept; there is no such line now, so it holds that the entry reaches them. */
 
-import { showcaseTenant } from '../../fixtures'
-import { ROLLOUT } from '../../rollout'
-import { BrandProvider } from '../../store'
-import { TestingSessionProvider } from '../testing/session'
-import { CheckBasicPanel } from './CheckBasicPanel'
-import { BUILDER_CHECK_PANEL, CHECK_ON_BOARD } from './check-basic'
+async function on(line: 'handoff' | 'tester') {
+  vi.resetModules()
+  vi.doMock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>()), LINE: line }))
+  const { shows, ROLLOUT } = await import('../../rollout')
+  return { on: shows('checkOnBoard'), lines: ROLLOUT.checkOnBoard }
+}
 
-/* Test sign-in on the board is Design only (rollout.ts `checkOnBoard`): on the other lines the flag is off, and Test
-   sign-in keeps what those lines already have. */
+afterEach(() => {
+  vi.doUnmock('../../lines')
+  vi.resetModules()
+})
 
-const t = showcaseTenant()
-const aws = t.policies.find((p) => p.id === 'sc-aws-engineering')!
-const noop = () => {}
-
-describe('Test sign-in on the board, other lines', () => {
-  it('ships to Design only', () => {
-    expect(ROLLOUT.checkOnBoard).toEqual(['design'])
-  })
-
-  it('is off on the Tester line', () => {
-    expect(CHECK_ON_BOARD).toBe(false)
-  })
-
-  it('leaves the side panel as it was where the panel itself is on', () => {
-    /* The v1 panel is Design only too, so on this line neither is on: Test sign-in keeps the line's own canvas run. */
-    expect(BUILDER_CHECK_PANEL).toBe(false)
-    const html = renderToStaticMarkup(
-      <BrandProvider>
-        <TestingSessionProvider>
-          <CheckBasicPanel saved={aws} draft={aws} kept={{ current: null }} onClose={noop} />
-        </TestingSessionProvider>
-      </BrandProvider>,
-    )
-    expect(html).not.toContain('bcr')
+describe('checkOnBoard on every line', () => {
+  it.each(['handoff', 'tester'] as const)('is on for %s', async (line) => {
+    const r = await on(line)
+    expect(r.on).toBe(true)
+    expect(r.lines).toEqual(['design', 'handoff', 'tester'])
   })
 })

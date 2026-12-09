@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Line } from './lines'
 import { ROLLOUT } from './rollout'
 
-/* Check access v2 ships to Design only (spec 5 Dec, section 6): the three entries resolve on for 'design' and off
-   for every other line, and so do the constants their modules read once at load. Each line reloads the modules. */
+/* Check access v2 shipped to Design only (spec 5 Dec, section 6) and reaches every line since 9 Dec (owner: "they
+   want all the changes"): the three entries resolve on for every signed-in line and off before sign-in, and so do
+   the constants their modules read once at load. Each line reloads the modules. */
 
 const ENTRIES = ['checkPhases', 'checkTruth', 'checkCases'] as const
 
@@ -24,8 +25,8 @@ describe('check access v2 rollout', () => {
     vi.resetModules()
   })
 
-  it('lists each entry for Design and no other line', () => {
-    for (const e of ENTRIES) expect(ROLLOUT[e]).toEqual(['design'])
+  it('lists each entry for every line', () => {
+    for (const e of ENTRIES) expect(ROLLOUT[e]).toEqual(['design', 'handoff', 'tester'])
   })
 
   it('shows every entry, and turns on every constant, on Design', async () => {
@@ -34,10 +35,10 @@ describe('check access v2 rollout', () => {
     expect(constants).toEqual({ CHECK_PHASES: true, CHECK_TRUTH: true, CHECK_CASES_ON: true })
   })
 
-  it.each(['handoff', 'tester'] as const)('shows none of them on %s', async (line) => {
+  it.each(['handoff', 'tester'] as const)('shows every one of them on %s too', async (line) => {
     const { shows, constants } = await onLine(line)
-    for (const e of ENTRIES) expect(shows(e)).toBe(false)
-    expect(constants).toEqual({ CHECK_PHASES: false, CHECK_TRUTH: false, CHECK_CASES_ON: false })
+    for (const e of ENTRIES) expect(shows(e)).toBe(true)
+    expect(constants).toEqual({ CHECK_PHASES: true, CHECK_TRUTH: true, CHECK_CASES_ON: true })
   })
 
   it('shows none of them before sign-in (no line)', async () => {

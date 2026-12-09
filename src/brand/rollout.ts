@@ -1288,8 +1288,8 @@ export const ROLLOUT = {
   runWhoClear: ALL,
   /** 8 Dec 2026, owner ("sign-in also has multiple phases… phase 1 is where we don't have this why this decided and why
    *  this result… give me a dropdown and give me the phase 1 now"): a Phase dropdown in Test sign-in's bar; Phase 1 (the
-   *  default) shows the sign-in and the result only, Phase 2 today's result. board/test-phase.tsx `TEST_PHASES`. Back to Design only in the owner's 9 Dec review of the day's push. */
-  testPhases: ['design'],
+   *  default) shows the sign-in and the result only, Phase 2 today's result. board/test-phase.tsx `TEST_PHASES`. Every line on the owner's word, 9 Dec evening ("push this test sign in to main for all 3 roles"), Phase 1 by default. */
+  testPhases: ALL,
   /** 8 Dec 2026, owner (picked "Pick or type" of five looks: "the user either selects their zones or can add a custom
    *  one… a custom IP… we can also add the quick add option… the user selects the condition or can fetch from the
    *  rules inside the policy"): Test sign-in's Sign-in conditions as one field per attribute (pick a zone or profile,
@@ -1327,8 +1327,8 @@ export const ROLLOUT = {
   /** 9 Dec 2026, owner ("two more variants… only show the raw values directly: IP, location, device health and type,
    *  and an attribute to select or add; the user just wants to test directly"): Additional conditions gets a look
    *  picker in its head: Rows (the If part's rows), Direct (the raw fields), Direct + fill (the raw fields, each group
-   *  filled from a zone or a device profile). screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx. Back to Design only in the owner's 9 Dec review of the day's push. */
-  tryCondLooks: ['design'],
+   *  filled from a zone or a device profile). screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx. Every line on the owner's word, 9 Dec evening ("push this test sign in to main for all 3 roles"): with SHOWCASE on, Direct + fill and no picker. */
+  tryCondLooks: ALL,
   /** 8 Dec 2026, owner ("show what the user adds in the test form, so if they select a user only show user, and
    *  application by default will be shown; inside user can show the groups the user is associated with"): the
    *  result's Sign-in summary lists the person with their groups under the name, the application, and only the

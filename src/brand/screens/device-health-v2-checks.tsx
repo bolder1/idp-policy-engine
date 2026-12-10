@@ -106,13 +106,18 @@ const CHECK_LOOK: Record<string, { icon: LucideIcon; family: Family }> = {
 /** Design only (healthV2Final): the check's icon alone, and Reported by as logos. */
 const FINAL = shows('healthV2Final')
 
+/** Design only (rollout.ts `osMarkInPicker`): the OS version row shows a plain device, and its logo moves into the version picker. */
+const OS_IN_PICKER = shows('osMarkInPicker')
+const OS_DEVICE: Record<HealthOs, LucideIcon> = { android: Smartphone, ios: Smartphone, windows: Monitor, macos: Laptop }
+
 function CheckTile({ attr, os }: { attr: HealthAttr; os: HealthOs }) {
   const look = CHECK_LOOK[attr.dbName] ?? { icon: BadgeCheck, family: 'attest' as const }
   /* Face ID is a face on an iPhone. */
-  const Ico = os === 'ios' && attr.dbName === 'require_biometrics_enrolled' ? ScanFace : look.icon
+  const Ico =
+    os === 'ios' && attr.dbName === 'require_biometrics_enrolled' ? ScanFace : look.family === 'os' ? OS_DEVICE[os] : look.icon
   return (
     <span className={`dh3__tile is-${look.family}`} aria-hidden>
-      {look.family === 'os' ? <BrandMark brand={OS_BRAND[os]} size={16} /> : <Ico size={16} strokeWidth={1.8} />}
+      {look.family === 'os' && !OS_IN_PICKER ? <BrandMark brand={OS_BRAND[os]} size={16} /> : <Ico size={16} strokeWidth={1.8} />}
     </span>
   )
 }
@@ -280,6 +285,8 @@ function HealthCheckTable({
 
 /** Every line since 9 Dec (rollout.ts `profilesAlike`): the checks in the trusted device signals' own row. */
 const ALIKE = shows('profilesAlike')
+/** Design only (rollout `healthLockLook`): a set answer is a dimmed field, its lock at the row's end as a trusted device's. */
+const LOCK_LOOK = shows('healthLockLook')
 
 /* --- The checks as the signals list (owner, 9 Dec 2026: "the same UI as we have in trusted device… one for
    attribute, one for requirement"). Two columns: the check (tick, its icon, its name, its `?`, then who reports
@@ -336,7 +343,7 @@ function HealthCheckList({
   }
   return (
     <div className="bfp2__checks dh4">
-      <ul className="bfp2__checklist bdpw__list no-lock">
+      <ul className={`bfp2__checklist bdpw__list${LOCK_LOOK ? '' : ' no-lock'}`}>
         <li className="bfp2__checkrow bdpw__colhead" aria-hidden>
           <span className="bdpw__colhead__left">{LIST_COLUMNS.os.left}</span>
           <span className="bdpw__colhead__right">{LIST_COLUMNS.os.right}</span>
@@ -356,11 +363,12 @@ function HealthCheckList({
             onWeight={() => {}}
             mark={<CheckTile attr={a} os={os} />}
             after={<SourcePills source={a.source} />}
+            lockEnd={LOCK_LOOK && !a.config ? `${checkName(a, config)}: ${fixedAnswer(a)}, can't be changed` : undefined}
             fixed={
               a.config ? undefined : (
-                <span className="dh4__fixed" aria-label={`${checkName(a, config)}: ${fixedAnswer(a)}`}>
+                <span className={`dh4__fixed${LOCK_LOOK ? ' is-locked' : ''}`} aria-label={`${checkName(a, config)}: ${fixedAnswer(a)}`}>
                   <span>{fixedAnswer(a)}</span>
-                  <Lock size={13} strokeWidth={2} aria-hidden />
+                  {!LOCK_LOOK && <Lock size={13} strokeWidth={2} aria-hidden />}
                 </span>
               )
             }

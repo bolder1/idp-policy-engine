@@ -368,6 +368,8 @@ export function PlaceRow({
   facts,
   size,
   onPatch,
+  label = 'Place',
+  tip = 'Sample address table, not geo-IP',
 }: {
   id: string
   form: SignInForm
@@ -375,12 +377,15 @@ export function PlaceRow({
   facts: ReturnType<typeof factsOf>['facts']
   size: 'sm' | 'md'
   onPatch: (p: Partial<SignInForm>, field: FormField) => void
+  /** The row's name and its tip; Test sign-in's quick look says Location, with no tip (try-cond-direct.tsx). */
+  label?: string
+  tip?: string
 }) {
   const places = useMemo(() => placeOptions(), [])
   return (
-    <Row id={id} label="Place" tip="Sample address table, not geo-IP" source={placeSource(form, facts)}>
+    <Row id={id} label={label} tip={tip || undefined} source={placeSource(form, facts)}>
       <Picker
-        label="Place"
+        label={label}
         value={placeValue(form.place)}
         summary={placeSummary(form, facts)}
         options={places}

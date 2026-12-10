@@ -143,22 +143,25 @@ export interface BoardTimeline {
   end: number
 }
 
-export function boardTimeline(plan: EngineRun): BoardTimeline {
+/** `even`: every rule at one pace, top to bottom: no skimming, no shorter beats past the soft point, no cap (owner,
+ *  9 Dec 2026: "the more down we go to each rule the more fast and not clear it gets, don't do that, the pace can be
+ *  simple"). */
+export function boardTimeline(plan: EngineRun, opts: { even?: boolean } = {}): BoardTimeline {
   const from = firstBeat(plan)
   const to = Math.max(from, plan.at.outcome)
-  const skims = skimsOf(plan)
+  const skims = opts.even ? new Set<number>() : skimsOf(plan)
   const holds: number[] = []
   let t = BCR_MS.lead
   for (let i = from; i <= to; i++) {
     const step = plan.steps[i]
     let h = step ? holdOf(plan, step, skims) : 0
-    if (t > BCR_MS.softAfter && step && step.kind !== 'outcome') h *= BCR_MS.soft
+    if (!opts.even && t > BCR_MS.softAfter && step && step.kind !== 'outcome') h *= BCR_MS.soft
     holds.push(h)
     t += h
   }
   /* Inside the cap: what runs past the soft point is drawn closer together, the outcome's beat kept whole. */
   const total = t
-  if (total > BCR_MS.cap) {
+  if (!opts.even && total > BCR_MS.cap) {
     let at = BCR_MS.lead
     let late = 0
     const lateFrom = holds.findIndex((h) => {

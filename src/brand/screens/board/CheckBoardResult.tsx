@@ -13,7 +13,7 @@ import { needsWords } from './board-check-run'
 import type { PanelLook } from './test-panel-look'
 import { resultModel, ruleReadOf, storyCardOf, storyLines, thenOfScreens, type ReasonLine, type ResultModel, type RuleRead, type StoryKind, type StorySeg } from './check-board-result-model'
 import type { BasicResult } from './check-basic'
-import { LookSec } from './CheckBasicResult'
+import { LookSec, PreviewBanner } from './CheckBasicResult'
 import { rememberSeeOpen, seeOpen as seeOpenNow } from './see-open'
 import '../sign-in-tests/inspect.css'
 import './check-basic.css'
@@ -58,6 +58,8 @@ const EASE: [number, number, number, number] = [0.2, 0, 0, 1]
    behind this one value, not deleted. */
 /* Back in the result, open, on Design (owner, 9 Dec 2026: "add the preview part in the right panel for quick preview"). */
 const SEE_PREVIEW: boolean = shows('resultSeePreview')
+/* Design only (rollout `previewBanner`): Sign-in preview as a banner that opens a dialog. Read once. */
+const PREVIEW_BANNER: boolean = shows('previewBanner')
 
 type Tone = ResultModel['tone']
 const TONE_ICON: Record<Tone, LucideIcon> = { positive: CircleCheck, negative: CircleX, notice: CircleHelp, neutral: CircleDot }
@@ -341,7 +343,8 @@ export function CheckBoardResultBody({ result, plan, walked, reduced, pinned, on
         </section>
       )}
 
-      {SEE_PREVIEW && m.hasSee && (
+      {SEE_PREVIEW && m.hasSee && PREVIEW_BANNER && see.appId && <PreviewBanner screens={m.screens} appId={see.appId} reduced={reduced} />}
+      {SEE_PREVIEW && m.hasSee && !PREVIEW_BANNER && (
         <LookSec
           id="bcr-see"
           icon={MonitorSmartphone}

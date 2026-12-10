@@ -24,6 +24,9 @@ import { rememberLabel } from '../../remember'
 import { BrandMark } from '../../logos/BrandMark'
 import { CHECK_BRAND } from '../../logos/check-brands'
 import { profileModeIcon } from './tones'
+import { CheckMark } from '../device-profile-parts'
+import { HEALTH_OSES } from '../../device-health-v2'
+import type { FingerprintProfile } from '../../fingerprint'
 
 /* -----------------------------------------------------------------------------
    What a card peek says (card-peek.tsx, rollout `cardPeeks`): the thing behind a chip, at a glance and no more. A
@@ -32,6 +35,8 @@ import { profileModeIcon } from './tones'
 
 /* The Trusted device card, short (rollout `trustedPeekNote`). */
 const TRUSTED_NOTE: boolean = shows('trustedPeekNote')
+/** Design only (rollout `profilePeekAccordion`): device health and trusted device peeks read as the zone peek does. */
+const PROFILE_ACCORDION: boolean = shows('profilePeekAccordion')
 
 /** The step-up's cases as short sentences: "…: a new device is asked for MFA, and a high risk device is denied." →
  *  "A new device is asked for MFA. A high risk device is denied." */
@@ -250,6 +255,79 @@ function ZoneAccordion({ zones }: { zones: Zone[] }) {
   )
 }
 
+/* A profile's mark: its platform's logo for a one-platform health profile, else its kind's glyph. */
+function ProfileMark({ p }: { p: FingerprintProfile }) {
+  const brand = p.os ? CHECK_BRAND[`os-${p.os}`] : undefined
+  const Kind = profileModeIcon(p.mode, MonitorSmartphone)
+  return brand ? <BrandMark brand={brand} size={14} /> : <Kind size={14} strokeWidth={2} aria-hidden />
+}
+
+/** A profile's checks, each with its own icon and the value it holds. */
+export function ProfileBody({ p, level }: { p: FingerprintProfile; level?: ReturnType<typeof riskOf> }) {
+  const valued = p.enabled.map((a) => attrOf(p.mode, a)).filter((a): a is Attribute => !!a)
+  const os = p.os && HEALTH_OSES.find((o) => o.id === p.os)?.label
+  return (
+    <div className="bpz__body">
+      <span className="bpz__label">
+        {[os, p.mode === 'device' ? reachLabel(p.reach) : null].filter(Boolean).join(' · ') || modeLabel(p)}
+      </span>
+      <ul className="bpeek__rows">
+        {valued.slice(0, CHECK_LIST).map((a) => (
+          <li key={a.id} className="bpeek__row is-valued">
+            <CheckMark attr={a} />
+            <span className="bpeek__name">{checkName(a, p.config)}</span>
+            {a.config && <span className="bpeek__meta">{checkValue(a, p.config[a.id])}</span>}
+          </li>
+        ))}
+        {valued.length > CHECK_LIST && <li className="bpeek__more">{valued.length - CHECK_LIST} more</li>}
+      </ul>
+      {level && <p className={`bpeek__risk is-${level}`}>{riskWords(level)}</p>}
+    </div>
+  )
+}
+
+/* The device profiles a condition names, as the zone peek reads its zones (owner, 9 Dec 2026: "just like while hover we
+   can see the whole zones beautifully, create the same for device health and trusted device"): one open at a time,
+   each head the profile's platform logo and name, its body the checks with their values. */
+function ProfileAccordion({ c, profiles }: { c: Condition; profiles: FingerprintProfile[] }) {
+  const reduce = useReducedMotion() === true
+  const [open, setOpen] = useState<string | null>(() => profiles[0]?.id ?? null)
+  if (profiles.length === 0) return null
+  if (profiles.length === 1) return <ProfileBody p={profiles[0]} level={riskOf(c, profiles[0].id)} />
+  return (
+    <div className="bpz" onClick={(e) => e.stopPropagation()}>
+      {profiles.map((p) => {
+        const on = open === p.id
+        return (
+          <section key={p.id} className={`bpz__item${on ? ' is-open' : ''}`}>
+            <button type="button" className="bpz__head" aria-expanded={on} onClick={() => setOpen(on ? null : p.id)}>
+              <ChevronRight className="bpz__chev" size={14} strokeWidth={2} aria-hidden />
+              <span className="bpz__mark" aria-hidden>
+                <ProfileMark p={p} />
+              </span>
+              <span className="bpz__name">{p.name}</span>
+            </button>
+            <AnimatePresence initial={false}>
+              {on && (
+                <motion.div
+                  key="body"
+                  className="bpz__fold"
+                  initial={reduce ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                  transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
+                >
+                  <ProfileBody p={p} level={riskOf(c, p.id)} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 /** What the zone or profile itself checks before the rule (checked-first.ts), as the peek's last section. */
 function FirstSection({ check }: { check: FirstCheck | null }) {
   if (!check) return null
@@ -325,6 +403,24 @@ export function CondPeek({ c, post = false }: { c: Condition; post?: boolean }) 
         {inspect && <ZoneDetails zones={vals.map((id) => zones.find((x) => x.id === id)).filter((z): z is Zone => !!z)} open={inspect} />}
       </>
     )
+
+  if (t.valueKind === 'fingerprint' && PROFILE_ACCORDION) {
+    const ps = vals.map((id) => fingerprints.find((x) => x.id === id)).filter((p): p is FingerprintProfile => !!p)
+    const check = checkedFirst(c, { zones, fingerprints })
+    return (
+      <>
+        <Head kicker={`${name} ${op}`} title={vals.length === 1 ? (ps[0]?.name ?? 'Deleted profile') : `${vals.length} device profiles`} />
+        <ProfileAccordion key={vals.join('|')} c={c} profiles={ps} />
+        {check && !check.quiet && (
+          <Note title="Before this rule" as="h4" className="bpeek__note">
+            {sentences(check.brief).map((x) => (
+              <span key={x} className="bpeek__noteline">{x}</span>
+            ))}
+          </Note>
+        )}
+      </>
+    )
+  }
 
   if (t.valueKind === 'fingerprint' && TRUSTED_NOTE) {
     /* One heading, one quiet line, one Note: what the profile is, then what happens before this rule. The checks

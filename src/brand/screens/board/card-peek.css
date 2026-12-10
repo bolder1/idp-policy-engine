@@ -103,3 +103,18 @@
 .bpeek__ico.is-brand { color: var(--text-primary); }
 /* Rollout `trustedPeekNote`: the step-up as one Note under the heading, a sentence a line. */
 .bpeek__note .bpeek__noteline { display: block; }
+
+/* The platform logo in a profile head (rollout profilePeekAccordion). */
+.bpz__mark { display: inline-flex; flex: none; align-items: center; color: var(--text-secondary); }
+.bpz__body .bfp2__pickico { flex: none; }
+
+/* A profile's checks in the peek (owner, 9 Dec 2026: values ran off the edge): the check's name takes the row, its value
+   sits under it as one quiet pill that wraps whole, never cut. */
+.bpz__body .bpeek__row.is-valued { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--space-1); column-gap: var(--space-2); }
+.bpz__body .bpeek__row.is-valued .bpeek__name { grid-column: 2; overflow-wrap: anywhere; }
+.bpz__body .bpeek__row.is-valued .bpeek__meta {
+  grid-column: 2; justify-self: start; max-width: 100%;
+  padding: 1px var(--space-2); border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-sm);
+  background: var(--surface-sunken); color: var(--text-primary); font-size: var(--fs-xs); font-weight: var(--fw-medium);
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+}

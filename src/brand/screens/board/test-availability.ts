@@ -11,6 +11,9 @@ import { shows } from '../../rollout'
    3. a rule with an empty part: it cannot be saved yet, so finishing comes before saving;
    4. a rule (or "Nothing else matched") not saved. */
 export const TEST_SIGN_IN_GATE: boolean = shows('testSignInGate')
+/** Design only (rollout `testOnSavedRules`; owner, 9 Dec 2026: "saving the rule is enough… no unsaved rules"): an unsaved
+ *  "Nothing else matched" no longer holds the test; only the rules do. */
+export const TEST_RULES_ONLY: boolean = shows('testOnSavedRules')
 
 export type TestAvailabilityInput = {
   /** An app access policy, in an edition with testing (BoardBuilder `canTest`). */

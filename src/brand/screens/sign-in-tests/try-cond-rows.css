@@ -234,6 +234,45 @@
 .tcd__fields { gap: var(--space-3); }
 /* Label | control, no empty source track: the controls take the width. */
 .tcd .tfields__row { grid-template-columns: 148px minmax(0, 1fr); align-items: center; }
+/* Version 2 (rollout `tryCondQuickAdd`, Design only): every label on one line (owner, 9 Dec 2026: "make things one liner,
+   add some space"), so the label column holds the longest, "Devices already registered". */
+.tcd--quick .tfields__row { grid-template-columns: 196px minmax(0, 1fr); }
+.tcd--quick .tfields__label { white-space: nowrap; align-self: center; }
+.tcd--quick .tcd__pair { grid-template-columns: 196px minmax(0, 1fr) 28px; }
+/* From zones / From profiles, in a group's head (SourcePick): the neutral small button, and its list below it at the
+   right edge, sectioned by zone, each entry with its icon and the one in use ticked. */
+.tcd__src { position: relative; display: inline-flex; }
+.tcd__srcbtn { gap: var(--space-2); }
+.tcd__srcpop {
+  position: absolute; top: calc(100% + var(--space-1)); right: 0; z-index: 20;
+  width: 300px; max-height: 360px; display: flex; flex-direction: column;
+  border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--surface-raised); box-shadow: 0 8px 24px rgb(0 0 0 / 0.10);
+  overflow: hidden;
+}
+.tcd__srcsearch { margin: var(--space-2) var(--space-2) 0; }
+.tcd__srclist { overflow-y: auto; padding: var(--space-1) var(--space-1) var(--space-2); }
+.tcd__srcsec + .tcd__srcsec { margin-top: var(--space-1); padding-top: var(--space-1); border-top: var(--bw-thin) solid var(--border-subtle); }
+.tcd__srchead { margin: 0; padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.tcd__srcnone { margin: 0; padding: var(--space-3); font-size: var(--fs-sm); color: var(--text-secondary); }
+.tcd__srcrow {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%;
+  padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--text-primary); text-align: left; cursor: pointer;
+}
+.tcd__srcrow:hover, .tcd__srcrow:focus-visible { background: var(--surface-sunken); outline: none; }
+.tcd__srcrow.is-on { background: var(--accent-soft); }
+.tcd__srcico {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary);
+}
+.tcd__srcrow.is-on .tcd__srcico { background: var(--surface-raised); color: var(--accent-strong); }
+.tcd__srctext { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.tcd__srctext strong, .tcd__srctext code { font-size: var(--fs-sm); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcd__srctext em { font-style: normal; font-size: var(--fs-xs); color: var(--text-secondary); }
+.tcd__srcon { flex: none; color: var(--accent-strong); }
+.tcd--quick > .tcd__note { margin-top: var(--space-4); }
+.tcd__chip svg:not(.lucide) { flex: none; }
 .tcd .tfields__label { gap: var(--space-2); }
 .tcd .tfields__icon { flex: none; color: var(--text-tertiary); }
 .tcd .tfields__source { display: none; }
@@ -279,3 +318,90 @@
 
 /* The Trusted device note, above its fields, on the group's full width. */
 .tcd .tcd__note { margin-bottom: var(--space-2); }
+
+.tcd__srcbtn.is-in { border-color: var(--accent-soft-border); background: var(--accent-soft); color: var(--accent-strong); }
+.tcd__srcacc { margin: 0; border: 0; }
+.tcd__srcacc .bpz__pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* A group's head actions: Reset, then the source picker. */
+.tcd__acts { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* A zone's icon in From zones, after the chevron (rollout `zoneSourceIcons`). */
+.tcd__secicon { flex: none; color: var(--text-secondary); }
+
+/* Several IP addresses and places as pills inside one field (rollout `multiNetwork`). */
+.tcd__pillfield {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  width: 100%; min-height: var(--ctl-height-sm); padding: 3px var(--space-2);
+  border: var(--bw-thin) solid var(--border-default); border-radius: var(--ctl-radius);
+  background: var(--surface-raised);
+}
+.tcd__pillfield:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--focus-halo); }
+.tcd__pillfield.is-invalid { border-color: var(--fb-negative-fg); }
+.tcd__pillfield > input { flex: 1 1 120px; min-width: 0; height: 26px; padding: 0 var(--space-2); border: 0; outline: none; background: none; font: inherit; font-size: var(--fs-sm); color: var(--text); }
+.tcd__pillfield.is-pick > .bx-picker { flex: 1 1 140px; min-width: 0; }
+.tcd__pillfield.is-pick .bx-picker__trigger { height: 26px; border: 0; background: none; box-shadow: none; color: var(--text-secondary); }
+.tcd__pill {
+  display: inline-flex; align-items: center; gap: var(--space-1); height: 24px; padding: 0 var(--space-1) 0 var(--space-3);
+  border: var(--bw-thin) solid var(--accent-soft-border); border-radius: var(--radius-full);
+  background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-sm);
+}
+.tcd__pill code { font-size: var(--fs-sm); }
+.tcd__pillx { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: inherit; cursor: pointer; }
+.tcd__pillx:hover { background: var(--accent-soft-border); }
+.tcd__pillx:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); }
+.tcd__pillerr { display: block; margin-top: var(--space-1); font-size: var(--fs-sm); color: var(--fb-negative-fg); }
+
+/* The whole form's note, at its top (rollout `formNote`). */
+.sit-formnote { margin: var(--space-3) var(--space-3) 0; }
+
+/* From profiles as an accordion (rollout `multiDevice`): the chevron opens the profile's checks, the row picks it. */
+.tcd__profacc .bpz__item { border-bottom: var(--bw-thin) solid var(--border-subtle); }
+.tcd__profacc .bpz__item:last-child { border-bottom: 0; }
+.tcd__profhead { display: flex; align-items: center; }
+.tcd__profchev { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
+.tcd__profchev:hover { background: var(--surface-sunken); }
+.tcd__profchev:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); }
+.tcd__profchev .bpz__chev { transition: rotate 160ms ease-out; }
+.tcd__profacc .bpz__item.is-open .tcd__profchev .bpz__chev { rotate: 90deg; }
+.tcd__profhead > .tcd__srcrow { flex: 1 1 auto; min-width: 0; }
+.tcd__profbox { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-left: auto; border: var(--bw-thin) solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--surface-raised); }
+.tcd__profbox.is-on { border-color: var(--accent); background: var(--accent); }
+.tcd__profacc .bpz__body { padding: 0 var(--space-3) var(--space-3) 36px; }
+
+/* Device health's devices (rollout `multiDevice`): folds, one open at a time; Add device under them. */
+.tcd__devs { display: grid; gap: var(--space-2); }
+.tcd__dev { border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); }
+.tcd__dev.is-open { border-color: var(--border-strong); }
+.tcd__devhead { display: flex; align-items: center; gap: var(--space-1); padding-right: var(--space-1); }
+.tcd__devtoggle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-3); border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.tcd__devtoggle:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-md); }
+.tcd__devchev { flex: none; color: var(--text-secondary); transition: rotate 160ms ease-out; }
+.tcd__dev.is-open .tcd__devchev { rotate: 90deg; }
+.tcd__devname { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcd__devmeta { margin-left: auto; font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; }
+.tcd__devbody { overflow: hidden; }
+.tcd__devinner { padding: 0 var(--space-3) var(--space-3); border-top: var(--bw-thin) solid var(--border-subtle); padding-top: var(--space-3); }
+.tcd__devadd { display: flex; margin-top: var(--space-2); }
+@media (prefers-reduced-motion: reduce) { .tcd__profchev .bpz__chev, .tcd__devchev { transition: none; } }
+
+/* Addresses with their range and place (rollout `networkApart`): the pill's address edits in place; under it, the range it
+   came from and the place its lookup gives. */
+.tcd__pill.is-ip { height: auto; min-height: 24px; padding-block: 2px; }
+.tcd__pilltext { display: grid; gap: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: text; }
+.tcd__pilltext:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); border-radius: var(--radius-sm); }
+.tcd__pillsub { font-size: var(--fs-xs); color: var(--text-secondary); line-height: 1.3; }
+.tcd__pilledit { width: 160px; height: 26px; padding: 0 var(--space-2); border: var(--bw-thin) solid var(--accent); border-radius: var(--radius-full); font-family: var(--font-mono, monospace); font-size: var(--fs-sm); color: var(--text-primary); background: var(--surface-raised); outline: none; }
+.tcd__pillwarn { display: block; margin-top: var(--space-1); font-size: var(--fs-sm); color: var(--fb-notice-fg); }
+
+/* The whole zone (rollout `networkApart`): a checkbox before the zone's name, ticked, dashed or empty. */
+.bpz__item.has-whole { position: relative; }
+.bpz .bpz__item.has-whole > .bpz__head.bpz__head { padding-left: 36px; }
+.tcd__whole {
+  position: absolute; top: 9px; left: 10px; z-index: 1;
+  display: grid; place-items: center; width: 16px; height: 16px; padding: 0;
+  border: var(--bw-thin) solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface-raised); color: var(--surface-raised); cursor: pointer;
+}
+.tcd__whole.is-all, .tcd__whole.is-some { border-color: var(--accent); background: var(--accent); }
+.tcd__whole:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: 1px; }

@@ -1210,3 +1210,158 @@
 .bcrp__body .bcrp__seesec .bbchk-look__fold:hover { background: var(--int-ghost-bg-hover); }
 .bcrp__body .bcrp__seesec .bbchk-look__fold:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .bcrp__body .bcrp__seesec .bbchk-look__chev { display: inline-flex; color: var(--text-tertiary); }
+
+/* --- The run's ring (rollout `runGlow`, Design only) ---------------------------------------------------------------
+   Owner, 9 Dec 2026: "add some gradient… something cool and not generic", then "the border with gradient should be
+   inside each card [during the] run, not all the time". The card being read wears a turning ring in the product's
+   own two colours, blue and orange, with a soft glow; it passes to the next card as the run moves on, and no card
+   keeps it once the run lands. Reduced motion: the ring is there, still. */
+@property --bcr-ring { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.bb.is-run-glow .bcr .bb__card.is-r-reading { border-color: transparent; isolation: isolate; }
+.bb.is-run-glow .bcr .bb__card.is-r-reading::before,
+.bb.is-run-glow .bcr .bb__card.is-r-reading::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--bw-thin));
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--bcr-ring),
+    var(--accent) 0deg,
+    var(--accent-soft-border) 90deg,
+    var(--brand) 160deg,
+    var(--accent-soft-border) 230deg,
+    var(--accent) 360deg
+  );
+  -webkit-mask: linear-gradient(var(--text-primary) 0 0) content-box, linear-gradient(var(--text-primary) 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(var(--text-primary) 0 0) content-box exclude, linear-gradient(var(--text-primary) 0 0);
+  animation: bcr-ring-turn 2.4s linear infinite;
+}
+.bb.is-run-glow .bcr .bb__card.is-r-reading::before { padding: var(--bw-thick); }
+.bb.is-run-glow .bcr .bb__card.is-r-reading::after { inset: calc(-1 * var(--space-1)); padding: var(--space-2); filter: blur(10px); opacity: 0.4; z-index: -1; }
+@keyframes bcr-ring-turn { to { --bcr-ring: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .bb.is-run-glow .bcr .bb__card.is-r-reading::before,
+  .bb.is-run-glow .bcr .bb__card.is-r-reading::after { animation: none; }
+}
+
+/* Sign-in preview as a banner (rollout `previewBanner`, Design only): plain, as a row of the panel (owner: "remove the colours"): the
+   mark, the noun and a line, and a ringed button that opens the screens in a dialog. Reduced motion: no turn. */
+.bbchk-seebanner {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: var(--space-3) var(--space-3) 0; padding: var(--space-4);
+  border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.bbchk-seebanner__mk {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px;
+  border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary);
+}
+.bbchk-seebanner__text { display: grid; gap: 2px; min-width: 0; flex: 1; font-size: var(--fs-sm); color: var(--text-muted); }
+.bbchk-seebanner__text strong { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.bbchk-seebanner__go {
+  position: relative; overflow: hidden; isolation: isolate; flex: none;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  height: var(--ctl-height-sm); padding-inline: var(--space-4);
+  border: var(--bw-thick) solid transparent; border-radius: var(--radius-md);
+  background:
+    linear-gradient(var(--surface-raised), var(--surface-raised)) padding-box,
+    conic-gradient(from var(--bbt-ring), var(--accent), var(--accent-soft-border), var(--brand), var(--accent-soft-border), var(--accent)) border-box;
+  color: var(--accent-strong); font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer;
+  transition: --bbt-ring 900ms ease-out, box-shadow 200ms ease-out, scale 120ms ease-out;
+}
+.bbchk-seebanner__go::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent-soft) 90%, transparent) 50%, transparent 70%);
+  translate: -110% 0; transition: translate 700ms ease-out;
+}
+.bbchk-seebanner__go:hover { --bbt-ring: 180deg; box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 18%, transparent); }
+.bbchk-seebanner__go:hover::after { translate: 110% 0; }
+.bbchk-seebanner__go:active { scale: 0.97; }
+.bbchk-seebanner__go:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--bw-thick); }
+.bbchk-seemodal { max-height: 70vh; overflow: auto; }
+/* Play sign-in's own look (rollout `playOwnLook`, Design only): a soft blue pill with a round play badge, no turning
+   ring (that is Test sign-in's); the badge nudges forward on hover. */
+.bbchk-seebanner__play {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-2);
+  height: var(--ctl-height-sm); padding-inline: var(--space-1) var(--space-4);
+  border: var(--bw-thin) solid var(--accent-soft-border); border-radius: var(--radius-full);
+  background: var(--accent-soft); color: var(--accent-strong);
+  font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer;
+  transition: background 160ms ease-out, border-color 160ms ease-out;
+}
+.bbchk-seebanner__badge {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-full);
+  background: var(--accent-strong); color: var(--surface-raised);
+  transition: translate 180ms ease-out;
+}
+.bbchk-seebanner__play:hover { border-color: var(--accent); }
+.bbchk-seebanner__play:hover .bbchk-seebanner__badge { translate: 2px 0; }
+.bbchk-seebanner__play:active { scale: 0.97; }
+.bbchk-seebanner__play:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--bw-thick); }
+@media (prefers-reduced-motion: reduce) { .bbchk-seebanner__play, .bbchk-seebanner__badge { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bbchk-seebanner__go, .bbchk-seebanner__go::after { transition: none; }
+  .bbchk-seebanner__go:hover::after { translate: -110% 0; }
+}
+
+/* Value pills that say what they found (rollout `runPillsSaid`, Design only): green, red, or amber when the test can't
+   tell, the mark in the state's colour, and the finding after a thin rule. */
+.bcr.is-graphite .bcr__mk.is-said .bcr__pill { gap: var(--space-2); padding-inline: var(--space-2); border-radius: var(--radius-md); }
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='pass'] .bb__tmark { color: var(--fb-positive-fg); }
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='fail'] .bb__tmark { color: var(--fb-negative-fg); }
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='unknown'] .bcr__pill { border-color: var(--fb-notice-border); background: var(--fb-notice-bg); }
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='unknown'] .bb__tmark,
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='unknown'] .bcr__pill .bcr__val { color: var(--fb-notice-fg); font-weight: var(--fw-medium); }
+.bcr.is-graphite .bcr__mk.is-said .bcr__said {
+  padding-left: var(--space-2); border-left: var(--bw-thin) solid currentColor;
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1.2;
+}
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='pass'] .bcr__said { color: var(--fb-positive-fg); border-left-color: var(--fb-positive-border); }
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='fail'] .bcr__said { color: var(--fb-negative-fg); border-left-color: var(--fb-negative-border); }
+.bcr.is-graphite .bcr__mk.is-said[data-bcr-mark='unknown'] .bcr__said { color: var(--fb-notice-fg); border-left-color: var(--fb-notice-border); }
+
+/* The reading band, softer (rollout `runGlow`, Design only; owner, 9 Dec 2026: "the grey scan can be a little better,
+   add some gradient or something with transparency"): blue fading to clear left to right, a hairline of the same,
+   and a light sweep across it as each row is read. */
+.bb.is-run-glow .bcr.is-graphite .bcr__band {
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent) 55%,
+    transparent);
+  box-shadow: inset 0 0 0 var(--bw-thin) color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.bb.is-run-glow .bcr.is-graphite .bcr__sweep {
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-raised) 75%, transparent), transparent);
+  background-size: 30% 100%;
+}
+
+/* Each sign-in a run tested (rollout `multiNetwork`, Design only): the pairings, the one on the canvas ticked and
+   tinted blue, each with its answer in its tone. */
+.bcrv { margin: var(--space-3) var(--space-3) 0; }
+.bcrv__title { margin: 0 0 var(--space-2); font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text); }
+.bcrv__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.bcrv__row {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  width: 100%; min-height: var(--ctl-height-sm); padding: 0 var(--space-3);
+  border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--surface-raised); color: var(--text); font-size: var(--fs-sm); text-align: left; cursor: pointer;
+}
+.bcrv__row:hover { border-color: var(--border-strong); }
+.bcrv__row.is-on { border-color: var(--accent-soft-border); background: var(--accent-soft); }
+.bcrv__row:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--bw-thick); }
+.bcrv__mark { display: grid; place-items: center; color: var(--accent-strong); }
+.bcrv__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcrv__word { font-weight: var(--fw-semibold); }
+.bcrv__word.is-allow { color: var(--fb-positive-fg); }
+.bcrv__word.is-deny { color: var(--fb-negative-fg); }
+.bcrv__word.is-unsure { color: var(--fb-notice-fg); }
+
+/* Each sign-in, compact (rollout `variantsCompact`): which of how many, then previous, dropdown, next, one row. */
+.bcrv.is-compact { display: grid; gap: var(--space-2); }
+.bcrv__count { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.bcrv__nav { display: flex; align-items: center; gap: var(--space-2); }
+.bcrv__pick { flex: 1 1 auto; min-width: 0; }

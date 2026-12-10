@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Check, Lock } from 'lucide-react'
 import { LOCKED_SIGNALS, REVIEW_ALWAYS_ON } from './device-profile-phase'
 
-import { Button, Drawer, TipDot, TipMark } from '../kit'
+import { Button, Drawer, Tip, TipDot, TipMark } from '../kit'
 import { ChangeList, ChangeSection } from '../change-list'
 import { DEVICES_NOTE, REMEDIATION_NOTE, TYPE_NOTE, itemsNote } from './profile-notes'
 import { TierPick } from '../tier-pick'
@@ -839,6 +839,7 @@ export function InlineRow({
   mark,
   below,
   fixed,
+  lockEnd,
 }: {
   /** After the name and its `?`: v2's source pill. */
   after?: ReactNode
@@ -848,6 +849,8 @@ export function InlineRow({
   below?: ReactNode
   /** For a check with nothing to set: what it requires, shown view-only where a value would be. */
   fixed?: ReactNode
+  /** The lock at the row's end, its words for a keyboard (rollout `healthLockLook`): the row's value is set and fixed. */
+  lockEnd?: string
   className?: string
   attr: Attribute
   mode: ProfileMode
@@ -936,7 +939,17 @@ export function InlineRow({
       )}
 
       {/* The always-on lock stood here (owner, 23 Sep 2026: "remove lock icon,
-          not needed"): the row's tick is already on and refuses to turn off. */}
+          not needed"): the row's tick is already on and refuses to turn off. A set answer's lock is back at the end
+          (owner, 10 Dec 2026, `healthLockLook`), the trusted device page's own lock. */}
+      {lockEnd && (
+        <span className="bfp2__checkdel">
+          <Tip text="Set for this check — can't be changed">
+            <button type="button" className="bfp2__checklock" aria-label={lockEnd}>
+              <Lock size={14} strokeWidth={2} aria-hidden />
+            </button>
+          </Tip>
+        </span>
+      )}
       {below && <div className="bdpw__below">{below}</div>}
       {error && <span className="bfp2__checkerror">{error}</span>}
     </li>

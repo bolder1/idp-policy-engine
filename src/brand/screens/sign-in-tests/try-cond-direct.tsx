@@ -31,10 +31,19 @@
    Every change goes through `onPatch` with `added` naming what is stated, so
    the summary and the run read it as they read the rows.
    -------------------------------------------------------------------------- */
-import { useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   BadgeCheck,
+  Building2,
+  RotateCcw,
+  ChevronRight,
+  ChevronDown,
+  Search,
   Ban,
+  Check,
+  ListPlus,
+  Minus,
   CircleHelp,
   Grid3x3,
   Laptop,
@@ -65,12 +74,17 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { USER_ATTR_KEYS, CUSTOM_ATTR_KEYS, attrLabel, type Rule } from '../../data'
+import { USER_ATTR_KEYS, CUSTOM_ATTR_KEYS, attrLabel, denyKey, isDenied, type Rule } from '../../data'
+import { EmptyState } from '../../empty'
+import { BrandMark } from '../../logos/BrandMark'
+import { CHECK_BRAND } from '../../logos/check-brands'
+import { addressInside } from '../board/try-sign-in'
 import { kindFrom, type ProfileKind } from '../../condition-trim'
-import { Button, Note, TipDot } from '../../kit'
+import { Button, IconButton, Note, TipDot } from '../../kit'
 import { Picker, type PickerOption } from '../../picker'
 import { leaves } from '../../predicate'
 import { useBrand } from '../../store'
+import { shows } from '../../rollout'
 import { AddressRow, AttrRow, DetailRow, DeviceRows, PlaceRow, Row, WhenControls } from '../testing/SignInFields'
 import { DEVICE_ROWS, type DeviceRowId, type RowsRead } from '../testing/rows-read'
 import { DEVICE_ROW_LABEL, deviceFactsOf, withDetail, withDevice } from '../testing/sign-in-fields'
@@ -78,10 +92,42 @@ import { HEALTH_OSES } from '../../device-health-v2'
 import { FieldIconContext, OptionIconContext } from '../testing/field-icons'
 import { devicesTogether } from './try-cond-state'
 import { factsOf, typedAddressPatch, type FormField, type SignInForm } from '../testing/sign-in-form'
-import { inMenuOrder, zonePick } from './condition-picks'
+import { inMenuOrder, zonePick, type ZonePick } from './condition-picks'
 import './try-cond-rows.css'
+import { AddressPills, PlacePills, RangePills } from './network-pills'
+import { ipPlaceWord, placeKey } from './network-places'
+import { placeSummary } from '../testing/sign-in-fields'
+import type { FormPlace, TestDevice } from '../testing/sign-in-form'
+import { ProfileBody } from '../board/card-peek-content'
 
-export type CondLook = 'rows' | 'direct' | 'fill'
+/** Design only (rollout `zoneSourceIcons`): each zone in From zones has an icon for what it holds. */
+const ZONE_ICONS: boolean = shows('zoneSourceIcons')
+/** Design only (rollout `runWithoutConds`): the empty state's note says a test runs without conditions. */
+const RUN_WITHOUT: boolean = shows('runWithoutConds')
+/** Design only (rollout `formNote`): the form's own note says it, so the empty state has none. */
+const FORM_NOTE: boolean = shows('formNote')
+/** Design only (rollout `condsOpen`): no empty state; the parts are listed from the start, each empty. */
+const CONDS_OPEN: boolean = shows('condsOpen')
+/** Design only (rollout `multiDevice`): several devices in Device health, each its own form, profiles picked several at a time. */
+const MULTI_DEV: boolean = shows('multiDevice')
+/** Design only (rollout `networkApart`): ranges add an address inside them, IPs say their place, a zone's head ticks the
+    whole zone. */
+const APART: boolean = shows('networkApart')
+/** Design only (rollout `multiNetwork`): several IP addresses and places, as pills. */
+const MULTI: boolean = shows('multiNetwork')
+/** Design only (rollout `sourcePicked`): From zones / From profiles say what is picked. */
+const SOURCE_PICKED: boolean = shows('sourcePicked')
+
+/** A zone's icon, by what it holds: addresses only a network, countries only a globe, cities or states a pin, and
+    addresses with places a building (an office has both). */
+function zoneIconOf(z: { ip: readonly string[]; location: { countries: readonly string[]; states: readonly string[]; cities: readonly string[] } }): LucideIcon {
+  const places = z.location.cities.length + z.location.states.length
+  const hasPlace = places + z.location.countries.length > 0
+  if (z.ip.length > 0) return hasPlace ? Building2 : Network
+  return places > 0 ? MapPin : Globe
+}
+
+export type CondLook = 'rows' | 'direct' | 'fill' | 'quick'
 
 const ATTR_KEYS: readonly string[] = [...USER_ATTR_KEYS, ...CUSTOM_ATTR_KEYS]
 const attrType = (key: string) => ((USER_ATTR_KEYS as readonly string[]).includes(key) ? 'user-attr' : 'custom-attr')
@@ -126,6 +172,7 @@ const LABEL_ICONS: Record<string, LucideIcon> = {
   'Trusted device profile': Fingerprint,
   'IP address': Network,
   Place: MapPin,
+  Location: MapPin,
   Device: MonitorSmartphone,
   When: Clock,
   ...Object.fromEntries(DEVICE_ROWS.map((r) => [DEVICE_ROW_LABEL[r], ROW_ICON[r]])),
@@ -156,17 +203,26 @@ function Group({
   title,
   tip,
   aside,
+  step,
   children,
 }: {
   icon: LucideIcon
   title: string
+  /** Its place in a fetch: the groups come in one by one. None, or reduced motion, draws it at once. */
+  step?: number
   /** How the thing works, behind an info mark beside the title. */
   tip?: string
   aside?: ReactNode
   children?: ReactNode
 }) {
   return (
-    <section className="tcd__group" aria-label={title}>
+    <motion.section
+      className="tcd__group"
+      aria-label={title}
+      initial={step === undefined ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: 'easeOut', delay: (step ?? 0) * 0.14 }}
+    >
       <header className="tcd__head">
         <span className="tcd__title">
           <Icon size={14} strokeWidth={1.9} aria-hidden />
@@ -176,7 +232,274 @@ function Group({
         {aside}
       </header>
       {children && <div className="tfields tcd__fields">{children}</div>}
-    </section>
+    </motion.section>
+  )
+}
+
+interface QuickItem {
+  key: string
+  /** What it fills: a place, a platform, a profile. */
+  label?: string
+  /** An address, set in mono. */
+  code?: string
+  /** A logo before it (a platform's); else `icon`. */
+  mark?: ReactNode
+  icon?: LucideIcon
+  /** The zone or profile it comes from: the list's section. */
+  meta?: string
+  /** A second line under it. */
+  sub?: string
+  /** The section's own icon (a zone's, `zoneIconOf`). */
+  secIcon?: LucideIcon
+  /** What it holds, shown under it in an accordion (rollout `multiDevice`: a profile's checks). */
+  body?: ReactNode
+  on: boolean
+  onAdd: () => void
+}
+
+/* Fill from what the policy's rules use (owner, 9 Dec 2026: "take what's inside the zones… do the same for all of them";
+   then "don't need this [chips]… add this in a better way… this list as well, add icons"). One picker in the group's
+   head, named for where it comes from; its list sectioned by zone or profile, each entry with its icon, the one in use
+   ticked. A search once the list is long. */
+const KINDS = [
+  ['code', 'IP addresses'],
+  ['label', 'Locations'],
+] as const
+function SourcePick({ label, icon: Icon, items, onSection }: { label: string; icon: LucideIcon; items: readonly QuickItem[]; onSection?: (section: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  /* The zone open in the list: the one in use, else the first. */
+  const [fold, setFold] = useState<string | null>(() => (items.find((x) => x.on) ?? items[0])?.meta ?? null)
+  /* The profile open in the list (rollout `multiDevice`): none until its chevron is pressed. */
+  const [peek, setPeek] = useState<string | null>(null)
+  const wrap = useRef<HTMLSpanElement>(null)
+  const reduce = useReducedMotion()
+  const id = useId()
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  if (items.length === 0) return null
+  /* One to choose from is no choice: the button fills from it (owner, 9 Dec 2026: "single selector, don't need dropdown"). */
+  if (items.length === 1) {
+    const [x] = items
+    const XI = x.icon ?? Icon
+    return (
+      <button
+        type="button"
+        className={`bx-btn bx-btn--neutral bx-btn--sm tcd__srcbtn${x.on ? ' is-in' : ''}`}
+        aria-pressed={x.on}
+        title={x.sub}
+        onClick={x.onAdd}
+      >
+        {x.on ? <Check size={13} strokeWidth={2.4} aria-hidden /> : x.mark ?? <XI size={13} strokeWidth={2} aria-hidden />}
+        {x.label ?? x.code}
+      </button>
+    )
+  }
+  const needle = q.trim().toLowerCase()
+  const shown = needle ? items.filter((x) => `${x.label ?? ''} ${x.code ?? ''} ${x.meta ?? ''}`.toLowerCase().includes(needle)) : items
+  const sections = [...new Set(shown.map((x) => x.meta ?? ''))]
+  const zoned = items.every((x) => !!x.meta)
+  const pick = (x: QuickItem) => {
+    x.onAdd()
+    /* Several values (rollout `multiNetwork`): the list stays open for the next. */
+    if (!MULTI) setOpen(false)
+    setQ('')
+  }
+  /* What is picked, said on the button (rollout `sourcePicked`): the one zone or profile, else how many. */
+  const from = [...new Set(items.filter((x) => x.on).map((x) => x.meta ?? x.label ?? ''))].filter(Boolean)
+  const pickedWord = !SOURCE_PICKED || from.length === 0 ? null : from.length === 1 ? from[0] : `${from.length} ${label === 'From zones' ? 'zones' : 'profiles'}`
+  return (
+    <span className="tcd__src" ref={wrap}>
+      <button
+        type="button"
+        className={`bx-btn bx-btn--neutral bx-btn--sm tcd__srcbtn${open ? ' is-open' : ''}${pickedWord ? ' is-in' : ''}`}
+        title={pickedWord ? `${label}: ${from.join(', ')}` : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {pickedWord ? <Check size={13} strokeWidth={2.4} aria-hidden /> : <Icon size={13} strokeWidth={2} aria-hidden />}
+        {pickedWord ?? label}
+        <ChevronDown size={12} strokeWidth={2.2} aria-hidden />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id={id}
+            role="dialog"
+            aria-label={label}
+            className="tcd__srcpop"
+            initial={reduce ? false : { opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+          >
+            {items.length > 6 && (
+              <label className="bx-search tcd__srcsearch">
+                <Search size={14} strokeWidth={2} aria-hidden />
+                <input type="search" placeholder="Search" aria-label={`Search ${label.toLowerCase()}`} value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
+              </label>
+            )}
+            <div className="tcd__srclist">
+              {sections.length === 0 && <p className="tcd__srcnone">No matches</p>}
+              {zoned ? (
+                /* By zone, as the canvas's zone peek reads (card-peek-content.tsx `ZoneAccordion`): one open at a time, each
+                   zone's addresses and places as pills (owner, 9 Dec 2026: "we can use the accordion based thing"). */
+                <div className="bpz tcd__srcacc">
+                  {sections.map((sec) => {
+                    const on = needle !== '' || fold === sec
+                    const of = shown.filter((x) => x.meta === sec)
+                    const SecIcon = ZONE_ICONS ? items.find((x) => x.meta === sec)?.secIcon : undefined
+                    const all = items.filter((x) => x.meta === sec)
+                    const state = all.every((x) => x.on) ? 'all' : all.some((x) => x.on) ? 'some' : 'none'
+                    return (
+                      <section key={sec} className={`bpz__item${on ? ' is-open' : ''}${onSection ? ' has-whole' : ''}`}>
+                        {onSection && (
+                          /* The whole zone, ticked when all of it is in, a dash when some is. */
+                          <button
+                            type="button"
+                            role="checkbox"
+                            className={`tcd__whole is-${state}`}
+                            aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
+                            aria-label={`Whole zone: ${sec}`}
+                            title={state === 'all' ? 'Remove the whole zone' : 'Add the whole zone'}
+                            onClick={() => onSection(sec)}
+                          >
+                            {state === 'all' ? <Check size={11} strokeWidth={3} aria-hidden /> : state === 'some' ? <Minus size={11} strokeWidth={3} aria-hidden /> : null}
+                          </button>
+                        )}
+                        <button type="button" className="bpz__head" aria-expanded={on} onClick={() => setFold(fold === sec ? null : sec)}>
+                          <ChevronRight className="bpz__chev" size={14} strokeWidth={2} aria-hidden />
+                          {SecIcon && <SecIcon className="tcd__secicon" size={14} strokeWidth={1.9} aria-hidden />}
+                          <span className="bpz__name">{sec}</span>
+                          {!onSection && of.some((x) => x.on) && <Check size={14} strokeWidth={2.4} className="tcd__srcon" aria-label="In use" />}
+                        </button>
+                        <AnimatePresence initial={false}>
+                          {on && (
+                            <motion.div
+                              key="body"
+                              className="bpz__fold"
+                              initial={reduce ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                              transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
+                            >
+                              <div className="bpz__body">
+                                {KINDS.map(([kind, title]) => {
+                                  const list = of.filter((x) => (kind === 'code') === !!x.code)
+                                  if (list.length === 0) return null
+                                  return (
+                                    <div key={kind} className="bpz__list">
+                                      <span className="bpz__label">{title}</span>
+                                      <span className="bpz__pills">
+                                        {list.map((x) => (
+                                          <button
+                                            key={x.key}
+                                            type="button"
+                                            className={`bz7__quickbtn tcd__chip${x.on ? ' is-in' : ''}`}
+                                            aria-pressed={x.on}
+                                            onClick={() => pick(x)}
+                                          >
+                                            {x.on ? <Check size={12} strokeWidth={2.6} aria-hidden /> : <Plus size={12} strokeWidth={2.4} aria-hidden />}
+                                            {x.code ? <code>{x.code}</code> : x.label}
+                                          </button>
+                                        ))}
+                                      </span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </section>
+                    )
+                  })}
+                </div>
+              ) : shown.some((x) => x.body) ? (
+                /* Profiles as the zones read (owner, 10 Dec 2026: "an accordion to see what's inside the device profile,
+                   but select the profile directly, and multiple"): the row picks, the chevron opens its checks. */
+                <div className="bpz tcd__srcacc tcd__profacc">
+                  {shown.map((x) => {
+                    const XI = x.icon
+                    const opened = peek === x.key
+                    return (
+                      <section key={x.key} className={`bpz__item${opened ? ' is-open' : ''}`}>
+                        <div className="tcd__profhead">
+                          <button
+                            type="button"
+                            className="tcd__profchev"
+                            aria-expanded={opened}
+                            aria-label={`${opened ? 'Hide' : 'Show'} what ${x.label} checks`}
+                            onClick={() => setPeek(opened ? null : x.key)}
+                          >
+                            <ChevronRight className="bpz__chev" size={14} strokeWidth={2} aria-hidden />
+                          </button>
+                          <button type="button" className={`tcd__srcrow${x.on ? ' is-on' : ''}`} aria-pressed={x.on} onClick={() => pick(x)}>
+                            <span className="tcd__srcico" aria-hidden>
+                              {x.mark ?? (XI ? <XI size={14} strokeWidth={1.9} /> : null)}
+                            </span>
+                            <span className="tcd__srctext">
+                              <strong>{x.label}</strong>
+                              {x.sub && <em>{x.sub}</em>}
+                            </span>
+                            <span className={`tcd__profbox${x.on ? ' is-on' : ''}`} aria-hidden>
+                              {x.on && <Check size={12} strokeWidth={2.8} />}
+                            </span>
+                          </button>
+                        </div>
+                        <AnimatePresence initial={false}>
+                          {opened && (
+                            <motion.div
+                              key="body"
+                              className="bpz__fold"
+                              initial={reduce ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                              transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
+                            >
+                              {x.body}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </section>
+                    )
+                  })}
+                </div>
+              ) : (
+                shown.map((x) => {
+                  const XI = x.icon
+                  return (
+                    <button key={x.key} type="button" className={`tcd__srcrow${x.on ? ' is-on' : ''}`} aria-pressed={x.on} onClick={() => pick(x)}>
+                      <span className="tcd__srcico" aria-hidden>
+                        {x.mark ?? (XI ? <XI size={14} strokeWidth={1.9} /> : null)}
+                      </span>
+                      <span className="tcd__srctext">
+                        {x.code ? <code>{x.code}</code> : <strong>{x.label}</strong>}
+                        {x.sub && <em>{x.sub}</em>}
+                      </span>
+                      {x.on && <Check size={14} strokeWidth={2.4} className="tcd__srcon" aria-hidden />}
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </span>
   )
 }
 
@@ -208,7 +531,7 @@ export function TryCondDirect({
   rules,
   onPatch,
 }: {
-  look: 'direct' | 'fill'
+  look: 'direct' | 'fill' | 'quick'
   form: SignInForm
   /** What this policy's rules check (rows-read.ts): which groups and device checks show. */
   rows: RowsRead
@@ -263,6 +586,13 @@ export function TryCondDirect({
   const [picked, setPicked] = useState<readonly string[]>([])
   /* The picked profiles have no one sample device that meets them all: the first is met, and the row says so. */
   const [apart, setApart] = useState(false)
+  /* The device form open in Device health's list (rollout `multiDevice`): one at a time, the last added. */
+  const [openDev, setOpenDev] = useState(0)
+  /* Version 2 (`quick`): empty until Fetch from rules or Add manually; a form that already states something opens. */
+  const quick = look === 'quick'
+  const [shown, setShown] = useState<'none' | 'fetched' | 'manual'>(() => (CONDS_OPEN || (form.added?.length ?? 0) > 0 ? 'manual' : 'none'))
+  if (quick && reset && !CONDS_OPEN && shown !== 'none') setShown('none')
+  const reduce = useReducedMotion()
   if (reset && (src.zone || src.trusted || picked.length > 0)) {
     setSrc({ zone: null, trusted: null })
     setPicked([])
@@ -323,6 +653,27 @@ export function TryCondDirect({
   )
   const facts = factsOf(form, zones)
   const addressIssue = facts.issues.find((i) => i.field === 'address')?.message
+  /* Several IP addresses and places (rollout `multiNetwork`): the form's first and its others, as one list each. */
+  const addrList = [form.address, ...(form.alsoAddresses ?? [])].map((a) => a.trim()).filter(Boolean)
+  const setAddrs = (list: readonly string[]) => write({ ...typedAddressPatch(list[0] ?? ''), addressSource: 'stated', alsoAddresses: list.slice(1) }, 'address')
+  const placeList: FormPlace[] = [form.place, ...(form.alsoPlaces ?? [])].filter((p) => p.kind !== 'from-address')
+  const setPlaces = (list: readonly FormPlace[]) => write({ place: list[0] ?? { kind: 'from-address' }, alsoPlaces: list.slice(1) }, 'address')
+  /* Addresses, their ranges and places in one write (rollout `networkApart`), so a whole zone lands at once. */
+  const ranges = form.addressRanges ?? {}
+  const setNetwork = (addrs: readonly string[], rs: Readonly<Record<string, string>>, places: readonly FormPlace[]) =>
+    write(
+      {
+        ...typedAddressPatch(addrs[0] ?? ''),
+        addressSource: 'stated',
+        alsoAddresses: addrs.slice(1),
+        addressRanges: Object.keys(rs).length ? rs : undefined,
+        place: places[0] ?? { kind: 'from-address' },
+        alsoPlaces: places.slice(1),
+      },
+      'address',
+    )
+  /* Each address's place as its lookup gives it. */
+  const placeOfIp = (address: string) => ipPlaceWord(placeSummary({ address, place: { kind: 'from-address' } }, factsOf({ ...form, address, place: { kind: 'from-address' } }, zones).facts))
   const deviceFacts = deviceFactsOf(form.device)
   /* A device that holds only Trusted device's answers is no device to Device health: its rows stay Not stated. */
   const onlyRegistration =
@@ -349,18 +700,276 @@ export function TryCondDirect({
     }))
   const trustedList = fingerprints.filter((p) => p.mode === 'device')
 
+  /* Quick add from the zones this policy's rules name: what is inside them, an address or a place, each its own. */
+  const policyZones = zones.filter((z) => checks.z.has(z.id))
+  /* An address in or out (rollout `networkApart`): a range's address carries its range; out takes whatever address came
+     from that entry, edited or not. */
+  const toggleIp = (x: { address: string; entry: string }, on: boolean, addrs: readonly string[] = addrList, rs: Readonly<Record<string, string>> = ranges): [string[], Record<string, string>] => {
+    const ranged = x.entry !== x.address
+    if (!on) {
+      const gone = addrs.filter((a) => a === x.address || rs[a] === x.entry)
+      return [addrs.filter((a) => !gone.includes(a)), Object.fromEntries(Object.entries(rs).filter(([k]) => !gone.includes(k)))]
+    }
+    if (addrs.includes(x.address) || addrs.some((a) => rs[a] === x.entry)) return [[...addrs], { ...rs }]
+    return [[...addrs, x.address], ranged ? { ...rs, [x.address]: x.entry } : { ...rs }]
+  }
+  const togglePlace = (place: FormPlace, on: boolean, list: readonly FormPlace[]): FormPlace[] => {
+    const k = placeKey(place)
+    const has = list.some((p) => placeKey(p) === k)
+    if (on) return has ? [...list] : [...list, place]
+    return list.filter((p) => placeKey(p) !== k)
+  }
+  const ipItems: (QuickItem & { patch: Partial<SignInForm>; address: string; entry: string })[] = policyZones
+    .flatMap((z) =>
+      z.ip.flatMap((entry) => {
+        const address = isDenied(z, denyKey.net(entry)) ? null : addressInside(entry)
+        if (!address) return []
+        const patch: ZonePick['patch'] = { origin: null, address, addressSource: 'stated', place: { kind: 'from-address' } }
+        return [{ key: `${z.id}:${entry}`, code: entry, icon: Network, meta: z.name, secIcon: zoneIconOf(z), patch, address, entry, on: MULTI ? addrList.includes(address) || (APART && addrList.some((a) => ranges[a] === entry)) : form.address === address }]
+      }),
+    )
+        .map((x) => ({
+          ...x,
+          onAdd: () => {
+            if (APART) return setNetwork(...toggleIp(x, !x.on), placeList)
+            return MULTI ? setAddrs(addrList.includes(x.address) ? addrList.filter((v) => v !== x.address) : [...addrList, x.address]) : write(x.patch, 'address')
+          },
+        }))
+  type Facts = { country: string | null; state: string | null; city: string | null }
+  const placeItems: (QuickItem & { patch: Partial<SignInForm> })[] = policyZones
+    .flatMap((z) => {
+      const l = z.location
+      const country = l.countries.find((c) => !isDenied(z, denyKey.place('country', c))) ?? null
+      const at = (f: Facts, label: string) => ({
+        key: `${z.id}:${label}`,
+        label,
+        icon: MapPin,
+        meta: z.name,
+        secIcon: zoneIconOf(z),
+        patch: { place: { kind: 'custom' as const, facts: { ...f, lat: null, lon: null, source: 'stated' as const } } },
+        on: MULTI
+          ? placeList.some((p) => placeKey(p) === placeKey({ kind: 'custom', facts: { ...f, lat: null, lon: null, source: 'stated' } }))
+          : form.place.kind === 'custom' &&
+          form.place.facts.city === f.city &&
+          form.place.facts.state === f.state &&
+          form.place.facts.country === f.country,
+      })
+      return [
+        ...l.cities.filter((c) => !isDenied(z, denyKey.place('city', c))).map((c) => at({ country, state: null, city: c }, c)),
+        ...l.states.filter((s) => !isDenied(z, denyKey.place('state', s))).map((s) => at({ country, state: s, city: null }, s)),
+        ...l.countries.filter((c) => !isDenied(z, denyKey.place('country', c))).map((c) => at({ country: c, state: null, city: null }, c)),
+      ]
+    })
+    .filter((x, i, all) => all.findIndex((y) => y.label === x.label) === i)
+        .map((x) => ({
+          ...x,
+          onAdd: () => {
+            if (!MULTI) return write(x.patch, 'address')
+            if (APART) return setNetwork(addrList, ranges, togglePlace(x.patch.place as FormPlace, !x.on, placeList))
+            const k = placeKey(x.patch.place)
+            setPlaces(placeList.some((p) => placeKey(p) === k) ? placeList.filter((p) => placeKey(p) !== k) : [...placeList, x.patch.place])
+          },
+        }))
+  /* A zone whole, in or out (rollout `networkApart`; owner, 10 Dec 2026: "what if I want to pick the whole zone"): all
+     of its addresses and places in when any is missing, all out when all are in. One write. */
+  const toggleZone = (name: string) => {
+    const ips = ipItems.filter((x) => x.meta === name)
+    const places = placeItems.filter((x) => x.meta === name)
+    const allIn = [...ips, ...places].every((x) => x.on)
+    let addrs: string[] = [...addrList]
+    let rs: Record<string, string> = { ...ranges }
+    for (const x of ips) [addrs, rs] = toggleIp(x, !allIn, addrs, rs)
+    let pl: FormPlace[] = [...placeList]
+    for (const x of places) pl = togglePlace(x.patch.place as FormPlace, !allIn, pl)
+    setNetwork(addrs, rs, pl)
+  }
+  const healthProfiles = fingerprints.filter((p) => p.mode !== 'device' && checks.kinds.health.has(p.id))
+  const fillHealth = (id: string) => {
+    const p = fingerprints.find((x) => x.id === id)
+    const at = p ? devicesTogether([p]) : null
+    setPicked([id])
+    setApart(false)
+    return keepRegistration(at ? at.device : { kind: 'none' })
+  }
+  /* Several devices (rollout `multiDevice`): the form's device first, then the others, each with the profile it came
+     from. A device with nothing stated is an empty first form, replaced by the first profile picked. */
+  const devs: TestDevice[] = [{ from: form.deviceFrom, name: form.deviceName ?? 'Device 1', device: healthForm.device }, ...(form.alsoDevices ?? [])]
+  const firstEmpty = healthForm.device.kind === 'none' || (healthForm.device.kind === 'custom' && deviceFacts.platform === undefined)
+  const setDevs = (list: readonly TestDevice[]) => {
+    const [first, ...rest] = list
+    write({ device: keepRegistration(first?.device ?? { kind: 'none' }), deviceFrom: first?.from, deviceName: first?.name, alsoDevices: rest.length ? rest : undefined }, 'device')
+  }
+  const toggleProfile = (id: string) => {
+    const p = fingerprints.find((x) => x.id === id)
+    if (!p) return
+    const at = devs.findIndex((d) => d.from === id)
+    if (at >= 0) {
+      const next = devs.filter((_, i) => i !== at)
+      setOpenDev(Math.max(0, Math.min(openDev, next.length - 1)))
+      return setDevs(next.length ? next : [{ name: 'Device 1', device: { kind: 'none' } }])
+    }
+    const d: TestDevice = { from: id, name: p.name, device: devicesTogether([p])?.device ?? { kind: 'none' } }
+    const next = firstEmpty && devs.length === 1 ? [d] : [...devs, d]
+    setOpenDev(next.length - 1)
+    setDevs(next)
+  }
+  /* A health profile is one platform: the chip says the platform, with its logo, and the profile on hover. */
+  const healthItems: QuickItem[] = healthProfiles.map((p) => {
+    const brand = p.os ? CHECK_BRAND[`os-${p.os}`] : undefined
+    return {
+      key: p.id,
+      label: p.name,
+      sub: (p.os && HEALTH_OSES.find((o) => o.id === p.os)?.label) || undefined,
+      mark: brand ? <BrandMark brand={brand} size={14} /> : undefined,
+      icon: MonitorSmartphone,
+      on: MULTI_DEV ? devs.some((d) => d.from === p.id) : picked[0] === p.id,
+      onAdd: () => (MULTI_DEV ? toggleProfile(p.id) : write({ device: fillHealth(p.id) }, 'device')),
+      body: MULTI_DEV ? <ProfileBody p={p} /> : undefined,
+    }
+  })
+  const trustedProfiles = trustedList.filter((p) => checks.kinds.trusted.has(p.id))
+  const registered = (d: SignInForm['device']) => withDevice({ ...deviceFactsOf(d), registeredToPerson: true, registeredCount: 1 })
+  const trustedItems: QuickItem[] = trustedProfiles.map((p) => ({
+    key: p.id,
+    label: p.name,
+    icon: Fingerprint,
+    sub: 'Registered, one device',
+    on: src.trusted === p.id,
+    onAdd: () => {
+      setSrc((s) => ({ ...s, trusted: p.id }))
+      write({ device: registered(form.device) }, 'device')
+    },
+  }))
+
+  /* Each group's own Reset (owner, 9 Dec 2026: "we can have reset button for each section"): its fields back to unstated,
+     shown in the group's head once the group states something. */
+  const resetBtn = (what: string, on: boolean, run: () => void) =>
+    quick && on ? <IconButton icon={RotateCcw} label={`Reset ${what}`} size="sm" tone="ghost" onClick={run} /> : null
+  const head = (reset: ReactNode, pick?: ReactNode) =>
+    reset || pick ? (
+      <span className="tcd__acts">
+        {reset}
+        {pick}
+      </span>
+    ) : undefined
+  const networkSet = form.address !== '' || form.origin !== null || form.place.kind !== 'from-address'
+  const resetNetwork = () => {
+    setSrc((x) => ({ ...x, zone: null }))
+    write({ origin: null, address: '', addressSource: 'typed', place: { kind: 'from-address' } }, 'address')
+  }
+  const healthSet = (form.alsoDevices?.length ?? 0) > 0 || (form.device.kind !== 'none' && (form.device.kind === 'preset' || deviceFacts.platform !== undefined))
+  const resetHealth = () => {
+    setPicked([])
+    setOpenDev(0)
+    write({ device: keepRegistration({ kind: 'none' }), deviceFrom: undefined, deviceName: undefined, alsoDevices: undefined }, 'device')
+  }
+  const trustedSet = deviceFacts.registeredToPerson !== undefined || deviceFacts.registeredCount !== undefined
+  const resetTrusted = () => {
+    setSrc((x) => ({ ...x, trusted: null }))
+    write({ device: withDevice({ ...deviceFacts, registeredToPerson: undefined, registeredCount: undefined }) }, 'device')
+  }
+  const whenSet = form.date !== '' || form.time !== ''
+
+  if (quick && shown === 'none')
+    return (
+      <div className="tcd tcd--quick">
+        <EmptyState
+          compact
+          icon={ListPlus}
+          title="No additional conditions"
+          blurb={
+            RUN_WITHOUT
+              ? 'Add the network, device or time a sign-in comes from, to see how the rules treat it.'
+              : 'Add the network, device or time a sign-in comes from, to see how the rules treat it. Without them, a test checks only the person and the application.'
+          }
+          action={
+            /* One button (owner, 9 Dec 2026: "one… button… for add additional conditions"; then "add condition can be a
+               simple button", the ring going to Test sign-in). Then "on click don't add the condition by default, add
+               the empty state for each": it opens each part empty, to fill by hand or from its zones and profiles. */
+            <Button variant="secondary" size="sm" icon={ListPlus} onClick={() => setShown('fetched')}>
+              Add conditions
+            </Button>
+          }
+        />
+        {/* Owner, 9 Dec 2026: "this can be a little explained, and a note as a note". */}
+        {FORM_NOTE ? null : RUN_WITHOUT ? (
+          /* Owner, 10 Dec 2026: "add a note… the run is still possible, these are for a more defined answer". */
+          <Note title="Run works without them" as="h4" className="tcd__note">
+            A test needs only the person and the application. Conditions make the answer exact: without them, a rule that
+            checks a network, device or time reads Can't tell. Each part opens empty, to fill by hand or from the zones
+            and device profiles the rules use.
+          </Note>
+        ) : (
+          <Note title="Add conditions" as="h4" className="tcd__note">
+            Each part opens empty. Fill it by hand, or from the zones and device profiles the rules use.
+          </Note>
+        )}
+      </div>
+    )
+
+  /* The groups' order in a fetch, so they come in one by one. */
+  let order = 0
+  const step = () => (quick && shown === 'fetched' && !reduce ? order++ : undefined)
+
   return (
     <FieldIconContext.Provider value={LABEL_ICONS}>
       <OptionIconContext.Provider value={OPTION_ICONS}>
-        <div className="tcd">
+        <div className={`tcd${quick ? ' tcd--quick' : ''}`}>
           {checks.network && (
-            <Group icon={Globe} title="Network">
+            <Group
+              icon={Globe}
+              title="Network"
+              step={step()}
+              aside={head(
+                resetBtn('network', networkSet, resetNetwork),
+                quick && <SourcePick label="From zones" icon={Layers} items={[...ipItems, ...placeItems]} onSection={APART ? toggleZone : undefined} />,
+              )}
+            >
               {look === 'fill' &&
                 sourcePick('zone', 'Zone', zones, checks.z, (id) => {
                   const z = zones.find((x) => x.id === id)
                   const pick = z && zonePick(z)
                   if (pick) write(pick.patch, 'address')
                 })}
+              {MULTI ? (
+                <>
+                  <Row id="tcd-ip" label="IP address" htmlFor="tcd-ip-input">
+                    {APART ? (
+                      <RangePills
+                        id="tcd-ip-input"
+                        list={addrList}
+                        ranges={ranges}
+                        placeOf={placeOfIp}
+                        onChange={(list, rs) => {
+                          byHand('zone')
+                          setNetwork(list, rs, placeList)
+                        }}
+                      />
+                    ) : (
+                    <AddressPills
+                      id="tcd-ip-input"
+                      list={addrList}
+                      onChange={(list) => {
+                        byHand('zone')
+                        setAddrs(list)
+                      }}
+                    />
+                    )}
+                  </Row>
+                  <Row id="tcd-place" label="Location">
+                    <PlacePills
+                      list={placeList}
+                      lookedUp={APART ? 'Add a location to test on its own' : addrList.length > 0 ? placeSummary({ ...form, place: { kind: 'from-address' } }, facts.facts) : 'From the IP address'}
+                      onChange={(list) => {
+                        byHand('zone')
+                        if (APART) setNetwork(addrList, ranges, list)
+                        else setPlaces(list)
+                      }}
+                    />
+                  </Row>
+                </>
+              ) : (
+              <>
               <AddressRow
                 id="tcd-ip"
                 form={form}
@@ -375,11 +984,16 @@ export function TryCondDirect({
                 form={form}
                 facts={facts.facts}
                 size="sm"
+                /* Owner, 9 Dec 2026: "change the name and remove the info". */
+                label={quick ? 'Location' : undefined}
+                tip={quick ? '' : undefined}
                 onPatch={(p) => {
                   byHand('zone')
                   write({ place: p.place }, 'address')
                 }}
               />
+              </>
+              )}
             </Group>
           )}
 
@@ -387,7 +1001,16 @@ export function TryCondDirect({
               device health options, with no connection… trusted device can hold its own settings and device holds its own").
               Health fills the device and its checks; trusted fills the registration answers; each keeps the other's. */}
           {checks.health && (
-            <Group icon={MonitorSmartphone} title="Device health">
+            <Group
+              icon={MonitorSmartphone}
+              title="Device health"
+              step={step()}
+              tip="A device health profile checks the device itself at each sign-in: its OS version, whether it is rooted or jailbroken, its screen lock and the other checks the profile holds. A device that fails a check does not match the rule, and the next rule is tried. A profile covers one platform."
+              aside={head(
+                resetBtn('device health', healthSet, resetHealth),
+                quick && <SourcePick label="From profiles" icon={MonitorSmartphone} items={healthItems} />,
+              )}
+            >
               {look === 'fill' && (
                 <Row label="Device health profile">
                   {/* One profile: each covers one platform, and a sign-in is on one device. */}
@@ -411,23 +1034,37 @@ export function TryCondDirect({
                   />
                 </Row>
               )}
+              {MULTI_DEV ? (
+                <DeviceList
+                  devs={devs}
+                  open={openDev}
+                  onOpen={setOpenDev}
+                  form={form}
+                  rows={healthRows}
+                  onChange={(next) => {
+                    byHand()
+                    setDevs(next)
+                  }}
+                />
+              ) : (
               <DeviceRows
-                id="tcd-device"
-                form={healthForm}
-                rows={healthRows}
-                size="sm"
-                alwaysOpen
-                platformFirst
-                /* The checks once there is a device to check: a profile filled it, or a platform or device was chosen (owner,
-                   9 Dec 2026: "only show the rest when the user selects something from the parent"). */
-                detailsShown={!onlyRegistration && (form.device.kind === 'preset' || deviceFacts.platform !== undefined)}
-                toggle={['Show device checks', 'Hide device checks']}
-                onPatch={(p) => {
-                  if (!p.device) return
-                  byHand()
-                  write({ device: keepRegistration(p.device) }, 'device')
-                }}
-              />
+                  id="tcd-device"
+                  form={healthForm}
+                  rows={healthRows}
+                  size="sm"
+                  alwaysOpen
+                  platformFirst
+                  /* The checks once there is a device to check: a profile filled it, or a platform or device was chosen (owner,
+                     9 Dec 2026: "only show the rest when the user selects something from the parent"). */
+                  detailsShown={!onlyRegistration && (form.device.kind === 'preset' || deviceFacts.platform !== undefined)}
+                  toggle={['Show device checks', 'Hide device checks']}
+                  onPatch={(p) => {
+                    if (!p.device) return
+                    byHand()
+                    write({ device: keepRegistration(p.device) }, 'device')
+                  }}
+                />
+              )}
             </Group>
           )}
 
@@ -435,6 +1072,11 @@ export function TryCondDirect({
             <Group
               icon={Fingerprint}
               title="Trusted device"
+              step={step()}
+              aside={head(
+                resetBtn('trusted device', trustedSet, resetTrusted),
+                quick && <SourcePick label="From profiles" icon={Fingerprint} items={trustedItems} />,
+              )}
               tip="A device is trusted once the person registers it. At each sign-in its signals, such as device type, OS, browser and IP (and hardware with the Device Agent), are compared with the registered device. What changed adds up by each signal's priority, and the score decides whether the sign-in goes through or is challenged."
             >
               {/* Only what these fields do; how trusted devices work is in the title's tip (owner, 9 Dec 2026: "move the
@@ -448,8 +1090,8 @@ export function TryCondDirect({
                   write({ device: withDevice({ ...deviceFacts, registeredToPerson: true, registeredCount: 1 }) }, 'device'),
                 )}
               {TRUSTED_ROWS.filter((r) => r === 'registered' || read.device.has(r)).map((r) => (
+                <Fragment key={r}>
                 <DetailRow
-                  key={r}
                   row={r}
                   facts={deviceFacts}
                   size="sm"
@@ -459,12 +1101,18 @@ export function TryCondDirect({
                   }}
                   onVersion={() => undefined}
                 />
+                </Fragment>
               ))}
             </Group>
           )}
 
           {read.rows.has('when') && (
-            <Group icon={Clock} title="Sign-in time">
+            <Group
+              icon={Clock}
+              title="Sign-in time"
+              step={step()}
+              aside={head(resetBtn('sign-in time', whenSet, () => write({ date: '', time: '' }, 'when')))}
+            >
               <Row label="When">
                 <WhenControls form={form} size="sm" onPatch={(p) => write(p, 'when')} />
               </Row>
@@ -473,7 +1121,7 @@ export function TryCondDirect({
 
           {/* The policy's attributes by name; others in rows of their own, the attribute picked in the row (owner, 9 Dec
             2026: "in Add attribute add a row where the user selects the attribute, and can add more"). */}
-          <Group icon={Tag} title="Attributes">
+          <Group icon={Tag} title="Attributes" step={step()}>
             {policyAttrs.map((k) => (
               <AttrRow
                 key={k}
@@ -540,5 +1188,105 @@ export function TryCondDirect({
         </div>
       </OptionIconContext.Provider>
     </FieldIconContext.Provider>
+  )
+}
+
+/* Device health's devices (rollout `multiDevice`; owner, 10 Dec 2026: "maybe we can have multiple forms for device
+   health… think scalable"). One device is the form as it was, with Add device under it. Several are folds, one open at
+   a time, each head its name and platform, each body its own checks; Remove on each. Run tests each with each network. */
+function DeviceList({
+  devs,
+  open,
+  onOpen,
+  form,
+  rows,
+  onChange,
+}: {
+  devs: readonly TestDevice[]
+  open: number
+  onOpen: (i: number) => void
+  form: SignInForm
+  rows: Set<DeviceRowId>
+  onChange: (next: readonly TestDevice[]) => void
+}) {
+  const reduce = useReducedMotion()
+  const shownOf = (d: TestDevice) => d.device.kind === 'preset' || (d.device.kind === 'custom' && deviceFactsOf(d.device).platform !== undefined)
+  const set = (i: number, device: TestDevice['device']) => onChange(devs.map((d, k) => (k === i ? { ...d, device } : d)))
+  const rowsOf = (d: TestDevice, i: number) => (
+    <DeviceRows
+      id={i === 0 ? 'tcd-device' : `tcd-device-${i}`}
+      form={{ ...form, device: d.device }}
+      rows={rows}
+      size="sm"
+      alwaysOpen
+      platformFirst
+      detailsShown={shownOf(d)}
+      toggle={['Show device checks', 'Hide device checks']}
+      onPatch={(p) => p.device && set(i, p.device)}
+    />
+  )
+  const add = (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={Plus}
+      onClick={() => {
+        onOpen(devs.length)
+        onChange([...devs, { name: `Device ${devs.length + 1}`, device: { kind: 'none' } }])
+      }}
+    >
+      Add device
+    </Button>
+  )
+  if (devs.length === 1)
+    return (
+      <>
+        {rowsOf(devs[0], 0)}
+        <div className="tcd__devadd">{add}</div>
+      </>
+    )
+  return (
+    <div className="tcd__devs">
+      {devs.map((d, i) => {
+        const on = open === i
+        const platform = d.device.kind === 'none' ? 'Nothing stated' : deviceFactsOf(d.device).platform ? HEALTH_OSES.find((o) => o.id === deviceFactsOf(d.device).platform)?.label ?? 'Stated' : 'Stated'
+        return (
+          <section key={`${d.from ?? 'own'}-${i}`} className={`tcd__dev${on ? ' is-open' : ''}`}>
+            <header className="tcd__devhead">
+              <button type="button" className="tcd__devtoggle" aria-expanded={on} onClick={() => onOpen(on ? -1 : i)}>
+                <ChevronRight className="tcd__devchev" size={14} strokeWidth={2} aria-hidden />
+                <span className="tcd__devname">{d.name}</span>
+                <span className="tcd__devmeta">{platform}</span>
+              </button>
+              <IconButton
+                icon={X}
+                label={`Remove ${d.name}`}
+                size="sm"
+                tone="ghost"
+                onClick={() => {
+                  onOpen(Math.max(0, Math.min(open, devs.length - 2)))
+                  onChange(devs.filter((_, k) => k !== i))
+                }}
+              />
+            </header>
+            <AnimatePresence initial={false}>
+              {on && (
+                <motion.div
+                  key="body"
+                  className="tcd__devbody"
+                  initial={reduce ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                  transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
+                >
+                  <div className="tcd__devinner">{rowsOf(d, i)}</div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+        )
+      })}
+      <div className="tcd__devadd">{add}</div>
+    </div>
   )
 }

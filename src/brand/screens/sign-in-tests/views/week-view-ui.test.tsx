@@ -17,7 +17,9 @@ import css from './week.css?raw'
 const t = designTenant()
 const env = designEnv(t)
 const MONDAY = new Date('2026-12-07T09:00:00')
-const week = weekOf(t.policies, env, MONDAY)
+/* Without the 20-rule stress test (rollout `stressSeed`, 10 Dec 2026): a draft on Trello and BambooHR that changes
+   their sign-ins, seeded for testing Test sign-in, not for this week's numbers. */
+const week = weekOf(t.policies.filter((p) => p.id !== 'stress-20-rules'), env, MONDAY)
 const noop = () => {}
 
 /** The view's own markup, from its root on (the provider's wrappers left out). */

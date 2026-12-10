@@ -5,6 +5,7 @@ vi.mock('../../lines', async (o) => ({ ...(await o<typeof import('../../lines')>
 /* The folds below are Phase 2's (test-phase.ts): Phase 1 shows the answer alone. */
 vi.mock('./test-phase', async (o) => ({ ...(await o<typeof import('./test-phase')>()), useTestPhase: () => [2, () => {}] }))
 
+import { StartTest } from './StartTest'
 import { DECISION_WORDS } from '../../decision-words'
 import { showcaseTenant } from '../../fixtures'
 import { BrandProvider } from '../../store'
@@ -140,10 +141,14 @@ describe('Test sign-in on the board, Design line', () => {
     expect(html).toContain('bcr__testhead')
     /* A static heading (owner, 7 Dec 2026: "a generic one with a heading… make it static"): the surface's name, then
        where the run is. */
-    expect(html).toMatch(/bcr__testhead__now">(Starting|Reading rule \d+|Reading the last row)</)
+    /* Design (rollout `runInTestFlag`, owner 10 Dec 2026): the head is the sign-in, one static line; what the run is
+       doing is said in the Test mode tag (run-line.ts), so the head has no moving line and no progress bar. */
+    expect(html).toContain('bcr__testhead is-static')
+    expect(html).toMatch(/A sign-in from <b class="bb__start__at">[^<]+<\/b> arrives at/)
+    expect(html).not.toContain('bcr__testhead__now')
     /* Change sign-in is the slider's foot now, not the pill's (owner, 7 Dec 2026). */
     expect(html).not.toContain('aria-label="Change sign-in"')
-    expect(html).toContain('bcr__progress')
+    expect(html).not.toContain('bcr__progress')
     expect(html).not.toContain('bcr__status')
     expect(html).not.toContain('bcr__step')
     /* Skip is the slider's while the run plays, not the board's. */
@@ -172,7 +177,7 @@ describe('Test sign-in on the board, Design line', () => {
 
   it('marks the pill while its form is open in the slider again', () => {
     const html = runHtml('first', undefined, true)
-    expect(html).toContain('bcr__testhead is-editing')
+    expect(html).toContain('bcr__testhead is-static is-editing')
   })
 
   it('keeps Change sign-in in the landed foot beside Run again', () => {
@@ -269,10 +274,12 @@ describe('Test sign-in on the board, Design line', () => {
   it('keeps its sheet scoped, on tokens, and off Motion transforms', () => {
     for (const sel of css.replace(/\/\*[\s\S]*?\*\//g, '').match(/^[^@\s{}][^{}]*\{/gm) ?? []) {
       if (/^\s*(from|to|\d+%)\s*\{/.test(sel)) continue
-      expect(sel, sel).toMatch(/^\.bcr|^\.bb\.is-board-run|^\.bb > \.bcr/)
+      expect(sel, sel).toMatch(/^\.bcr|^\.bb\.is-board-run|^\.bb\.is-run-glow \.bcr|^\.bb > \.bcr|^\.bbchk-seebanner|^\.bbchk-seemodal/)
     }
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i)
-    expect(css).not.toMatch(/var\(--brand/)
+    /* Orange only as one stop in a ring's turning gradient (owner 9 Dec 2026, runGlow / testButtonRing: "blue-and-orange");
+       never a fill, a border or a button. */
+    expect(css.replace(/conic-gradient\([^;]*;/g, '')).not.toMatch(/var\(--brand/)
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\btransform\s*:/)
     expect(css).toContain('prefers-reduced-motion')
     /* No scrollbar shows in the run or the slider; both still scroll. */
@@ -303,20 +310,24 @@ describe('Test sign-in on the board, wiring', () => {
     expect(builderSrc).toMatch(/if \(testOff && basicOn\) closeRef\.current\(\)/)
   })
 
-  it('shows the bar button not pressable, with the reason as its title, while the policy is not ready', () => {
-    const bar = (testOff: string | null, testing = false) =>
-      renderToStaticMarkup(
-        <BrandProvider>
-          <BoardBarActions reading={false} onRead={noop} testing={testing} canTest offerTest onTest={noop} testOff={testOff} toPublish unsaved canDiscard blockers={0} saveBlocked={false} onSaveDraft={noop} onDiscard={noop} onSave={noop} />
-        </BrandProvider>,
-      )
-    const off = bar('Save rule 2 to test a sign-in')
-    const btn = off.slice(off.lastIndexOf('<button', off.indexOf('Test sign-in<')), off.indexOf('Test sign-in<'))
-    expect(btn).toContain('aria-disabled="true"')
-    expect(btn).toContain('title="Save rule 2 to test a sign-in"')
-    const on = bar(null)
-    const btnOn = on.slice(on.lastIndexOf('<button', on.indexOf('Test sign-in<')), on.indexOf('Test sign-in<'))
-    expect(btnOn).not.toContain('aria-disabled')
-    expect(btnOn).toContain('title="Test sign-in (T)"')
+  /* Design (rollout `testCardOnCanvas`, owner 10 Dec 2026): Test sign-in moved from the bar to the canvas's start line. */
+  it('has Test sign-in in the bar again; the kept start line button says why it cannot run yet, as its title', () => {
+    const bar = renderToStaticMarkup(
+      <BrandProvider>
+        <BoardBarActions reading={false} onRead={noop} testing={false} canTest offerTest onTest={noop} testOff={null} toPublish unsaved canDiscard blockers={0} saveBlocked={false} onSaveDraft={noop} onDiscard={noop} onSave={noop} />
+      </BrandProvider>,
+    )
+    /* The start-line button is off (owner, 10 Dec 2026): Test sign-in is back in the bar. */
+    expect(bar).toContain('Test sign-in<')
+    const card = (blocked?: string) => renderToStaticMarkup(<StartTest onTest={noop} blocked={blocked} btnRef={{ current: null }} />)
+    const off = card('Save rule 2 to test a sign-in')
+    expect(off).toContain('class="bbst"')
+    expect(off).toContain('aria-disabled="true"')
+    expect(off).toContain('title="Save rule 2 to test a sign-in"')
+    const on = card()
+    expect(on).not.toContain('aria-disabled')
+    expect(on).toContain('title="Test sign-in (T)"')
+    expect(on).toContain('aria-keyshortcuts="T"')
+    expect(on).toContain('data-tour="try-sign-in"')
   })
 })

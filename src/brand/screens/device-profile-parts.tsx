@@ -8,6 +8,13 @@ import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, STEP_U
 import {
   Activity,
   AlertTriangle,
+  BadgeCheck,
+  Bug,
+  Fingerprint,
+  Laptop,
+  MonitorSmartphone,
+  PackageCheck,
+  ScanFace,
   Ban,
   Check,
   CirclePlus,
@@ -28,6 +35,7 @@ import {
   Terminal,
   Trash2,
   Upload,
+  type LucideIcon,
 } from 'lucide-react'
 
 import { Badge, Button, CheckRow, IconButton, MenuButton, Note, NumberStepper, SearchBox, Tip, TipDot, TipMark } from '../kit'
@@ -67,6 +75,13 @@ import type { HealthOs } from '../device-health-v2'
 import { EmptyState, NoMatches } from '../empty'
 import { BrandMark } from '../logos/BrandMark'
 import { CHECK_BRAND } from '../logos/check-brands'
+/** Design only (rollout.ts `osMarkInPicker`): an OS version picker carries the OS's logo before each release. */
+const OS_IN_PICKER = shows('osMarkInPicker')
+const osArt = (attrId: string): ReactNode => {
+  /* A device health check's id is `<os>:min_os_version`; its OS is the same brand as the trusted device's `os-<os>`. */
+  const brand = CHECK_BRAND[attrId.endsWith(':min_os_version') ? `os-${attrId.split(':')[0]}` : attrId]
+  return OS_IN_PICKER && brand ? <BrandMark brand={brand} size={14} /> : undefined
+}
 import type { ProfileNote } from './profile-notes'
 import { DEVICE_GROUPS, LIST_COLUMNS, deviceGroupsOf, inDeviceGroup, checkName, versionError, type Choice, type DeviceGroup } from './device-profile-choices'
 import {
@@ -131,9 +146,39 @@ const markFor = (a: Attribute) => (a.category ? CAT_ICON[a.category] : ShieldChe
    when the check is about a brand (see `CHECK_BRAND`), the category glyph when
    it is not. `is-brand` lets a monochrome logo (Apple) take the text colour
    rather than the muted grey a filing glyph wears. */
+/* A device health check's own glyph, as its ticked list draws it (device-health-v2-checks.tsx `CHECK_LOOK`): tamper,
+   unlock, OS and attestation each read apart, rather than one shield for all of them (owner, 9 Dec 2026: "why change
+   icons… we don't have category here, so [they] can have different icons"). Design only (rollout `healthCheckIcons`). */
+const HEALTH_CHECK_ICONS = shows('healthCheckIcons')
+/** Design only (rollout `geLabel`): a version floor's ≥ says That version or newer. */
+const GE_LABEL = shows('geLabel')
+/** Design only (rollout `healthFixedChecks`): no Add when nothing is left, no Remove on a health profile's last check. */
+const HEALTH_FIXED = shows('healthFixedChecks')
+const HEALTH_ICON: Record<string, LucideIcon> = {
+  block_root: ShieldOff,
+  block_jailbreak: ShieldOff,
+  block_emulator: MonitorSmartphone,
+  block_simulator: MonitorSmartphone,
+  block_debugger_attached: Bug,
+  require_screen_lock: Lock,
+  require_biometrics_enrolled: Fingerprint,
+  require_hardware_keystore: KeyRound,
+  android_integrity_level: BadgeCheck,
+  require_play_recognized_app: PackageCheck,
+  require_app_attest: PackageCheck,
+}
+const HEALTH_OS_DEVICE: Record<HealthOs, LucideIcon> = { android: Smartphone, ios: Smartphone, windows: Monitor, macos: Laptop }
+const healthMark = (attr: Attribute): LucideIcon | undefined => {
+  const h = attr as Attribute & { os?: HealthOs; dbName?: string }
+  if (!HEALTH_CHECK_ICONS || !h.os || !h.dbName) return undefined
+  if (h.dbName === 'min_os_version') return HEALTH_OS_DEVICE[h.os]
+  if (h.os === 'ios' && h.dbName === 'require_biometrics_enrolled') return ScanFace
+  return HEALTH_ICON[h.dbName]
+}
+
 export function CheckMark({ attr }: { attr: Attribute }) {
   const brand = CHECK_BRAND[attr.id]
-  const Mark = markFor(attr)
+  const Mark = healthMark(attr) ?? markFor(attr)
   return (
     <span className={`bfp2__pickico${brand ? ' is-brand' : ''}`} aria-hidden>
       {brand ? <BrandMark brand={brand} size={15} /> : <Mark size={15} strokeWidth={1.7} />}
@@ -844,6 +889,13 @@ export function ChosenList({
 
   const floors = draft.mode === 'os' && ordered.some((a) => a.config?.kind === 'version')
 
+  /* Design only (rollout `healthFixedChecks`; owner, 10 Dec 2026, on a Windows health profile with its one check: "we
+     don't want this add and remove, cause we have one only"). A health profile offers no Add once its platform has
+     nothing left to add, and no Remove on its last check, since an empty one cannot be saved. */
+  const fixed = HEALTH_FIXED && draft.mode === 'os'
+  const nothingToAdd = fixed && offered.every((a) => a.always || draft.enabled.includes(a.id))
+  const lastCheck = fixed && ordered.filter((a) => !a.always).length <= 1
+
   const [look, setLookState] = useState<RowLook>(readRowLook)
   const setLook = (v: RowLook) => {
     setLookState(v)
@@ -987,7 +1039,8 @@ export function ChosenList({
                 removeRef={(el) => {
                   removers.current[a.id] = el
                 }}
-                onRemove={a.always ? undefined : () => remove(a.id)}
+                onRemove={a.always || lastCheck ? undefined : () => remove(a.id)}
+                keep={lastCheck && !a.always}
               />
               )
             })}
@@ -1000,7 +1053,7 @@ export function ChosenList({
               an empty pane is one too many. No mousedown guard, unlike the
               zone's: nothing here commits on blur, and the drawer hands focus
               back to whatever had it when it opened, which is this link. */}
-          {!awaitingReach && (
+          {!awaitingReach && !nothingToAdd && (
             <button type="button" className="bz7__addrow" onClick={onEdit}>
               <CirclePlus size={16} strokeWidth={1.9} aria-hidden />
               Add {noun.many}
@@ -1039,6 +1092,7 @@ function ChosenRow({
   errId,
   removeRef,
   onRemove,
+  keep = false,
   builder,
 }: {
   attr: Attribute
@@ -1054,6 +1108,9 @@ function ChosenRow({
   errId: string
   removeRef: (el: HTMLSpanElement | null) => void
   onRemove?: () => void
+  /** No Remove, yet not always-on: a health profile's last check (`healthFixedChecks`). Its value stays editable,
+      with no lock; an empty slot keeps the row ends lined up. */
+  keep?: boolean
 }) {
   return (
     <li>
@@ -1077,7 +1134,7 @@ function ChosenRow({
             <div className="bfp2__chosenctl" title={answer}>
               {/* An always-on row has no Remove, and its value is as fixed as that (`LOCKED_SIGNALS`): a `fieldset`
                   disables the setting inside it natively, as the wizard's row does. */}
-              {LOCKED_SIGNALS && !onRemove ? (
+              {LOCKED_SIGNALS && !onRemove && !keep ? (
                 <fieldset className="bfp2__chosenlock" disabled>
                   {slot}
                 </fieldset>
@@ -1095,7 +1152,8 @@ function ChosenRow({
             the trash can it stands in for. A button, as the kit's `TipDot` is,
             so a keyboard reaches the words the pointer gets on hover. Pressing
             it does nothing. */}
-        {!onRemove && (
+        {keep && !onRemove && <span className="bz7__rowdel" aria-hidden />}
+        {!onRemove && !keep && (
           <span className="bz7__rowdel">
             <Tip text="Always on — can't be removed">
               <button type="button" className="bfp2__checklock" aria-label={`${attr.name} is always on`}>
@@ -1182,7 +1240,7 @@ function BuilderCells({
                 ...(c.versions.some((o) => o.value === v.value)
                   ? []
                   : [{ value: v.value, label: v.value, meta: 'Not a listed release' }]),
-                ...c.versions.map((o) => ({ value: o.value, label: o.label ?? o.value })),
+                ...c.versions.map((o) => ({ value: o.value, label: o.label ?? o.value, art: osArt(attr.id) })),
               ]}
               onChange={(value) => set({ value })}
             />
@@ -1451,11 +1509,18 @@ export function AttrControl({
     const atLeast = v.op === 'gte'
     return (
       <span className={`bfp2__expr${atLeast ? ' is-bare' : ''}${atLeast && FLOOR_GLYPH ? ' has-ge' : ''}`}>
-        {atLeast && FLOOR_GLYPH && (
+        {atLeast && FLOOR_GLYPH && (GE_LABEL ? (
+          /* Its words on hover, and for a screen reader (rollout `geLabel`; owner, 10 Dec 2026: "add the label"). */
+          <Tip text="That version or newer">
+            <span className="bfp2__ge" role="img" aria-label="That version or newer">
+              ≥
+            </span>
+          </Tip>
+        ) : (
           <span className="bfp2__ge" aria-hidden>
             ≥
           </span>
-        )}
+        ))}
         {atLeast ? null : (
         /* The operator as one glyph, the way a conditional row states it —
             Figma's prototype panel is the reference. A dropdown reading "is at
@@ -1491,7 +1556,7 @@ export function AttrControl({
               ...(c.versions.some((o) => o.value === v.value)
                 ? []
                 : [{ value: v.value, label: v.value, meta: 'Not a listed release' }]),
-              ...c.versions.map((o) => ({ value: o.value, label: o.label ?? o.value })),
+              ...c.versions.map((o) => ({ value: o.value, label: o.label ?? o.value, art: osArt(attr.id) })),
             ]}
             onChange={(value) => set({ value })}
           />

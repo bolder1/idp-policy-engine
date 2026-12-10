@@ -19,6 +19,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Users,
   UsersRound,
   X,
@@ -29,7 +30,8 @@ import {
 import type { AccessDecision } from '../../data'
 import { DecisionBadge } from '../../decision-badge'
 import { FOCUSABLE } from '../../dialog-chrome'
-import { Badge, Button, SearchBox, Tabs, TipDot } from '../../kit'
+import { placeLabel } from './network-places'
+import { Badge, Button, Note, SearchBox, Tabs, TipDot } from '../../kit'
 import { AppLogo } from '../../logos/AppLogo'
 import { Face } from '../../faces'
 import { Picker, type PickerOption } from '../../picker'
@@ -225,6 +227,9 @@ const FACT: Partial<Record<TokenId, { label: string; icon: LucideIcon }>> = {
 const CONDITIONS: boolean = shows('signInConditions')
 /** Design only (appsFixedNote): a note under the fixed Applications field says it is view only, and why. */
 const APPS_FIXED_NOTE: boolean = shows('appsFixedNote')
+/** Design only (rollout `formNote`): one note for the whole form, its words following what is stated; Additional
+    conditions wears a sliders mark. */
+const FORM_NOTE: boolean = shows('formNote')
 /** Design only (summaryGroups): the Sign-in summary says which groups the person is in, under Person. */
 const SUMMARY_GROUPS: boolean = shows('summaryGroups')
 /** Design only (summaryGroupPills): the person's groups on the name's line, as pills (two, then "+N"). */
@@ -237,7 +242,10 @@ const TRY_COND_ROWS: boolean = TRY_COND_ALL && shows('tryCondRows')
 /* Rows, Direct or Direct + fill, picked in the section's head (Design only, `tryCondLooks`). */
 const TRY_COND_LOOKS = shows('tryCondLooks')
 const LOOK_KEY = 'idp.try-cond-look'
+/* Design only (`tryCondQuickAdd`): version 2, empty first, with a Quick add of the policy's zones and profiles. */
+const TRY_COND_QUICK = shows('tryCondQuickAdd')
 const LOOKS: { value: CondLook; label: string }[] = [
+  ...(TRY_COND_QUICK ? [{ value: 'quick' as const, label: 'Quick add' }] : []),
   { value: 'direct', label: 'Direct' },
   { value: 'fill', label: 'Direct + fill' },
   { value: 'rows', label: 'Rows' },
@@ -279,7 +287,7 @@ export function TryPanel(props: TryPanelProps) {
   const [savedLook, setCondLookState] = useState<CondLook>(readLook)
   /* Picked (owner, 9 Dec 2026: "keep Direct + fill"). The showcase pins it and hides the picker; flipping SHOWCASE
      gives the picker and the saved look back. */
-  const condLook: CondLook = SHOWCASE ? 'fill' : savedLook
+  const condLook: CondLook = SHOWCASE ? (TRY_COND_QUICK ? 'quick' : 'fill') : savedLook
   const setCondLook = (v: CondLook) => {
     setCondLookState(v)
     try {
@@ -359,6 +367,7 @@ export function TryPanel(props: TryPanelProps) {
           </>
         )}
 
+        {FORM_NOTE && ON_DEMAND && TRY_COND_ALL && <FormNote personChosen={!!form.personId} conditions={(form.added?.length ?? 0) > 0} />}
         <PanelSection id="identity" title="Identity" icon={Users}>
           {MULTI_IDENTITY ? (
             <IdentityField
@@ -430,7 +439,7 @@ export function TryPanel(props: TryPanelProps) {
         </PanelSection>
 
         {ON_DEMAND ? (
-          <PanelSection id="where" title={TRY_COND_ALL ? 'Additional conditions' : 'Sign-in conditions'} icon={MapPin} aside={TRY_COND_LOOKS && TRY_COND_ROWS ? SHOWCASE ? undefined : <CondLookPick value={condLook} onChange={setCondLook} /> : TRY_COND_ALL ? undefined : TRY_COND_PICK ? <FillFromRule rules={props.rules} onPatch={onPatch} /> : undefined}>
+          <PanelSection id="where" title={TRY_COND_ALL ? 'Additional conditions' : 'Sign-in conditions'} icon={FORM_NOTE && TRY_COND_ALL ? SlidersHorizontal : MapPin} aside={TRY_COND_LOOKS && TRY_COND_ROWS ? SHOWCASE ? undefined : <CondLookPick value={condLook} onChange={setCondLook} /> : TRY_COND_ALL ? undefined : TRY_COND_PICK ? <FillFromRule rules={props.rules} onPatch={onPatch} /> : undefined}>
             {TRY_COND_LOOKS && TRY_COND_ROWS && condLook !== 'rows' ? (
               <TryCondDirect key={condLook} look={condLook} rows={rows} rules={props.rules} form={form} onPatch={onPatch} />
             ) : TRY_COND_ROWS ? (
@@ -635,7 +644,12 @@ function SignInSummary({
   const memberOf = member ? memberGroupIds(member).map((g) => groups.find((x) => x.id === g)?.name ?? 'A deleted group') : []
   const all = [
     ...facts.map((t) => {
-      const own = tokenValue(t, form, ctx)
+      const own =
+        t === 'from' && (form.alsoAddresses?.length || form.alsoPlaces?.length)
+          ? severalNetworks(form)
+          : t === 'device' && form.alsoDevices?.length
+            ? { text: [form.deviceName ?? 'Device 1', ...form.alsoDevices.map((d) => d.name)].join(', '), unset: false }
+            : tokenValue(t, form, ctx)
       const risk = t === 'device' && withRisk ? form.risk.trim() : ''
       return { key: t, label: FACT[t]?.label ?? TOKEN_LABEL[t], icon: FACT[t]?.icon ?? Globe, text: risk && !own.unset ? `${own.text} · Risk ${risk}` : own.text, unset: own.unset }
     }),
@@ -1473,4 +1487,28 @@ export function WhyPanel({ reduced, slotRef, slide = true }: { reduced: boolean;
       <div ref={slotRef} className="sit-whypanel__slot" />
     </motion.aside>
   )
+}
+
+/* The whole form's note (rollout `formNote`; owner, 10 Dec 2026: "make this a common note in a smart way for the whole
+   form, not part of additional conditions"). What Run needs and what the conditions add, said for where the form is:
+   nobody chosen, a person and nothing more, or conditions stated. */
+function FormNote({ personChosen, conditions }: { personChosen: boolean; conditions: boolean }) {
+  const [title, body] = !personChosen
+    ? ['Choose a person to run', 'The person and the application are all a test needs. Additional conditions are optional: they make the answer exact.']
+    : conditions
+      ? ['Rules read what you stated', "A rule that checks something not stated here reads Can't tell."]
+      : ['Ready to run', "Additional conditions make the answer exact. Without them, a rule that checks a network, device or time reads Can't tell."]
+  return (
+    <Note title={title} as="h4" className="sit-formnote">
+      {body}
+    </Note>
+  )
+}
+
+/* Several IP addresses or places (rollout `multiNetwork`): the summary says every one, as the form holds them, not the
+   first pairing alone; Each sign-in, under it, says what each pairing got. */
+function severalNetworks(form: SignInForm): { text: string; unset: boolean } {
+  const addresses = [form.address, ...(form.alsoAddresses ?? [])].map((a) => a.trim()).filter(Boolean)
+  const places = [form.place, ...(form.alsoPlaces ?? [])].filter((p) => p.kind !== 'from-address').map(placeLabel)
+  return { text: [addresses.join(', '), places.join(', ')].filter(Boolean).join(' · '), unset: addresses.length + places.length === 0 }
 }

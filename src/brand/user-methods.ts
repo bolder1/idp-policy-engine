@@ -30,6 +30,9 @@
    -------------------------------------------------------------------------- */
 
 import { SHEET_FIXES } from './methods'
+import { shows } from './rollout'
+/** Design only (rollout `passkeyTiles`): the authenticators are shown, not picked, so Add device needs no pick. */
+const PASSKEY_VIEW: boolean = shows('passkeyTiles')
 
 /** What the inline form on a method's card asks for. */
 export type EnrolKind =
@@ -309,7 +312,7 @@ export function enrolIssue(kind: EnrolKind, draft: Record<string, string>, quest
     case 'authenticator':
       return v('code').length === 6 ? null : blank('code')
     case 'passkey':
-      return v('device') ? null : blank('device')
+      return PASSKEY_VIEW || v('device') ? null : blank('device')
     case 'grid': {
       if (v('tiles').split(',').filter(Boolean).length < grid.picks) return blank('tiles')
       if (!v('sequence')) return blank('sequence')

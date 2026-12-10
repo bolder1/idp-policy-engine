@@ -4,6 +4,11 @@ import { memberGroupIds, type Audience, type Group, type User } from '../../data
 import { Face } from '../../faces'
 import { Badge } from '../../kit'
 import { Picker, type PickerOption } from '../../picker'
+import { shows } from '../../rollout'
+
+/* Design only (rollout `personPickBlank`; owner, 9 Dec 2026: "while [I] go inside this, focus on search, but by default
+   [no row lit]; make it empty"): the person list opens with the search taking the keys and no row lit. */
+const PICK_BLANK: boolean = shows('personPickBlank')
 import { GROUP_PREFIX, groupNamesOf, memberOf, personPickerOptions } from './sign-in-card'
 
 /* -----------------------------------------------------------------------------
@@ -110,6 +115,7 @@ export function IdentityFieldSingle({
             label={WORD[held].choose}
             width="fill"
             searchable
+            startBlank={PICK_BLANK}
             value={held === 'group' ? (asGroup ? `${GROUP_PREFIX}${asGroup}` : null) : personId}
             options={options}
             placeholder={WORD[held].choose}

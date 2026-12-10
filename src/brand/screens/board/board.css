@@ -4353,3 +4353,115 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
    as they are when they stand alone. */
 .bb__setup .bb__setup__body { display: flex; flex-direction: column; gap: var(--space-5); }
 .bb__setup .bb__setup__body > * { margin-top: 0; margin-bottom: 0; }
+
+/* Test mode said loudly (rollout `testModeLoud`, Design only; owner, 9 Dec 2026: "easy to miss… make something more
+   evident"). The canvas takes a blue frame and a light blue wash while the test is open, drawn in with one pulse, and
+   the banner sits at its top. Reduced motion: the frame is simply there. */
+.bb.is-test-loud > .bb__stage {
+  background-color: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+  box-shadow: inset 0 0 0 var(--bw-thick) var(--accent-soft-border);
+  animation: bb-test-frame 900ms ease-out both;
+}
+@keyframes bb-test-frame {
+  0% { box-shadow: inset 0 0 0 0 transparent; background-color: transparent; }
+  35% { box-shadow: inset 0 0 0 calc(3 * var(--bw-thick)) var(--accent-soft-border); }
+  100% { box-shadow: inset 0 0 0 var(--bw-thick) var(--accent-soft-border); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb.is-test-loud > .bb__stage { animation: none; }
+}
+.bb.is-test-loud > .bb__testflag { bottom: auto; top: var(--space-5); }
+/* Bolder (owner, 9 Dec 2026: "make it better, bolder, bigger and prominent", then "why don't you use the gradient
+   border here"): Test sign-in's blue-to-orange ring round a soft blue face, the control height, bold words; the ring
+   turns slowly while the test is open. Reduced motion: still. */
+.bb__testflag__pill.is-loud {
+  height: var(--ctl-height-sm);
+  gap: var(--space-3);
+  padding-inline: var(--space-4) var(--space-5);
+  border: var(--bw-thick) solid transparent; border-radius: var(--radius-md);
+  background:
+    linear-gradient(135deg, var(--accent-soft), var(--surface-raised) 85%) padding-box,
+    conic-gradient(from var(--bbt-ring), var(--accent), var(--accent-soft-border), var(--brand), var(--accent-soft-border), var(--accent)) border-box;
+  color: var(--accent-strong);
+  font-size: var(--fs-md);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: bb-testflag-turn 4s linear infinite;
+}
+@keyframes bb-testflag-turn { to { --bbt-ring: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .bb__testflag__pill.is-loud { animation: none; } }
+.bb__testflag__pill.is-loud strong { font-weight: var(--fw-bold); }
+.bb__testflag__pill.is-loud .bb__testflag__sub { color: var(--text-secondary); border-left-color: var(--accent-soft-border); }
+/* One blue face, end to end (rollout `testFlagBlue`; owner, 10 Dec 2026: "make the whole background blue, half gray
+   looks weird"); the words after the rule in the same blue family. */
+.bb__testflag__pill.is-loud.is-allblue {
+  background:
+    linear-gradient(var(--accent-soft), var(--accent-soft)) padding-box,
+    conic-gradient(from var(--bbt-ring), var(--accent), var(--accent-soft-border), var(--brand), var(--accent-soft-border), var(--accent)) border-box;
+}
+.bb__testflag__pill.is-loud.is-allblue .bb__testflag__sub { color: var(--accent-strong); font-weight: var(--fw-medium); }
+
+/* Test sign-in, ringed (rollout `testButtonRing`, Design only; owner, 9 Dec 2026: "the test sign-in button can be like
+   the add condition [button]"): the run's blue-to-orange ring round its face, the ring turning half way and a sheen
+   crossing it on hover, a press that settles. Not orange filled: Activate keeps the view's one orange button. Held
+   (a rule unsaved) it is the plain button. Reduced motion: no turn, no sheen. */
+@property --bbt-ring { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.bbtop__try.is-ring > .bx-btn:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']) {
+  position: relative; isolation: isolate; overflow: hidden;
+  border: var(--bw-thick) solid transparent; border-radius: var(--radius-md);
+  background:
+    linear-gradient(135deg, var(--accent-soft), var(--surface-raised) 85%) padding-box,
+    conic-gradient(from var(--bbt-ring), var(--accent), var(--accent-soft-border), var(--brand), var(--accent-soft-border), var(--accent)) border-box;
+  color: var(--accent-strong); font-weight: var(--fw-bold);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 20%, transparent);
+  transition: --bbt-ring 900ms ease-out, box-shadow 200ms ease-out, scale 120ms ease-out;
+}
+.bbtop__try.is-ring > .bx-btn:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true'])::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent-soft) 90%, transparent) 50%, transparent 70%);
+  translate: -110% 0; transition: translate 700ms ease-out;
+}
+.bbtop__try.is-ring > .bx-btn:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):hover {
+  animation: bb-testflag-turn 1.8s linear infinite, bbt-glow 1.8s ease-in-out infinite;
+}
+@keyframes bbt-glow {
+  0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent); }
+  50% { box-shadow: 0 0 22px color-mix(in srgb, var(--brand) 30%, transparent); }
+}
+.bbtop__try.is-ring > .bx-btn:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):hover::after { translate: 110% 0; }
+.bbtop__try.is-ring > .bx-btn:not(:disabled):not([aria-disabled='true']):active { scale: 0.97; }
+@media (prefers-reduced-motion: reduce) { .bbtop__try.is-ring > .bx-btn:hover { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .bbtop__try.is-ring > .bx-btn, .bbtop__try.is-ring > .bx-btn::after { transition: none; }
+  .bbtop__try.is-ring > .bx-btn:hover::after { translate: -110% 0; }
+}
+
+/* Test sign-in on the start line (rollout `testCardOnCanvas`, Design only): beside "A sign-in arrives at …", the pill
+   and the button one row, centred where the pill was. The button wears Test sign-in's turning ring; its mark is a
+   route a sign-in runs to a tick. Selection blues; no orange fill. */
+.bb__startrow { display: flex; align-items: center; gap: var(--space-3); align-self: flex-start; }
+.bb__stage.is-centre .bb__startrow { align-self: center; }
+.bb__startrow > .bb__start { align-self: auto; }
+.bbst { display: inline-flex; }
+.bbst__go {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  height: var(--ctl-height-sm); padding-inline: var(--space-3) var(--space-4);
+  border: var(--bw-thick) solid transparent; border-radius: var(--radius-full);
+  background:
+    linear-gradient(var(--surface-raised), var(--surface-raised)) padding-box,
+    conic-gradient(from var(--bbt-ring), var(--accent), var(--accent-soft-border), var(--brand), var(--accent-soft-border), var(--accent)) border-box;
+  color: var(--accent-strong); font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 14%, transparent);
+  animation: bb-testflag-turn 5s linear infinite;
+  transition: box-shadow 200ms ease-out, scale 120ms ease-out;
+}
+.bbst__go:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 24%, transparent); }
+.bbst__go:active { scale: 0.97; }
+.bbst__go:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: var(--bw-thick); }
+.bbst__go[aria-disabled='true'] { animation: none; opacity: var(--disabled-opacity); cursor: not-allowed; }
+.bbst__mark { flex: none; display: block; }
+.bbst__line { stroke: var(--accent-soft-border); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 2 2.5; }
+.bbst__from, .bbst__dot { fill: var(--accent); }
+.bbst__to { fill: var(--accent-strong); }
+.bbst__tick { fill: none; stroke: var(--surface-raised); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .bbst__go { animation: none; transition: none; } }

@@ -406,6 +406,43 @@ Owner's brief, 13 Oct: a second policy type that acts after sign-in, during the 
   4. Post sign-in on an unsaved application.
   5. Hide the Advanced, Sign-in options, Attributes and Metadata tabs behind a flag? (Asked 13 Oct: "don't need all forms.")
 
+## 10 Dec 2026: Test sign-in, Additional conditions and passkeys (temporary account, Design only)
+
+Built on a temporary account and committed to `main` in one commit, not pushed: push it from the usual account. Every
+item is a `ROLLOUT` entry set to `['design']` (`src/brand/rollout.ts`, search the entry name).
+
+- Moved to every line before this round, on the owner's picks: osMarkInPicker, healthAddRemove, healthCheckIcons,
+  profilePeekAccordion, runGlow, testButtonRing, previewBanner, changeClearsRun, runPillsSaid, personPickBlank,
+  tryCondQuickAdd, testOnSavedRules, testModeLoud.
+- Device profiles: `healthFixedChecks` (no Add / Remove on Windows' fixed checks), `healthLockLook` (locks at the row end,
+  as Trusted device draws them), `geLabel` (the ≥ says "That version or newer").
+- Test mode: `runInTestFlag` (the rule being read sits in the Test mode tag; the start line is a static one-liner),
+  `testFlagBlue` (the tag one blue face). `testCardOnCanvas` is OFF (`[]`): the owner asked for Test sign-in back in the
+  bar; the start-line button is kept in `StartTest.tsx`.
+- Seed: `stressSeed` adds "Stress test, 20 rules" (`src/brand/stress-seed.ts`) to the policy table.
+- Additional conditions (`try-cond-direct.tsx`): `zoneSourceIcons`, `sourcePicked` (From zones / From profiles say what is
+  picked), `formNote` (one note for the whole form; the section's icon is sliders), `condsOpen` (no empty state, the
+  parts listed from the start), `runWithoutConds` (superseded by `formNote`).
+- Several values: `multiNetwork` (IP and Location take pills), `multiDevice` (From profiles is an accordion that picks
+  several; each profile, or Add device, is its own device form), `networkApart` (a range or CIDR, from a zone or typed,
+  adds one address inside it, tagged and editable, checked against the range; each IP pill says its looked-up place;
+  each IP and each location is its own sign-in, never crossed; a zone's head ticks the whole zone; duplicates and bad
+  input are refused). Run tests each value; at most 12 sign-ins (`use-basic-form.ts` `pairingsOf`).
+- Results: `variantsCompact` (`RunVariants.tsx`): "Sign-in 2 of 5", back / forward and a dropdown grouped by IP
+  addresses / Locations / Devices.
+- Play sign-in: `playOwnLook` (a soft blue pill with a play badge, not Test sign-in's ring).
+- Passkeys (`user-config.tsx`): `passkeyTiles` (view-only icon tiles in the console's words; Add device opens the
+  console's form in the card; Proceed lists the device in a table with Remove).
+
+Open, asked by the owner as this round ended (not built):
+- Keep zones organised so zones, IPs and locations read apart; manage a zone's IP range inside the form; treat an IP
+  apart from a location even when the IP carries a place (today the pill shows the looked-up place and the IP runs
+  alone, never crossed with a stated location).
+- The single result card is right; showing several results is still not clear enough. Rethink the multi-result view.
+
+Checks at commit: tsc 0, oxlint 27, the sign-in / board / testing suites pass but for `tree-complete` and `aruna-door`
+(failing on main before this round); build passes.
+
 ## House rules
 
 These are the owner's rulings, and the details are in `docs/memory/`.

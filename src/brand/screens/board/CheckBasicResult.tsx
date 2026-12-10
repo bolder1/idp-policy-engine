@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, ListOrdered, LogIn, MessageSquareText, MonitorSmartphone, Pencil, RotateCcw, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, MonitorPlay, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, ListOrdered, LogIn, MessageSquareText, MonitorSmartphone, Pencil, Play, RotateCcw, X, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useMemo, useState, type ReactNode } from 'react'
 
@@ -10,7 +10,7 @@ import { WhatTheySee } from '../testing/WhatTheySee'
 import { stepLabel, type SignInScreens } from '../testing/screens-of'
 import '../sign-in-tests/inspect.css'
 import { CANT_TELL, DECISION_WORDS } from '../../decision-words'
-import { Badge, Button, TipDot } from '../../kit'
+import { Badge, Button, Modal, TipDot } from '../../kit'
 import { useBrand } from '../../store'
 import { SIMULATOR_DOOR } from '../sign-in-tests/names'
 import { DIFFERS_WORD } from '../sign-in-tests/sim-compare'
@@ -61,6 +61,11 @@ const WHY_TITLE: Record<BasicWhyKind, string> = { reason: 'Reason', asked: 'Aske
 /** The result's look on Design (rollout.ts `checkPanelLook`, owner 7 Dec 2026): the Sign-in simulator's panel grammar — a
     neutral sign-in card, the badge its one colour, What <name> sees played, neutral rules, a quiet entrance. Read once. */
 const PANEL_LOOK = shows('checkPanelLook')
+/* Design only (rollout `previewBanner`; owner, 9 Dec 2026: "this can be added as a cool banner with a glow button,
+   sign-in preview, which opens in a pop-up and shows them"): the fold becomes a banner, the screens open in a dialog. */
+const PREVIEW_BANNER: boolean = shows('previewBanner')
+/** Design only (rollout `playOwnLook`): Play sign-in in its own look, not Test sign-in's ring. */
+const PLAY_OWN: boolean = shows('playOwnLook')
 /* The door to the Sign-in simulator waits for the phase that launches the full simulation (owner 7 Dec 2026). */
 const DOOR_LATER = shows('checkPanelNoDoor')
 
@@ -303,6 +308,43 @@ function groupsOf(rows: readonly BasicRule[], who: string): RuleGroup[] {
     else out.push({ rules: [r], line })
   }
   return out
+}
+
+/** Sign-in preview as a banner (rollout `previewBanner`): the noun and a line beside a ringed button; the screens open
+    in a dialog, at full size. Shared by both result panels. */
+export function PreviewBanner({ screens, appId, reduced }: { screens: readonly SignInScreens[]; appId: string; reduced: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <motion.section className="bbchk-seebanner" aria-labelledby="bbchk-seebanner-t" variants={reduced ? undefined : sectionV}>
+      <span className="bbchk-seebanner__mk" aria-hidden>
+        <MonitorSmartphone size={18} strokeWidth={1.8} />
+      </span>
+      <span className="bbchk-seebanner__text">
+        <strong id="bbchk-seebanner-t">Sign-in preview</strong>
+        <span>The pages this sign-in shows</span>
+      </span>
+      {PLAY_OWN ? (
+        /* Its own look (owner, 10 Dec 2026: "something different from the Test sign-in"): a soft blue pill led by a
+           round play badge, no ring; the badge nudges forward on hover. */
+        <button type="button" className="bbchk-seebanner__play" onClick={() => setOpen(true)}>
+          <span className="bbchk-seebanner__badge" aria-hidden>
+            <Play size={11} strokeWidth={2.4} fill="currentColor" />
+          </span>
+          Play sign-in
+        </button>
+      ) : (
+      <button type="button" className="bbchk-seebanner__go" onClick={() => setOpen(true)}>
+        <MonitorPlay size={14} strokeWidth={2} aria-hidden />
+        Play sign-in
+      </button>
+      )}
+      <Modal open={open} onClose={() => setOpen(false)} title="Sign-in preview" width={680}>
+        <div className="insp__see bbchk-seemodal">
+          <WhatTheySee screens={screens} appId={appId} collapsible={false} />
+        </div>
+      </Modal>
+    </motion.section>
+  )
 }
 
 /** A section in the rule panel's grammar: the mark and the noun, an optional ⓘ, the body set in against the guide
@@ -549,7 +591,8 @@ function ResultLook({ result, stale, onRunAgain }: CheckBasicResultProps) {
         </LookSec>
       )}
 
-      {hasSee && (
+      {hasSee && PREVIEW_BANNER && <PreviewBanner screens={screens} appId={see.appId} reduced={reduced} />}
+      {hasSee && !PREVIEW_BANNER && (
         <LookSec
           id="see"
           icon={MonitorSmartphone}

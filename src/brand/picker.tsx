@@ -90,6 +90,7 @@ export function Picker({
   icon: Ico,
   noun = 'options',
   listClassName,
+  startBlank = false,
 }: {
   value: string | string[] | null
   options: PickerOption[]
@@ -132,6 +133,8 @@ export function Picker({
   noun?: string
   /** A class on the option list, for a page that styles its lists (the popup is in a portal, outside the page). */
   listClassName?: string
+  /** Opens with no row lit and the search field taking the keys: the first arrow or letter starts the choosing. */
+  startBlank?: boolean
 }) {
   const [open, setOpen] = useState(autoOpen)
   const [q, setQ] = useState('')
@@ -226,6 +229,7 @@ export function Picker({
       setQ('')
       return
     }
+    if (startBlank) setCursor(-1)
     place()
     /* `capture: true` so a scroll inside any container moves it, not just the
        window. That is the half of the fix that keeps it attached to its row —
@@ -248,7 +252,7 @@ export function Picker({
       window.removeEventListener('resize', place)
       document.removeEventListener('mousedown', onDown)
     }
-  }, [open, place])
+  }, [open, place, startBlank])
 
   // Re-measure when a search changes the popup's height under it.
   useEffect(() => {
@@ -270,7 +274,7 @@ export function Picker({
 
   const step = (d: number) => {
     if (usable.length === 0) return
-    setCursor((c) => (c + d + usable.length) % usable.length)
+    setCursor((c) => (c < 0 ? (d > 0 ? 0 : usable.length - 1) : (c + d + usable.length) % usable.length))
   }
 
   const onKey = (e: React.KeyboardEvent) => {

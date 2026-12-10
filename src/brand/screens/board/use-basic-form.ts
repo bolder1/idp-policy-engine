@@ -21,7 +21,10 @@ import { useSimEnv } from '../sim-env'
 import { boundariesOf } from '../testing/boundaries'
 import { rowsRead } from '../testing/rows-read'
 import { useTestingSession } from '../testing/session-state'
-import { todayIn, type FormField, type SignInForm } from '../testing/sign-in-form'
+import { factsOf, todayIn, type FormField, type FormPlace, type SignInForm } from '../testing/sign-in-form'
+import { deviceFactsOf, placeSummary, withDevice } from '../testing/sign-in-fields'
+import { ipPlaceWord } from '../sign-in-tests/network-places'
+import { shows } from '../../rollout'
 import { boardScope, tokenDomId, type TokenId } from '../testing/sign-in-sentence'
 import { basicCheckRun, basicColumn, type BasicRun } from './check-basic'
 import type { BasicKept } from './CheckBasicPanel'
@@ -43,6 +46,57 @@ import { useTestPhase } from './test-phase'
 export interface FormRan extends BasicRun {
   form: SignInForm
   identity: IdentityValue | null
+  /** Several IP addresses or places (rollout `multiNetwork`): one run for each pairing, this one first. */
+  variants?: readonly FormRan[]
+  /** The pairing this run is of: "203.0.113.10 · Pune, India". */
+  label?: string
+  /** Its kind in Run's list (rollout `networkApart`): IP addresses, Locations or Devices. */
+  group?: string
+}
+
+/** Design only (rollout `multiNetwork`): several IP addresses and places, one run per pairing. */
+const MULTI: boolean = shows('multiNetwork')
+/** Design only (rollout `multiDevice`): each device in Device health is tested too. */
+const MULTI_DEV: boolean = shows('multiDevice')
+/** Design only (rollout `networkApart`): each IP and each location its own sign-in, never crossed. */
+const APART: boolean = shows('networkApart')
+/** More pairings than this and only the first are run: a test, not a sweep. */
+export const MAX_PAIRINGS = 12
+
+/** Every IP address with every place, the form's own first; just the form when it states one of each. */
+export function pairingsOf(form: SignInForm): SignInForm[] {
+  const addresses = [form.address, ...(form.alsoAddresses ?? [])].filter((a, i) => i === 0 || a.trim() !== '')
+  const places: FormPlace[] = [form.place, ...(form.alsoPlaces ?? [])]
+  /* Each device (rollout `multiDevice`), the others taking the first's registration answers: Trusted device is one
+     set of answers for the sign-in, not one per device. */
+  const reg = deviceFactsOf(form.device)
+  const devices = [
+    { name: form.deviceName ?? 'Device 1', device: form.device },
+    ...(MULTI_DEV ? form.alsoDevices ?? [] : []).map((d) => ({
+      name: d.name,
+      device: reg.registeredToPerson === undefined && reg.registeredCount === undefined ? d.device : withDevice({ ...deviceFactsOf(d.device), registeredToPerson: reg.registeredToPerson, registeredCount: reg.registeredCount }),
+    })),
+  ]
+  const out: SignInForm[] = []
+  if (APART) {
+    /* Each IP address alone, its place from its lookup; each location alone, with no address. Never crossed (owner,
+       10 Dec 2026: "only show results based on IPs and locations, don't mix and add both together"). */
+    const ips = addresses.filter((a) => a.trim() !== '')
+    const stated = places.filter((p) => p.kind !== 'from-address')
+    const nets = [
+      ...ips.map((address) => ({ address, place: { kind: 'from-address' } as FormPlace })),
+      ...stated.map((place) => ({ address: '', place })),
+    ]
+    for (const n of nets.length ? nets : [{ address: form.address, place: form.place }])
+      for (const d of devices)
+        out.push({ ...form, address: n.address, addressSource: n.address === form.address ? form.addressSource : 'stated', place: n.place, device: d.device, deviceName: d.name, alsoAddresses: undefined, alsoPlaces: undefined, alsoDevices: undefined, addressRanges: undefined })
+    return out.slice(0, MAX_PAIRINGS)
+  }
+  for (const address of addresses)
+    for (const place of places)
+      for (const d of devices)
+        out.push({ ...form, address, addressSource: address === form.address ? form.addressSource : 'stated', place, device: d.device, deviceName: d.name, alsoAddresses: undefined, alsoPlaces: undefined, alsoDevices: undefined })
+  return out.slice(0, MAX_PAIRINGS)
 }
 
 /** The props the hook hands TryPanel: everything but its title, its X and a result. */
@@ -116,11 +170,34 @@ export function useBasicForm(saved: Policy | undefined, draft: Policy, kept: Mut
       focusRow(issueToken(found))
       return null
     }
-    const f = forRun(form, rows)
-    const made = basicCheckRun(saved, draft, f, { policies, zones, env, users, groups, methods, defaultMethodId, ctx: { people: users, apps, zones, rows }, definite: testPhase === 1 })
+    const runOf = (one: SignInForm): FormRan => {
+      const f = forRun(one, rows)
+      const made = basicCheckRun(saved, draft, f, { policies, zones, env, users, groups, methods, defaultMethodId, ctx: { people: users, apps, zones, rows }, definite: testPhase === 1 })
+      return { ...made, form: f, identity }
+    }
     setSubmitted(false)
     setRanOnce(true)
-    return { ...made, form: f, identity }
+    const pairs = MULTI ? pairingsOf(form) : [form]
+    if (pairs.length < 2) return runOf(form)
+    const several = MULTI_DEV && (form.alsoDevices?.length ?? 0) > 0
+    const variants = pairs.map((one) => {
+      const r = runOf(one)
+      if (APART) {
+        /* Named by kind: an address with its looked-up place, a location by name, a device by its name. */
+        const isIp = one.address.trim() !== '' && one.place.kind === 'from-address'
+        const isPlace = one.place.kind !== 'from-address'
+        const net = isIp ? one.address.trim() : isPlace ? placeSummary(one, factsOf(one, zones).facts) : null
+        const range = isIp ? form.addressRanges?.[one.address.trim()] : undefined
+        return {
+          ...r,
+          label: [net, range ? `from ${range}` : null, isIp ? ipPlaceWord(placeSummary(one, factsOf(one, zones).facts)) : null, several ? one.deviceName : null].filter(Boolean).join(' · ') || 'This sign-in',
+          group: isIp ? 'IP addresses' : isPlace ? 'Locations' : 'Devices',
+        }
+      }
+      const where = one.place.kind === 'from-address' ? placeSummary(one, factsOf(one, zones).facts).replace(/^From IP address( · )?/, '') : placeSummary(one, factsOf(one, zones).facts)
+      return { ...r, label: [one.address.trim() || ((form.alsoAddresses?.length ?? 0) > 0 ? 'No IP address' : null), where, several ? one.deviceName : null].filter(Boolean).join(' · ') || 'This sign-in' }
+    })
+    return { ...variants[0], variants }
   }
 
   const patch = (p: Partial<SignInForm>, field: FormField) => {

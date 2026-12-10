@@ -47,15 +47,14 @@ function html(personName: string, stale = false, patch: (r: BasicResult) => Basi
 describe('the v1 result, Design look', () => {
   const { result, out } = html('Anita')
 
-  /* What they see is optional (owner 7 Dec 2026: "on click can expand or remove"): it starts folded, its heading a
-     button that opens it; the preview is drawn only once it is open. */
-  it('starts What Anita sees folded: the heading is the button, the preview not drawn', () => {
-    const shut = html('Anita', false, (r) => r, false).out
-    expect(shut).toMatch(/<h3 id="bbchk-look-see"><button type="button" class="bbchk-look__fold" aria-expanded="false" aria-controls="bbchk-look-see-body">/)
-    expect(shut).toContain('bbchk-look__seesec is-folded')
-    expect(shut).not.toContain('tplay')
-    expect(shut).not.toContain('About Sign-in preview')
-    expect(out).toContain('aria-expanded="true"')
+  /* What they see is a banner on Design (rollout `previewBanner`, owner 9 Dec 2026: "a cool banner with a glow button…
+     which opens in a pop-up"): the banner's button opens the screens in a dialog; nothing plays inline. */
+  it('offers Sign-in preview as a banner: Play sign-in opens a dialog, nothing played inline', () => {
+    expect(out).toContain('<section class="bbchk-seebanner" aria-labelledby="bbchk-seebanner-t"')
+    expect(out).toContain('<strong id="bbchk-seebanner-t">Sign-in preview</strong>')
+    expect(out).toMatch(/<button type="button" class="bbchk-seebanner__(go|play)">[\s\S]*?Play sign-in<\/button>/)
+    expect(out).not.toContain('bbchk-look__seesec')
+    expect(out).not.toContain('tplay')
   })
   const decided = result.rules.find((r) => r.state === 'decided')!
 
@@ -65,11 +64,11 @@ describe('the v1 result, Design look', () => {
     expect(result.see.who.startsWith('Anita')).toBe(true)
   })
 
-  it("draws three sections in the rule panel's grammar: Result, Rules, What Anita sees, each a brand mark and a noun", () => {
+  it("draws two sections in the rule panel's grammar, Result and Rules, each a brand mark and a noun, then the banner", () => {
     const heads = [...out.matchAll(/<h3 id="bbchk-look-([a-z]+)">(?:<button[^>]*>)?<svg[^>]*class="lucide lucide-([a-z-]+)/g)].map((m) => `${m[1]}:${m[2]}`)
-    expect(heads).toEqual(['result:log-in', 'rules:list-ordered', 'see:monitor-smartphone'])
-    expect((out.match(/class="bb__sec bbchk-look__sec /g) ?? []).length).toBe(3)
-    expect((out.match(/class="bb__sec__body/g) ?? []).length).toBe(3)
+    expect(heads).toEqual(['result:log-in', 'rules:list-ordered'])
+    expect((out.match(/class="bb__sec bbchk-look__sec /g) ?? []).length).toBe(2)
+    expect((out.match(/class="bb__sec__body/g) ?? []).length).toBe(2)
     expect(out).toContain('>Sign-in preview<')
   })
 
@@ -120,11 +119,8 @@ describe('the v1 result, Design look', () => {
     expect((out.match(/not reached/g) ?? []).length).toBe(1)
   })
 
-  it('plays what Anita sees last, compact, the approximation on the heading', () => {
-    expect(out.indexOf('bbchk-look__rulesec')).toBeLessThan(out.indexOf('bbchk-look__seesec'))
-    expect(out).toContain('About Sign-in preview')
-    expect(out).toContain('insp__see bbchk-look__see')
-    expect(out).toContain('tplay is-compact')
+  it('puts the preview banner last, after the rules', () => {
+    expect(out.indexOf('bbchk-look__rulesec')).toBeLessThan(out.indexOf('bbchk-seebanner'))
     expect(out).not.toContain('Asked for')
   })
 
@@ -171,12 +167,12 @@ describe('the v1 result, Design look, a refusal with no policy on the applicatio
     expect((out.match(new RegExp(result.see.who, 'g')) ?? []).length).toBe(3)
   })
 
-  it('keeps the three parts: the note where the rules would be, and the default deny page played', () => {
+  it('keeps the parts: the note where the rules would be, and the preview banner for the default deny page', () => {
     const heads = [...out.matchAll(/<h3 id="bbchk-look-([a-z]+)"/g)].map((m) => m[1])
-    expect(heads).toEqual(['result', 'rules', 'see'])
+    expect(heads).toEqual(['result', 'rules'])
     expect(out).toContain('<p class="bbchk-look__note">Anita is not in this policy</p>')
     expect(out).toContain('>Sign-in preview<')
-    expect(out).toContain('Access denied')
+    expect(out).toContain('bbchk-seebanner')
     expect(out).not.toMatch(/log ?in/i)
   })
 })

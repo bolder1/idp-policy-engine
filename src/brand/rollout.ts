@@ -121,10 +121,131 @@ export const ROLLOUT = {
    *  name, who reports it) with the requirement at the end; every check is its own row, and ticking one that needs
    *  another ticks that one too. screens/device-profile-wizard.tsx, device-health-v2-checks.tsx, device-profile-wizard.css. Every line on the owner's word (9 Dec push). */
   profilesAlike: ALL,
-  /** 9 Dec 2026, owner: the same 70/30 on a trusted device profile's own page, which the wizard pass missed ("we forgot
-   *  to manage the 70 30 part"). Basic details and Signals: the form or the signals 70%, the note 30%; one column where
-   *  `.bz7__cols` folds. screens/DeviceFingerprintV2.tsx, device-fingerprint-v2.css. Every line on the owner's word. */
-  trustedDeviceWide: ALL,
+  /** 9 Dec 2026, owner, on a profile's own page (trusted device and device health): not 70/30 ("it doesn't fit for both
+   *  of them"); "make things as consistent as you can for both… all the list items are important, so prioritize that".
+   *  Then "why not use the same as we have in create… same to same": the wizard's own grid (`.bdpw__cols.is-wide`), the
+   *  form or list 70% and filling it, the note 30%. One column where `.bz7__cols` folds. screens/DeviceFingerprintV2.tsx, device-fingerprint-v2.css. Every
+   *  line on the owner's word. */
+  profilePagesFit: ALL,
+  /** 9 Dec 2026, owner, on a device health check list: the OS version check's icon "generic based on os version", and
+   *  the OS's own logo "here" in its version dropdown. The row shows a phone (Android, iOS), a monitor (Windows) or a
+   *  laptop (macOS); the version picker shows the OS logo before the release. screens/device-health-v2-checks.tsx,
+   *  device-profile-parts.tsx. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  osMarkInPicker: ALL,
+  /** 9 Dec 2026, owner, on the two profile pages: the trusted device's Signals as they were ("change it to the old way"),
+   *  and the health page's Checks "the same": "I'm talking about the add and remove things… those should be in both
+   *  details parts". A health profile lists the checks it holds, Add checks opens the drawer with its platform's checks,
+   *  and each row has its Remove, as a trusted device's Signals do. Supersedes the ticked list of `healthProfilePage` on
+   *  this line. screens/DeviceFingerprintV2.tsx. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  healthAddRemove: ALL,
+  /** 9 Dec 2026, owner, on a health profile's checks and its Edit checks drawer, all one shield: "why change icons… we
+   *  don't have category here, so [they] can have different icons". Each check wears the glyph its ticked list gave it:
+   *  root and jailbreak a crossed shield, emulator a phone and screen, debugger a bug, screen lock a lock, biometrics a
+   *  fingerprint (a face on an iPhone), attestation a badge or package, OS version the platform's device.
+   *  screens/device-profile-parts.tsx `CheckMark`. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  healthCheckIcons: ALL,
+  /** 10 Dec 2026, owner, on a Windows health profile holding its one check (OS version): "here we don't want this add
+   *  [and] remove, cause we have one only". A health profile shows no Add checks once its platform has nothing left to
+   *  add, and no Remove on its last check (an empty health profile cannot be saved). screens/device-profile-parts.tsx
+   *  `ChosenList`. */
+  healthFixedChecks: ['design'],
+  /** 10 Dec 2026, owner, on a version floor's "≥": "add the label as well". The mark says its words on hover: That
+   *  version or newer. screens/device-profile-parts.tsx. */
+  geLabel: ['design'],
+  /** 10 Dec 2026, owner, on a health profile's checks with a set answer (rooted, emulator, debugger): "change this like
+   *  trusted device, since we have some locked options… things should be consistent". The answer is a dimmed field and the
+   *  lock stands at the row's end, in the list's lock column, as a trusted device's always-on signal does.
+   *  screens/device-health-v2-checks.tsx, device-profile-wizard.tsx `InlineRow`. */
+  healthLockLook: ['design'],
+  /** 10 Dec 2026, owner, on Test sign-in's run: "instead of using the heading to show which rule is testing, add this to
+   *  the Test mode button… and make the top head static and one line". The Test mode tag says what the run is doing
+   *  (Starting, Reading rule 4, Rule 4 decided); the canvas's head is the sign-in, one line, unchanging.
+   *  screens/board/run-line.ts, BoardCheckRun.tsx, BoardBuilder.tsx. */
+  runInTestFlag: ['design'],
+  /** 10 Dec 2026, owner, after the 20-rule policy built to test Test sign-in: "add that stress rule permanently inside the
+   *  table". Seeded as a draft on Trello and BambooHR, with the data sweep (it names the sweep's zones and profiles).
+   *  stress-seed.ts, showcase-seed.ts. */
+  stressSeed: ['design'],
+  /** 10 Dec 2026, owner, on Test sign-in's From zones list: "here can add icons". Each zone has an icon for what it
+   *  holds (addresses, countries, cities, or both). screens/sign-in-tests/try-cond-direct.tsx `zoneIconOf`. */
+  zoneSourceIcons: ['design'],
+  /** 10 Dec 2026, owner, on Additional conditions' empty state: "add a note… the run is still possible, these are for a
+   *  more defined answer". screens/sign-in-tests/try-cond-direct.tsx. */
+  runWithoutConds: ['design'],
+  /** 10 Dec 2026, owner, on the bar's Test sign-in: "move this Test sign-in button inside the canvas and add a beautiful
+   *  way to highlight it, like we did for Play sign-in, a card or something with an animated SVG". A card in the canvas's
+   *  top-left corner, a sign-in walking down three rules to the one that decides; the bar's button goes.
+   *  screens/board/TestCanvasCard.tsx, BoardBuilder.tsx, BoardBar.tsx. */
+  /* Off, 10 Dec 2026 (owner: "revert this, give me the button in the top bar as we used to have"). Kept, not deleted:
+     the start-line button is StartTest.tsx. */
+  testCardOnCanvas: [],
+  /** 10 Dec 2026, owner, on Test sign-in's Network: "you can add pills inside it, multiple… remove From IP address from
+   *  the list and make it multiselect like zones as well". Several IP addresses and places; Run tests each pairing, the
+   *  canvas plays the first and the result lists each, to open. screens/board/use-basic-form.ts `pairingsOf`,
+   *  BoardCheck.tsx, sign-in-tests/try-cond-direct.tsx. */
+  multiNetwork: ['design'],
+  /** 10 Dec 2026, owner, on From zones: "while selecting something inside it's still same, can't tell is it selected or
+   *  not". The button says what is picked and is tinted while it is. sign-in-tests/try-cond-direct.tsx `SourcePick`. */
+  sourcePicked: ['design'],
+  /** 10 Dec 2026, owner, on the Test mode tag: "why don't make the whole background blue, half gray looks weird".
+   *  screens/board/BoardBuilder.tsx, board.css `.is-allblue`. */
+  testFlagBlue: ['design'],
+  /** 10 Dec 2026, owner, on the run-without-conditions note: "make this a common note in a smart way for the whole
+   *  form, not part of additional conditions", and on the section's pin: "change the icon". One note at the form's top,
+   *  its words following what the form states; Additional conditions wears a sliders mark. sign-in-tests/TryPanel.tsx. */
+  formNote: ['design'],
+  /** 10 Dec 2026, owner, on Play sign-in: "add something else for this button, something different from the test sign
+   *  in". board/CheckBasicResult.tsx `PreviewBanner`, check-on-board.css. */
+  playOwnLook: ['design'],
+  /** 9 Dec 2026, owner: "just like while hover we can see the whole zones beautifully, create the same for device health
+   *  and trusted device while hover in the left cards". A device profile condition's peek is the zone peek's accordion: one
+   *  fold per profile, its platform logo and name in the head, its checks with their icons and values inside, the risk
+   *  under them, and Before this rule after. screens/board/card-peek-content.tsx `ProfileAccordion`. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  profilePeekAccordion: ALL,
+  /** 9 Dec 2026, owner, on Test sign-in's run: "add some gradient around the background, the whole run… something cool
+   *  and not generic; during the run the run should be pleasing, smooth, and the user should watch… and understand
+   *  slowly what happens". Then "the border with gradient should be inside each card… not all the
+   *  time": the card being read wears a turning blue-and-orange ring, passed card to card, gone once the run lands; the run's beats are spaced 2.2× (was 1.5×). check-on-board.css, BoardCheckRun.tsx. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  runGlow: ALL,
+  /** 9 Dec 2026, owner: "the test sign-in button can be like the add condition [button], and add condition can be a simple
+   *  button". The builder bar's Test sign-in wears the blue-to-orange ring with a turn and a sheen on hover; Test
+   *  sign-in's Add conditions is the plain secondary button. screens/board/BoardBar.tsx, board.css `.bbtop__try.is-ring`. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  testButtonRing: ALL,
+  /** 9 Dec 2026, owner: "[Sign-in preview] can be added as a cool banner with a glow button… which opens in a pop-up".
+   *  The result's Sign-in preview fold becomes a banner with a ringed Open preview; the screens open in a dialog.
+   *  screens/board/CheckBasicResult.tsx, check-on-board.css `.bbchk-seebanner`. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  previewBanner: ALL,
+  /** 9 Dec 2026, owner: Change sign-in resets the canvas to the blue test canvas, the run dropped, the form kept.
+   *  screens/board/BoardCheck.tsx. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  changeClearsRun: ALL,
+  /** 9 Dec 2026, owner: "add better colourful pills with good content". The run's value pills are tinted by the finding
+   *  (amber for can't tell) and say Matches / No match / Can't tell after the value. BoardCheckRun.tsx `PILLS_SAID`. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  runPillsSaid: ALL,
+  /** 9 Dec 2026, owner: Test sign-in's person list opens with the search focused and no row lit. picker.tsx `startBlank`,
+   *  screens/sign-in-tests/IdentityFieldSingle.tsx. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  personPickBlank: ALL,
+  /** 9 Dec 2026, owner, on the board's Test sign-in: "you don't have to save draft to test a policy, saving the rule is
+   *  enough… just one thing, no unsaved rules". The test waits only for every rule saved with Save rule (and whole), not
+   *  for "Nothing else matched" or a draft save; the test reads the canvas as it stands. screens/board/test-availability.ts,
+   *  BoardBuilder.tsx. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  testOnSavedRules: ALL,
+  /** 9 Dec 2026, owner, on the canvas's Test mode tag: "not enough and easy to miss… add an interaction when [you] click
+   *  on Test… make something more evident so the user knows this is a test environment". While the test is open the
+   *  canvas is framed in blue and washed light blue, drawn in with one pulse, and a banner drops in at its top: Test
+   *  mode, Edits are off, Nothing is saved. screens/board/BoardBuilder.tsx, board.css `.is-test-loud`. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  testModeLoud: ALL,
   /** 9 Dec 2026, owner, on a device health profile's page: "device health is kind of platform based, so each device
    *  health can only hold one of the platforms… show the user what type of device health profile this is… the edit will
    *  be different as well". A one-platform profile says its platform in a pill beside "Device health" (the page head
@@ -1329,6 +1450,15 @@ export const ROLLOUT = {
    *  picker in its head: Rows (the If part's rows), Direct (the raw fields), Direct + fill (the raw fields, each group
    *  filled from a zone or a device profile). screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx. Every line on the owner's word, 9 Dec evening ("push this test sign in to main for all 3 roles"): with SHOWCASE on, Direct + fill and no picker. */
   tryCondLooks: ALL,
+  /** 9 Dec 2026, owner, Test sign-in's Additional conditions, a version 2: "by default it showcases an empty state… Fetch
+   *  additional conditions from rules… create these zones, device health and trusted device parts based on need… showcase
+   *  one by one… the additional conditions are not needed, but if the user wants they can"; and "I don't want zone as a
+   *  pick… custom option, and we fetch all the IPs and zones and device profile things as a quick add… they can add the
+   *  IP address they want from the zones applied to the policy"; labels "one liner, add some space". The `quick` look:
+   *  empty first, Fetch from rules or Add manually; raw fields only, each group with a Quick add of this policy's zone
+   *  addresses or profiles. screens/sign-in-tests/try-cond-direct.tsx, TryPanel.tsx, try-cond-rows.css. */
+  /* Every line on the owner's pick, 10 Dec 2026. */
+  tryCondQuickAdd: ALL,
   /** 8 Dec 2026, owner ("show what the user adds in the test form, so if they select a user only show user, and
    *  application by default will be shown; inside user can show the groups the user is associated with"): the
    *  result's Sign-in summary lists the person with their groups under the name, the application, and only the
@@ -1450,6 +1580,32 @@ export const ROLLOUT = {
   /** The purple Shared policy note on the builder canvas, for a policy on more than one application: Design only
    *  (owner, 8 Dec 2026: "hide it from developers and tester, they don't want that"). board/PolicyNotice.tsx. Back to Design only in the owner's 9 Dec review of the day's push. */
   sharedNoteOnCanvas: ['design'],
+  /** 10 Dec 2026, owner, on FIDO2 / Passkey's Add device: "too much text and no icon, so hard to distinguish". Each
+   *  authenticator a tile with its icon over its name, as the live console draws them; each group's long blurb behind
+   *  an info dot beside its heading, one short line under it. screens/user-config.tsx, auth-methods.css. */
+  passkeyTiles: ['design'],
+  /** 10 Dec 2026, owner, on Test sign-in's Additional conditions: "they don't want this empty state, start the form
+   *  directly with the additional conditions list". The parts are there from the start, each empty; no Add conditions
+   *  step. screens/sign-in-tests/try-cond-direct.tsx. */
+  condsOpen: ['design'],
+  /** 10 Dec 2026, owner, on Each sign-in: "not scalable at all, if the user adds more the scroll keeps increasing". One
+   *  fixed-height block however many pairings: a strip of one cell per pairing coloured by its answer, a key with each
+   *  answer's count, and a picker with previous / next for the one on the canvas. screens/board/RunVariants.tsx. */
+  /* Then (owner, same day): no colours, no answer words; "Sign-in 2 of 12" and a dropdown with back and forth. */
+  variantsCompact: ['design'],
+  /** 10 Dec 2026, owner, on Test sign-in's Device health: "treat it like zones… an accordion to see what's inside the
+   *  device profile, but select the profile directly, and select multiple… maybe multiple forms for device health".
+   *  From profiles lists each profile as an accordion row (its checks inside) that picks on its own and several at a
+   *  time; each picked profile, or Add device, is its own device form; Run tests each device with each network.
+   *  Trusted device unchanged. screens/sign-in-tests/try-cond-direct.tsx, use-basic-form.ts. */
+  multiDevice: ['design'],
+  /** 10 Dec 2026, owner, on Additional conditions' Network: "the user added a range but they want to pick values from
+   *  this range… only show results based on IPs and locations, don't mix… the result part is not very clear… pick the
+   *  whole zone as well", then "think the edge cases and solutions inside the additional conditions, please fix".
+   *  A range in a zone (or typed) adds one address from it, tagged with its range and editable, checked against it;
+   *  each IP pill says the place its lookup gives. Each IP and each location is its own sign-in, never crossed; Run's
+   *  list names each by kind and groups them. A zone's head ticks the whole zone in or out. */
+  networkApart: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

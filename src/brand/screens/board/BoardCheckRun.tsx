@@ -18,6 +18,7 @@ import { Board, type BoardRunView } from './Board'
 import { boardTimeline, negatedMiss, openOf, pillFactsOf, progressOf, skimsOf, statusOf, stepAt, targetOf, whoValueOf, type BandTarget, type BoardTimeline } from './board-check-run'
 import type { RunCard } from './RuleCard'
 import { TEST_GRAPHITE } from './test-graphite'
+import { setRunLine } from './run-line'
 import './board-run.css'
 import './check-on-board.css'
 
@@ -57,9 +58,17 @@ const EASE_OUT = [0.2, 0, 0, 1] as const
 const GRAPHITE_HEADS: boolean = TEST_GRAPHITE
 /* Graphite's pace (Design only, with TEST_GRAPHITE): every beat half as long again, so each rule's checks can be read as
    they are scanned (owner, 7 Dec 2026: "make the animation a little bit slower… the user sees what you scan"). */
-const PACE = TEST_GRAPHITE ? 1.5 : 1
+/* Design only (rollout `runGlow`; owner, 9 Dec 2026: "during the run the run should be pleasing, smooth, and the user
+   should watch… and understand slowly what happens inside the simulator"): slower again, so each step lands on its own. */
+const RUN_SLOW: boolean = shows('runGlow')
+/* Design only (rollout `runPillsSaid`; owner, 9 Dec 2026: "add better colourful pills with good content"): each value
+   pill is tinted by what the check found, amber when the test can't tell, and says it after the value. */
+const PILLS_SAID: boolean = shows('runPillsSaid')
+const PILL_SAID = { pass: 'Matches', fail: 'No match', unknown: "Can't tell" } as const
+/* Then "the pace can be simple": with runGlow every rule keeps one pace to the end (boardTimeline `even`). */
+const PACE = TEST_GRAPHITE ? (RUN_SLOW ? 1.8 : 1.5) : 1
 const pacedTimeline = (plan: EngineRun): BoardTimeline => {
-  const tl = boardTimeline(plan)
+  const tl = boardTimeline(plan, { even: RUN_SLOW })
   return PACE === 1 ? tl : { ...tl, starts: tl.starts.map((s) => Math.round(s * PACE)), end: Math.round(tl.end * PACE) }
 }
 
@@ -100,6 +109,24 @@ function WhoSaid({ text }: { text: string }) {
 
 /* Graphite (`TEST_GRAPHITE`): a row's mark lands on a spring; the sign-in's value slides in beside it. */
 const MARK_SPRING = { type: 'spring', stiffness: 500, damping: 32 } as const
+
+/** Design only (rollout `runInTestFlag`): the run's line goes to the Test mode tag; the head is the sign-in, static. */
+const RUN_IN_FLAG: boolean = shows('runInTestFlag')
+
+/** Hands the run's line to the Test mode tag while the run is on the canvas, and takes it back when it goes. Between
+    two cards no rule is being read, and the line would fall back to Starting; once a rule has been read it holds that
+    rule's line until the next. Keyed by the run, so each Run starts at Starting. */
+function RunLineOut({ line }: { line: string }) {
+  const begun = useRef(false)
+  const [me] = useState(() => Symbol('run-line'))
+  useEffect(() => {
+    if (line !== 'Starting') begun.current = true
+    else if (begun.current) return
+    setRunLine(line, me)
+  }, [line, me])
+  useEffect(() => () => setRunLine('', me), [me])
+  return null
+}
 
 export interface BoardCheckRunProps {
   plan: EngineRun
@@ -610,6 +637,7 @@ export function BoardCheckRun({ plan, walked, runKey, reduced, skipped, pinned, 
         : 'Ready'
     return (
       <>
+      {RUN_IN_FLAG && <RunLineOut key={runKey} line={headLine} />}
       <motion.div
         ref={host}
         className={`bcr is-graphite${play ? ' is-play' : ''}${landedNow ? ' is-landed' : ''}`}
@@ -622,7 +650,17 @@ export function BoardCheckRun({ plan, walked, runKey, reduced, skipped, pinned, 
               animated heading, make this interactive and useful"): Test sign-in, then what the run is doing, rule by rule,
               each line sliding in over the last; landed, the rule that decided, pressed to show that card. The sign-in
               itself is the panel's, said once there. */}
-          {/* Static (owner, 7 Dec 2026: "make it static"): a heading, not a control and not animated. */}
+          {/* Static (owner, 7 Dec 2026: "make it static"): a heading, not a control and not animated. On Design the
+              heading is the sign-in, one line and unchanging, and what the run is doing is said in the Test mode tag
+              (rollout `runInTestFlag`, run-line.ts). */}
+          {RUN_IN_FLAG ? (
+            <div className={`bb__start bcr__startpill bcr__start bcr__testhead is-static${editing ? ' is-editing' : ''}`}>
+              <span className="bcr__startwords" title={`A sign-in from ${signIn.who || 'nobody chosen'} arrives at ${signIn.appName}`}>
+                A sign-in from <b className="bb__start__at">{signIn.who || 'nobody chosen'}</b> arrives at{' '}
+                <b className="bb__start__at">{signIn.appName}</b>
+              </span>
+            </div>
+          ) : (
           <div className={`bb__start bcr__startpill bcr__start bcr__testhead${editing ? ' is-editing' : ''}`}>
             <FlaskConical className="bcr__testhead__mk" size={14} strokeWidth={2} aria-hidden />
             <span className="bcr__testhead__k">{BUILDER_CHECK}</span>
@@ -643,6 +681,7 @@ export function BoardCheckRun({ plan, walked, runKey, reduced, skipped, pinned, 
               )}
             </AnimatePresence>
           </div>
+          )}
         </div>
         <span className="u-sr-only" role="status" aria-live="polite">
           {landedNow ? '' : spoken}
@@ -765,6 +804,14 @@ function bandRect(colEl: HTMLElement, t: BandTarget): BandRect | null {
   const c = cardEl.getBoundingClientRect()
   const r = rowEl.getBoundingClientRect()
   if (r.height === 0) return null
+  /* runGlow (owner, 9 Dec 2026: "the grey scan can be a little better… fix the height… check the padding for the
+     cards"): a row's band hugs the row inside the card's body, a little air round it, never out to the card's edge. */
+  if (RUN_SLOW && t.row !== 'head') {
+    const pad = 6
+    const left = Math.max(c.left + 4, r.left - pad)
+    const right = Math.min(c.right - 4, r.right + pad)
+    return { x: left - base.left, w: Math.max(0, right - left), y: r.top - base.top - 3, h: r.height + 6, ch: c.height }
+  }
   const inset = t.row === 'head' ? 3 : 6
   return { x: c.left - base.left + inset, w: Math.max(0, c.width - inset * 2), y: r.top - base.top - 2, h: r.height + 4, ch: c.height }
 }
@@ -897,7 +944,7 @@ function GraphiteMark({
   let glyph: ReactNode = null
   if (mark && !mark.working) glyph = mark.status === 'pass' ? <Check size={12} strokeWidth={2.6} /> : mark.status === 'fail' ? <X size={12} strokeWidth={2.6} /> : <Minus size={12} strokeWidth={2.4} />
   return (
-    <span className={`bcr__mk is-g${whoClear ? ' is-whoclear' : ''}`} data-bcr-at={row} data-bcr-mark={state} style={{ '--bcr-i': i } as CSSProperties}>
+    <span className={`bcr__mk is-g${whoClear ? ' is-whoclear' : ''}${PILLS_SAID ? ' is-said' : ''}`} data-bcr-at={row} data-bcr-mark={state} style={{ '--bcr-i': i } as CSSProperties}>
       {/* The sign-in's own value, under the condition it answers, as one pill: the mark first, then the value
           (owner, 7 Dec 2026: "show the match… better hierarchy and alignment"). Tinted by the mark. */}
       <span className="bcr__pill">
@@ -921,6 +968,11 @@ function GraphiteMark({
         {shown && (
           <motion.span className="bcr__val" initial={pop ? { opacity: 0, x: -4 } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.14, ease: EASE_OUT }}>
             {whoClear && value ? <WhoSaid text={value} /> : value}
+          </motion.span>
+        )}
+        {PILLS_SAID && shown && !whoClear && mark && (
+          <motion.span className="bcr__said" aria-hidden initial={pop ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.18, delay: pop ? 0.1 : 0 }}>
+            {PILL_SAID[mark.status]}
           </motion.span>
         )}
         {unread && <span className="bcr__val is-none">Not checked</span>}

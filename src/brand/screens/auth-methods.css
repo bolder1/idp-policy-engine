@@ -1197,3 +1197,22 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 /* Full width (owner, 18 Nov 2026: "push the options to the right, take the full space"): the rows run the page's width
    with each switch at the far end, as the Methods and Recovery tabs do. Was held to 68ch (21 Oct 2026). */
 .bm8__genpane { max-width: none; }
+
+/* Passkey authenticators as icon tiles (rollout `passkeyTiles`, Design only): icon over name, as the live console
+   draws them. To read, not to pick: no hover, no pointer, no selected state. */
+.bmu__pkgroup.is-tiles { gap: var(--space-2); }
+.bmu__pkgroup.is-tiles + .bmu__pkgroup.is-tiles { margin-top: var(--space-3); }
+.bmu__pkgroup.is-tiles .bmu__hint { margin: 0; }
+.bmu__pktiles { display: flex; flex-wrap: wrap; gap: var(--space-5); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.bmu__pktile { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 96px; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); text-align: center; line-height: 1.3; }
+.bmu__pkicon { display: grid; place-items: center; width: 56px; height: 56px; border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-secondary); }
+
+/* Add device in the card (rollout `passkeyTiles`): steps, note, name and type side by side. */
+.bmu__pkadd { display: grid; gap: var(--space-4); }
+.bmu__pkadd > h4 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.bmu__pkaddrow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: start; }
+@container (max-width: 420px) { .bmu__pkaddrow { grid-template-columns: 1fr; } }
+.bmu__pktable { width: 100%; margin-top: var(--space-2); border-collapse: collapse; font-size: var(--fs-sm); }
+.bmu__pktable th { padding: var(--space-2) var(--space-3); border-bottom: var(--bw-thin) solid var(--border-default); background: var(--surface-sunken); font-weight: var(--fw-semibold); color: var(--text-secondary); text-align: left; }
+.bmu__pktable td { padding: var(--space-2) var(--space-3); border-bottom: var(--bw-thin) solid var(--border-subtle); color: var(--text-primary); }
+.bmu__pktable .is-end { text-align: right; }

@@ -12,6 +12,7 @@ import type { BasicKept } from './CheckBasicPanel'
 import { TEST_GRAPHITE } from './test-graphite'
 import { usePanelLook, type PanelLook } from './test-panel-look'
 import { useBasicForm, type FormRan } from './use-basic-form'
+import { RunVariants } from './RunVariants'
 import { TestPhasePick } from './test-phase-pick'
 import { personPick } from '../sign-in-tests/sign-in-card'
 import { useBrand } from '../../store'
@@ -20,6 +21,10 @@ import { shows } from '../../rollout'
 
 /** Design only: the landed foot always offers Change sign-in, as its primary button (CheckBoardResultFoot). */
 const CHANGE_SIGN_IN_FOOT = shows('testPanelLooks')
+/** Design only (rollout `changeClearsRun`; owner, 9 Dec 2026: "on click [of] Change sign-in the left side should reset
+ *  and we can go back to the blue editable version, as we have while [we] click Test sign-in"): Change sign-in drops
+ *  the run, so the canvas is the test canvas it opened on and the form holds the same values. */
+const CHANGE_CLEARS_RUN = shows('changeClearsRun')
 
 /* -----------------------------------------------------------------------------
    TEST SIGN-IN, PLAYED ON THE BOARD (rollout.ts `checkOnBoard`, Design only;
@@ -116,6 +121,16 @@ export function BoardCheck({ saved, draft, kept, onClose, onPhase }: BoardCheckP
     setFormOpen(false)
     setPhase(walkable(made.plan, made.walked.id) && !reduced ? 'playing' : 'landed')
   }
+  /* Another pairing from Each sign-in (rollout `multiNetwork`): landed on the canvas at once, no replay. */
+  const pickVariant = (i: number) => {
+    const all = ran?.variants
+    if (!all?.[i]) return
+    seq.current += 1
+    setRan({ ...all[i], variants: all, key: seq.current })
+    setPinned(null)
+    setSkipped(true)
+    setPhase('landed')
+  }
   const runFromForm = () => {
     const made = form.run()
     if (made) start(made)
@@ -136,6 +151,15 @@ export function BoardCheck({ saved, draft, kept, onClose, onPhase }: BoardCheckP
 
   /* The pencil (or Change sign-in): the form again, the same values; pressed again, back to the result. */
   const changeSignIn = () => {
+    if (CHANGE_CLEARS_RUN && ran) {
+      setRan(null)
+      setPinned(null)
+      setFormOpen(false)
+      setSkipped(false)
+      setPhase('form')
+      window.setTimeout(() => focusRef.current(), reduced ? 0 : 260)
+      return
+    }
     if (stackOn && ran) {
       const opening = !formOpen
       setFormOpen(opening)
@@ -213,7 +237,12 @@ export function BoardCheck({ saved, draft, kept, onClose, onPhase }: BoardCheckP
       ? { body: <CheckRunningBody key="running" reduced={reduced} plan={ran.plan} see={ran.result.see} look={look} />, foot: <CheckRunningFoot onSkip={skip} skipRef={skipRef} /> }
       : phase === 'landed' && ran
         ? {
-            body: <CheckBoardResultBody key={`result-${ran.key}`} result={ran.result} plan={ran.plan} walked={walks} reduced={reduced} pinned={pinned} onPin={goTo} look={look} openRule={(opened.key === ran.key ? opened.id : null) ?? pinned} onCloseRule={() => { setOpened({ key: ran.key, id: null }); setPinned(null) }} />,
+            body: (
+              <>
+                {ran.variants && ran.variants.length > 1 && <RunVariants variants={ran.variants} current={ran.label} onPick={pickVariant} />}
+                <CheckBoardResultBody key={`result-${ran.key}`} result={ran.result} plan={ran.plan} walked={walks} reduced={reduced} pinned={pinned} onPin={goTo} look={look} openRule={(opened.key === ran.key ? opened.id : null) ?? pinned} onCloseRule={() => { setOpened({ key: ran.key, id: null }); setPinned(null) }} />
+              </>
+            ),
             foot: <CheckBoardResultFoot onRunAgain={runAgain} onChange={(stackOn && CHANGE_SIGN_IN_FOOT) || TEST_GRAPHITE || !walks ? changeSignIn : undefined} />,
           }
         : undefined

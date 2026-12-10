@@ -171,6 +171,8 @@
 }
 .dh4__fixed > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dh4__fixed svg { flex: none; color: var(--text-tertiary); }
+/* Like a trusted device's always-on value (rollout `healthLockLook`): the field dimmed, its lock at the row's end. */
+.dh4__fixed.is-locked { opacity: var(--disabled-opacity); }
 
 /* A one-platform health profile's type: "Device health" and its platform, side by side (rollout.ts `healthProfilePage`). */
 .bfp2__modepills { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
@@ -178,5 +180,5 @@
 /* The profile page's checks take 70% and the note 30%, as the wizard's (rollout.ts `healthProfilePage`); one column
    where `.bz7__cols` folds. */
 @media (min-width: 1121px) {
-  .bz7__cols:has(> .bz7__work .dh4) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+  .bz7__cols:not(.bfp2__cols--fit):has(> .bz7__work .dh4) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
 }

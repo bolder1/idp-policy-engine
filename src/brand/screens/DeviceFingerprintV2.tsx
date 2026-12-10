@@ -105,8 +105,12 @@ import { TESTER } from '../tester'
 import { DevicesArt } from '../empty-art'
 import { shows } from '../rollout'
 import { HealthV2Checks, PlatformPill } from './device-health-v2-checks'
-/** Every line since 9 Dec (rollout.ts `trustedDeviceWide`): a trusted device's page, 70 for the work, 30 for the note. */
-const TRUSTED_COLS = shows('trustedDeviceWide') ? 'bz7__cols bfp2__cols--wide' : 'bz7__cols'
+/** Every line since 9 Dec (rollout.ts `profilePagesFit`): a profile's page, trusted device or device health, on one
+ *  grid sized to its list, with the note beside it. */
+const PAGE_COLS = shows('profilePagesFit') ? 'bz7__cols bfp2__cols--fit' : 'bz7__cols'
+/** Design only (rollout.ts `healthAddRemove`): a health profile's Checks are added and removed as a trusted device's
+ *  Signals are — the chosen list, Add checks and a Remove on each row — not ticked in place. */
+const HEALTH_ADD_REMOVE = shows('healthAddRemove')
 import { DEVICE_STEP_UP, takeWantedProfile } from '../device-step-up'
 import { MANAGE_COLUMNS, libraryColumns, useColumns } from '../columns'
 import { ManageColumns } from '../manage-columns'
@@ -1056,7 +1060,7 @@ function ProfilePage({
   const toggleCheck = (id: string) =>
     setDraft((d) => pruneValues({ ...d, enabled: d.enabled.includes(id) ? d.enabled.filter((x) => x !== id) : [...d.enabled, id] }))
   const healthList =
-    HEALTH_PAGE && draft.mode === 'os' && draft.os ? (
+    HEALTH_PAGE && !HEALTH_ADD_REMOVE && draft.mode === 'os' && draft.os ? (
       <section className="bfp2__checks">
         <header className="bfp2__checkshead">
           <h2>Checks</h2>
@@ -1247,7 +1251,7 @@ function ProfilePage({
             ) : (
               /* The zone page's two columns, under the tabs as they are there:
                  the list on the left, what describes it on the right. */
-              <div className={TRUSTED_COLS}>
+              <div className={PAGE_COLS}>
                 <div className="bz7__work">
                   {/* The question before the list it decides.
 
@@ -1318,7 +1322,7 @@ function ProfilePage({
                 issue={remediationIssue(draft)}
               />
             ) : (
-              <div className="bz7__cols">
+              <div className={PAGE_COLS}>
           <div className="bz7__work">
             {/* A new health profile has no checks yet, and that list is the
                 whole page, so its empty state is drawn as a page's is. */}
@@ -1347,7 +1351,7 @@ function ProfilePage({
         /* Two columns, the zone page's own grid and breakpoint: the checks on
            the left, and on the right what they add up to and what else could go
            in. */
-        <div className="bfp2__panel bz7__cols">
+        <div className={`bfp2__panel ${PAGE_COLS}`}>
           <div className="bz7__work">
             {/* A new health profile has no checks yet, and that list is the
                 whole page, so its empty state is drawn as a page's is. */}
@@ -1576,7 +1580,7 @@ function BasicDetailsTab({
     /* The Signals tab's two columns, and the zone page's: the form on the left,
        what it means on the right. Switching tabs keeps both columns where they
        were, because they are the same grid. */
-    <div className={TRUSTED_COLS}>
+    <div className={PAGE_COLS}>
       <div className="bz7__work">
         <BasicDetailsForm profile={draft} onChange={onChange} held={held} />
       </div>

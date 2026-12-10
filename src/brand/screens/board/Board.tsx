@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { StartTest } from './StartTest'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import { AppWindow, ChevronRight, Maximize, Plus, ZoomIn, ZoomOut } from 'lucide-react'
 
@@ -193,6 +194,7 @@ export function Board({
   still = false,
   bareLinks = false,
   idPrefix = '',
+  onTest,
 }: {
   policy: Policy
   /* Where a sign-in is arriving, in words — the application this policy
@@ -281,6 +283,8 @@ export function Board({
   foldOnPress?: boolean
   /** Check access v3: the chain read by a run (`BoardRunView`). Absent, the builder's canvas. */
   run?: BoardRunView
+  /** Test sign-in beside the start pill (rollout `testCardOnCanvas`): the builder's, while no test is open. */
+  onTest?: { run: () => void; blocked?: string; ref: RefObject<HTMLSpanElement | null> }
   /* A read-only canvas with nothing beside it to open (ReadOnlyCanvas `still`: Add existing policy's preview, 24 Oct
      2026): the start pill is its sentence alone, not a button with a chevron that says it opens a pane — there is no
      pane. The builder never passes it. */
@@ -1028,6 +1032,7 @@ export function Board({
             {/* A button now: it opens the Applications pane, the one place on the
                 board the policy's applications are edited. The count of the
                 rest lives here too — the bar above no longer carries a mark. */}
+            <StartRow on={!!onTest && !test}>
             <StartPill
               still={still}
               id={`${idPrefix}bb-start`}
@@ -1120,6 +1125,8 @@ export function Board({
                 </>
               )}
             </StartPill>
+            {onTest && !test && <StartTest onTest={onTest.run} blocked={onTest.blocked} btnRef={onTest.ref} />}
+            </StartRow>
 
             {/* Which policy decides, on the spine, before any rule. This one:
                 a tiny pill, because the chain under it is the proof. Another
@@ -1398,6 +1405,11 @@ export function Board({
 /* The start pill: the way into the Applications pane on the builder, and on a still canvas (`still`) the sentence
    alone — the same pill, with no chevron and nothing to press, because there is no pane to open. A button that
    opened nothing was a dead stop in the tab order with `aria-expanded` promising a panel. */
+/* The start pill and Test sign-in side by side (rollout `testCardOnCanvas`); the pill alone otherwise, as it was. */
+function StartRow({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <div className="bb__startrow">{children}</div> : <>{children}</>
+}
+
 function StartPill({
   still,
   id,

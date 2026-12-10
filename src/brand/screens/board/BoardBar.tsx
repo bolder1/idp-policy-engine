@@ -25,6 +25,10 @@ import { shows } from '../../rollout'
 
 /* No status pill on a new policy nobody has saved (rollout.ts `newPolicyUnsaved`). */
 const NEW_POLICY_UNSAVED: boolean = shows('newPolicyUnsaved')
+/** Design only (rollout `testButtonRing`): Test sign-in wears the blue-and-orange ring, a sheen on hover. */
+const TEST_RING: boolean = shows('testButtonRing')
+/** Design only (rollout `testCardOnCanvas`): the button moves to a card on the canvas (TestCanvasCard.tsx). */
+const TEST_CARD: boolean = shows('testCardOnCanvas')
 /* While the bar is held back ("Save the rule first"), Activate policy keeps its own look, switched off, as it has when
    there is nothing to save: the dimmed primary, not a grey outline (rollout `stoppedKeepsLook`; owner, 1 Dec 2026:
    "don't make all those deactivate. Just make it like a disabled mode, as we used to have in the normal state").
@@ -565,7 +569,7 @@ export function BoardBarActions({
      discards nothing. */
   if (CHECK_MODE_BAR && testing && !post) {
     return (
-      <span className="bbtop__try" data-tour="try-sign-in" ref={testRef}>
+      <span className={`bbtop__try${TEST_RING ? ' is-ring' : ''}`} data-tour="try-sign-in" ref={testRef}>
         <Button variant="secondary" size="sm" icon={X} keys="T" title={`${CHECK_EXIT} (T)`} onClick={onTest}>
           {CHECK_EXIT}
         </Button>
@@ -600,8 +604,8 @@ export function BoardBarActions({
           need a real box to find. */}
       {/* Check access v1 (check-basic.ts `BUILDER_CHECK_PANEL`, Design only): the button at every builder version; the
           views above stay on the ladder. */}
-      {(showTesting || BUILDER_CHECK_PANEL) && features.trySignIn && !post && offerTest && (
-        <span className="bbtop__try" data-tour="try-sign-in" ref={testRef}>
+      {!TEST_CARD && (showTesting || BUILDER_CHECK_PANEL) && features.trySignIn && !post && offerTest && (
+        <span className={`bbtop__try${TEST_RING ? ' is-ring' : ''}`} data-tour="try-sign-in" ref={testRef}>
           <Button
             variant="secondary"
             size="sm"

@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowUpRight, Check, Copy, Monitor, QrCode, Settings, ShieldCheck, Smartphone, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { ArrowUpRight, Check, Copy, Fingerprint, Grid3x3, Monitor, QrCode, ScanFace, Settings, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
+import { shows } from '../rollout'
 
-import { Badge, Button, IconButton, TipDot, Toggle } from '../kit'
+import { Badge, Button, IconButton, Note, TipDot, Toggle } from '../kit'
 import { USER_WORDS } from '../toggle-words'
 import { Picker } from '../picker'
 import { useBrand } from '../store'
@@ -77,6 +78,173 @@ const PASSKEY_GROUPS = [
     options: ['Security key', 'Phone / tablet'],
   },
 ]
+/** Design only (rollout `passkeyTiles`): the authenticators drawn as icon tiles to read, not buttons to pick, under the
+    live console's own headings and words. */
+const PASSKEY_TILES: boolean = shows('passkeyTiles')
+const PASSKEY_ICON: Record<string, LucideIcon> = {
+  'Fingerprint recognition': Fingerprint,
+  'Face recognition': ScanFace,
+  'Device PIN': Grid3x3,
+  'Security key': Usb,
+  'Phone / tablet': Smartphone,
+}
+
+/* Add device, in the card (rollout `passkeyTiles`): the live console's Add Device dialog — its four steps, its note, Device
+   name and Device type, Cancel and Proceed — drawn in place, because setup stays in the panel, not in a pop-up. */
+/* The devices added this session, kept outside the card so they stay when it closes and opens again. */
+type PasskeyDevice = { id: number; name: string; type: string }
+let passkeyDevices: readonly PasskeyDevice[] = []
+let nextDevice = 1
+const deviceSubs = new Set<() => void>()
+function setPasskeyDevices(next: readonly PasskeyDevice[]) {
+  passkeyDevices = next
+  for (const f of deviceSubs) f()
+}
+function usePasskeyDevices(): readonly PasskeyDevice[] {
+  return useSyncExternalStore(
+    (f) => {
+      deviceSubs.add(f)
+      return () => deviceSubs.delete(f)
+    },
+    () => passkeyDevices,
+  )
+}
+const PASSKEY_TYPES = ['Platform (Windows Hello, built-in fingerprint or face)', 'Cross-platform (security key, phone or tablet)']
+function PasskeyEnrol({ draft, onDraft, onCancel, onSave, bare }: { draft: Record<string, string>; onDraft: (k: string, v: string) => void; onCancel: () => void; onSave: () => void; bare: boolean }) {
+  const [adding, setAdding] = useState(false)
+  const [tried, setTried] = useState(false)
+  const uid = useId()
+  const name = (draft.deviceName ?? '').trim()
+  const nameError = tried && !name ? 'Enter a device name.' : null
+  const devices = usePasskeyDevices()
+  if (!adding) {
+    return (
+      <>
+        {PASSKEY_GROUPS.map((g) => (
+          /* What each kind covers, to read: the live console shows these, nobody picks one (owner, 10 Dec 2026). */
+          <section key={g.title} className="bmu__pkgroup is-tiles">
+            <h4>{g.title}</h4>
+            <p className="bmu__hint">{g.blurb}</p>
+            <ul className="bmu__pktiles" aria-label={g.title}>
+              {g.options.map((o) => {
+                const Icon = PASSKEY_ICON[o] ?? Fingerprint
+                return (
+                  <li key={o} className="bmu__pktile">
+                    <span className="bmu__pkicon" aria-hidden>
+                      <Icon size={22} strokeWidth={1.8} />
+                    </span>
+                    {o}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+        {/* After a device is added: the list, as the live console shows it under the tiles (owner, 10 Dec 2026). */}
+        {devices.length > 0 && (
+          <table className="bmu__pktable">
+            <thead>
+              <tr>
+                <th scope="col">Device name</th>
+                <th scope="col">Device type</th>
+                <th scope="col" className="is-end">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {devices.map((d) => (
+                <tr key={d.id}>
+                  <td>{d.name}</td>
+                  <td>{d.type.startsWith('Cross') ? 'Cross-platform' : 'Platform'}</td>
+                  <td className="is-end">
+                    <IconButton icon={Trash2} label={`Remove ${d.name}`} size="sm" onClick={() => setPasskeyDevices(passkeyDevices.filter((x) => x.id !== d.id))} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {!bare && (
+          <div className="bmu__foot">
+            {devices.length > 0 ? (
+              <Button variant="ghost" size="sm" onClick={onSave}>
+                Done
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={onCancel}>
+                Cancel
+              </Button>
+            )}
+            <Button
+              variant="brand"
+              size="sm"
+              onClick={() => {
+                if (!draft.device) onDraft('device', PASSKEY_TYPES[0])
+                onDraft('deviceName', '')
+                setTried(false)
+                setAdding(true)
+              }}
+            >
+              Add device
+            </Button>
+          </div>
+        )}
+      </>
+    )
+  }
+  return (
+    <div className="bmu__pkadd">
+      <h4>Add device</h4>
+      <Steps>
+        <Step n={1} title="You will be asked to register a security key or a biometric authenticator (Windows Hello, Touch ID, Face ID)." />
+        <Step n={2} title="To use an external authenticator, insert your security key (FIDO2 token) into a USB port." />
+        <Step n={3} title="Enter a device name and choose the device type." />
+        <Step n={4} title="Select Proceed." />
+      </Steps>
+      <Note title="Sign in from the branded URL" as="h4">
+        To add a device, sign in using the branded URL. Cross-platform authenticators cannot be used as passkeys, but they can be used as a 2FA.
+      </Note>
+      <div className="bmu__pkaddrow">
+        <label className="bmu__field">
+          <span>Device name</span>
+          <input
+            value={draft.deviceName ?? ''}
+            aria-invalid={!!nameError}
+            aria-describedby={nameError ? `${uid}-err` : undefined}
+            onChange={(e) => onDraft('deviceName', e.target.value)}
+          />
+          {nameError && (
+            <p id={`${uid}-err`} className="bmu__error">
+              {nameError}
+            </p>
+          )}
+        </label>
+        <div className="bmu__field">
+          <span>Device type</span>
+          <Picker label="Device type" width="fill" value={draft.device || PASSKEY_TYPES[0]} options={PASSKEY_TYPES.map((t) => ({ value: t, label: t }))} onChange={(v) => onDraft('device', v)} />
+        </div>
+      </div>
+      <div className="bmu__foot">
+        <Button variant="ghost" size="sm" onClick={() => setAdding(false)}>
+          Cancel
+        </Button>
+        <Button
+          variant="brand"
+          size="sm"
+          onClick={() => {
+            setTried(true)
+            if (!name) return
+            setPasskeyDevices([...passkeyDevices, { id: nextDevice++, name, type: draft.device || PASSKEY_TYPES[0] }])
+            setAdding(false)
+          }}
+        >
+          Proceed
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 /* Numbered steps, as the live page draws them. */
 function Steps({ children }: { children: ReactNode }) {
@@ -633,7 +801,7 @@ export function EnrolForm({
       /* Two kinds of authenticator, as the live page groups them; one picked, then Add device. */
       return (
         <>
-          {PASSKEY_GROUPS.map((g) => (
+          {PASSKEY_TILES ? <PasskeyEnrol draft={draft} onDraft={onDraft} onCancel={onCancel} onSave={onSave} bare={bare} /> : PASSKEY_GROUPS.map((g) => (
             <section key={g.title} className="bmu__pkgroup">
               <h4>{g.title}</h4>
               <p className="bmu__hint">{g.blurb}</p>
@@ -653,7 +821,7 @@ export function EnrolForm({
               </div>
             </section>
           ))}
-          {footer('Add device')}
+          {!PASSKEY_TILES && footer('Add device')}
         </>
       )
 

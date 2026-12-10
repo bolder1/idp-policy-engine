@@ -21,6 +21,7 @@ import { linkApp, type PostAction } from './post-sign-in'
 import { shows } from './rollout'
 import { SEED_SWEEP, sweepHealthProfiles, sweepPolicies, sweepPolicy, sweepSavedSignIns, sweepScenario, sweepTrustedProfiles, sweepZones, usedInOf } from './seed-sweep'
 import type { SavedSignIn } from './saved-sign-ins'
+import { stressPolicy } from './stress-seed'
 import { devicePreset } from './screens/testing/device-presets'
 import { TENANT_TZ, type SignInDevice, type SignInFacts } from './screens/sign-in-facts'
 
@@ -1387,7 +1388,10 @@ const BASE_SAVED_SIGN_INS: SavedSignIn[] = [
    them. Zones and profiles say how many policies name them. */
 const SWEPT_POLICIES: Policy[] = SEED_SWEEP ? sweepPolicies() : []
 
-export const showcasePolicies: Policy[] = SEED_SWEEP ? [...BASE_POLICIES.map(sweepPolicy), ...SWEPT_POLICIES] : BASE_POLICIES
+/* The 20-rule stress test, a draft on the spare apps (rollout `stressSeed`, Design only; stress-seed.ts). */
+const STRESS_POLICIES: Policy[] = shows('stressSeed') && SEED_SWEEP ? [stressPolicy()] : []
+
+export const showcasePolicies: Policy[] = SEED_SWEEP ? [...BASE_POLICIES.map(sweepPolicy), ...SWEPT_POLICIES, ...STRESS_POLICIES] : BASE_POLICIES
 
 export const showcaseScenarios: Scenario[] = SEED_SWEEP ? BASE_SCENARIOS.map(sweepScenario) : BASE_SCENARIOS
 

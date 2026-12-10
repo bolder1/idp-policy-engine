@@ -73,6 +73,24 @@ export interface SignInForm {
   /** The condition rows the admin added, by the If menu's value ("zone", "fingerprint:trusted", "user-attr:email"), in
       its order (rollout `conditionsOnDemand`). Absent: the rows follow what the form states. */
   added?: readonly string[]
+  /** More IP addresses to test, after `address` (rollout `multiNetwork`): Run tests each, with each place. */
+  alsoAddresses?: readonly string[]
+  /** The range each tested address was taken from, by address (rollout `networkApart`). */
+  addressRanges?: Readonly<Record<string, string>>
+  /** More places to test, after `place` (rollout `multiNetwork`). */
+  alsoPlaces?: readonly FormPlace[]
+  /** The device health profile `device` was filled from, and its name (rollout `multiDevice`). */
+  deviceFrom?: string
+  deviceName?: string
+  /** More devices to test, after `device` (rollout `multiDevice`): Run tests each, with each network. */
+  alsoDevices?: readonly TestDevice[]
+}
+
+/** One device in Device health's list (rollout `multiDevice`): the profile it came from, if one, and its name. */
+export interface TestDevice {
+  from?: string
+  name: string
+  device: FormDevice
 }
 
 /** The controls a change can come from, in form order. */

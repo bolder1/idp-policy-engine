@@ -92,6 +92,7 @@ import { boardTourSeen } from '../../tour/board-tour'
 import { ChangeState, DraftTag, useLeaveGuard } from '../../leave-guard'
 import { DRAFT_TAG } from '../../draft-tag'
 import { shows } from '../../rollout'
+import { useRunLine } from './run-line'
 import { EMAIL_ALERTS_START, asPolicy, type EmailAlerts } from '../../email-alerts'
 import { EmailAlertsPopup } from './email-alerts-card'
 import type { EmailAlertsScope } from './email-alerts-scope'
@@ -99,6 +100,16 @@ import type { EmailAlertsScope } from './email-alerts-scope'
 const GAP_CARDS: boolean = shows('gapCards')
 /** Design only: in Test sign-in the canvas reads only, and the bar is a test-mode bar (rollout `testModeCanvas`). */
 const TEST_MODE_CANVAS: boolean = shows('testModeCanvas')
+/** Design only (rollout `testModeLoud`): test mode framed on the whole canvas and said in a banner at its top. */
+const TEST_MODE_LOUD: boolean = shows('testModeLoud')
+/** Design only (rollout `runInTestFlag`): the Test mode tag says what the run is doing. */
+const RUN_IN_FLAG: boolean = shows('runInTestFlag')
+/** Design only (rollout `testCardOnCanvas`): Test sign-in is a card on the canvas, not a button in the bar. */
+const TEST_CARD: boolean = shows('testCardOnCanvas')
+/** Design only (rollout `testFlagBlue`): the Test mode tag is one blue face, not blue fading to white. */
+const TEST_FLAG_BLUE: boolean = shows('testFlagBlue')
+/** Design only (rollout `runGlow`): a turning gradient ring round the test's run, settling once it lands (check-on-board.css). */
+const RUN_GLOW: boolean = shows('runGlow')
 /* The v1 test panel's roomier width on Design (owner 7 Dec 2026), tied to its three-section look. */
 const CHECK_PANEL_ROOMY: boolean = shows('checkPanelLook')
 
@@ -160,7 +171,7 @@ import { FLIP_IN_CARD, setCardFlip } from './flip-in-card-store'
 import { CanvasViewPick, FirstPublishAsk, FixChip, LiveDraftSwitch, LiveViewTag, type CanvasView, type FirstStatus } from './draft-fix'
 import { useDraftV3, type V3Calls } from './draft-v3'
 import { GAPS_BY_PANEL, GAPS_LOUD, RULE_GAPS, RuleGapsContext, WHO_STARTS_EMPTY, gapForPanel, gapPart, gapsForCards, noteRefusedSave, policyGaps, type RuleGap } from './rule-gaps'
-import { TEST_SIGN_IN_GATE, testAvailability } from './test-availability'
+import { TEST_RULES_ONLY, TEST_SIGN_IN_GATE, testAvailability } from './test-availability'
 
 /* Lazy, the way the trail loads its own.
 
@@ -956,7 +967,7 @@ export function BoardBuilder({
       gapRules: numsOf(found.map((g) => g.at).filter((at) => at !== 'fallback')),
       fallbackGap: found.some((g) => g.at === 'fallback'),
       unsavedRules: numsOf(unsavedIds),
-      fallbackUnsaved: FALLBACK_SAVES_RULE && fallbackUnsaved,
+      fallbackUnsaved: FALLBACK_SAVES_RULE && fallbackUnsaved && !TEST_RULES_ONLY,
     })
     return a.on ? null : a.reason
   }, [draft, post, canTest, unsavedIds, fallbackUnsaved])
@@ -973,6 +984,7 @@ export function BoardBuilder({
   const basicOn = BUILDER_CHECK_PANEL && basicOpen && canTest && !describeOpen
   /* Test sign-in on the board, Design only: the canvas reads, and the bar is the test's (TEST_MODE_CANVAS). */
   const testRead = TEST_MODE_CANVAS && basicOn
+  const runLine = useRunLine()
   /* On the board (Design only): the run stands over the middle track, the board hidden under it as it was left. No right
      panel with the popup up; the right track is kept from the run's first frame, so the cards never shift sideways when
      the result slides into it. */
@@ -3277,7 +3289,7 @@ export function BoardBuilder({
          under Check access is only hidden (check-access.css). */
       /* Describe it opens its own leading track and keeps the right one
          closed (V4 §4.1): the inspector never stands beside it. */
-      className={`bb ${testOn ? 'is-checking' : ''}${testRead ? ' is-test-read' : ''}${boardRun ? ' is-board-run' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || basicPanel || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
+      className={`bb ${testOn ? 'is-checking' : ''}${testRead ? ' is-test-read' : ''}${testRead && TEST_MODE_LOUD ? ' is-test-loud' : ''}${testRead && RUN_GLOW ? ' is-run-glow' : ''}${boardRun ? ' is-board-run' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || basicPanel || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
       style={{ '--bb-insp': `${guidedRight ? GUIDED_W : trackW}px` } as React.CSSProperties}
       data-cond-link={condLink ?? undefined}
     >
@@ -3335,11 +3347,33 @@ export function BoardBuilder({
           <motion.div
             key="testflag"
             className="bb__testflag"
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: TEST_MODE_LOUD ? -12 : 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8, transition: { duration: 0.14 } }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            exit={{ opacity: 0, y: TEST_MODE_LOUD ? -12 : 8, transition: { duration: 0.14 } }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32, delay: TEST_MODE_LOUD ? 0.12 : 0 }}
           >
+            {TEST_MODE_LOUD ? (
+              /* Owner, 9 Dec 2026: "not enough and easy to miss… make something more evident so the user knows this is a
+                 test environment". The canvas is framed while the test is open (board.css `.is-test-loud`), and this
+                 banner drops in at its top: what mode it is and what is off. */
+              <span className={`bb__testflag__pill is-loud${TEST_FLAG_BLUE ? ' is-allblue' : ''}`} role="status">
+                {/* The flask keeps swaying while the test is open (owner, 9 Dec 2026: "make the gradient animation and
+                    the icon animation always on here"); still with reduced motion (MotionConfig). */}
+                <motion.span
+                  className="bb__testflag__mk"
+                  aria-hidden
+                  initial={{ rotate: 0 }}
+                  animate={{ rotate: [0, -14, 10, -4, 0] }}
+                  transition={{ duration: 0.9, delay: 0.35, ease: 'easeInOut', repeat: Infinity, repeatDelay: 1.6 }}
+                >
+                  <FlaskConical size={15} strokeWidth={2} />
+                </motion.span>
+                <strong>Test mode</strong>
+                {/* What the run is doing, while one is on the canvas (rollout `runInTestFlag`, run-line.ts); Edits are
+                    off otherwise. */}
+                <span className="bb__testflag__sub">{RUN_IN_FLAG && runLine ? runLine : 'Edits are off'}</span>
+              </span>
+            ) : (
             <Tip text="Edits are off while testing" placement="top">
               <span className="bb__testflag__pill" tabIndex={0}>
                 <motion.span
@@ -3355,6 +3389,7 @@ export function BoardBuilder({
                 <span className="bb__testflag__sub">Read only</span>
               </span>
             </Tip>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -3453,6 +3488,8 @@ export function BoardBuilder({
          `gapsForCards`). The panel reads the outer provider, as before. */
       <RuleGapsContext.Provider value={gapsForCards(shownGaps, panelShown)}>
       <Board
+        /* Test sign-in on the start line (rollout `testCardOnCanvas`), while no test is open. */
+        onTest={TEST_CARD && canTest && !post && !testOn && !basicOn && draft.rules.length > 0 ? { run: pressTest, blocked: testOff || undefined, ref: testButton } : undefined}
         /* Fix's Live view: the stored rules, read only (draft-model.ts). */
         policy={v3s.shown ? { ...draft, ...v3s.shown } : (fixLive || viewShown) && saved ? { ...draft, rules: saved.rules, fallback: saved.fallback, appIds: saved.appIds } : draft}
         unsaved={liveView ? [] : unsavedIds}

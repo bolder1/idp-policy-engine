@@ -790,6 +790,8 @@ const emptyHeld = (mode: ProfileMode) => (mode === 'os' ? 'Add at least one chec
    not, and remembered in localStorage. Both looks write the one model: the operator goes through `onConfig` as
    `AttrRuleValue.op`. */
 const ROW_B: boolean = shows('profileRowB')
+/** Design only (rollout `healthTidy`): no Row look, the ≥ named, a set check says Enabled. */
+const HEALTH_TIDY: boolean = shows('healthTidy')
 type RowLook = 'today' | 'builder'
 const ROW_LOOK_KEY = 'idp.profileRowLook'
 const ROW_LOOKS: { value: RowLook; label: string }[] = [
@@ -901,7 +903,7 @@ export function ChosenList({
     setLookState(v)
     writeRowLook(v)
   }
-  const lookPick = ROW_B && draft.mode === 'os' && ordered.length > 0
+  const lookPick = ROW_B && !HEALTH_TIDY && draft.mode === 'os' && ordered.length > 0
   const rowB = lookPick && look === 'builder'
 
   const head = (
@@ -972,7 +974,7 @@ export function ChosenList({
         /* `is-weights` narrows the setting to a weight's width: every row on a
            trusted device carries the same three-word picker, and the width an
            answer needs would come out of the names. */
-        <div className={`bfp2__chosen${draft.mode === 'device' ? ' is-weights' : ''}${rowB ? ' is-builder' : ''}`}>
+        <div className={`bfp2__chosen${draft.mode === 'device' ? ' is-weights' : ''}${rowB ? ' is-builder' : ''}${HEALTH_TIDY ? ' is-tidy' : ''}`}>
           {/* The columns' names, on the row's own frame so each sits over its
               column: the name's side, the setting's width, and the remove's slot. */}
           {rowB ? (
@@ -991,7 +993,7 @@ export function ChosenList({
               <span className="bfp2__colhead__left">{LIST_COLUMNS[draft.mode === 'device' ? 'device' : 'os'].left}</span>
               <span className="bfp2__chosenctl">
                 {LIST_COLUMNS[draft.mode === 'device' ? 'device' : 'os'].right}
-                {floors && <VersionFloorNote />}
+                {floors && !HEALTH_TIDY && <VersionFloorNote />}
               </span>
             </div>
             <span className="bz7__rowdel bfp2__colhead__del" />
@@ -1034,6 +1036,9 @@ export function ChosenList({
                     />
                   ) : a.config ? (
                     <AttrControl attr={a} values={draft.config} onChange={onConfig} />
+                  ) : HEALTH_TIDY ? (
+                    /* A check with nothing to set says it is on, as the wizard's list does. */
+                    <Badge tone="positive" className="bfp2__onpill">Enabled</Badge>
                   ) : null
                 }
                 removeRef={(el) => {
@@ -1509,7 +1514,13 @@ export function AttrControl({
     const atLeast = v.op === 'gte'
     return (
       <span className={`bfp2__expr${atLeast ? ' is-bare' : ''}${atLeast && FLOOR_GLYPH ? ' has-ge' : ''}`}>
-        {atLeast && FLOOR_GLYPH && (GE_LABEL ? (
+        {atLeast && FLOOR_GLYPH && (HEALTH_TIDY ? (
+          /* The symbol and its words (owner, 10 Dec 2026: "add the name beside the icon"; 10 Dec: "label first, then the icon"). */
+          <span className="bfp2__ge is-named">
+            At least
+            <span aria-hidden>≥</span>
+          </span>
+        ) : GE_LABEL ? (
           /* Its words on hover, and for a screen reader (rollout `geLabel`; owner, 10 Dec 2026: "add the label"). */
           <Tip text="That version or newer">
             <span className="bfp2__ge" role="img" aria-label="That version or newer">

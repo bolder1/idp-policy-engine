@@ -1799,3 +1799,11 @@
 .bfp2__alerts { display: grid; gap: var(--space-4); }
 .bfp2__alerts .bx-checkrow { padding: 0; }
 .bfp2__alerts .bx-checkrow__label { font-weight: var(--fw-regular); }
+
+/* The ≥ with its words (rollout `healthTidy`): one chip, the symbol then At least. */
+.bfp2__ge.is-named { display: inline-flex; align-items: center; gap: var(--space-2); font-family: inherit; color: var(--text-secondary); width: auto; padding-inline: var(--space-2); white-space: nowrap; font-size: var(--fs-sm); }
+
+/* The remove slot keeps its width on a row with nothing to remove (rollout `healthTidy`; owner, 10 Dec 2026: "align
+   with the Requirement text"), so every row's setting starts under its column's name, as the heading's slot does. */
+.bfp2__chosen.is-tidy .bz7__rowdel { min-width: var(--ctl-height-sm); justify-content: center; }
+.bfp2__chosen.is-tidy .bfp2__colhead .bfp2__chosenctl { padding-left: 0; }

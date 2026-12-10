@@ -1590,10 +1590,31 @@ export const ROLLOUT = {
   /** 10 Dec 2026, owner, on Grid Pattern's step 2 hint: "make this a note". A kit Note in the live console's words.
    *  screens/user-config.tsx `GRID_NOTE`. Every line on the owner's pick, 10 Dec 2026 evening. */
   gridNote: ALL,
-  /** 10 Dec 2026, owner, on the FIDO2 / Passkey card: "redo this experience completely ... something like CAC card".
-   *  Your passkeys as a list first (Rename, Remove, Undo at the top), Add passkey as a page in the card with Platform /
-   *  Cross-platform cards, a wait for the device, then Add another. screens/user-config.tsx `PasskeyList`. Every line on the owner's pick, 10 Dec 2026 evening. */
-  passkeyList: ALL,
+  /** 10 Dec 2026, owner, on the FIDO2 / Passkey card, after the first redo: "in CAC card ... first we have an option to
+   *  configure, on click it changes the slide ... on Add click a new form, the user fills it and hits Save, and a list
+   *  appears with the added devices ... revert and redo". Configure slides a Passkeys panel over the methods: the list,
+   *  Add passkey as its second page, Save back to the list. screens/user-config.tsx `PasskeyDrawer`. Every line on the owner's pick, 10 Dec 2026 night (replaces passkeyList). */
+  passkeySlider: ALL,
+  /** 10 Dec 2026, owner, on Test sign-in's canvas: "use the top part as a test mode, and edits are off… remove this, and
+   *  remove the blue background as well". Test mode and Edits are off ride in the start pill at the head of the chain,
+   *  with the flask and the turning ring; the separate banner and the canvas's blue wash go. screens/board/Board.tsx
+   *  `testWord`, board.css `.bb__start.is-test`. */
+  testInStart: ['design'],
+  /** 10 Dec 2026, owner, on Test sign-in's IP addresses: "I don't need the subheadings… remove that", "on click, expand
+   *  that IP and showcase all the IP around this range or this zone, so the user can select", "move the accordion to the
+   *  right side". The pill is the address alone; a range or CIDR, typed or from a zone, opens its addresses to pick; From
+   *  zones' chevron at the row's end. screens/sign-in-tests/network-pills.tsx `RangeList`. */
+  rangeAddresses: ['design'],
+  /** 10 Dec 2026, owner, on device health: "remove this [Row look], this is the current version", "add the name [of
+   *  the ≥]", "they don't want this [miniOrange app pill] inside… add a static note to the right side", "this lock is
+   *  misleading… a generic pill like enabled / disabled", and the side note "based on how device health works". The
+   *  profile page and the wizard's checks read alike. screens/device-profile-parts.tsx, device-health-v2-checks.tsx,
+   *  profile-notes.ts `HEALTH_NOTE`. */
+  healthTidy: ['design'],
+  /** 10 Dec 2026, owner, on Test sign-in's Sign-in card: "by default only show person and application… the additional
+   *  conditions part should be designed beautifully, scalable… icons on every IP or range… stack one by one". Person
+   *  and Application, then Additional conditions folded, each value its own row. sign-in-tests/TryPanel.tsx. */
+  summaryStack: ['design'],
   /** 10 Dec 2026, owner, on Test sign-in's Additional conditions: "they don't want this empty state, start the form
    *  directly with the additional conditions list". The parts are there from the start, each empty; no Add conditions
    *  step. screens/sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */

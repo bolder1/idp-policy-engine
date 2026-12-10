@@ -7,6 +7,7 @@ import {
   BookmarkPlus,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   ChevronsLeftRight,
   ChevronsRightLeft,
   CalendarClock,
@@ -16,6 +17,7 @@ import {
   LayoutTemplate,
   MapPin,
   MonitorSmartphone,
+  Network,
   Play,
   Plus,
   RotateCcw,
@@ -264,6 +266,8 @@ function CondLookPick({ value, onChange }: { value: CondLook; onChange: (v: Cond
 /* Design only (`summaryStatedOnly`): the Sign-in summary shows the person (their groups under the name), the application,
    and only the conditions the test states. */
 const SUMMARY_STATED: boolean = shows('summaryStatedOnly')
+/** Design only (rollout `summaryStack`): Person and Application, then every condition stated, folded, one value a row. */
+const SUMMARY_STACK: boolean = shows('summaryStack')
 
 const MENU_FACT: Partial<Record<TokenId, { label: string; icon: LucideIcon }>> = {
   from: { label: conditionType('zone').label, icon: conditionIcon('zone', 'Library') },
@@ -636,6 +640,7 @@ function SignInSummary({
   asGroup: string | null
 }) {
   const { users, apps, zones, groups } = useBrand()
+  const [more, setMore] = useState(false)
   const ctx = { people: users, apps, zones, rows }
   const person = tokenValue('person', form, ctx)
   const app = tokenValue('app', form, ctx)
@@ -659,6 +664,103 @@ function SignInSummary({
     }),
   ]
   const items = SUMMARY_STATED ? all.filter((i) => !i.unset) : all
+  /* Every condition stated, each value its own row with its own mark (owner, 10 Dec 2026: "add icons in every IP or
+     range… make things stack one by one in a row… by default only show person and application"). */
+  type Val = { key: string; text: string; icon: LucideIcon }
+  const addrs = [form.address, ...(form.alsoAddresses ?? [])].map((a) => a.trim()).filter(Boolean)
+  const placesStated = [form.place, ...(form.alsoPlaces ?? [])].filter((p) => p.kind !== 'from-address')
+  const whole = form.wholeRanges ?? []
+  const ranged = form.addressRanges ?? {}
+  const devNames = [form.deviceName ?? 'Device 1', ...(form.alsoDevices ?? []).map((d) => d.name)]
+  const stack: { key: string; label: string; icon: LucideIcon; values: Val[] }[] = SUMMARY_STACK
+    ? items.flatMap((i) => {
+        if (i.key === 'from' && (addrs.length > 0 || placesStated.length > 0)) {
+          return [
+            ...(addrs.length > 0
+              ? [{ key: 'ips', label: 'IP addresses', icon: Globe, values: addrs.map((a) => ({ key: a, text: whole.includes(a) && ranged[a] ? ranged[a] : a, icon: ranged[a] ? Network : Globe })) }]
+              : []),
+            ...(placesStated.length > 0
+              ? [{ key: 'places', label: 'Locations', icon: MapPin, values: placesStated.map((p, n) => ({ key: `${n}`, text: placeLabel(p), icon: MapPin })) }]
+              : []),
+          ]
+        }
+        if (i.key === 'device' && !i.unset) {
+          const risk = withRisk ? form.risk.trim() : ''
+          return [{ key: 'device', label: devNames.length > 1 ? 'Devices' : 'Device', icon: MonitorSmartphone, values: [...devNames.map((d, n) => ({ key: `${n}`, text: d, icon: MonitorSmartphone })), ...(risk ? [{ key: 'risk', text: `Risk ${risk}`, icon: Gauge }] : [])] }]
+        }
+        return [{ key: i.key, label: i.label, icon: i.icon, values: [{ key: i.key, text: i.text, icon: i.icon }] }]
+      })
+    : []
+  if (SUMMARY_STACK) {
+    return (
+      <>
+        <dl className="sit-sum__rows">
+          <div className="sit-sum__row">
+            <dt>
+              <Users size={14} strokeWidth={1.9} aria-hidden />
+              Person
+            </dt>
+            <dd>
+              {person.unset ? null : <Face kind="user" name={person.text} size="sm" decorative />}
+              <span className="sit-sum__line">
+                <span className="sit-sum__text">{person.text}</span>
+                {member && (
+                  <span className="sit-sum__member">
+                    <span className="sit-sum__memberlabel">{memberOf.length > 0 ? 'Member of' : 'In no group'}</span>
+                    {memberOf.length > 0 && (
+                      <span className="sit-sum__pills" title={memberOf.join(', ')}>
+                        {memberOf.slice(0, 2).map((g) => (
+                          <Badge key={g}>{g}</Badge>
+                        ))}
+                        {memberOf.length > 2 && <Badge>{`+${memberOf.length - 2}`}</Badge>}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </span>
+              {group && <span className="sit-sum__as">{`as ${group}`}</span>}
+            </dd>
+          </div>
+          <div className="sit-sum__row">
+            <dt>
+              <AppWindow size={14} strokeWidth={1.9} aria-hidden />
+              Application
+            </dt>
+            <dd>
+              {app.unset || !form.appId ? null : <AppLogo appId={form.appId} name={app.text} size={16} />}
+              <span className="sit-sum__text">{app.text}</span>
+            </dd>
+          </div>
+        </dl>
+        {stack.length > 0 && (
+          <div className={`sit-sum__more${more ? ' is-open' : ''}`}>
+            <button type="button" className="sit-sum__moretoggle" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+              <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden />
+              Additional conditions
+              {more ? <ChevronUp size={14} strokeWidth={2} className="sit-sum__morechev" aria-hidden /> : <ChevronDown size={14} strokeWidth={2} className="sit-sum__morechev" aria-hidden />}
+            </button>
+            {more && (
+              <div className="sit-sum__groups">
+                {stack.map((g) => (
+                  <section key={g.key} className="sit-sum__group" aria-label={g.label}>
+                    <h4 className="sit-sum__ghead">{g.label}</h4>
+                    <ul className="sit-sum__vals">
+                      {g.values.map((v) => (
+                        <li key={v.key} className="sit-sum__val" title={v.text}>
+                          <v.icon size={14} strokeWidth={1.9} aria-hidden />
+                          <span>{v.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    )
+  }
   return (
     <dl className="sit-sum__rows">
       <div className="sit-sum__row">

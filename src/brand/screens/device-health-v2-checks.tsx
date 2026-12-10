@@ -287,6 +287,9 @@ function HealthCheckTable({
 const ALIKE = shows('profilesAlike')
 /** Design only (rollout `healthLockLook`): a set answer is a dimmed field, its lock at the row's end as a trusted device's. */
 const LOCK_LOOK = shows('healthLockLook')
+/** Design only (rollout `healthTidy`): no source pills on the rows (the side note says who reports what), no lock, and a
+    check with nothing to set says Enabled or Disabled. */
+const TIDY = shows('healthTidy')
 
 /* --- The checks as the signals list (owner, 9 Dec 2026: "the same UI as we have in trusted device… one for
    attribute, one for requirement"). Two columns: the check (tick, its icon, its name, its `?`, then who reports
@@ -337,13 +340,13 @@ function HealthCheckList({
           <span>{checkName(c, config)}</span>
         </button>
         <TipMark text={c.purpose} />
-        <SourcePills source={c.source} />
+        {!TIDY && <SourcePills source={c.source} />}
       </span>
     )
   }
   return (
     <div className="bfp2__checks dh4">
-      <ul className={`bfp2__checklist bdpw__list${LOCK_LOOK ? '' : ' no-lock'}`}>
+      <ul className={`bfp2__checklist bdpw__list${LOCK_LOOK && !TIDY ? '' : ' no-lock'}`}>
         <li className="bfp2__checkrow bdpw__colhead" aria-hidden>
           <span className="bdpw__colhead__left">{LIST_COLUMNS.os.left}</span>
           <span className="bdpw__colhead__right">{LIST_COLUMNS.os.right}</span>
@@ -362,10 +365,14 @@ function HealthCheckList({
             onConfig={onConfig}
             onWeight={() => {}}
             mark={<CheckTile attr={a} os={os} />}
-            after={<SourcePills source={a.source} />}
-            lockEnd={LOCK_LOOK && !a.config ? `${checkName(a, config)}: ${fixedAnswer(a)}, can't be changed` : undefined}
+            after={TIDY ? undefined : <SourcePills source={a.source} />}
+            lockEnd={LOCK_LOOK && !TIDY && !a.config ? `${checkName(a, config)}: ${fixedAnswer(a)}, can't be changed` : undefined}
             fixed={
-              a.config ? undefined : (
+              a.config ? undefined : TIDY ? (
+                <Badge tone={picked.includes(a.id) ? 'positive' : 'neutral'} className="dh4__state">
+                  {picked.includes(a.id) ? 'Enabled' : 'Disabled'}
+                </Badge>
+              ) : (
                 <span className={`dh4__fixed${LOCK_LOOK ? ' is-locked' : ''}`} aria-label={`${checkName(a, config)}: ${fixedAnswer(a)}`}>
                   <span>{fixedAnswer(a)}</span>
                   {!LOCK_LOOK && <Lock size={13} strokeWidth={2} aria-hidden />}

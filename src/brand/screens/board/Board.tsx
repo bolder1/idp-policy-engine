@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { StartTest } from './StartTest'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react'
-import { AppWindow, ChevronRight, Maximize, Plus, ZoomIn, ZoomOut } from 'lucide-react'
+import { AppWindow, ChevronRight, FlaskConical, Maximize, Plus, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { fallbackRule, type Policy, type Rule } from '../../data'
 import { AppLogo } from '../../logos/AppLogo'
@@ -193,6 +193,7 @@ export function Board({
   run,
   still = false,
   bareLinks = false,
+  testWord,
   idPrefix = '',
   onTest,
 }: {
@@ -291,6 +292,8 @@ export function Board({
   still?: boolean
   /** Test sign-in's read-only canvas (rollout `testModeCanvas`): the links draw their line and no `+`. */
   bareLinks?: boolean
+  /** Test mode said in the start pill (rollout `testInStart`, Design only): the words after "Test mode". */
+  testWord?: string
   /* Before every id the chain draws — the start pill's and each card's (RuleCard `idPrefix`) — for a canvas drawn
      while another is in the page, so `#bb-start` and `#bb-terminal-title` name one element each. The run has its
      own (`BoardRunView.idPrefix`). */
@@ -1036,7 +1039,7 @@ export function Board({
             <StartPill
               still={still}
               id={`${idPrefix}bb-start`}
-              className={`bb__start ${selection.kind === 'apps' ? 'is-on' : ''}`}
+              className={`bb__start ${selection.kind === 'apps' ? 'is-on' : ''}${testWord ? ' is-test' : ''}`}
               label={
                 test
                   ? `${test.person?.name ?? 'Nobody chosen'} signs in to ${test.appId ? test.appName : 'no application'}. Edit applications`
@@ -1067,8 +1070,27 @@ export function Board({
                   it has reached and moved between them by motion's shared
                   layout. Blue because it is an active state; the chain in test
                   mode carries no orange. */}
+              {testWord && (
+                /* Test mode at the head of the chain (owner, 10 Dec 2026: "use the top part as a test mode, and edits
+                   are off"): the flask sways while the test is open; still with reduced motion (MotionConfig). */
+                <span className="bb__starttest" role="status">
+                  <motion.span
+                    className="bb__starttest__mk"
+                    aria-hidden
+                    initial={{ rotate: 0 }}
+                    animate={{ rotate: [0, -14, 10, -4, 0] }}
+                    transition={{ duration: 0.9, delay: 0.35, ease: 'easeInOut', repeat: Infinity, repeatDelay: 1.6 }}
+                  >
+                    <FlaskConical size={15} strokeWidth={2} />
+                  </motion.span>
+                  <strong>Test mode</strong>
+                  <span className="bb__starttest__sub">{testWord}</span>
+                </span>
+              )}
               {markerAt(0)}
-              {test ? (
+              {/* In test mode the pill says the mode alone (owner, 10 Dec 2026: "we don't need the sign-in part… just the
+                  test mode, edits off"). */}
+              {testWord ? null : test ? (
                 /* In test mode, who signs in to what — "[face] Arun Patel →
                    [logo] GitHub Enterprise" — and whether this policy is for
                    them, as a pill. The Who gate that said it one stage further

@@ -1,33 +1,45 @@
 import { describe, expect, it, vi } from 'vitest'
 
-/* The FIDO2 / Passkey card as a list on the CAC Card pattern (rollout.ts `passkeyList`, every line since 10 Dec). The flag is read
-   once at load, so it is mocked before the card is imported. Static markup only: Add passkey, the wait and Add another
-   are checked in the browser. */
-const ON = ['passkeyList', 'passkeyTiles']
+/* The FIDO2 / Passkey card on the CAC Card pattern (rollout.ts `passkeySlider`, every line since 10 Dec). The flag is read once at
+   load, so it is mocked before the card is imported. Static markup only: the Passkeys slider (its list, Add passkey,
+   Save back to the list) is a portal and is checked in the browser. */
+const ON = ['passkeySlider', 'passkeyTiles']
 vi.mock('../rollout', async (original) => ({ ...(await original<typeof import('../rollout')>()), shows: (change: string) => ON.includes(change) }))
 
 const { renderToStaticMarkup } = await import('react-dom/server')
 const { BrandProvider } = await import('../store')
-const { EnrolForm } = await import('./user-config')
+const { methodById } = await import('../methods')
+const { UserMethodCard } = await import('./user-config')
 
-const card = () =>
+const card = (open: boolean) =>
   renderToStaticMarkup(
     <BrandProvider>
-      <EnrolForm shape={{ kind: 'passkey' } as never} draft={{}} onDraft={() => {}} questions={0} onCancel={() => {}} onSave={() => {}} methodId="fido2" />
+      <UserMethodCard
+        m={methodById('fido2')!}
+        enrolled={false}
+        ready={false}
+        isActive={false}
+        open={open}
+        onOpen={() => {}}
+        onCancel={() => {}}
+        onActivate={() => {}}
+        draft={{}}
+        onDraft={() => {}}
+        onSave={() => {}}
+        questions={0}
+      />
     </BrandProvider>,
   )
 
-describe('Passkeys as a list', () => {
-  it('opens on the list, empty, with Add passkey as the one orange button', () => {
-    const html = card()
-    expect(html).toContain('No passkeys yet')
-    expect(html).toContain('Add passkey')
-    expect(html.match(/bx-btn--brand/g) ?? []).toHaveLength(1)
+describe('Passkeys on the CAC Card pattern', () => {
+  it('starts with Configure on the card', () => {
+    expect(card(false)).toContain('Configure')
   })
 
-  it('no longer opens on the authenticator tiles or the device table', () => {
-    const html = card()
+  it('never opens a form inside the card: the slider holds it', () => {
+    const html = card(true)
+    expect(html).not.toContain('bmu__form')
+    expect(html).not.toContain('is-open')
     expect(html).not.toContain('Platform authenticators')
-    expect(html).not.toContain('bmu__pktable')
   })
 })

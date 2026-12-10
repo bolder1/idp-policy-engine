@@ -427,3 +427,39 @@
 .tcd__devinner .tfields__row { grid-template-columns: 128px minmax(0, 1fr); }
 .tcd__devadd { margin-top: var(--space-3); }
 .tcd__srcpop:has(.tcd__profacc) { width: 380px; }
+
+/* A range's addresses to pick (rollout `rangeAddresses`): under the field, or under the zone's addresses in From zones. */
+.tcd__range { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.tcd__rangehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); }
+.tcd__rangegrid { display: flex; flex-wrap: wrap; gap: var(--space-2); max-height: 184px; overflow-y: auto; }
+.tcd__rangemore { justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--accent-strong); cursor: pointer; }
+.tcd__rangemore:hover { text-decoration: underline; }
+.tcd__rangemore:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); border-radius: var(--radius-sm); }
+.tcd__chip.is-open { border-color: var(--accent-soft-border); background: var(--accent-soft); }
+.tcd__chip.is-open .tcd__chipchev { rotate: 180deg; }
+/* From zones' chevron at the row's end (rollout `rangeAddresses`; owner, 10 Dec 2026: "move the accordion to the right"). */
+.tcd__srcacc.is-chev-end .bpz__chev { order: 9; }
+
+/* Ranges apart from single addresses in From zones (rollout `rangeAddresses`): each range a row, its count and its
+   chevron at the end, its addresses opening right under it; Whole range first in its list. */
+.tcd__iplists { display: grid; gap: var(--space-4); }
+.tcd__rangerows { display: grid; gap: var(--space-2); }
+.tcd__rangeitem { border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); }
+.tcd__rangeitem.is-in { border-color: var(--accent-soft-border); }
+.tcd__rangerow { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 34px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; font: inherit; font-size: var(--fs-sm); color: var(--text-primary); text-align: left; cursor: pointer; }
+.tcd__rangerow:hover { background: var(--surface-sunken); }
+.tcd__rangerow:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: -2px; }
+.tcd__rangerow code { font-size: var(--fs-sm); color: var(--text-primary); }
+.tcd__rangecount { color: var(--text-secondary); }
+.tcd__rangeon { flex: none; color: var(--accent-strong); }
+.tcd__rangechev { flex: none; margin-left: auto; color: var(--text-tertiary); transition: rotate 160ms ease-out; }
+.tcd__rangeitem.is-open .tcd__rangechev { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .tcd__rangechev { transition: none; } }
+.tcd__rangeitem > .tcd__range { margin: 0 var(--space-2) var(--space-2); }
+.tcd__rangewhole { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); cursor: pointer; }
+.tcd__rangewhole input { margin: 0; accent-color: var(--accent); }
+
+/* One line, whatever the range (rollout `rangeAddresses`): the range cut short, the mark and the chevron at the end. */
+.tcd__rangerow code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcd__rangerow { height: 34px; }
+.tcd__rangechev { margin-left: 0; }

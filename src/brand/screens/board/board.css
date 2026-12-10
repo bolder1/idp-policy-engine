@@ -4465,3 +4465,23 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
 .bbst__to { fill: var(--accent-strong); }
 .bbst__tick { fill: none; stroke: var(--surface-raised); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .bbst__go { animation: none; transition: none; } }
+
+/* Test mode in the start pill (rollout `testInStart`, Design only; owner, 10 Dec 2026: "use the top part as a test
+   mode, and edits are off… remove the blue background"). The pill takes Test sign-in's blue-to-orange ring, turning
+   while the test is open, and says Test mode and Edits are off before its sentence. Reduced motion: still. */
+.bb__stage .bb__start.is-test {
+  border: var(--bw-thick) solid transparent;
+  background:
+    linear-gradient(var(--surface-raised), var(--surface-raised)) padding-box,
+    conic-gradient(from var(--bbt-ring), var(--accent), var(--accent-soft-border), var(--brand), var(--accent-soft-border), var(--accent)) border-box;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: bb-testflag-turn 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .bb__stage .bb__start.is-test { animation: none; } }
+.bb__starttest {
+  display: inline-flex; align-items: center; gap: var(--space-3); flex: none;
+  color: var(--accent-strong);
+}
+.bb__starttest strong { font-weight: var(--fw-bold); }
+.bb__starttest__mk { display: inline-flex; }
+.bb__starttest__sub { font-weight: var(--fw-medium); }

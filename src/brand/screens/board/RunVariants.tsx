@@ -4,7 +4,7 @@
    each pairing and what it got, the one on the canvas marked; pressing another lands that one on the canvas, no replay
    (only Run runs). Its words are the result's own. */
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import { IconButton } from '../../kit'
+import { Badge, IconButton } from '../../kit'
 import { Picker } from '../../picker'
 import { shows } from '../../rollout'
 import type { FormRan } from './use-basic-form'
@@ -46,23 +46,33 @@ function CompactVariants({ variants, current, onPick }: { variants: readonly For
   const at = Math.max(0, variants.findIndex((v) => v.label === current))
   return (
     <section className="bcrv is-compact" aria-label="Sign-ins tested">
-      <span className="bcrv__count">
-        Sign-in {at + 1} of {variants.length}
-      </span>
-      <div className="bcrv__nav">
-        <IconButton icon={ChevronLeft} label="Previous sign-in" size="sm" disabled={at === 0} onClick={() => onPick(at - 1)} />
-        <div className="bcrv__pick">
-          <Picker
-            label="Sign-in shown"
-            width="fill"
-            size="sm"
-            value={String(at)}
-            options={variants.map((v, i) => ({ value: String(i), label: v.label ?? `Sign-in ${i + 1}`, group: new Set(variants.map((x) => x.group)).size > 1 ? v.group : undefined }))}
-            onChange={(v) => onPick(Number(v))}
-          />
+      {/* How many, said loudly once (owner, 10 Dec 2026: "highlight the number of results so the user knows there are
+          multiple"); the arrows and a short dropdown to move between them, never a sentence in a trigger. */}
+      <div className="bcrv__head">
+        <Badge tone="info" className="bcrv__total">{`${variants.length} results`}</Badge>
+        <div className="bcrv__nav">
+          <IconButton icon={ChevronLeft} label="Previous result" size="sm" disabled={at === 0} onClick={() => onPick(at - 1)} />
+          <div className="bcrv__pick">
+            <Picker
+              label="Result shown"
+              size="sm"
+              value={String(at)}
+              summary={`Result ${at + 1}`}
+              options={variants.map((v, i) => ({ value: String(i), label: `Result ${i + 1}: ${v.label ?? ''}`, group: new Set(variants.map((x) => x.group)).size > 1 ? v.group : undefined }))}
+              onChange={(v) => onPick(Number(v))}
+            />
+          </div>
+          <IconButton icon={ChevronRight} label="Next result" size="sm" disabled={at === variants.length - 1} onClick={() => onPick(at + 1)} />
         </div>
-        <IconButton icon={ChevronRight} label="Next sign-in" size="sm" disabled={at === variants.length - 1} onClick={() => onPick(at + 1)} />
       </div>
+      {/* This result's sign-in, each fact its own token, wrapping as it needs to. */}
+      <ul className="bcrv__facts" aria-label="This sign-in">
+        {(variants[at]?.label ?? '').split(' · ').filter(Boolean).map((f) => (
+          <li key={f} className="bcrv__fact">
+            {f}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

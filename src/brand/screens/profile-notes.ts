@@ -1,4 +1,5 @@
 import type { ProfileMode } from '../fingerprint'
+import { shows } from '../rollout'
 
 /* -----------------------------------------------------------------------------
    What the side column of a device profile says — as fixed copy.
@@ -32,11 +33,23 @@ export interface ProfileNote {
 
 /* The Profile step and the type tiles: both types, so the panel reads the same
    before and after a choice is made. */
-export const TYPE_NOTE: ProfileNote = {
+const TYPE_NOTE_TODAY: ProfileNote = {
   title: 'The two profile types',
   terms: [
     { term: 'Device health', note: 'Checks the OS, browser, integrity and app versions at every sign-in.' },
     { term: 'Trusted device', note: 'Recognises a machine it has seen before, by prioritised signals.' },
+  ],
+  foot: 'The type can’t be changed once the profile is created.',
+}
+
+/* How device profiles work, in place of the two types side by side (rollout `healthTidy`, Design only; owner, 10 Dec
+   2026: "the whole left side content should be updated based on how device profile works"). */
+const TYPE_NOTE_TIDY: ProfileNote = {
+  title: 'How device profiles work',
+  lines: ['A profile is a set of device checks. A policy rule picks it in its If part, and one profile can serve many policies.'],
+  terms: [
+    { term: 'Device health', note: 'Checks one platform at every sign-in: OS version, integrity, screen lock and the app. A device must pass every check.' },
+    { term: 'Trusted device', note: 'Recognises devices that signed in before, and scores what changed since by prioritised signals.' },
   ],
   foot: 'The type can’t be changed once the profile is created.',
 }
@@ -87,8 +100,26 @@ export const SIGNALS_NOTE: ProfileNote = {
   foot: 'Always-on signals can’t be removed.',
 }
 
+/* How device health works (rollout `healthTidy`, Design only; owner, 10 Dec 2026): who reports each check said once
+   here, in place of a pill on every row; the same panel on the wizard's checks and on the profile page. */
+const HEALTH_TIDY: boolean = shows('healthTidy')
+export const TYPE_NOTE: ProfileNote = HEALTH_TIDY ? TYPE_NOTE_TIDY : TYPE_NOTE_TODAY
+export const HEALTH_NOTE: ProfileNote = {
+  title: 'How device health works',
+  lines: [
+    'A profile checks one platform. Devices on any other platform don’t match it.',
+    'A device must pass every check you turn on before it can sign in.',
+  ],
+  terms: [
+    { term: 'miniOrange app', note: 'Reports root or jailbreak, emulators, debuggers, screen lock and biometrics. A phone without the app fails these checks.' },
+    { term: 'Google', note: 'Play Integrity and Google Play recognition, on Android.' },
+    { term: 'Apple', note: 'App Attest, on iPhone.' },
+  ],
+  foot: 'A version you set passes that version or newer.',
+}
+
 /** The checks step, in the words of the profile's own type. */
-export const itemsNote = (mode: ProfileMode): ProfileNote => (mode === 'os' ? CHECKS_NOTE : SIGNALS_NOTE)
+export const itemsNote = (mode: ProfileMode): ProfileNote => (mode === 'os' ? (HEALTH_TIDY ? HEALTH_NOTE : CHECKS_NOTE) : SIGNALS_NOTE)
 
 /* The risk signal profile page's panel, in the list shape. */
 /* Not SIGNALS_NOTE's words. That panel explains a TRUSTED DEVICE profile, where

@@ -77,6 +77,9 @@ export interface SignInForm {
   alsoAddresses?: readonly string[]
   /** The range each tested address was taken from, by address (rollout `networkApart`). */
   addressRanges?: Readonly<Record<string, string>>
+  /** The addresses that stand for their whole range, one sign-in from inside it (rollout `rangeAddresses`): the field
+      says the range, not the address. */
+  wholeRanges?: readonly string[]
   /** More places to test, after `place` (rollout `multiNetwork`). */
   alsoPlaces?: readonly FormPlace[]
   /** The device health profile `device` was filled from, and its name (rollout `multiDevice`). */

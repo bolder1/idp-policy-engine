@@ -109,6 +109,8 @@ const RUN_IN_FLAG: boolean = shows('runInTestFlag')
 const TEST_CARD: boolean = TEST_CARD_ON_CANVAS
 /** Design only (rollout `testFlagBlue`): the Test mode tag is one blue face, not blue fading to white. */
 const TEST_FLAG_BLUE: boolean = shows('testFlagBlue')
+/** Design only (rollout `testInStart`): test mode said in the start pill; no banner, no blue wash on the canvas. */
+const TEST_IN_START: boolean = shows('testInStart')
 /** Design only (rollout `runGlow`): a turning gradient ring round the test's run, settling once it lands (check-on-board.css). */
 const RUN_GLOW: boolean = shows('runGlow')
 /* The v1 test panel's roomier width on Design (owner 7 Dec 2026), tied to its three-section look. */
@@ -3290,7 +3292,7 @@ export function BoardBuilder({
          under Check access is only hidden (check-access.css). */
       /* Describe it opens its own leading track and keeps the right one
          closed (V4 §4.1): the inspector never stands beside it. */
-      className={`bb ${testOn ? 'is-checking' : ''}${testRead ? ' is-test-read' : ''}${testRead && TEST_MODE_LOUD ? ' is-test-loud' : ''}${testRead && RUN_GLOW ? ' is-run-glow' : ''}${boardRun ? ' is-board-run' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || basicPanel || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
+      className={`bb ${testOn ? 'is-checking' : ''}${testRead ? ' is-test-read' : ''}${testRead && TEST_MODE_LOUD && !TEST_IN_START ? ' is-test-loud' : ''}${testRead && RUN_GLOW ? ' is-run-glow' : ''}${boardRun ? ' is-board-run' : ''}${movedDraft ? ' is-moved-view' : ''}${liveView ? ' is-live-view' : ''}${viewOnCanvas || viewShown ? ' is-view-pick' : ''}${movedRing ? ' is-moved-hi' : ''} ${describeOpen && !GUIDED_SETUP ? 'is-left-open' : ''}${guidedOpen ? ` is-guided is-guided-${guidedSide}${canvasLocked ? ' is-guided-locked' : ''}` : movedOpen ? ' is-guided is-guided-left' : ''} ${(testOn ? checkPanel !== null : guidedRight || basicPanel || panelShown || readOpen || fixesShown || v3Panel || (pubPanel && !pubLeft)) ? '' : 'is-insp-closed'}${pubLeft ? ' is-pub-left' : ''}${flipNote ? ' is-default-flip' : ''}${draftLook ? ' is-draft-look' : ''}${GAPS_LOUD ? ' is-gaps-loud' : ''}${GAP_CARDS ? ' is-gap-cards' : ''} ${freshOn && fresh ? `is-fresh is-fresh${fresh.n % 2}` : ''} ${gripping ? 'is-gripping' : ''} ${snapping ? 'is-snap' : ''}${cooking && describeOpen ? ' is-cooking' : ''}`}
       style={{ '--bb-insp': `${guidedRight ? GUIDED_W : trackW}px` } as React.CSSProperties}
       data-cond-link={condLink ?? undefined}
     >
@@ -3344,7 +3346,7 @@ export function BoardBuilder({
           to show this is a test canvas"): a tag that settles in when the test opens, its flask tipping once, and a tip
           on hover saying edits are off here. Reduced motion: it simply shows. */}
       <AnimatePresence>
-        {testRead && (
+        {testRead && !TEST_IN_START && (
           <motion.div
             key="testflag"
             className="bb__testflag"
@@ -3556,6 +3558,8 @@ export function BoardBuilder({
         /* Test sign-in reads the policy, it does not edit it (owner, 7 Dec 2026): no `+`, no state pills, the start pill
            a sentence, and a press folds a card instead of opening the editor. */
         bareLinks={testRead}
+        /* Test mode in the start pill (rollout `testInStart`): what the run is doing while one is on, Edits are off otherwise. */
+        testWord={testRead && TEST_IN_START ? (RUN_IN_FLAG && runLine ? runLine : 'Edits are off') : undefined}
         still={testRead}
         foldOnPress={testRead || undefined}
         cardHead={testRead ? () => false : undefined}

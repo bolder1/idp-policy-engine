@@ -182,3 +182,6 @@
 @media (min-width: 1121px) {
   .bz7__cols:not(.bfp2__cols--fit):has(> .bz7__work .dh4) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
 }
+
+/* A check with nothing to set, its state as a pill (rollout `healthTidy`). */
+.dh4 .bfp2__checkslot:has(> .dh4__state) { justify-content: flex-start; }

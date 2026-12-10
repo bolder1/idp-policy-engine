@@ -94,7 +94,8 @@ import { devicesTogether } from './try-cond-state'
 import { factsOf, typedAddressPatch, type FormField, type SignInForm } from '../testing/sign-in-form'
 import { inMenuOrder, zonePick, type ZonePick } from './condition-picks'
 import './try-cond-rows.css'
-import { AddressPills, PlacePills, RangePills } from './network-pills'
+import { AddressPills, PlacePills, RangeList, RangePills } from './network-pills'
+import { RANGE_LIST, addressesIn, isIpv4Range, rangeStandIn } from './range-addresses'
 import { ipPlaceWord, placeKey } from './network-places'
 import { placeSummary } from '../testing/sign-in-fields'
 import type { FormPlace, TestDevice } from '../testing/sign-in-form'
@@ -255,6 +256,8 @@ interface QuickItem {
   body?: ReactNode
   on: boolean
   onAdd: () => void
+  /** A range's addresses to pick one by one (rollout `rangeAddresses`): pressing the range opens them. */
+  range?: { has: (address: string) => boolean; toggle: (address: string) => void; whole: { on: boolean; toggle: () => void }; total: number }
 }
 
 /* Fill from what the policy's rules use (owner, 9 Dec 2026: "take what's inside the zones… do the same for all of them";
@@ -272,6 +275,8 @@ function SourcePick({ label, icon: Icon, items, onSection }: { label: string; ic
   const [fold, setFold] = useState<string | null>(() => (items.find((x) => x.on) ?? items[0])?.meta ?? null)
   /* The profile open in the list (rollout `multiDevice`): none until its chevron is pressed. */
   const [peek, setPeek] = useState<string | null>(null)
+  /* The range open under its zone's addresses (rollout `rangeAddresses`). */
+  const [rangeOpen, setRangeOpen] = useState<string | null>(null)
   const wrap = useRef<HTMLSpanElement>(null)
   const reduce = useReducedMotion()
   const id = useId()
@@ -357,7 +362,7 @@ function SourcePick({ label, icon: Icon, items, onSection }: { label: string; ic
               {zoned ? (
                 /* By zone, as the canvas's zone peek reads (card-peek-content.tsx `ZoneAccordion`): one open at a time, each
                    zone's addresses and places as pills (owner, 9 Dec 2026: "we can use the accordion based thing"). */
-                <div className="bpz tcd__srcacc">
+                <div className={`bpz tcd__srcacc${RANGE_LIST ? ' is-chev-end' : ''}`}>
                   {sections.map((sec) => {
                     const on = needle !== '' || fold === sec
                     const of = shown.filter((x) => x.meta === sec)
@@ -400,11 +405,68 @@ function SourcePick({ label, icon: Icon, items, onSection }: { label: string; ic
                                 {KINDS.map(([kind, title]) => {
                                   const list = of.filter((x) => (kind === 'code') === !!x.code)
                                   if (list.length === 0) return null
+                                  /* Ranges apart from single addresses (owner, 10 Dec 2026: "make it easier to understand what the
+                                     range is and what a single IP is"): each range a row, its addresses opening right under it. */
+                                  if (RANGE_LIST && kind === 'code' && list.some((x) => x.range)) {
+                                    const rangeRows = list.filter((x) => x.range)
+                                    const singles = list.filter((x) => !x.range)
+                                    return (
+                                      <div key={kind} className="tcd__iplists">
+                                        <div className="bpz__list">
+                                          <span className="bpz__label">IP ranges</span>
+                                          <div className="tcd__rangerows">
+                                            {rangeRows.map((x) => {
+                                              const opened = rangeOpen === x.key
+                                              return (
+                                                <div key={x.key} className={`tcd__rangeitem${opened ? ' is-open' : ''}${x.on ? ' is-in' : ''}`}>
+                                                  <button type="button" className="tcd__rangerow" aria-expanded={opened} onClick={() => setRangeOpen(opened ? null : x.key)}>
+                                                    {/* One line, cut short with the whole on hover (owner, 10 Dec 2026: "no counts… one liner…
+                                                        truncate… a constant design"). */}
+                                                    <code title={x.code}>{x.code}</code>
+                                                    {x.on && <Check size={13} strokeWidth={2.6} className="tcd__rangeon" aria-label="In the test" />}
+                                                    <ChevronRight size={14} strokeWidth={2} className="tcd__rangechev" aria-hidden />
+                                                  </button>
+                                                  {opened && <RangeList range={x.code!} has={x.range!.has} onToggle={x.range!.toggle} whole={x.range!.whole} />}
+                                                </div>
+                                              )
+                                            })}
+                                          </div>
+                                        </div>
+                                        {singles.length > 0 && (
+                                          <div className="bpz__list">
+                                            <span className="bpz__label">Single addresses</span>
+                                            <span className="bpz__pills">
+                                              {singles.map((x) => (
+                                                <button key={x.key} type="button" className={`bz7__quickbtn tcd__chip${x.on ? ' is-in' : ''}`} aria-pressed={x.on} onClick={() => pick(x)}>
+                                                  {x.on ? <Check size={12} strokeWidth={2.6} aria-hidden /> : <Plus size={12} strokeWidth={2.4} aria-hidden />}
+                                                  <code>{x.code}</code>
+                                                </button>
+                                              ))}
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )
+                                  }
+                                  const ranged = list.find((x) => x.key === rangeOpen && x.range)
                                   return (
                                     <div key={kind} className="bpz__list">
                                       <span className="bpz__label">{title}</span>
                                       <span className="bpz__pills">
-                                        {list.map((x) => (
+                                        {list.map((x) =>
+                                          x.range ? (
+                                            /* A range opens its addresses to pick (rollout `rangeAddresses`). */
+                                            <button
+                                              key={x.key}
+                                              type="button"
+                                              className={`bz7__quickbtn tcd__chip${x.on ? ' is-in' : ''}${rangeOpen === x.key ? ' is-open' : ''}`}
+                                              aria-expanded={rangeOpen === x.key}
+                                              onClick={() => setRangeOpen(rangeOpen === x.key ? null : x.key)}
+                                            >
+                                              {x.on ? <Check size={12} strokeWidth={2.6} aria-hidden /> : <ChevronDown size={12} strokeWidth={2.4} aria-hidden className="tcd__chipchev" />}
+                                              <code>{x.code}</code>
+                                            </button>
+                                          ) : (
                                           <button
                                             key={x.key}
                                             type="button"
@@ -415,8 +477,10 @@ function SourcePick({ label, icon: Icon, items, onSection }: { label: string; ic
                                             {x.on ? <Check size={12} strokeWidth={2.6} aria-hidden /> : <Plus size={12} strokeWidth={2.4} aria-hidden />}
                                             {x.code ? <code>{x.code}</code> : x.label}
                                           </button>
-                                        ))}
+                                          ),
+                                        )}
                                       </span>
+                                      {ranged?.range && ranged.code && <RangeList key={ranged.key} range={ranged.code} has={ranged.range.has} onToggle={ranged.range.toggle} />}
                                     </div>
                                   )
                                 })}
@@ -662,13 +726,15 @@ export function TryCondDirect({
   const setPlaces = (list: readonly FormPlace[]) => write({ place: list[0] ?? { kind: 'from-address' }, alsoPlaces: list.slice(1) }, 'address')
   /* Addresses, their ranges and places in one write (rollout `networkApart`), so a whole zone lands at once. */
   const ranges = form.addressRanges ?? {}
-  const setNetwork = (addrs: readonly string[], rs: Readonly<Record<string, string>>, places: readonly FormPlace[]) =>
+  const wholeList = form.wholeRanges ?? []
+  const setNetwork = (addrs: readonly string[], rs: Readonly<Record<string, string>>, places: readonly FormPlace[], whole: readonly string[] = wholeList) =>
     write(
       {
         ...typedAddressPatch(addrs[0] ?? ''),
         addressSource: 'stated',
         alsoAddresses: addrs.slice(1),
         addressRanges: Object.keys(rs).length ? rs : undefined,
+        wholeRanges: whole.filter((w) => addrs.includes(w)).length ? whole.filter((w) => addrs.includes(w)) : undefined,
         place: places[0] ?? { kind: 'from-address' },
         alsoPlaces: places.slice(1),
       },
@@ -736,6 +802,36 @@ export function TryCondDirect({
             if (APART) return setNetwork(...toggleIp(x, !x.on), placeList)
             return MULTI ? setAddrs(addrList.includes(x.address) ? addrList.filter((v) => v !== x.address) : [...addrList, x.address]) : write(x.patch, 'address')
           },
+          /* A range's own addresses, one by one, each tagged with the range (rollout `rangeAddresses`). */
+          range:
+            RANGE_LIST && APART && isIpv4Range(x.entry)
+              ? (() => {
+                  /* The whole range stands in one address; a single one picked takes its place, and back. */
+                  const stand = wholeList.filter((w) => ranges[w] === x.entry)
+                  const drop = (gone: readonly string[]) => Object.fromEntries(Object.entries(ranges).filter(([k]) => !gone.includes(k)))
+                  return {
+                    total: addressesIn(x.entry, 0).total,
+                    has: (a: string) => addrList.includes(a) && !stand.includes(a),
+                    toggle: (a: string) => {
+                      const keep = addrList.filter((v) => !stand.includes(v))
+                      const ws = wholeList.filter((w) => !stand.includes(w))
+                      if (keep.includes(a)) setNetwork(keep.filter((v) => v !== a), drop([...stand, a]), placeList, ws)
+                      else setNetwork([...keep, a], { ...drop(stand), [a]: x.entry }, placeList, ws)
+                    },
+                    whole: {
+                      on: stand.length > 0,
+                      toggle: () => {
+                        const mine = addrList.filter((v) => ranges[v] === x.entry)
+                        const keep = addrList.filter((v) => !mine.includes(v))
+                        const ws = wholeList.filter((w) => !mine.includes(w))
+                        if (stand.length > 0) return setNetwork(keep, drop(mine), placeList, ws)
+                        const one = rangeStandIn(x.entry)
+                        if (one && !keep.includes(one)) setNetwork([...keep, one], { ...drop(mine), [one]: x.entry }, placeList, [...ws, one])
+                      },
+                    },
+                  }
+                })()
+              : undefined,
         }))
   type Facts = { country: string | null; state: string | null; city: string | null }
   const placeItems: (QuickItem & { patch: Partial<SignInForm> })[] = policyZones
@@ -780,10 +876,26 @@ export function TryCondDirect({
     const allIn = [...ips, ...places].every((x) => x.on)
     let addrs: string[] = [...addrList]
     let rs: Record<string, string> = { ...ranges }
-    for (const x of ips) [addrs, rs] = toggleIp(x, !allIn, addrs, rs)
+    let ws: string[] = [...wholeList]
+    for (const x of ips) {
+      if (x.range) {
+        /* A range comes in whole with its zone, in place of any single address picked from it (owner, 10 Dec 2026: "if I
+           select the whole zone everything inside it gets selected"), and goes out whole. */
+        const mine = addrs.filter((a) => rs[a] === x.entry || a === x.address)
+        addrs = addrs.filter((a) => !mine.includes(a))
+        rs = Object.fromEntries(Object.entries(rs).filter(([k]) => !mine.includes(k)))
+        ws = ws.filter((w) => !mine.includes(w))
+        const one = allIn ? null : rangeStandIn(x.entry)
+        if (one && !addrs.includes(one)) {
+          addrs.push(one)
+          rs[one] = x.entry
+          ws.push(one)
+        }
+      } else [addrs, rs] = toggleIp(x, !allIn, addrs, rs)
+    }
     let pl: FormPlace[] = [...placeList]
     for (const x of places) pl = togglePlace(x.patch.place as FormPlace, !allIn, pl)
-    setNetwork(addrs, rs, pl)
+    setNetwork(addrs, rs, pl, ws)
   }
   const healthProfiles = fingerprints.filter((p) => p.mode !== 'device' && checks.kinds.health.has(p.id))
   const fillHealth = (id: string) => {
@@ -942,9 +1054,10 @@ export function TryCondDirect({
                         list={addrList}
                         ranges={ranges}
                         placeOf={placeOfIp}
-                        onChange={(list, rs) => {
+                        whole={wholeList}
+                        onChange={(list, rs, ws) => {
                           byHand('zone')
-                          setNetwork(list, rs, placeList)
+                          setNetwork(list, rs, placeList, ws ?? wholeList)
                         }}
                       />
                     ) : (

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-/* The FIDO2 / Passkey card as a list on the CAC Card pattern (rollout.ts `passkeyList`, Design only). The flag is read
+/* The FIDO2 / Passkey card as a list on the CAC Card pattern (rollout.ts `passkeyList`, every line since 10 Dec). The flag is read
    once at load, so it is mocked before the card is imported. Static markup only: Add passkey, the wait and Add another
    are checked in the browser. */
 const ON = ['passkeyList', 'passkeyTiles']

@@ -1578,12 +1578,12 @@ export const ROLLOUT = {
    *  an info dot beside its heading, one short line under it. screens/user-config.tsx, auth-methods.css. Every line on the owner's pick, 10 Dec 2026 evening. */
   passkeyTiles: ALL,
   /** 10 Dec 2026, owner, on Grid Pattern's step 2 hint: "make this a note". A kit Note in the live console's words.
-   *  screens/user-config.tsx `GRID_NOTE`. */
-  gridNote: ['design'],
+   *  screens/user-config.tsx `GRID_NOTE`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  gridNote: ALL,
   /** 10 Dec 2026, owner, on the FIDO2 / Passkey card: "redo this experience completely ... something like CAC card".
    *  Your passkeys as a list first (Rename, Remove, Undo at the top), Add passkey as a page in the card with Platform /
-   *  Cross-platform cards, a wait for the device, then Add another. screens/user-config.tsx `PasskeyList`. */
-  passkeyList: ['design'],
+   *  Cross-platform cards, a wait for the device, then Add another. screens/user-config.tsx `PasskeyList`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  passkeyList: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's Additional conditions: "they don't want this empty state, start the form
    *  directly with the additional conditions list". The parts are there from the start, each empty; no Add conditions
    *  step. screens/sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */

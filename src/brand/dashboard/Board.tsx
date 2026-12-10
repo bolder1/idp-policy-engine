@@ -38,6 +38,7 @@ import {
 import { geometry, type Geometry } from './geometry'
 import { WIDGETS, WIDGET_IDS, type Range, type WidgetId } from './model'
 import { offered } from './withheld'
+import { BASE } from './base'
 import type { ThemeId } from './themes'
 import { CellLift, Tile, type CellHandlers } from './Tile'
 import { resolveTarget, targetKey, type DragPhase } from './drag'
@@ -1108,6 +1109,16 @@ export function Board({
   const spots = SPOTS && edit && !sizing && !dock && !!onAddRow
   const foot = SPOTS && edit && !!onAddRow
   const movingRow = dock?.kind === 'row' ? dock.id : null
+  /* The phase 1 base (base.ts): the row the pointer is over, so its round + shows. The bands take no pointer, so the board
+     works it out from the rows' heights. */
+  const [overRow, setOverRow] = useState<string | null>(null)
+  const hoverRows = BASE && edit && roomy.size > 0
+  const trackRow = (e: PointerEvent<HTMLDivElement>) => {
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top
+    const at = geo.rows.findIndex((rb) => y >= rb.y && y < rb.y + rb.h + GAP)
+    const id = at >= 0 ? (shown[at]?.id ?? null) : null
+    if (id !== overRow) setOverRow(id)
+  }
   const stateOf = (cell: Cell, row: string): 'rest' | 'slot' | 'hidden' | 'dim' =>
     settle === cell.id ? 'hidden' : dock && dock.kind !== 'row' && dock.id === cell.id ? 'slot' : movingRow === row ? 'dim' : 'rest'
 
@@ -1117,6 +1128,8 @@ export function Board({
       ref={setBoard}
       data-drag={phase}
       style={{ height: geo.height + (edit ? GAP : 0) + (foot ? FOOT_H + GAP : 0) }}
+      onPointerMove={hoverRows ? trackRow : undefined}
+      onPointerLeave={hoverRows ? () => setOverRow(null) : undefined}
     >
       {/* Each row's grip, in the margin beside it; pointing at it outlines the row it moves. Not while a bar is held:
           nothing else is pressed then, and the grips would be drawn again on every frame. */}
@@ -1173,7 +1186,8 @@ export function Board({
           /* Add here: a widget straight into this row, from the widgets that fit it (owner, 20 Nov 2026). With boardSpots it
              is the dashed slot at the row's end instead. */
           const slot = SPOTS && roomy.has(row.id) && !dock && (
-            <button type="button" className="bdash-spot is-row" data-chrome aria-label={`Add a widget to row ${ri + 1}`} title="Add a widget to this row" onClick={() => onAddHere?.(row, ri)}>
+            /* The phase 1 base (base.ts): a small round + that shows while the row is pointed at (owner's review, 10 Dec). */
+            <button type="button" className={`bdash-spot is-row${BASE ? ' is-round' : ''}`} data-chrome aria-label={`Add a widget to row ${ri + 1}`} title="Add a widget to this row" onClick={() => onAddHere?.(row, ri)}>
               <Plus size={14} strokeWidth={2.4} aria-hidden />
             </button>
           )
@@ -1186,7 +1200,7 @@ export function Board({
             <div
               key={row.id}
               data-band={row.id}
-              className={`bdash-band${row.id === pinnedRow ? ' is-pinned' : ''}${movingRow === row.id ? ' is-moving' : ''}`}
+              className={`bdash-band${row.id === pinnedRow ? ' is-pinned' : ''}${movingRow === row.id ? ' is-moving' : ''}${hoverRows && overRow === row.id ? ' is-over' : ''}`}
               style={{ transform: `translateY(${rb.y}px)`, height: rb.h }}
             >
               {POLISH ? (

@@ -41,6 +41,7 @@ import {
   duplicateBoard,
   removeBoard,
   renameBoard,
+  RENAME_FIX,
   saveAsTemplate,
   useDash,
   withReport,
@@ -51,7 +52,8 @@ import {
   type Range,
   type WidgetId,
 } from './model'
-import { BLANK_ID, OVERVIEW, XECURIFY_TEMPLATES } from './templates'
+import { BASE_OVERVIEW, BLANK_ID, OVERVIEW, XECURIFY_TEMPLATES } from './templates'
+import { BASE } from './base'
 import { THEMES, type ThemeId } from './themes'
 import { A11Y, A11Y_ATTR } from './a11y'
 import { DashboardArt } from '../empty-art'
@@ -99,6 +101,14 @@ const REPORT = shows('dashboardReport')
 const PANEL = shows('widgetPanel')
 /* A panel card carried onto the board lands where it is let go (rollout.ts panelDrag, Library.tsx, Board.tsx). */
 const DRAG = PANEL && shows('panelDrag')
+/* The phase 1 base (base.ts, rollout.ts dashboardBase): one board. Customize keeps adding, removing, moving, resizing and
+   tidying up (owner's review, 10 Dec: the dock "can have those tidy up parts"); Layouts and themes go, with the tabs and the
+   board's ⋮. Live goes too ("don't need this as of now"), and Add widgets lies over the board instead of narrowing it
+   ("it hampers the dashboard … I don't want inline display"). */
+const LAYOUTS = !BASE
+const THEME_PICK = DASHBOARD_THEMES && !BASE
+const LIVE_SWITCH = ALIVE && !BASE
+const SQUEEZE = PANEL && !BASE
 type Snap = { rows: Row[]; theme: ThemeId }
 /** Where the library was opened from: a row's Add here (what is added joins that row), or a spot between two rows or at
     the board's foot (it starts a row of its own there; rollout.ts boardSpots). */
@@ -169,7 +179,7 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
 
   /* First visit: the gallery opens over the dashboard. */
   useEffect(() => {
-    if (!prefs.seen) setGallery('first')
+    if (!BASE && !prefs.seen) setGallery('first')
   }, [prefs.seen])
 
   /* The board as it is this moment, and putting one back: read from the store, so a toast's Undo that runs after
@@ -395,7 +405,7 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   }
 
   const reset = () => {
-    const t = [...prefs.own, ...XECURIFY_TEMPLATES].find((x) => x.id === board.from) ?? OVERVIEW
+    const t = [...prefs.own, ...XECURIFY_TEMPLATES, BASE_OVERVIEW].find((x) => x.id === board.from) ?? (BASE ? BASE_OVERVIEW : OVERVIEW)
     commit(fromSpecs(t.rows), `Reset to ${t.name}`)
     build()
     store.showToast(`Reset to ${t.name}`, { label: 'Undo', run: undo })
@@ -452,7 +462,7 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
     setNaming(null)
   }
 
-  const resetTo = [...prefs.own, ...XECURIFY_TEMPLATES].find((x) => x.id === board.from) ?? OVERVIEW
+  const resetTo = [...prefs.own, ...XECURIFY_TEMPLATES, BASE_OVERVIEW].find((x) => x.id === board.from) ?? (BASE ? BASE_OVERVIEW : OVERVIEW)
   /* Arrange as three icon buttons in a row, the way Figma lays out its tidy-up and align (owner, same day: "something
      like how Figma … three icon buttons to tidy up properly"). Each is one press with Undo; its name is its tooltip. */
   const ARRANGE: { mode: ArrangeMode; label: string; icon: LucideIcon }[] = [
@@ -465,8 +475,8 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
 
   /* The dock's More, in a narrow window: what the wide dock shows as Layouts and the three arrange icons. */
   const dockMore: MenuItem[] = [
-    { id: 'layouts', label: 'Layouts', icon: Store },
-    ...ARRANGE.map((a, i) => ({ id: a.mode, label: a.label, icon: a.icon, disabled: empty, divide: i === 0 })),
+    ...(LAYOUTS ? [{ id: 'layouts', label: 'Layouts', icon: Store }] : []),
+    ...ARRANGE.map((a, i) => ({ id: a.mode, label: a.label, icon: a.icon, disabled: empty, divide: LAYOUTS && i === 0 })),
   ]
   const onDockMore = (id: string) => {
     if (id === 'layouts') setGallery('layout')
@@ -517,7 +527,7 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
         </Chip>
       </span>
     ) : null
-  const liveSwitch = ALIVE ? (
+  const liveSwitch = LIVE_SWITCH ? (
     <span className="bdash-live">
       <Toggle size="sm" checked={live.on} label="Live" onChange={(on) => setLive(on, () => weekRowsOf(storeNow.current))} />
       <span aria-hidden>Live</span>
@@ -552,9 +562,52 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
   )
 
   return (
-    <div className={`bpage bdash bdash-vars${PANEL && library ? ' has-panel' : ''}`} ref={page} data-look={night ? 'dark' : undefined} data-polish={POLISH ? '' : undefined} {...A11Y_ATTR} style={{ ['--dash-brand' as string]: prefs.brand }}>
-      <PageHead title="Dashboard" caption="Your tenant at a glance." preview={switches} />
+    <div className={`bpage bdash bdash-vars${SQUEEZE && library ? ' has-panel' : ''}${BASE && editing ? ' is-base-editing' : ''}`} ref={page} data-look={night ? 'dark' : undefined} data-polish={POLISH ? '' : undefined} {...A11Y_ATTR} style={{ ['--dash-brand' as string]: prefs.brand }}>
+      {/* The phase 1 base (base.ts): the range and Customize sit at the head's right edge, not on a row of their own
+          (owner's review, 10 Dec: "move it some other place, don't take the full row for this only"). */}
+      <PageHead
+        title="Dashboard"
+        caption="Your tenant at a glance."
+        preview={
+          BASE ? (
+            editing ? (
+              /* Customize's controls in the head, which stays put while the board scrolls (owner's review, 10 Dec: the
+                 glass dock was unreadable over the charts; "move all this into the heading … always visible"). */
+              <span className="bdash-headbar" role="toolbar" aria-label="Customize">
+                <Button variant="neutral" icon={Plus} onClick={openLibrary}>
+                  Add widgets
+                </Button>
+                <span className="bdash-headbar__set" role="group" aria-label="Arrange">
+                  {ARRANGE.map((a) => (
+                    <IconButton key={a.mode} icon={a.icon} label={a.label} tone="ghost" disabled={empty} onClick={() => doArrange(a.mode)} />
+                  ))}
+                </span>
+                <span className="bdash-headbar__set" role="group" aria-label="History">
+                  <IconButton icon={Undo2} label="Undo (Ctrl+Z)" tone="ghost" disabled={past.current.length === 0} onClick={undo} />
+                  <IconButton icon={Redo2} label="Redo (Ctrl+Y)" tone="ghost" disabled={future.current.length === 0} onClick={redo} />
+                  <IconButton icon={RotateCcw} label={`Reset to ${resetTo.name}`} tone="ghost" onClick={reset} />
+                </span>
+                <Button variant="ghost" onClick={cancel}>
+                  Cancel
+                </Button>
+                <Button variant="brand" icon={Check} onClick={leave}>
+                  Done
+                </Button>
+              </span>
+            ) : (
+              <span className="bdash-headbar">
+                {switches}
+                {rangePicker}
+                {barRight}
+              </span>
+            )
+          ) : (
+            switches
+          )
+        }
+      />
 
+      {!BASE && (
       <div className="bdash-tabs">
         <Tabs className="bx-tabs--line" name="Dashboards" value={board.id} options={prefs.boards.map((b) => ({ value: b.id, label: b.name }))} onChange={select} />
         <span className="bdash-tabs__tools">
@@ -569,8 +622,9 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
           </span>
         )}
       </div>
+      )}
 
-      {!POLISH && <PageBar left={rangePicker} right={barRight} />}
+      {!BASE && !POLISH && <PageBar left={rangePicker} right={barRight} />}
 
       <div className="bdash-layout" data-dash-theme={DASHBOARD_THEMES ? theme : 'mono'}>
         {empty && !editing ? (
@@ -624,7 +678,7 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
       {/* Customize's controls, together and always in reach. The dock is sticky, not fixed: it rides the foot of the window
           while the board scrolls under it and comes to rest under the board at the end, so it never covers a widget. */}
       <AnimatePresence>
-        {editing && (
+        {editing && !BASE && (
           <div className="bdash-dock" key="dock">
             <motion.div
               className="bdash-dock__bar"
@@ -648,12 +702,14 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
                     <span className="bdash-dock__more">
                       <RowMenu label="More" icon={Ellipsis} size="md" align="start" items={dockMore} onSelect={onDockMore} />
                     </span>
-                    <span className="bdash-dock__wide">
-                      <Button variant="neutral" icon={Store} onClick={() => setGallery('layout')}>
-                        Layouts
-                      </Button>
-                    </span>
-                    {DASHBOARD_THEMES && <ThemePicker value={theme} brand={prefs.brand} onTheme={setTheme} onBrand={(c) => set((p) => ({ ...p, brand: c }))} />}
+                    {LAYOUTS && (
+                      <span className="bdash-dock__wide">
+                        <Button variant="neutral" icon={Store} onClick={() => setGallery('layout')}>
+                          Layouts
+                        </Button>
+                      </span>
+                    )}
+                    {THEME_PICK && <ThemePicker value={theme} brand={prefs.brand} onTheme={setTheme} onBrand={(c) => set((p) => ({ ...p, brand: c }))} />}
                   </span>
                   <span className="bdash-dock__tray">
                     <span className="bdash-dock__wide">
@@ -689,10 +745,12 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
               {/* Layouts has a button of its own, the way into a store, as the policy templates page has Browse Xecurify
                   templates (owner, 19 Nov 2026: "a dedicated button for layout, as a dedicated marketplace or template
                   like button"). */}
-              <Button variant="neutral" icon={Store} onClick={() => setGallery('layout')}>
-                Layouts
-              </Button>
-              {DASHBOARD_THEMES && <ThemePicker value={theme} brand={prefs.brand} onTheme={setTheme} onBrand={(c) => set((p) => ({ ...p, brand: c }))} />}
+              {LAYOUTS && (
+                <Button variant="neutral" icon={Store} onClick={() => setGallery('layout')}>
+                  Layouts
+                </Button>
+              )}
+              {THEME_PICK && <ThemePicker value={theme} brand={prefs.brand} onTheme={setTheme} onBrand={(c) => set((p) => ({ ...p, brand: c }))} />}
               <span className="bdash-dock__sep" aria-hidden />
               <span className="bdash-dock__tidy" role="group" aria-label="Arrange">
                 {ARRANGE.map((a) => (
@@ -810,7 +868,10 @@ function NameDialog({ naming, onChange, onClose, onSave }: { naming: Naming | nu
           autoFocus
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onSave()
+            if (e.key !== 'Enter') return
+            /* The dialog closes and focus goes back to ⋮ while Enter is still down; unprevented, it presses ⋮ too. */
+            if (RENAME_FIX) e.preventDefault()
+            onSave()
           }}
         />
       </label>

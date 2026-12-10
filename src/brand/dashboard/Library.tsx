@@ -8,6 +8,7 @@ import { SUGGESTED } from './templates'
 import type { ThemeId } from './themes'
 import { HIDE_CHECKS } from '../tester'
 import { offered } from './withheld'
+import { BASE } from './base'
 import { A11Y } from './a11y'
 import { LivePicture } from './pictures-live'
 import { shows } from '../rollout'
@@ -29,7 +30,9 @@ const GAP_COUNT = OLD_DECIDES && shows('appsWithoutCount')
 
 /* Where Check access is withheld (Dev handoff, rollout.ts activityAndChecks), Quick actions doesn't promise it. */
 const blurbOf = (w: WidgetId): string =>
-  HIDE_CHECKS && w === 'shortcuts'
+  BASE && w === 'shortcuts'
+    ? 'New policy, add a user, an app or an identity provider'
+    : HIDE_CHECKS && w === 'shortcuts'
     ? 'New policy, add an app, add a user'
     : GAP_COUNT && w === 'apps-without'
       ? 'Apps with no policy deciding their sign-ins'
@@ -125,16 +128,29 @@ export function Library({
       if (on.length) out.push({ key: 'on', label: 'On this dashboard', widgets: on })
       return out
     }
-    if (empty && !row && !words && shelf === 'all') out.push({ key: 'suggested', label: 'Suggested', widgets: SUGGESTED })
+    if (empty && !row && !words && shelf === 'all') {
+      /* Only what this line offers (withheld.ts): the phase 1 base has its own short list. */
+      const suggested = SUGGESTED.filter(offered)
+      if (suggested.length) out.push({ key: 'suggested', label: 'Suggested', widgets: suggested })
+    }
+    /* The phase 1 base (base.ts): what is on the board leaves the topics and gathers in its own section at the end
+       (owner's review, 10 Dec: "move the widgets that are used on this dashboard"). */
+    const apart = BASE && !row
     for (const c of CATEGORIES) {
       if (shelf !== 'all' && shelf !== c.value) continue
-      const widgets = WIDGET_IDS.filter((w) => WIDGETS[w].category === c.value && match(w))
+      const widgets = WIDGET_IDS.filter((w) => WIDGETS[w].category === c.value && match(w) && !(apart && has(w)))
       if (widgets.length) out.push({ key: c.value, label: c.label, widgets })
+    }
+    if (apart) {
+      const on = WIDGET_IDS.filter((w) => has(w) && match(w) && (shelf === 'all' || WIDGETS[w].category === shelf))
+      if (on.length) out.push({ key: 'on', label: 'On this dashboard', widgets: on })
     }
     return out
   }, [words, shelf, empty, has, row])
 
-  const shelves: { value: Shelf; label: string }[] = [{ value: 'all', label: 'All widgets' }, ...CATEGORIES, ...(row ? [] : [{ value: 'on' as const, label: 'On this dashboard' }])]
+  /* A topic with nothing this line offers (the phase 1 base has no Policies widget) gets no chip. */
+  const topics = CATEGORIES.filter((c) => WIDGET_IDS.some((w) => WIDGETS[w].category === c.value && offered(w)))
+  const shelves: { value: Shelf; label: string }[] = [{ value: 'all', label: 'All widgets' }, ...topics, ...(row ? [] : [{ value: 'on' as const, label: 'On this dashboard' }])]
 
   const title = row ? (row.title ?? `Add to ${row.label}`) : 'Add widgets'
   const by = row ? (row.by ?? 'Widgets that fit this row') : undefined

@@ -353,6 +353,18 @@ export const LICENSE = {
   renews: '2027-03-31',
 }
 
+/** Every user record by state, for Users by status (phase 1 base, 10 Dec). The total counts disabled users too, so it is
+    more than the license's seats in use: no number on the base board repeats another. Locked matches the five people
+    Locked-out users lists. */
+export const USER_STATES = {
+  total: 1356,
+  registered: 1301,
+  onboarded: 1187,
+  dormant: 96,
+  locked: 5,
+  disabled: 55,
+}
+
 /** What runs out soon. `app` is a position in the app list; `days` is days left. */
 export const EXPIRING: { what: string; app?: number; days: number }[] = [
   { what: 'SAML signing certificate', app: 1, days: 9 },

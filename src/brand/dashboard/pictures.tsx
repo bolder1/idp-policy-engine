@@ -74,6 +74,21 @@ const BARS: Partial<Record<WidgetId, [string, number][]>> = {
 }
 
 const LIST: Partial<Record<WidgetId, [string, string][]>> = {
+  'user-status': [
+    ['All users', '1,356'],
+    ['Registered', '1,301'],
+    ['Dormant', '96'],
+  ],
+  idps: [
+    ['Google', 'OAuth'],
+    ['Okta workforce', 'SAML'],
+    ['Head office AD', 'LDAP'],
+  ],
+  'trusted-devices': [
+    ['SALES-LT-0207', 'Waiting'],
+    ['MAYA-MBP', 'Enrolled'],
+    ['ENG-WS-118', 'Enrolled'],
+  ],
   'apps-without': [
     ['Figma', 'SAML'],
     ['Notion', 'OIDC'],
@@ -238,7 +253,13 @@ function Gauge() {
 
 function CatBar({ widget }: { widget: WidgetId }) {
   const parts: [string, number, string][] =
-    widget === 'user-types'
+    widget === 'app-types'
+      ? [
+          ['SAML/WS-FED', 58, 's1'],
+          ['OAuth/OpenID', 30, 's2'],
+          ['Desktop', 12, 'q2'],
+        ]
+      : widget === 'user-types'
       ? [
           ['Employees', 64, 's1'],
           ['Contractors', 24, 's2'],

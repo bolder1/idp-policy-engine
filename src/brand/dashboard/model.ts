@@ -3,7 +3,8 @@ import { shows } from '../rollout'
 import { CATEGORIES as SUBJECTS, WIDGETS } from './catalog'
 import { fromBoxes, fromSpecs, newId, tidyRows, toSpecs, type Box, type Cell, type Column, type Row, type RowSpec } from './layout'
 import { DEFAULT_BRAND, DEFAULT_THEME, isBrandColour, isTheme, type ThemeId } from './themes'
-import { OVERVIEW } from './templates'
+import { BASE_OVERVIEW, OVERVIEW } from './templates'
+import { BASE } from './base'
 
 /* -----------------------------------------------------------------------------
    The Dashboard's model: the admin's dashboards, the templates they start
@@ -20,6 +21,8 @@ export { WIDGETS, WIDGET_IDS, kindOf, viewOf } from './catalog'
    and no word is in both lists. On Design the widgets' Posture reads as the plainer Security. catalog.ts stays free of
    imports, so the rename is made here, where every screen reads the list. */
 const POLISH = shows('dashboardPolish')
+/* rollout.ts dashboardRenameFix: no two dashboards share a name, and saving with Enter does not reopen the ⋮. */
+export const RENAME_FIX = shows('dashboardRenameFix')
 
 /** The widget library's sections: what a widget shows. */
 export const CATEGORIES: typeof SUBJECTS = POLISH ? SUBJECTS.map((c) => (c.value === 'posture' ? { ...c, label: 'Security' } : c)) : SUBJECTS
@@ -200,7 +203,11 @@ export function removeBoard(p: DashPrefs, id: string): DashPrefs {
   return { ...p, boards, active: p.active === id ? boards[Math.max(0, at - 1)].id : p.active }
 }
 
-export const renameBoard = (p: DashPrefs, id: string, name: string): DashPrefs => onBoard(p, id, (b) => ({ ...b, name: name.trim() || b.name }))
+export const renameBoard = (p: DashPrefs, id: string, name: string): DashPrefs =>
+  onBoard(p, id, (b) => {
+    const wanted = name.trim() || b.name
+    return { ...b, name: RENAME_FIX ? freshName(p.boards.filter((x) => x.id !== id), wanted) : wanted }
+  })
 
 export function saveAsTemplate(p: DashPrefs, name: string): DashPrefs {
   const b = activeBoard(p)
@@ -210,12 +217,27 @@ export function saveAsTemplate(p: DashPrefs, name: string): DashPrefs {
 
 /* ---- storage -------------------------------------------------------------- */
 
-export const DASH_KEY = 'idp.dashboard'
+/* The phase 1 base (base.ts) keeps its one board apart, so the full Dashboard's boards in the same browser are untouched. */
+export const DASH_KEY = BASE ? 'idp.dashboard.base-3' : 'idp.dashboard'
 
 /* rollout.ts dashboardNewFirst: on Design, a visit with nothing stored opens on the New Dashboard. */
 const NEW_FIRST = shows('dashboardNewFirst')
 
 export function defaultPrefs(): DashPrefs {
+  /* The base opens on its one board, the New Dashboard, with no first-visit gallery to pick a layout from. */
+  if (BASE)
+    return {
+      v: 3,
+      version: 'new',
+      seen: true,
+      hinted: false,
+      boards: [{ id: 'overview', name: BASE_OVERVIEW.name, rows: fromSpecs(BASE_OVERVIEW.rows), from: BASE_OVERVIEW.id, theme: DEFAULT_THEME }],
+      active: 'overview',
+      own: [],
+      range: '7d',
+      brand: DEFAULT_BRAND,
+      look: 'light',
+    }
   return {
     v: 3,
     version: NEW_FIRST ? 'new' : 'classic',
@@ -281,6 +303,14 @@ function parseBoxes(v: unknown): Row[] | null {
 
 /** What was stored, made to fit today's widgets; the default for anything that is not a well-formed arrangement. */
 export function parseDash(value: string | null): DashPrefs {
+  const p = parseStored(value)
+  if (!BASE) return p
+  /* The base holds one board and no saved layouts, whatever was stored. */
+  const one = p.boards.find((b) => b.id === p.active) ?? p.boards[0]
+  return { ...p, version: 'new', seen: true, boards: [one], active: one.id, own: [] }
+}
+
+function parseStored(value: string | null): DashPrefs {
   const d = defaultPrefs()
   if (!value) return d
   try {

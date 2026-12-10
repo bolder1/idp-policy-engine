@@ -88,6 +88,10 @@ export type WidgetId =
   | 'attacks'
   | 'lockouts'
   | 'map'
+  | 'app-types'
+  | 'user-status'
+  | 'idps'
+  | 'trusted-devices'
 
 /** One way a widget can be drawn, where it has more than one. The first is the default. */
 export interface ViewChoice {
@@ -208,6 +212,12 @@ export const WIDGETS: Record<WidgetId, WidgetMeta> = {
   attacks: { ...LIST, name: 'Attack detections', blurb: 'Password spraying, brute force, MFA fatigue and impossible travel the signals caught', category: 'activity', kind: 'list', words: 'threat brute force spray push bombing travel' },
   lockouts: { ...LIST, name: 'Locked-out users', blurb: 'People locked out after too many failed tries, to unlock', category: 'people', kind: 'list', words: 'locked lockout unlock help desk' },
   map: { ...CHART, name: 'Sign-ins on a map', blurb: 'Where sign-ins come from, on a world map', category: 'activity', kind: 'heat', minW: 5, maxH: 560, words: 'world map geography country globe' },
+
+  /* Phase 1 base (10 Dec; rollout.ts dashboardBase, dashboardPhase1Widgets; withheld.ts keeps them off lines without either). */
+  'app-types': { name: 'Apps by type', blurb: 'Your apps by type, SAML, OAuth and desktop', category: 'admin', kind: 'catbar', w: 12, minW: 4, maxW: 12, h: 176, minH: 160, maxH: 240, words: 'applications saml oauth openid desktop count' },
+  'user-status': { ...LIST, name: 'Users by status', blurb: 'Every user, and how many are registered, onboarded, dormant, locked or disabled', category: 'people', kind: 'list', words: 'registered onboarded disabled dormant locked total' },
+  idps: { ...LIST, name: 'Identity providers', blurb: 'The identity providers people can sign in with, by type', category: 'admin', kind: 'list', words: 'idp saml oauth ldap external federation' },
+  'trusted-devices': { ...LIST, name: 'Trusted devices', blurb: 'Devices enrolled as trusted, and the ones waiting', category: 'posture', kind: 'list', words: 'device management enrolled pending mac' },
 }
 export const WIDGET_IDS = Object.keys(WIDGETS) as WidgetId[]
 

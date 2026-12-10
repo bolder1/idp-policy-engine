@@ -445,6 +445,50 @@ Open, asked by the owner as this round ended (not built):
 Checks at commit: tsc 0, oxlint 27, the sign-in / board / testing suites pass but for `tree-complete` and `aruna-door`
 (failing on main before this round); build passes.
 
+## 10 Dec 2026: the phase 1 base Dashboard (`dashboardBase`, Dev handoff and Tester)
+
+The owner asked for one plain Dashboard for the developers and testers ("push one dashboard only … no rename, no
+changes, no add template … design carries the full view"). Plan and four picks agreed with him first, 10 Dec.
+
+- **Who sees it.** `dashboardBase: ['handoff', 'tester']` in `rollout.ts`, on his word for this variant. Design keeps
+  the full Dashboard and previews the base through Roles. `src/brand/dashboard/base.ts` holds `BASE` and the two lists.
+- **One board.** Overview only, kept under its own key `idp.dashboard.base`, so the full Dashboard's boards in the same
+  browser are untouched. Gone on the base: the tabs and New dashboard, the board's ⋮ (Rename, Duplicate, Save as
+  template, Wall mode, Share, Email report, Delete), the first-visit gallery, Layouts, the theme picker and each
+  widget's colour, the arrange icons, and the Classic / New switch. Customize keeps Add widgets, remove, move and
+  resize, Undo, Reset and Done.
+- **Placed at first** (round 2, his review the same day: "not rich enough … 4 cards at the top and the rest at the
+  bottom"): four cards (Sign-ins, Blocked sign-ins, MFA coverage, Active sign-in policies); Sign-ins over time and Top
+  apps by sign-ins; Apps by type; Users by status, License and Quick actions; How people sign in, Pending approvals and
+  Admin activity; Recent sign-ins at the foot. Layout in `templates.ts` `BASE_OVERVIEW`; stored under
+  `idp.dashboard.base-2`.
+- **In Add widgets:** Identity providers, Trusted devices, MFA delivery, Sign-in success rate, When people sign in, Why
+  sign-ins were blocked, Where sign-ins come from, New users, Dormant users, Locked-out users, Expiring soon, Directory.
+  `withheld.ts` offers nothing else on the base, and the library shows no topic chip with nothing in it.
+- **The bar:** Range and an App filter (the board's own filter: every widget that reads the week narrows to the app),
+  then Live and Customize.
+- **Round 3 (his review, same day):** Live is gone from the bar; Apps by type and Pending approvals moved from the board
+  to Add widgets (stored under `idp.dashboard.base-3`). No widget scrolls: Users by status shows the whole rows it has room
+  for, and Quick actions is two columns ("Add IdP" and "Set up MFA" carry the full name as their label). Customize keeps
+  the tidy-up icons; the row's + is a small round button that shows while the pointer is over that row (`Board.tsx`
+  tracks the row, since bands take no pointer); Add widgets lies over the board instead of narrowing it, and widgets
+  already placed gather under "On this dashboard" at the end of the list.
+- **Round 4 (same day):** the App filter is gone; Range and Customize sit at the page head's right edge, so the bar row is
+  gone too. In Customize the head carries the controls (Add widgets, arrange, undo, redo, reset, Cancel, Done) and stays
+  at the top on the page's solid ground (`.is-base-editing`); the glass dock is not drawn on the base ("not readable").
+  Add widgets opens over a `.bx-scrim` overlay that closes it.
+- **Users by status** is one row a state with its icon at every size.
+- **New widgets** (`widgets-base.tsx`): Apps by type, Users by status, Identity providers, Trusted devices. Also in
+  Design's Add widgets on his pick (`dashboardPhase1Widgets: ['design']`), placed on no Design board.
+- **Quick actions on the base:** New policy (the one orange button), then Add user, Add application, Add identity
+  provider, Add group, Set up MFA methods, Add zone, Add device profile, in a list that scrolls.
+  Dev handoff and Tester don't have the admin pages (`adminPages: ['design']`), so Add identity provider shows there
+  but does not open, and the two new list widgets have no "Identity providers" / "Trusted devices" link.
+- **Close, not exact:** MFA coverage counts users with a second method, not devices; MFA delivery has delivered and
+  failed, not accepted and denied; Recent sign-ins is the sign-in log, not an audit of every failure. Each is the
+  nearest widget we have; say if any should be built as its own.
+- **Where the numbers live** in the real product is his widget sheet's "Stored" column, kept out of this public repo.
+
 ## House rules
 
 These are the owner's rulings, and the details are in `docs/memory/`.

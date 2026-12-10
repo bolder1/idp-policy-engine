@@ -7,6 +7,7 @@ import type { Cell } from './layout'
 import type { CellBox } from './geometry'
 import type { ThemeId } from './themes'
 import { DASHBOARD_THEMES } from './phase'
+import { BASE } from './base'
 import { shows } from '../rollout'
 import { ColourList } from './ThemeMenus'
 import { WidgetBody } from './widgets'
@@ -93,7 +94,8 @@ const Chrome = memo(
         <button type="button" className="bdash-tile__remove" data-chrome aria-label={`Remove ${meta.name}`} onClick={() => handlers.onRemove(cell)}>
           <Minus size={14} strokeWidth={2.6} aria-hidden />
         </button>
-        {DASHBOARD_THEMES && (
+        {/* The phase 1 base (base.ts) has no themes, so no colour per widget either. */}
+        {DASHBOARD_THEMES && !BASE && (
           <>
             <span ref={colourAnchor} className="bdash-tile__colour" data-chrome>
               <button type="button" aria-label={`Colour for ${meta.name}`} aria-expanded={colourOpen} className={cell.color ? 'is-set' : ''} onClick={() => setColourOpen((v) => !v)}>

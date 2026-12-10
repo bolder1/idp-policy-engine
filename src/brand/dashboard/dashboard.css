@@ -2053,6 +2053,106 @@ button.bdw-bar__row:hover .bdw-bar {
 .bdw-action button:hover span {
   text-decoration: underline;
 }
+/* Phase 1 base (base.ts): Quick actions as two columns under New policy, so every action fits with no scrolling (owner's
+   review, 10 Dec: "no widgets should have any scroll bar"). */
+/* Phase 1 base (base.ts): the range and Customize at the page head's right edge. */
+.bdash-headbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+.bdash-headbar__set {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: var(--bw-thin) solid var(--border-subtle);
+}
+.bdash-headbar__set + .bx-btn {
+  margin-left: var(--space-3);
+}
+/* While customizing, the head stays at the top on the page's own solid ground, so its controls are always readable. */
+.bdash.is-base-editing > .bpage__head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface-page);
+  box-shadow: 0 var(--bw-thin) 0 var(--border-subtle);
+}
+.bdw-actions__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bdw-actions__grid .bdw-action {
+  height: auto;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.bdw-actions__grid .bdw-action button {
+  height: 40px;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  font-size: var(--fs-sm);
+}
+.bdw-actions__grid .bdw-action:hover {
+  border-color: var(--border-strong);
+}
+/* Phase 1 base: Users by status, one row a state with its icon at every size; a short tile shows the whole rows it has room
+   for, never a scroll bar. */
+.bdw-status {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.bdw-status li {
+  flex: none;
+  border-top: var(--bw-thin) solid var(--border-subtle);
+}
+.bdw-status li:first-child {
+  border-top-color: transparent;
+}
+.bdw-status button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  height: 40px;
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  text-align: left;
+}
+.bdw-status__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bdw-status button b {
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+.bdw-status button:hover .bdw-status__label {
+  text-decoration: underline;
+}
+/* A quick action whose page this line doesn't have yet (phase 1 base, Add identity provider): shown, not opened. */
+.bdw-action button:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+.bdw-action button:disabled:hover span {
+  text-decoration: none;
+}
 .bdw-facts li {
   display: flex;
   flex: none;
@@ -4517,6 +4617,29 @@ button.bdw-bar__row:hover .bdw-bar {
   border-radius: calc(var(--radius-xl) + 6px);
   opacity: 0.6;
   pointer-events: none;
+}
+/* Phase 1 base (base.ts): the row's + is a small round button at the row's end, shown while the row is pointed at or the
+   button has focus, in place of the dashed strip (owner's review, 10 Dec: "this button is awful"). */
+.bdash-spot.is-row.is-round {
+  top: 50%;
+  bottom: auto;
+  width: var(--space-8);
+  height: var(--space-8);
+  margin-top: calc(var(--space-8) / -2);
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  box-shadow: var(--el-low);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+.bdash-band.is-over > .bdash-spot.is-row.is-round,
+.bdash-spot.is-row.is-round:focus-visible {
+  opacity: 1;
+}
+.bdash-band:has(> .bdash-spot.is-row.is-round:is(:hover, :focus-visible))::after {
+  border-style: solid;
+  opacity: 0.35;
 }
 .bdash-spot.is-foot {
   top: 0;

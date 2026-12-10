@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import {
   AppWindow,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   MonitorSmartphone,
   ScanSearch,
   Shapes,
+  ShieldUser,
   ShieldCheck,
   UserPlus,
   Users,
@@ -49,6 +50,8 @@ import type { ActivityRow } from '../screens/sign-in-tests/activity'
 import { HIDE_CHECKS } from '../tester'
 import { SIMULATOR_NAME, SIMULATOR_OPEN } from '../screens/sign-in-tests/names'
 import { useTile } from './tile-context'
+import { BASE } from './base'
+import { adminScreen } from '../admin/pages'
 import { BarList, Clear, Count, Fit, Head, Legend, Mark, More, Row, Table } from './widget-kit'
 
 /* -----------------------------------------------------------------------------
@@ -569,6 +572,13 @@ export function Setup() {
   )
 }
 
+/* Quick actions' rows: as many as the tile has room for, or, on the phase 1 base (base.ts), all of them in two columns, so a
+   longer list fits with no scrolling (owner's review, 10 Dec: "no widgets should have any scroll bar"). */
+function ActionList<T>({ items, grid, children }: { items: readonly T[]; grid: boolean; children: (item: T, index: number) => ReactNode }) {
+  if (!grid) return <Fit items={items} pitch={44}>{children}</Fit>
+  return <ul className="bdw-actions__grid">{items.map(children)}</ul>
+}
+
 export function Shortcuts() {
   const store = useBrand()
   const { preview } = useTile()
@@ -581,13 +591,26 @@ export function Shortcuts() {
         store.go({ name: 'board', policyId: id })
       },
     })
-  const rest: { label: string; icon: LucideIcon; to: BrandScreen }[] = [
+  /* The phase 1 base (base.ts): the owner's three first (a user, an app, an identity provider), then the rest of the
+     tenant's setup (his review, 10 Dec: "quick actions can have some more values"). A line without the admin pages
+     (rollout.ts adminPages) has no Identity providers page yet, so that row shows and does not open. */
+  const rest: { label: string; full?: string; icon: LucideIcon; to?: BrandScreen }[] = BASE
+    ? [
+        { label: 'Add user', icon: UserPlus, to: { name: 'users' } },
+        { label: 'Add application', icon: AppWindow, to: { name: 'application-new' } },
+        { label: 'Add IdP', full: 'Add identity provider', icon: ShieldUser, to: adminScreen('identity-providers') },
+        { label: 'Add group', icon: UsersRound, to: { name: 'groups' } },
+        { label: 'Set up MFA', full: 'Set up MFA methods', icon: KeyRound, to: { name: 'methods' } },
+        { label: 'Add zone', icon: MapPin, to: { name: 'zones' } },
+        { label: 'Add device profile', icon: MonitorSmartphone, to: { name: 'fingerprint' } },
+      ]
+    : [
     { label: 'Add application', icon: AppWindow, to: { name: 'application-new' } },
     { label: 'Add user', icon: UserPlus, to: { name: 'users' } },
     ...(HIDE_CHECKS ? [] : [{ label: SIMULATOR_OPEN, icon: ScanSearch, to: { name: 'sign-in-tests' } as BrandScreen }]),
     { label: 'Add zone', icon: MapPin, to: { name: 'zones' } },
     { label: 'Add device profile', icon: MonitorSmartphone, to: { name: 'fingerprint' } },
-  ]
+      ]
   return (
     <>
       <Head />
@@ -596,17 +619,17 @@ export function Shortcuts() {
         <Button variant={preview ? 'neutral' : 'brand'} icon={FilePlus2} onClick={preview ? undefined : create} block>
           New policy
         </Button>
-        <Fit items={rest} pitch={44}>
+        <ActionList items={rest} grid={BASE}>
           {(s) => (
             <li key={s.label} className="bdw-action">
-              <button type="button" onClick={preview ? undefined : () => store.go(s.to)}>
+              <button type="button" disabled={!s.to} aria-label={s.full} title={s.full} onClick={preview || !s.to ? undefined : () => store.go(s.to!)}>
                 <s.icon size={16} strokeWidth={1.9} aria-hidden />
                 <span>{s.label}</span>
-                <ChevronRight size={16} strokeWidth={1.9} aria-hidden />
+                {s.to && !BASE && <ChevronRight size={16} strokeWidth={1.9} aria-hidden />}
               </button>
             </li>
           )}
-        </Fit>
+        </ActionList>
       </div>
       {newOne.dialog}
     </>

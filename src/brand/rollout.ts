@@ -26,6 +26,16 @@ export const ROLLOUT = {
    *  inside the dashboard we have a classic and a new, add that toggle and move the dashboard part to dev"). Tester
    *  keeps Classic. Every line on 2 Dec, Tester included (owner's picks). */
   dashboardV2: ALL,
+  /** Phase 1 base Dashboard for the developers and testers (owner, 10 Dec 2026: "for the developers' role, phase 1:
+   *  push one dashboard only … no rename, no changes, no add template … design carries the full view, but developers
+   *  and testers see this base variant"). One board, Overview, with his five default widgets placed and his eight in
+   *  Add widgets; no tabs, ⋮, Layouts, themes or Classic / New switch. dashboard/base.ts. Dev handoff and Tester on his
+   *  word for this variant (10 Dec); Design keeps the full Dashboard and previews this through Roles. */
+  dashboardBase: ['handoff', 'tester'],
+  /** The four widgets the base brought (10 Dec): Apps by type, Users by status, Identity providers, Trusted devices.
+   *  In Design's Add widgets too, on the owner's pick ("Also in Design's library"); placed on no Design board.
+   *  The base lines get them through dashboardBase. dashboard/widgets-base.tsx. */
+  dashboardPhase1Widgets: ['design'],
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   moreFilters: ALL,
@@ -1606,6 +1616,11 @@ export const ROLLOUT = {
    *  each IP pill says the place its lookup gives. Each IP and each location is its own sign-in, never crossed; Run's
    *  list names each by kind and groups them. A zone's head ticks the whole zone in or out. Every line on the owner's pick, 10 Dec 2026 evening. */
   networkApart: ALL,
+  /** Two Dashboard fixes (10 Dec 2026, owner: "Yes, fix both", found while recording the walkthroughs). A rename saved
+   *  with Enter left the ⋮ menu open, because the same keypress then pressed the button focus came back to; and Rename
+   *  took a name another dashboard already had. It is numbered now, as New and Duplicate number theirs.
+   *  dashboard/model.ts `RENAME_FIX`. Design only until the owner checks. */
+  dashboardRenameFix: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

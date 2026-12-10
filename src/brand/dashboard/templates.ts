@@ -43,6 +43,23 @@ export const OVERVIEW: DashTemplate = tpl('overview', 'Overview', 'Sign-ins, wha
   ].map(below),
 ])
 
+/** The phase 1 base's one board (base.ts). Four cards on top, then sign-in activity, the tenant (users, license, quick
+    actions), methods and admin activity, and the sign-in log at the foot (owner's review, 10 Dec). */
+export const BASE_OVERVIEW: DashTemplate = tpl('base-overview', 'Overview', 'Your sign-ins, apps, users and license', 'start', [
+  at('sign-ins-total', 0, 0, 3, 3),
+  at('blocked-total', 3, 0, 3, 3),
+  at('mfa', 6, 0, 3, 3),
+  at('active-policies', 9, 0, 3, 3),
+  at('sign-ins', 0, 3, 8, 6),
+  at('top-apps', 8, 3, 4, 6),
+  at('user-status', 0, 9, 4, 6),
+  at('license', 4, 9, 4, 6),
+  at('shortcuts', 8, 9, 4, 6),
+  at('methods', 0, 15, 6, 6),
+  at('admin-activity', 6, 15, 6, 6),
+  at('recent-sign-ins', 0, 21, 12, 7),
+])
+
 export const BLANK_ID = 'blank'
 
 export const XECURIFY_TEMPLATES: DashTemplate[] = [

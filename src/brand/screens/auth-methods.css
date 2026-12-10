@@ -1216,3 +1216,29 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 .bmu__pktable th { padding: var(--space-2) var(--space-3); border-bottom: var(--bw-thin) solid var(--border-default); background: var(--surface-sunken); font-weight: var(--fw-semibold); color: var(--text-secondary); text-align: left; }
 .bmu__pktable td { padding: var(--space-2) var(--space-3); border-bottom: var(--bw-thin) solid var(--border-subtle); color: var(--text-primary); }
 .bmu__pktable .is-end { text-align: right; }
+
+/* Passkeys as a list (rollout `passkeyList`, Design only): rows reuse the CA chain list (.bm8__ca*). */
+.bmu__pklist { margin-bottom: var(--space-2); }
+.bmu__pkrename { width: 100%; height: var(--ctl-height-sm); padding: 0 var(--space-3); border: var(--bw-thin) solid var(--ctl-border-focus); border-radius: var(--radius-md); background: var(--surface-raised); font: inherit; font-size: var(--fs-sm); color: var(--text-primary); }
+.bmu__pkrename:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: 1px; }
+.bmu__pkkinds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.bmu__pkkinds > legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
+@container (max-width: 420px) { .bmu__pkkinds { grid-template-columns: 1fr; } }
+.bmu__pkkind { position: relative; display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
+.bmu__pkkind:hover { background: var(--surface-sunken); }
+.bmu__pkkind.is-on { border-color: var(--blue, var(--accent)); background: var(--blue-soft, var(--surface-sunken)); }
+.bmu__pkkind > input { position: absolute; opacity: 0; pointer-events: none; }
+.bmu__pkkind:has(> input:focus-visible) { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: 1px; }
+.bmu__pkkindicons { display: flex; gap: var(--space-2); color: var(--text-secondary); }
+.bmu__pkkind.is-on .bmu__pkkindicons { color: var(--blue, var(--accent-strong)); }
+.bmu__pkkindtitle { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bmu__pkkindblurb { font-size: var(--fs-sm); line-height: 1.4; color: var(--text-secondary); }
+.bmu__pkwait { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-5) 0 0; text-align: center; }
+.bmu__pkwait > h4 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.bmu__pkwait > .bmu__hint { margin: 0; max-width: 40ch; }
+.bmu__pkwait > .bmu__foot { justify-self: stretch; margin-top: var(--space-4); }
+.bmu__pkwaiticon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: var(--bw-thin) solid var(--border-default); background: var(--surface-raised); color: var(--text-secondary); }
+.bmu__pkwaiticon.is-waiting { animation: bmu-pkwait 1.6s var(--ease-standard) infinite; }
+.bmu__pkwaiticon.is-done { border-color: var(--fb-positive-border, var(--border-default)); background: var(--fb-positive-bg, var(--surface-sunken)); color: var(--fb-positive-fg, var(--text-primary)); }
+@keyframes bmu-pkwait { 0%, 100% { box-shadow: 0 0 0 0 var(--focus-ring); } 50% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .bmu__pkwaiticon.is-waiting { animation: none; } }

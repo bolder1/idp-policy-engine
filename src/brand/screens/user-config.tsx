@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { ArrowUpRight, Check, Copy, Fingerprint, Grid3x3, Monitor, QrCode, ScanFace, Settings, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Fingerprint, Grid3x3, Monitor, Pencil, Plus, QrCode, ScanFace, Settings, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
 import { shows } from '../rollout'
 
-import { Badge, Button, IconButton, Note, TipDot, Toggle } from '../kit'
+import { Badge, Button, IconButton, Note, RowMenu, TipDot, Toggle, type MenuItem } from '../kit'
 import { USER_WORDS } from '../toggle-words'
 import { Picker } from '../picker'
 import { useBrand } from '../store'
@@ -108,6 +108,7 @@ function usePasskeyDevices(): readonly PasskeyDevice[] {
       deviceSubs.add(f)
       return () => deviceSubs.delete(f)
     },
+    () => passkeyDevices,
     () => passkeyDevices,
   )
 }
@@ -245,6 +246,266 @@ function PasskeyEnrol({ draft, onDraft, onCancel, onSave, bare }: { draft: Recor
         </Button>
       </div>
     </div>
+  )
+}
+
+/* Passkeys as a list, on the CAC Card pattern (rollout `passkeyList`, Design only; owner, 10 Dec 2026: "redo this
+   experience completely ... something like CAC card"). Your passkeys first, each with a ⋯ menu (Rename, Remove); Add
+   passkey opens a page in the same card; Proceed waits for the device, then says it was added and offers Add another.
+   What the last action did is said at the top of the list with Undo, as the CA chain slider does. */
+const PASSKEY_LIST: boolean = shows('passkeyList')
+const PASSKEY_KINDS = [
+  { value: PASSKEY_TYPES[0], title: 'Platform', blurb: 'This computer or phone: Windows Hello, fingerprint, face or device PIN.', icons: [Fingerprint, ScanFace, Grid3x3] },
+  { value: PASSKEY_TYPES[1], title: 'Cross-platform', blurb: 'A security key, or another phone or tablet.', icons: [Usb, Smartphone] },
+] as const
+const isCross = (type: string) => type.startsWith('Cross')
+const PASSKEY_MENU: MenuItem[] = [
+  { id: 'rename', label: 'Rename', icon: Pencil },
+  { id: 'remove', label: 'Remove', icon: Trash2, danger: true },
+]
+/* How long the prototype "waits" for the device before it answers: long enough to read the prompt. */
+const DEVICE_WAIT_MS = 1800
+type PasskeyPage = 'list' | 'add' | 'wait' | 'added'
+
+function PasskeyList({ draft, onDraft, onCancel, onSave, bare }: { draft: Record<string, string>; onDraft: (k: string, v: string) => void; onCancel: () => void; onSave: () => void; bare: boolean }) {
+  const devices = usePasskeyDevices()
+  const [page, setPage] = useState<PasskeyPage>('list')
+  const [tried, setTried] = useState(false)
+  const [said, setSaid] = useState<{ id: number; text: string; undo?: () => void } | null>(null)
+  const [fresh, setFresh] = useState<ReadonlySet<number>>(new Set())
+  const [renaming, setRenaming] = useState<{ id: number; value: string } | null>(null)
+  const [added, setAdded] = useState<PasskeyDevice | null>(null)
+  const saidSeq = useRef(0)
+  const uid = useId()
+  const say = (text: string, undo?: () => void) => setSaid({ id: ++saidSeq.current, text, undo })
+  const name = (draft.deviceName ?? '').trim()
+  const type = draft.device || PASSKEY_TYPES[0]
+  const taken = devices.some((d) => d.name.toLowerCase() === name.toLowerCase())
+  const nameError = !tried ? null : !name ? 'Enter a device name.' : taken ? 'You already have a passkey with this name.' : null
+
+  /* The device answers on its own in the prototype; Cancel on the wait page stops it. */
+  useEffect(() => {
+    if (page !== 'wait') return
+    const t = window.setTimeout(() => {
+      const d = { id: nextDevice++, name, type }
+      setPasskeyDevices([...passkeyDevices, d])
+      setAdded(d)
+      setFresh((f) => new Set(f).add(d.id))
+      setPage('added')
+    }, DEVICE_WAIT_MS)
+    return () => window.clearTimeout(t)
+  }, [page, name, type])
+
+  const startAdd = () => {
+    onDraft('device', type)
+    onDraft('deviceName', '')
+    setTried(false)
+    setSaid(null)
+    setPage('add')
+  }
+  const onMenu = (d: PasskeyDevice, id: string) => {
+    if (id === 'rename') {
+      setRenaming({ id: d.id, value: d.name })
+      return
+    }
+    const at = passkeyDevices.findIndex((x) => x.id === d.id)
+    setPasskeyDevices(passkeyDevices.filter((x) => x.id !== d.id))
+    setRenaming(null)
+    say(`Removed ${d.name}`, () => {
+      const next = [...passkeyDevices]
+      next.splice(Math.min(at, next.length), 0, d)
+      setPasskeyDevices(next)
+      setSaid(null)
+    })
+  }
+  const saveRename = () => {
+    if (!renaming) return
+    const value = renaming.value.trim()
+    const before = passkeyDevices.find((x) => x.id === renaming.id)
+    if (value && before && value !== before.name) {
+      setPasskeyDevices(passkeyDevices.map((x) => (x.id === renaming.id ? { ...x, name: value } : x)))
+      say(`Renamed ${before.name} to ${value}`, () => {
+        setPasskeyDevices(passkeyDevices.map((x) => (x.id === before.id ? { ...x, name: before.name } : x)))
+        setSaid(null)
+      })
+    }
+    setRenaming(null)
+  }
+
+  if (page === 'add') {
+    return (
+      <div className="bmu__pkadd">
+        <h4>Add passkey</h4>
+        <Steps>
+          <Step n={1} title="You will be asked to register a security key or a biometric authenticator (Windows Hello, Touch ID, Face ID)." />
+          <Step n={2} title="To use an external authenticator, insert your security key (FIDO2 token) into a USB port." />
+          <Step n={3} title="Enter a device name and choose the device type." />
+          <Step n={4} title="Select Proceed." />
+        </Steps>
+        <Note title="Sign in from the branded URL" as="h4">
+          To add a device, sign in using the branded URL. Cross-platform authenticators cannot be used as passkeys, but they can be used as a 2FA.
+        </Note>
+        <label className="bmu__field">
+          <span>Device name</span>
+          <input
+            value={draft.deviceName ?? ''}
+            placeholder="Work laptop"
+            aria-invalid={!!nameError}
+            aria-describedby={nameError ? `${uid}-err` : undefined}
+            onChange={(e) => onDraft('deviceName', e.target.value)}
+          />
+          {nameError && (
+            <p id={`${uid}-err`} className="bmu__error">
+              {nameError}
+            </p>
+          )}
+        </label>
+        <fieldset className="bmu__pkkinds">
+          <legend>Device type</legend>
+          {PASSKEY_KINDS.map((k) => (
+            <label key={k.value} className={`bmu__pkkind${type === k.value ? ' is-on' : ''}`}>
+              <input type="radio" name={`${uid}-kind`} value={k.value} checked={type === k.value} onChange={() => onDraft('device', k.value)} />
+              <span className="bmu__pkkindicons" aria-hidden>
+                {k.icons.map((Icon, i) => (
+                  <Icon key={i} size={18} strokeWidth={1.8} />
+                ))}
+              </span>
+              <span className="bmu__pkkindtitle">{k.title}</span>
+              <span className="bmu__pkkindblurb">{k.blurb}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="bmu__foot">
+          <Button variant="ghost" size="sm" onClick={() => setPage('list')}>
+            Cancel
+          </Button>
+          <Button
+            variant="brand"
+            size="sm"
+            onClick={() => {
+              setTried(true)
+              if (!name || taken) return
+              setPage('wait')
+            }}
+          >
+            Proceed
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (page === 'wait' || page === 'added') {
+    const cross = isCross(page === 'added' && added ? added.type : type)
+    const Icon = cross ? Usb : Fingerprint
+    return (
+      <div className="bmu__pkwait" aria-live="polite">
+        <span className={`bmu__pkwaiticon${page === 'wait' ? ' is-waiting' : ' is-done'}`} aria-hidden>
+          {page === 'wait' ? <Icon size={26} strokeWidth={1.8} /> : <Check size={26} strokeWidth={2} />}
+        </span>
+        {page === 'wait' ? (
+          <>
+            <h4>Waiting for your device</h4>
+            <p className="bmu__hint">{cross ? 'Insert your security key and touch it, or follow the prompt on your phone.' : 'Follow your browser’s prompt: Windows Hello, Touch ID, Face ID or your device PIN.'}</p>
+          </>
+        ) : (
+          <>
+            <h4>Passkey added</h4>
+            <p className="bmu__hint">{added?.name} can now be used to sign in.</p>
+          </>
+        )}
+        <div className="bmu__foot">
+          {page === 'wait' ? (
+            <Button variant="ghost" size="sm" onClick={() => setPage('add')}>
+              Cancel
+            </Button>
+          ) : (
+            <>
+              <Button variant="neutral" size="sm" icon={Plus} onClick={startAdd}>
+                Add another
+              </Button>
+              <Button variant="brand" size="sm" onClick={() => setPage('list')}>
+                Done
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {said && (
+        <p className="bm8__casaid" key={said.id}>
+          <span className="bm8__casaidtext" role="status">
+            {said.text}
+          </span>
+          {said.undo && (
+            <Button variant="ghost" size="sm" onClick={said.undo}>
+              Undo
+            </Button>
+          )}
+        </p>
+      )}
+      {devices.length === 0 ? (
+        <p className="bmu__hint">No passkeys yet. Add this device or a security key to sign in without a password.</p>
+      ) : (
+        <ul className="bm8__calist bmu__pklist" aria-label="Your passkeys">
+          {devices.map((d) => {
+            const KindIcon = isCross(d.type) ? Usb : Fingerprint
+            const editing = renaming?.id === d.id
+            return (
+              <li key={d.id} className={`bm8__carow${fresh.has(d.id) ? ' is-fresh' : ''}`}>
+                <span className="bm8__catile" aria-hidden>
+                  <KindIcon size={16} strokeWidth={1.8} />
+                </span>
+                <div className="bm8__camain">
+                  {editing ? (
+                    <input
+                      className="bmu__pkrename"
+                      aria-label={`New name for ${d.name}`}
+                      autoFocus
+                      value={renaming.value}
+                      onChange={(e) => setRenaming({ id: d.id, value: e.target.value })}
+                      onBlur={saveRename}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') saveRename()
+                        if (e.key === 'Escape') setRenaming(null)
+                      }}
+                    />
+                  ) : (
+                    <div className="bm8__catop">
+                      <span className="bm8__caname" title={d.name}>
+                        {d.name}
+                      </span>
+                      <span className="bm8__cadate">{isCross(d.type) ? 'Cross-platform' : 'Platform'} · Added today</span>
+                    </div>
+                  )}
+                </div>
+                <RowMenu label={`Actions for ${d.name}`} items={PASSKEY_MENU} onSelect={(id) => onMenu(d, id)} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {!bare && (
+        <div className="bmu__foot">
+          {devices.length > 0 ? (
+            <Button variant="ghost" size="sm" onClick={onSave}>
+              Close
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+          <Button variant="brand" size="sm" icon={Plus} onClick={startAdd}>
+            Add passkey
+          </Button>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -810,7 +1071,7 @@ export function EnrolForm({
       /* Two kinds of authenticator, as the live page groups them; one picked, then Add device. */
       return (
         <>
-          {PASSKEY_TILES ? <PasskeyEnrol draft={draft} onDraft={onDraft} onCancel={onCancel} onSave={onSave} bare={bare} /> : PASSKEY_GROUPS.map((g) => (
+          {PASSKEY_LIST ? <PasskeyList draft={draft} onDraft={onDraft} onCancel={onCancel} onSave={onSave} bare={bare} /> : PASSKEY_TILES ? <PasskeyEnrol draft={draft} onDraft={onDraft} onCancel={onCancel} onSave={onSave} bare={bare} /> : PASSKEY_GROUPS.map((g) => (
             <section key={g.title} className="bmu__pkgroup">
               <h4>{g.title}</h4>
               <p className="bmu__hint">{g.blurb}</p>
@@ -830,7 +1091,7 @@ export function EnrolForm({
               </div>
             </section>
           ))}
-          {!PASSKEY_TILES && footer('Add device')}
+          {!PASSKEY_TILES && !PASSKEY_LIST && footer('Add device')}
         </>
       )
 

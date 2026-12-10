@@ -39,6 +39,19 @@ import { geometry, type Geometry } from './geometry'
 import { WIDGETS, WIDGET_IDS, type Range, type WidgetId } from './model'
 import { offered } from './withheld'
 import { BASE } from './base'
+
+/* Edge scrolling while a widget is carried (phase 1 base): how near the edge it starts, and its fastest step a frame. */
+const EDGE_SCROLL = BASE
+const EDGE_ZONE = 72
+const EDGE_MAX = 24
+/** The nearest box that scrolls the board, or the page itself. */
+function scrollParent(el: HTMLElement | null): HTMLElement {
+  for (let at = el?.parentElement ?? null; at; at = at.parentElement) {
+    const o = getComputedStyle(at).overflowY
+    if ((o === 'auto' || o === 'scroll') && at.scrollHeight > at.clientHeight) return at
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement
+}
 import type { ThemeId } from './themes'
 import { CellLift, Tile, type CellHandlers } from './Tile'
 import { resolveTarget, targetKey, type DragPhase } from './drag'
@@ -916,8 +929,17 @@ export function Board({
         }
       }
       ev.preventDefault()
+      px = x
+      py = y
+      if (EDGE_SCROLL && !roll) roll = requestAnimationFrame(edge)
       schedule(() => {
         if (session.current !== d) return
+        track(x, y)
+      })
+    }
+    /* Where the carried widget is now: its lifted copy, and the drop it would make. Also run after the page scrolls under a
+       still pointer, so the drop follows what is under it. */
+    const track = (x: number, y: number) => {
         if (kind === 'cell' && liftEl.current) liftEl.current.style.transform = `translate(${x - d.grabX}px, ${y - d.grabY}px)`
         if (kind === 'new' && chipEl.current) chipEl.current.style.transform = `translate(${x}px, ${y}px)`
         if ((kind === 'cell' && LIVE) || (kind === 'new' && NEW_LIVE)) return carry(d, x, y)
@@ -931,7 +953,27 @@ export function Board({
         d.drop = hit(x, y, d)
         showDrop(d.drop)
         showTip(x, y, d.drop ? null : d.why)
-      })
+    }
+    /* The phase 1 base (base.ts): a widget carried to the top or bottom of the window scrolls the page, faster the nearer
+       the edge, so it can be carried to a row out of sight (owner's review, 10 Dec). */
+    let px = e.clientX
+    let py = e.clientY
+    let roll = 0
+    const scroller = EDGE_SCROLL ? scrollParent(board.current) : null
+    const edge = () => {
+      roll = 0
+      if (session.current !== d || !d.started || !scroller) return
+      const box = scroller === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect()
+      const top = Math.max(box.top, 0)
+      const bottom = Math.min(box.bottom, window.innerHeight)
+      const depth = py > bottom - EDGE_ZONE ? py - (bottom - EDGE_ZONE) : py < top + EDGE_ZONE ? py - (top + EDGE_ZONE) : 0
+      if (depth) {
+        const step = Math.sign(depth) * Math.min(EDGE_MAX, Math.ceil((Math.abs(depth) / EDGE_ZONE) * EDGE_MAX))
+        const before = scroller.scrollTop
+        scroller.scrollTop = before + step
+        if (scroller.scrollTop !== before) track(px, py)
+      }
+      roll = requestAnimationFrame(edge)
     }
     const up = () => finish(d, true)
     const cancel = () => finish(d, false)
@@ -946,6 +988,8 @@ export function Board({
     window.addEventListener('pointercancel', cancel)
     window.addEventListener('keydown', key, true)
     d.stop = () => {
+      if (roll) cancelAnimationFrame(roll)
+      roll = 0
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', cancel)

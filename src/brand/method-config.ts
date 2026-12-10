@@ -249,6 +249,7 @@ const BUILDERS: Record<string, (live: boolean) => MethodConfig> = {
   'otp-sms': smsGateway,
   'sms-link': smsGateway,
   'otp-sms-email': smsGateway,
+  'otp-whatsapp': smsGateway,
   'otp-email': emailSender,
   'email-link': emailSender,
   'otp-alt-email': (live: boolean) => ({

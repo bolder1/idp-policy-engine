@@ -1,0 +1,230 @@
+/* -----------------------------------------------------------------------------
+   The sign-in preview's new look (scenes page, owner 10 Dec 2026), scoped to
+   its own classes: `.tpstage.is-new` and the phone `.tpn`. Today's player is
+   untouched; the console draws `is-new` only once the look is approved.
+
+   Tokens only. A phone is drawn in the shell's colours, dark in both themes,
+   as a handset is; what is on its screen is the page tokens (an app) or the
+   shell tokens (a lock screen, a call, a camera). Motion owns every move: no
+   rule here gives a transform or a transition to an element Motion animates.
+   -------------------------------------------------------------------------- */
+
+/* --- The stage: the device beside the browser, never over it ----------------------------------
+   Today a phone slides in over the browser's right part. Here the browser
+   gives up the room instead, so the sign-in card stays whole and centred in
+   what is left, and the phone stands in the stage's margin at a phone's size. */
+.tplay__stage:has(> .tpstage.is-new) { height: clamp(380px, 62.5cqi, 430px); }
+.tpstage.is-new { --tp-w-phone: 172px; --tp-h-phone: 352px; --tp-dev-right: var(--space-7); }
+.tpstage.is-new .tpw {
+  --tp-room: 0px;
+  right: calc(var(--space-5) + var(--tp-in, 0) * (var(--tp-dev-w, 0px) + var(--space-7)));
+}
+.tpstage.is-new .tpw__url { padding-right: var(--space-4); }
+/* The card in the middle of the page, both ways, as a real sign-in page
+   centres it (owner, 10 Dec: "center aligned… overall", for every page).
+   `safe` keeps a page taller than the view from losing its top. */
+.tpstage.is-new .tpw__screen.is-sign-in { justify-content: safe center; }
+.tpstage.is-new .tpw__card { padding-bottom: var(--space-6); }
+/* A real sign-in page: the white card with its border on a light grey page (owner, 10 Dec). */
+.tpstage.is-new .tpw__screen.is-sign-in { background: var(--surface-sunken); }
+.tpstage.is-new .tpw__screen.is-sign-in .tpw__card {
+  flex: none;
+  border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-lg);
+  background: var(--surface-raised); box-shadow: var(--el-low);
+}
+/* An end page (denied, not available) is centred, so its app mark is too (owner, 10 Dec). */
+.tpstage.is-new .tpw__card:has(.tpw__end) .tpw__brand { justify-content: center; }
+
+/* --- The handset ----------------------------------------------------------------------------- */
+
+.tpn {
+  position: relative;
+  width: var(--tp-w-phone); height: var(--tp-h-phone);
+  padding: 5px; box-sizing: border-box;
+  border-radius: 30px;
+  background: var(--shell-bg-deep);
+  box-shadow: 0 0 0 1px var(--shell-border-strong), var(--el-high);
+}
+.tpn__glass {
+  position: relative; width: 100%; height: 100%;
+  overflow: hidden; border-radius: 25px;
+  background: var(--shell-bg);
+  font-family: var(--font-ui);
+}
+/* The camera's island, over every screen. */
+.tpn__island {
+  position: absolute; top: 8px; left: 50%; z-index: 3;
+  width: 40px; height: 12px; margin-left: -20px;
+  border-radius: var(--radius-full); background: var(--shell-bg-deep);
+}
+.tpn__screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.tpn__screen.is-app { background: var(--surface-sunken); color: var(--text-primary); }
+.tpn__screen.is-call,
+.tpn__screen.is-camera { background: var(--shell-bg-deep); color: var(--shell-text); }
+/* The wallpaper: the shell's dark, lit from one corner by the info blue. */
+.tpn__screen.is-lock {
+  color: var(--shell-text);
+  background:
+    radial-gradient(120% 70% at 85% 0%, color-mix(in srgb, var(--fb-info-dot) 55%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in srgb, var(--fb-info-dot) 30%, transparent), transparent 70%),
+    var(--shell-bg-deep);
+}
+
+.tpn__status {
+  flex: none; height: 30px; padding: 0 var(--space-4) 0 var(--space-6);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-primary);
+}
+.tpn__status.is-light { color: var(--shell-text); }
+.tpn__time { min-width: 26px; }
+.tpn__glyphs { display: inline-flex; align-items: center; gap: 4px; }
+.tpn__glyphs svg { fill: currentColor; }
+.tpn__glyphs .tpn__batt { fill: none; stroke: currentColor; stroke-opacity: 0.45; }
+.tpn__body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tpn__home {
+  flex: none; align-self: center; width: 58px; height: 4px; margin: var(--space-3) 0 var(--space-3);
+  border-radius: var(--radius-full); background: var(--text-primary);
+}
+.tpn__home.is-light { background: var(--shell-text); }
+
+/* --- Lock screen ------------------------------------------------------------------------------ */
+
+.tpn__lock { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; padding: var(--space-3) var(--space-4) 0; }
+.tpn__date { white-space: nowrap; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--shell-text-secondary); }
+.tpn__clock { font-size: var(--fs-5xl); font-weight: var(--fw-medium); line-height: 1.05; letter-spacing: -0.5px; color: var(--shell-text); font-variant-numeric: tabular-nums; }
+.tpn__stack { width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.tpn__lockbtns { width: 100%; display: flex; justify-content: space-between; padding: var(--space-3) var(--space-3) 0; box-sizing: border-box; }
+.tpn__lockbtn { width: 22px; height: 22px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--shell-text) 16%, transparent); }
+
+/* A notification: frosted, the app's icon on the left, the title and "now"
+   on one line, the text under it. */
+.tpn__notice {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  color: var(--text-primary);
+}
+.tpn__appicon {
+  flex: none; display: grid; place-items: center;
+  width: 20px; height: 20px; border-radius: 6px; color: var(--shell-text);
+}
+.tpn__appicon svg { fill: currentColor; }
+.tpn__appicon.is-messages { background: var(--fb-positive-dot); }
+.tpn__appicon.is-push { background: var(--fb-info-dot); }
+.tpn__ntext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.tpn__nhead { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--fs-xs); line-height: 14px; }
+.tpn__ntitle { font-size: var(--fs-xs); line-height: 14px; font-weight: var(--fw-semibold); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpn__nnow { flex: none; color: var(--text-tertiary); }
+.tpn__nbody { font-size: var(--fs-xs); line-height: 14px; color: var(--text-primary); overflow-wrap: anywhere; }
+.tpn__nbody b { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.tpn__napp { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.tpn__link { position: relative; display: inline; color: var(--text-link); text-decoration: underline; }
+.tpn__touch {
+  position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  border-radius: var(--radius-full); background: var(--fb-info-dot); pointer-events: none;
+}
+
+/* --- An app: its bar, its content, its buttons -------------------------------------------------- */
+
+.tpn__app { flex: 1 1 auto; display: flex; flex-direction: column; padding: 0 var(--space-4) var(--space-2); gap: var(--space-3); min-height: 0; }
+.tpn__appbar { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-2); }
+.tpn__apptitle { font-size: var(--fs-xl); font-weight: var(--fw-bold); letter-spacing: -0.2px; line-height: 22px; }
+.tpn__appbar.is-small { justify-content: center; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.tpn__appmark { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; background: var(--fb-info-dot); color: var(--shell-text); }
+.tpn__appmark svg { fill: currentColor; width: 9px; height: 9px; }
+.tpn__appname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpn__search {
+  display: flex; align-items: center; gap: var(--space-2); height: 22px; padding: 0 var(--space-3);
+  border-radius: var(--radius-md); background: var(--surface-inset);
+  font-size: var(--fs-xs); color: var(--text-tertiary);
+}
+
+/* The accounts: one card, rows on hairlines; the live one in full ink. */
+.tpn__accts { display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--surface-raised); overflow: hidden; }
+.tpn__acct { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+.tpn__acct + .tpn__acct { border-top: var(--bw-thin) solid var(--border-subtle); }
+.tpn__accttext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.tpn__issuer { font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 14px; color: var(--text-primary); }
+.tpn__acctname { font-size: var(--fs-xs); line-height: 14px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpn__code { font-size: var(--fs-2xl); font-weight: var(--fw-medium); line-height: 24px; letter-spacing: 0.5px; color: var(--text-link); font-variant-numeric: tabular-nums; }
+.tpn__acct.is-dim .tpn__code { font-size: var(--fs-lg); line-height: 20px; color: var(--text-tertiary); }
+.tpn__acct.is-dim .tpn__issuer { color: var(--text-secondary); }
+.tpn__ring { flex: none; }
+.tpn__ringbg { fill: none; stroke: var(--border-subtle); stroke-width: 2; }
+.tpn__ringfg { fill: none; stroke: var(--text-link); stroke-width: 2; stroke-linecap: round; }
+.tpn__acct.is-dim .tpn__ringfg { stroke: var(--text-tertiary); }
+
+/* A sign-in request: the question, who it is for, the number if one is asked, the two answers. */
+.tpn__ask {
+  margin-top: var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-5) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); text-align: center;
+}
+.tpn__h { font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: 18px; color: var(--text-primary); }
+.tpn__p { font-size: var(--fs-xs); line-height: 14px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tpn__p.is-ink { color: var(--text-primary); }
+.tpn__numfield {
+  width: 100%; height: 30px; box-sizing: border-box; display: grid; place-items: center;
+  border: var(--bw-thin) solid var(--ctl-border); border-radius: var(--radius-md); background: var(--surface-sunken);
+  font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: 2px; font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.tpn__numfield.is-focus { border-color: var(--fb-info-dot); }
+.tpn__ph { font-size: var(--fs-xs); font-weight: var(--fw-regular); letter-spacing: 0; color: var(--text-placeholder); }
+.tpn__choices { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.tpn__choice {
+  position: relative; display: grid; place-items: center; height: 30px; padding: 0 var(--space-2);
+  border-radius: var(--radius-md); background: var(--surface-inset);
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-primary); white-space: nowrap;
+}
+.tpn__choice.is-yes { background: var(--fb-info-dot); color: var(--shell-text); }
+.tpn__faceid { position: relative; margin: auto auto var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: color-mix(in srgb, var(--shell-bg-deep) 88%, transparent); color: var(--shell-text); }
+.tpn__facelabel { font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.tpn__facering { position: absolute; left: 50%; top: 32%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: var(--radius-full); border: 2px solid var(--fb-positive-dot); }
+
+/* Done: a green tick, what happened, where to look next. */
+.tpn__done { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-5); text-align: center; }
+.tpn__donemark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: var(--space-2); border-radius: var(--radius-full); background: var(--fb-positive-dot); color: var(--shell-text); }
+
+/* --- A call ------------------------------------------------------------------------------------- */
+
+.tpn__call { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; padding: var(--space-7) var(--space-4) var(--space-5); }
+.tpn__caller { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.tpn__callname { font-size: var(--fs-2xl); font-weight: var(--fw-medium); color: var(--shell-text); }
+.tpn__callsub { font-size: var(--fs-xs); color: var(--shell-text-secondary); font-variant-numeric: tabular-nums; }
+/* Slide to answer: a track across the foot, the green knob at its start. */
+.tpn__slide { position: relative; margin-top: auto; width: 100%; height: 40px; display: flex; align-items: center; padding: 3px; box-sizing: border-box; border-radius: var(--radius-full); background: color-mix(in srgb, var(--shell-text) 18%, transparent); }
+.tpn__knob { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-full); background: var(--fb-positive-dot); color: var(--shell-text); }
+.tpn__slideword { flex: 1 1 auto; padding-right: 34px; white-space: nowrap; text-align: center; font-size: var(--fs-xs); color: var(--shell-text-secondary); }
+.tpn__callrow { margin-top: auto; width: 100%; display: flex; justify-content: space-between; padding: 0 var(--space-3); box-sizing: border-box; }
+.tpn__callrow.is-end { justify-content: center; margin-top: var(--space-5); }
+.tpn__callbtn { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.tpn__callword { font-size: var(--fs-xs); color: var(--shell-text); }
+.tpn__round { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); color: var(--shell-text); }
+.tpn__round.is-decline { background: var(--fb-negative-dot); }
+.tpn__round.is-accept { background: var(--fb-positive-dot); }
+.tpn__spoken { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--shell-text) 10%, transparent); }
+.tpn__spokenlabel { font-size: var(--fs-xs); color: var(--shell-text-secondary); }
+.tpn__spokencode { font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: 1px; color: var(--shell-text); font-variant-numeric: tabular-nums; }
+.tpn__keys { display: flex; gap: var(--space-4); margin-top: var(--space-5); }
+.tpn__key { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--shell-text) 16%, transparent); color: var(--shell-text); }
+
+/* --- The camera --------------------------------------------------------------------------------- */
+
+.tpn__cam { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-3); }
+.tpn__camtitle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--shell-text); }
+.tpn__finder { position: relative; margin-top: auto; width: 108px; height: 108px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--surface-raised); }
+.tpn__corner { position: absolute; width: 18px; height: 18px; border-color: var(--fb-positive-dot); border-style: solid; border-width: 0; }
+.tpn__corner.is-tl { top: -6px; left: -6px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 8px; }
+.tpn__corner.is-tr { top: -6px; right: -6px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 8px; }
+.tpn__corner.is-bl { bottom: -6px; left: -6px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 8px; }
+.tpn__corner.is-br { bottom: -6px; right: -6px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 8px; }
+.tpn__qr { width: 78px; height: 78px; fill: var(--text-primary); }
+.tpn__qrgap { fill: var(--surface-raised); }
+.tpn__scanline { position: absolute; left: 10px; right: 10px; top: 20px; height: 2px; border-radius: var(--radius-full); background: var(--fb-positive-dot); }
+.tpn__camhint { font-size: var(--fs-xs); color: var(--shell-text-secondary); text-align: center; }
+.tpn__camback { margin-top: auto; font-size: var(--fs-xs); color: var(--shell-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tpn__notice { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

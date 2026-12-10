@@ -297,6 +297,10 @@ const KBA_VERIFY_KEY = settingKey('family', 'Security Questions', 'kba-verify')
    found by its name, not by a word in its description. A family is found by its channel or a method's name in it, which
    were names already. */
 const SEARCH_BY_NAME: boolean = shows('searchByName')
+/** A method card's worded actions under its description, the switch alone at its end (rollout.ts methodActionsBelow). */
+const ACTIONS_BELOW: boolean = shows('methodActionsBelow')
+/** No "Was in …" beside a setting's name (rollout.ts noSettingWas). */
+const NO_WAS: boolean = shows('noSettingWas')
 
 /* Grid Pattern's Grid size and Pattern length, as the person's grid reads them (`methodsSheetFixes`, user-methods.ts
    `gridShapeFrom`): the admin's values, else the settings' own defaults. */
@@ -1679,6 +1683,7 @@ function FamilyListRow({
 
 /* Where a setting lived in the old console, quiet beside its label (tour/methods-tour.ts `SETTING_WAS`). */
 const wasIn = (s: MfaSetting): ReactNode => {
+  if (NO_WAS) return undefined
   const said = s.source ? SETTING_WAS[s.source] : undefined
   return said ? <span className="bm8__was">{said}</span> : undefined
 }
@@ -2409,6 +2414,7 @@ function MethodCard({
   /* A method that is on with nothing left in its pool says so on its card for as long as that is true, not only in the
      toast at the moment it was switched on (the testers' sheet, 28 Nov 2026). */
   const standing = SHEET_FIXES ? standingBalanceWarning(m) : null
+  /* With methodActionsBelow the card's worded actions go under its description and the right end keeps the switch. */
   const controls = (
     <MethodControls
       m={m}
@@ -2417,8 +2423,12 @@ function MethodCard({
       onSetup={onSetup}
       onMakeDefault={onMakeDefault}
       setupOpen={!!setup}
+      part={ACTIONS_BELOW ? 'switch' : 'all'}
     />
   )
+  const actions = ACTIONS_BELOW ? (
+    <MethodControls m={m} isDefault={isDefault} onToggle={onToggle} onSetup={onSetup} onMakeDefault={onMakeDefault} setupOpen={!!setup} part="actions" />
+  ) : null
 
   return (
     <Tag className={`bm8__card bm8__card--method ${blocked ? 'is-off' : ''}${setup ? ' is-setup' : ''}`}>
@@ -2455,6 +2465,7 @@ function MethodCard({
         </span>
         <span className="bm8__blurb">{m.summary ?? m.description}</span>
         {standing && <span className="bm8__nobal">{standing}</span>}
+        {actions}
       </div>
 
       <div className="bm8__right">
@@ -2489,7 +2500,11 @@ function MethodControls({
   onMakeDefault,
   compact,
   setupOpen = false,
+  part = 'all',
 }: {
+  /** `actions`: the token inventory button only, for under a card's description; `switch`: everything else; `all`: both
+      in one row, as every list row has them (methodActionsBelow). */
+  part?: 'all' | 'actions' | 'switch'
   m: AuthMethod
   isDefault: boolean
   onToggle: (id: string, on: boolean) => void
@@ -2540,12 +2555,18 @@ function MethodControls({
      earns its switch by being set up. The one method that is not a choice says
      "Always on" in the slot instead: a disabled toggle is still a control, and
      invites the click it then refuses. */
+  /* Only the token inventory moves under the description; Make default, Edit and Configure keep the place they have on
+     every other row (owner, 11 Dec: "not both, only one; mark as default can be same place like other"). */
+  const words = part !== 'actions'
+  const tokens = part !== 'switch'
+  const rest = part !== 'actions'
+  if (part === 'actions' && !(m.configured && !m.locked && tokenLabel)) return null
   return (
-    <div className="bm8__ctlrow">
+    <div className={part === 'actions' ? 'bm8__acts' : 'bm8__ctlrow'}>
       {/* Offered only where it is available and not already true. The method
           that IS the default says so with the badge on its name and needs no
           button — there is nothing to press. */}
-      {m.configured && !m.locked && canBeDefault && !isDefault && onMakeDefault && (
+      {words && m.configured && !m.locked && canBeDefault && !isDefault && onMakeDefault && (
         compact ? (
           /* A star rather than the words: on a list row it sits in the column
              the switches line up in, and "Make default" in text would push the
@@ -2570,13 +2591,13 @@ function MethodControls({
           every row in the drawer read as four things to do before any method
           would work; the gear is the same glyph the rows on the page use for
           settings, and its name is on its tooltip. */}
-      {m.configured && !m.locked && setupCardFor(m.id) && !setupOpen && (
+      {rest && m.configured && !m.locked && setupCardFor(m.id) && !setupOpen && (
         <IconButton icon={Settings} size="sm" tone="ghost" label={`Set up ${m.name}`} onClick={() => onSetup(m)} />
       )}
 
       {/* Display Token's inventory, beside its switch once a token is assigned
           — the same page its Set up opened. */}
-      {m.configured && !m.locked && tokenLabel && (
+      {tokens && m.configured && !m.locked && tokenLabel && (
         <Button variant="secondary" size="sm" onClick={() => onSetup(m)}>
           {tokenLabel}
         </Button>
@@ -2584,7 +2605,7 @@ function MethodControls({
 
       {/* Edit is the same control Set up was, in the same corner: one control
           that changes its name once the method is configured. */}
-      {m.configured && !m.locked && canEdit && !setupOpen && (
+      {words && m.configured && !m.locked && canEdit && !setupOpen && (
         <Button variant="secondary" size="sm" onClick={() => onSetup(m)}>
           <Pencil size={13} strokeWidth={2} aria-hidden />
           Edit
@@ -2595,7 +2616,7 @@ function MethodControls({
           "Set up" was the heaviest thing on an unconfigured row — heavier than
           the switches on the configured rows around it, for the rows that do
           the least. */}
-      {!m.configured && !m.locked && !setupOpen && (
+      {words && !m.configured && !m.locked && !setupOpen && (
         <Button variant="link" size="sm" onClick={() => onSetup(m)}>
           Configure
         </Button>
@@ -2604,6 +2625,7 @@ function MethodControls({
       {/* CAC Card's Upload CA chain gear stood here (21 Sep 2026). Its row
           opens the CA chains now — see `caChainsRow`. */}
 
+      {rest && (
       <span className="bm8__rowswitch">
         {m.locked ? (
           <i className="bm8__always">Always on</i>
@@ -2611,6 +2633,7 @@ function MethodControls({
           <Toggle checked={m.active} onChange={(v) => onToggle(m.id, v)} label={`Enable ${m.name}`} words={ADMIN_WORDS} />
         ) : null}
       </span>
+      )}
     </div>
   )
 }

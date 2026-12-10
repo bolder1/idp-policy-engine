@@ -59,6 +59,7 @@ const BY_ID: Record<string, FactorStrength> = {
   'otp-sms': 'weak',
   'sms-link': 'weak',
   'otp-call': 'weak',
+  'otp-whatsapp': 'weak',
 
   'otp-email': 'below-weak',
   'email-link': 'below-weak',

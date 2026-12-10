@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react'
 import { Check, LayoutGrid } from 'lucide-react'
-import { Chip } from '../kit'
+import { Chip, Drawer, SearchBox } from '../kit'
 import { CATEGORIES, WIDGETS, WIDGET_IDS, type Category, type WidgetId } from './model'
 import { Market } from './Market'
 import { WidgetPicture } from './pictures'
@@ -178,6 +178,17 @@ export function Library({
       )}
     </>
   )
+  /* The phase 1 base (base.ts): Add widgets is the console's own slider, the kit Drawer over its overlay, at the work
+     width, with the cards two to a row (owner's review, 10 Dec: "fix the slider like we have other sliders"). */
+  if (BASE)
+    return (
+      <Drawer open={open} onClose={onClose} title={title} caption={by} width={780}>
+        <div className="bdash-wdrawer">
+          <SearchBox block placeholder="Search widgets" label="Search widgets" value={q} onChange={setQ} />
+          {body}
+        </div>
+      </Drawer>
+    )
   return PANEL ? (
     <WidgetPanel open={open} title={title} by={by} query={q} onQuery={setQ} placeholder="Search widgets" onClose={onClose}>
       {body}

@@ -1,0 +1,238 @@
+/* -----------------------------------------------------------------------------
+   The new look's hardware and browser dialogs (scenes page, round 2), scoped
+   to `.tpstage.is-new`, `.tph2` and `.tps2`. Tokens only: metal is the shell
+   text mixed toward the strong border, gold is the notice amber, a lit
+   light is the positive or info dot. Motion owns every move; nothing here
+   gives a transform or a transition to an element Motion animates.
+   -------------------------------------------------------------------------- */
+
+.tpstage.is-new { --tp-w-token: 158px; --tp-w-key: 64px; --tp-w-card: 128px; --tp-w-reader: 118px; }
+
+.tph2 { position: relative; font-family: var(--font-ui); }
+
+/* --- Security key: 18 × 45 mm, drawn 56 × 140 -------------------------------------------------- */
+
+.tph2--key { display: flex; flex-direction: column; align-items: center; width: var(--tp-w-key); }
+.tph2__plug {
+  display: flex; justify-content: center; gap: 6px; padding-top: 8px; box-sizing: border-box;
+  width: 34px; height: 30px; border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--shell-text) 55%, var(--border-strong)), color-mix(in srgb, var(--shell-text) 85%, var(--border-strong)) 45%, color-mix(in srgb, var(--shell-text) 50%, var(--border-strong)));
+}
+.tph2__plughole { width: 6px; height: 6px; border-radius: 1px; background: color-mix(in srgb, var(--shell-bg) 70%, transparent); }
+.tph2__keybody {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 26px;
+  width: 56px; height: 140px; padding-top: 30px; box-sizing: border-box;
+  border-radius: 8px 8px 18px 18px;
+  background: linear-gradient(180deg, var(--shell-raised), var(--shell-bg-deep));
+  box-shadow: 0 0 0 1px var(--shell-border-strong), var(--el-high);
+}
+/* The gold contact, with the light ring in it. */
+.tph2__disc {
+  position: relative; display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: var(--radius-full);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--fb-notice-dot) 45%, var(--shell-text)), var(--fb-notice-dot) 70%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fb-notice-dot) 60%, var(--shell-bg));
+}
+.tph2__discmark { width: 12px; height: 12px; border-radius: var(--radius-full); border: 2px solid color-mix(in srgb, var(--fb-notice-dot) 55%, var(--shell-bg)); }
+.tph2__disc.is-on .tph2__discmark { border-color: var(--shell-text); background: color-mix(in srgb, var(--shell-text) 70%, var(--fb-notice-dot)); }
+.tph2__discglow { position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--fb-notice-dot) 55%, transparent); pointer-events: none; }
+.tph2__ringhole { width: 14px; height: 14px; margin-top: auto; margin-bottom: 12px; border-radius: var(--radius-full); background: var(--surface-sunken); box-shadow: inset 0 0 0 2px var(--shell-bg-deep); }
+
+/* --- Token: 68.6 × 20 mm, drawn 150 × 48 --------------------------------------------------------- */
+
+.tph2--fob { display: flex; align-items: center; width: var(--tp-w-token); }
+.tph2__fobring { flex: none; width: 14px; height: 22px; margin-right: -4px; border: 3px solid color-mix(in srgb, var(--shell-text) 60%, var(--border-strong)); border-right: 0; border-radius: 12px 0 0 12px; box-sizing: border-box; }
+.tph2__fobbody {
+  flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  height: 56px; padding: 0 var(--space-4) 0 var(--space-5); box-sizing: border-box;
+  border-radius: 10px 28px 28px 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shell-text) 50%, var(--shell-bg)), color-mix(in srgb, var(--shell-text) 28%, var(--shell-bg)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--shell-text) 40%, transparent), var(--el-high);
+}
+.tph2__lcd {
+  display: flex; align-items: center; gap: var(--space-3);
+  height: 28px; padding: 0 var(--space-3); border-radius: 4px;
+  background: color-mix(in srgb, var(--shell-text) 78%, var(--fb-lime-dot));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--shell-bg) 55%, transparent);
+}
+.tph2__ticks { display: flex; flex-direction: column; gap: 1px; }
+.tph2__tick { display: block; width: 5px; height: 2px; background: var(--shell-bg); }
+.tph2__lcdcode { font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: var(--fw-medium); letter-spacing: 1px; color: var(--shell-bg); font-variant-numeric: tabular-nums; }
+.tph2__foblabel { padding-left: 2px; font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: 0.08em; line-height: 12px; color: var(--shell-bg); opacity: 0.7; }
+
+/* --- Smart card and reader ------------------------------------------------------------------------ */
+
+.tph2--card { display: flex; flex-direction: column; align-items: center; width: var(--tp-w-card); }
+/* The card, chip end down; the reader's front hides what has gone into the slot. */
+.tph2__cardwell { position: relative; z-index: 0; height: 124px; clip-path: inset(-24px -24px 0 -24px); width: 100%; display: flex; justify-content: center; }
+.tph2__card {
+  position: absolute; top: 0; width: 76px; height: 120px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3); overflow: hidden;
+  border-radius: 6px; background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--border-default), var(--el-mid);
+}
+.tph2__cardband { align-self: stretch; height: 14px; margin: 0 calc(-1 * var(--space-3)); background: var(--fb-info-dot); }
+.tph2__cardphoto { width: 26px; height: 32px; border-radius: 3px; background: linear-gradient(180deg, var(--surface-inset) 55%, color-mix(in srgb, var(--fb-info-dot) 30%, var(--surface-inset)) 55%); }
+.tph2__cardname { max-width: 100%; font-size: var(--fs-xs); line-height: 13px; font-weight: var(--fw-semibold); color: var(--text-primary); text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tph2__chip {
+  margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 1px;
+  width: 22px; height: 18px; box-sizing: border-box; border-radius: 3px;
+  background: color-mix(in srgb, var(--fb-notice-dot) 55%, var(--shell-bg));
+}
+.tph2__chip > span { border-radius: 1px; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--fb-notice-dot) 45%, var(--shell-text)), var(--fb-notice-dot)); }
+.tph2__reader {
+  position: relative; z-index: 1; margin-top: -4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  width: 118px; height: 46px; padding: 6px 0 var(--space-3); box-sizing: border-box;
+  border-radius: 8px 8px 14px 14px;
+  background: linear-gradient(180deg, var(--shell-raised), var(--shell-bg-deep));
+  box-shadow: 0 0 0 1px var(--shell-border-strong), var(--el-high);
+}
+.tph2__slot { width: 88px; height: 4px; border-radius: var(--radius-full); background: transparent; box-shadow: inset 0 1px 2px var(--shell-bg-deep), 0 0 0 1px var(--shell-border); }
+.tph2__led { width: 6px; height: 6px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--shell-text) 20%, var(--shell-bg)); }
+.tph2__led.is-on { background: var(--fb-positive-dot); box-shadow: 0 0 6px var(--fb-positive-dot); }
+
+/* --- Fingerprint reader --------------------------------------------------------------------------- */
+
+.tph2--reader {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-4);
+  width: var(--tp-w-reader); height: 136px; padding-top: var(--space-6); box-sizing: border-box;
+  border-radius: 48px 48px 22px 22px;
+  background: linear-gradient(180deg, var(--shell-raised), var(--shell-bg-deep));
+  box-shadow: 0 0 0 1px var(--shell-border-strong), var(--el-high);
+}
+.tph2__glass {
+  position: relative; display: grid; place-items: center;
+  width: 58px; height: 70px; border-radius: 14px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fb-info-dot) 45%, var(--shell-bg)), var(--shell-bg-deep) 80%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-info-dot) 40%, transparent);
+  color: color-mix(in srgb, var(--fb-info-dot) 30%, var(--shell-text));
+}
+.tph2__glass.is-done { color: var(--fb-positive-dot); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fb-positive-dot) 30%, var(--shell-bg)), var(--shell-bg-deep) 80%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-positive-dot) 45%, transparent); }
+.tph2__scanglow { position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--fb-info-dot) 45%, transparent); pointer-events: none; }
+.tph2__readerled { width: 6px; height: 6px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--shell-text) 20%, var(--shell-bg)); }
+.tph2__readerled.is-on { background: var(--fb-positive-dot); box-shadow: 0 0 6px var(--fb-positive-dot); }
+
+/* --- The browser's dialogs ------------------------------------------------------------------------ */
+
+.tpstage.is-new .tps__sheet { width: auto; padding: 0; gap: 0; text-align: left; border-radius: var(--radius-lg); overflow: hidden; }
+.tps2 { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); box-sizing: border-box; font-size: var(--fs-xs); line-height: 16px; color: var(--text-primary); }
+.tps2--passkey { width: 220px; align-items: center; text-align: center; }
+.tps2--cert { width: 330px; }
+.tps2__head { align-self: stretch; display: flex; align-items: center; gap: var(--space-3); text-align: left; }
+.tps2__appmark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-md); background: var(--surface-inset); color: var(--text-secondary); }
+.tps2__headtext { min-width: 0; display: flex; flex-direction: column; }
+.tps2__headtext b { font-weight: var(--fw-semibold); }
+.tps2__headtext span { color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tps2__acct { align-self: stretch; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); text-align: left; }
+.tps2__avatar { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--fb-info-bg); color: var(--fb-info-fg); font-weight: var(--fw-semibold); }
+.tps2__acctname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tps2__touch { position: relative; display: grid; place-items: center; width: 42px; height: 42px; margin-top: var(--space-2); border-radius: var(--radius-full); color: var(--fb-info-dot); box-shadow: inset 0 0 0 1.5px var(--border-default); }
+.tps2__touch.is-done { color: var(--fb-positive-fg); background: var(--fb-positive-bg); box-shadow: none; }
+.tps2__ring { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--fb-info-dot); pointer-events: none; }
+.tps2__hint { color: var(--text-secondary); }
+.tps2__title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.tps2__sub { color: var(--text-secondary); }
+.tps2__table { display: flex; flex-direction: column; border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; }
+/* Chromium's columns: Subject 40%, Issuer 20%, Serial 20% (the rest is its optional Provider column). */
+.tps2__row { display: grid; grid-template-columns: 2fr 1.5fr 1fr; gap: var(--space-2); padding: var(--space-1) var(--space-3); }
+.tps2__row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tps2__row.is-head { background: var(--surface-sunken); color: var(--text-secondary); border-bottom: var(--bw-thin) solid var(--border-subtle); }
+.tps2__row.is-on { background: var(--fb-info-dot); color: var(--shell-text); }
+.tps2__btns { align-self: stretch; display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1); }
+.tps2--passkey .tps2__btns { justify-content: center; }
+.tps2__btn { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-5); border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-raised); font-weight: var(--fw-medium); }
+.tps2__btn.is-ok { border-color: var(--fb-info-dot); background: var(--fb-info-dot); color: var(--shell-text); }
+.tps2__btn.is-ok.is-off { border-color: var(--border-subtle); background: var(--surface-sunken); color: var(--text-tertiary); }
+
+/* --- The mail banner ------------------------------------------------------------------------------
+   In the computer's top-right corner: over the browser's bar, inside the
+   browser's edge, so a phone or key beside it stays clear. */
+
+.tpstage.is-new .tpt2 { right: calc(var(--space-5) + var(--space-3)); }
+.tpstage.is-new:is(.has-phone, .has-token, .has-key, .has-card, .has-reader) .tpt2 { right: calc(var(--space-5) + var(--space-3) + var(--tp-dev-w, 0px) + var(--space-7)); }
+.tpt2 {
+  position: absolute; top: var(--space-2); z-index: 3;
+  display: flex; gap: var(--space-3);
+  width: 264px; max-width: calc(100% - var(--space-8)); box-sizing: border-box;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3); align-items: center;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: 0 0 0 1px var(--border-subtle), var(--el-high);
+  font-family: var(--font-ui); font-size: var(--fs-xs); line-height: 15px; color: var(--text-primary);
+}
+.tpt2__icon {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fb-info-dot) 70%, var(--shell-text)), var(--fb-info-dot));
+}
+.tpt2__env { fill: var(--shell-text); }
+.tpt2__flap { fill: none; stroke: var(--fb-info-dot); stroke-width: 1.3; stroke-linejoin: round; }
+.tpt2__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.tpt2__head { display: flex; align-items: baseline; gap: var(--space-2); }
+.tpt2__from { flex: 1 1 auto; min-width: 0; font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpt2__now { flex: none; color: var(--text-tertiary); }
+.tpt2__subject, .tpt2__body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpt2__subject { color: var(--text-primary); }
+.tpt2__body { color: var(--text-secondary); }
+.tpt2__code { font-weight: var(--fw-semibold); letter-spacing: 0.04em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tpt2__action {
+  flex: none; align-self: center; display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-4);
+  border-radius: var(--radius-md); background: var(--surface-inset);
+  font-weight: var(--fw-medium); color: var(--text-primary);
+}
+.tpt2__action.is-pressed { background: color-mix(in srgb, var(--surface-inset) 70%, var(--border-strong)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tpt2 { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* --- The app, signed in (AppHomeV2) -----------------------------------------------------------------
+   An app's skeleton: bar, side menu, success line, figure cards, a list.
+   Narrow, the side menu goes and the cards stay three across. */
+
+.tah { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; container: tah / inline-size; background: var(--surface-sunken); font-family: var(--font-ui); }
+.tah__bar {
+  flex: none; display: flex; align-items: center; gap: var(--space-5);
+  height: 38px; padding: 0 var(--space-5); box-sizing: border-box;
+  border-bottom: var(--bw-thin) solid var(--border-subtle); background: var(--surface-raised);
+}
+.tah__brand { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.tah__appname { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tah__nav { display: flex; align-items: center; gap: var(--space-4); }
+.tah__navitem { display: block; height: 6px; border-radius: var(--radius-full); background: var(--border-default); }
+.tah__navitem.is-on { background: var(--text-tertiary); }
+.tah__search { margin-left: auto; width: 120px; height: 22px; border-radius: var(--radius-md); background: var(--surface-inset); }
+.tah__avatar { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-full); background: var(--fb-info-bg); color: var(--fb-info-fg); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+
+.tah__body { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+.tah__menu { flex: none; display: flex; flex-direction: column; gap: var(--space-1); width: 132px; padding: var(--space-4) var(--space-3); box-sizing: border-box; border-right: var(--bw-thin) solid var(--border-subtle); background: var(--surface-raised); }
+.tah__menuitem { display: flex; align-items: center; gap: var(--space-3); height: 24px; padding: 0 var(--space-3); border-radius: var(--radius-md); }
+.tah__menuitem.is-on { background: var(--surface-inset); }
+.tah__menuicon { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--border-strong); }
+.tah__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); overflow: hidden; }
+
+.tah__line { display: block; max-width: 100%; height: 6px; border-radius: var(--radius-full); background: var(--border-strong); }
+.tah__line.is-faint { background: var(--border-default); }
+.tah__line.is-big { height: 12px; background: var(--text-tertiary); opacity: 0.45; }
+
+.tah__welcome { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.tah__mark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-full); background: var(--fb-positive-bg); color: var(--fb-positive-fg); box-shadow: inset 0 0 0 1px var(--fb-positive-border); }
+.tah__hello { min-width: 0; display: flex; flex-direction: column; }
+.tah__h { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 18px; color: var(--text-primary); }
+.tah__who { margin: 0; font-size: var(--fs-sm); line-height: 16px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tah__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.tah__stat { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.tah__list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); overflow: hidden; }
+.tah__listhead { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4); border-bottom: var(--bw-thin) solid var(--border-subtle); }
+.tah__row { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); }
+.tah__row + .tah__row { border-top: var(--bw-thin) solid var(--border-subtle); }
+.tah__dot { flex: none; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--surface-inset); }
+.tah__rowtext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+
+@container tah (max-width: 560px) {
+  .tah__menu, .tah__nav { display: none; }
+  .tah__search { width: 80px; }
+}

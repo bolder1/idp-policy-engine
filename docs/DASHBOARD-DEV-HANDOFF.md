@@ -9,6 +9,21 @@ Written 9 Dec 2026 from the code on `main` (`af8b6ec`). File and flag names belo
 
 ---
 
+## Phase 1: build this first (10 Dec 2026)
+
+Developers and testers see a smaller Dashboard than the one this document describes (`rollout.ts` `dashboardBase`). Design keeps the full one.
+
+- **One board**, Overview, filled on the first visit. No tabs, no ⋮ (New, Rename, Duplicate, Delete, Save as template, Wall mode, Share, Email report), no layout gallery, no themes, no Live, no Classic / New switch.
+- **Customize:** add, remove, move, resize, row menu, row splits, tidy-ups, Undo, Redo, Reset, Cancel, Done. The layout rules in sections 5 and 5b apply unchanged.
+- **Widgets:** 12 placed (`BASE_OVERVIEW` in `templates.ts`) and 14 in Add widgets (`BASE_DEFAULTS` and `BASE_CUSTOM` in `base.ts`). Nothing else is offered.
+- **Reading:** Range, chart views, press an app, country, reason or person to narrow the board, Expand, Download CSV, and links to screens.
+- **Stored** under `idp.dashboard.base-3`, so the full Dashboard's boards are untouched.
+- **Open:** Add IdP in Quick actions is greyed. Check MFA coverage, MFA delivery and Recent sign-ins against the requirement before building their data.
+
+Everything below is the final version.
+
+---
+
 ## 1. Reading order
 
 1. Sections 2 to 4: what it is, how to run it, how the code is laid out.

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, Check, ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Keyboard, MousePointerClick, Trash2 } from 'lucide-react'
 
 import { Button, TipDot, Toggle } from './kit'
 import { fieldValue, type MfaSetting } from './mfa-settings'
@@ -128,7 +128,9 @@ export function SettingField({
         />
       )}
       {f.kind === 'choice' &&
-        (f.options.length <= 3 ? (
+        (f.cards ? (
+          <ChoiceCards options={f.options} cards={f.cards} value={String(value)} label={setting.label} onChange={onChange} />
+        ) : f.options.length <= 3 ? (
           <Segmented
             options={f.options}
             value={String(value)}
@@ -203,6 +205,14 @@ export function SettingField({
         <p className="bsf__warn">
           <AlertTriangle size={12} strokeWidth={2} aria-hidden />
           {warn}
+        </p>
+      )}
+
+      {/* A caution the console states under the field at all times (gridConsoleFields). */}
+      {setting.note && (
+        <p className="bsf__warn">
+          <AlertTriangle size={12} strokeWidth={2} aria-hidden />
+          {setting.note}
         </p>
       )}
 
@@ -474,6 +484,55 @@ function Segmented({
   )
 }
 
+/* A choice as cards: each option's coloured mark, its name and a line under it, the picked one tinted in its tone with
+   a tick. The builder's Then part (`DecisionChoices`) drawn for a setting (gridConsoleFields). */
+const CARD_ICON = { click: MousePointerClick, type: Keyboard } as const
+
+function ChoiceCards({
+  options,
+  cards,
+  value,
+  label,
+  onChange,
+}: {
+  options: string[]
+  cards: Record<string, { gloss: string; tone: 'positive' | 'info'; icon: 'click' | 'type' }>
+  value: string
+  label: string
+  onChange: (v: string) => void
+}) {
+  return (
+    <span className="bsf__cards" role="radiogroup" aria-label={label}>
+      {options.map((o) => {
+        const c = cards[o]
+        const Icon = c ? CARD_ICON[c.icon] : Check
+        const on = value === o
+        return (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={`bsf__card is-${c?.tone ?? 'info'}`}
+            onClick={() => onChange(o)}
+          >
+            <span className="bsf__cardmark" aria-hidden>
+              <Icon size={16} strokeWidth={2} />
+            </span>
+            <span className="bsf__cardtext">
+              <span className="bsf__cardname">{o}</span>
+              {c && <span className="bsf__cardgloss">{c.gloss}</span>}
+            </span>
+            <span className="bsf__cardtick" aria-hidden>
+              {on && <Check size={14} strokeWidth={2.6} />}
+            </span>
+          </button>
+        )
+      })}
+    </span>
+  )
+}
+
 /* --- Dropdown ---------------------------------------------------------------------
    Custom rather than `<select>` so the open list can show a tick against the
    current value and give each option room. A native select cannot do either,
@@ -484,11 +543,14 @@ export function Dropdown({
   value,
   label,
   action,
+  placeholder,
   onChange,
 }: {
   options: string[]
   value: string
   label: string
+  /** Shown, in the muted ink, while nothing is picked (value ''). */
+  placeholder?: string
   /** A last row that opens a control of its own instead of setting a value. */
   action?: { label: string; active: boolean; onSelect: () => void }
   onChange: (v: string) => void
@@ -527,7 +589,7 @@ export function Dropdown({
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
       >
-        <span>{value}</span>
+        <span className={!value && placeholder ? 'bsf__ddph' : undefined}>{value || placeholder}</span>
         <ChevronDown size={14} strokeWidth={2} aria-hidden />
       </button>
 

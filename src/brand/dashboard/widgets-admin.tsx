@@ -10,7 +10,9 @@ import {
   Clock,
   FilePlus2,
   KeyRound,
+  Mail,
   MapPin,
+  MessageSquareText,
   MonitorSmartphone,
   ScanSearch,
   Shapes,
@@ -267,6 +269,43 @@ export function Blocks() {
 /* ---- people -------------------------------------------------------------------- */
 
 export function Directory() {
+  return BASE ? <DirectoryCards /> : <DirectoryCells />
+}
+
+/* Revamped on the base (owner's review, 10 Dec): the same cards as Users by status, each count with its icon. */
+function DirectoryCards() {
+  const store = useBrand()
+  const { preview } = useTile()
+  const f = usePolicyFacts()
+  const cells: { key: string; label: string; value: number; icon: LucideIcon; to: BrandScreen }[] = [
+    { key: 'users', label: 'Users', value: store.users.length, icon: Users, to: { name: 'users' } },
+    { key: 'groups', label: 'Groups', value: store.groups.length, icon: UsersRound, to: { name: 'groups' } },
+    { key: 'apps', label: 'Apps', value: store.apps.length, icon: AppWindow, to: { name: 'applications' } },
+    { key: 'policies', label: 'Sign-in policies', value: f.mine.length, icon: ShieldCheck, to: { name: 'policies' } },
+  ]
+  return (
+    <>
+      <Head />
+      <div className="bdw-body">
+        <ul className="bdw-tiles is-four">
+          {cells.map((c) => (
+            <li key={c.key}>
+              <button type="button" onClick={preview ? undefined : () => store.go(c.to)}>
+                <Mark icon={c.icon} tone="info" />
+                <b>
+                  <Count value={c.value} />
+                </b>
+                <span>{c.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  )
+}
+
+function DirectoryCells() {
   const store = useBrand()
   const f = usePolicyFacts()
   return (
@@ -491,6 +530,11 @@ export function Connections() {
 }
 
 export function License() {
+  if (BASE) return <LicenseCards />
+  return <LicenseLines />
+}
+
+function LicenseLines() {
   const { preview } = useTile()
   const [y, m, d] = LICENSE.renews.split('-').map(Number)
   const renews = new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -522,6 +566,37 @@ export function License() {
         ))}
       </ul>
     </div>
+  )
+}
+
+/* The phase 1 base (base.ts) License (owner's review, 10 Dec: "redo this widget, make things visually better"): each limit
+   as a small card with its icon, its name over the count against the limit, and a meter that turns to the warning tone
+   past 85%. Three across on a wide tile. */
+function LicenseCards() {
+  const { preview } = useTile()
+  const [y, m, d] = LICENSE.renews.split('-').map(Number)
+  const renews = new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const lines: { key: string; label: string; icon: LucideIcon; now: number; limit: number; used: number }[] = [
+    { key: 'users', label: 'Users', icon: Users, now: LICENSE.users.used, limit: LICENSE.users.limit, used: LICENSE.users.used / LICENSE.users.limit },
+    { key: 'sms', label: 'SMS credits left', icon: MessageSquareText, now: LICENSE.sms.left, limit: LICENSE.sms.limit, used: 1 - LICENSE.sms.left / LICENSE.sms.limit },
+    { key: 'email', label: 'Email credits left', icon: Mail, now: LICENSE.email.left, limit: LICENSE.email.limit, used: 1 - LICENSE.email.left / LICENSE.email.limit },
+  ]
+  return (
+    <>
+      <Head caption={<><Clock size={14} strokeWidth={2} aria-hidden />{LICENSE.plan}, renews {renews}</>} />
+      <ul className="bdw-body bdw-limits">
+        {lines.map((l) => (
+          <li key={l.key} className={l.used > 0.85 ? 'is-high' : undefined}>
+            <Mark icon={l.icon} tone={l.used > 0.85 ? 'warn' : 'info'} />
+            <span className="bdw-limits__label">{l.label}</span>
+            <span className="bdw-limits__count">
+              <b>{fmt(l.now)}</b> of {fmt(l.limit)}
+            </span>
+            <Meter value={l.used} label={`${l.label}: ${fmt(l.now)} of ${fmt(l.limit)}`} still={preview} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -623,7 +698,8 @@ export function Shortcuts() {
           {(s) => (
             <li key={s.label} className="bdw-action">
               <button type="button" disabled={!s.to} aria-label={s.full} title={s.full} onClick={preview || !s.to ? undefined : () => store.go(s.to!)}>
-                <s.icon size={16} strokeWidth={1.9} aria-hidden />
+                {/* The base draws each action's icon on a tinted square, so the grid reads as a set of tiles (owner, 10 Dec). */}
+                {BASE ? <Mark icon={s.icon} /> : <s.icon size={16} strokeWidth={1.9} aria-hidden />}
                 <span>{s.label}</span>
                 {s.to && !BASE && <ChevronRight size={16} strokeWidth={1.9} aria-hidden />}
               </button>

@@ -1,0 +1,85 @@
+/* A layout card's picture as real widgets on the layout's skeleton (composed-art.tsx, rollout `layoutBoardArt`, Design
+   only). Every rule is scoped to .cart, so the sheet loads for every line without touching anything else. */
+
+.cart {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+/* The skeleton: the layout's first screen, faint, tilted back as if the board lay on a desk beyond the cards. */
+.cart__stage {
+  position: absolute;
+  top: 2px;
+  left: 24px;
+  width: 300px;
+  transform: perspective(640px) rotateX(30deg) rotateZ(-7deg) scale(1.18);
+  transform-origin: 50% 0;
+}
+.bart.is-ghost {
+  height: 200px;
+  border-color: var(--border-default);
+  background: var(--surface-raised);
+  box-shadow: var(--el-mid);
+}
+.bart.is-ghost .bart__tile {
+  border: 0;
+  background: var(--border-subtle);
+  color: var(--surface-raised);
+}
+/* The skeleton fades out toward the bottom, so the cards sit on it, not in it. */
+.cart::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 56px;
+  background: linear-gradient(to bottom, transparent, var(--surface-sunken));
+  content: '';
+  pointer-events: none;
+}
+
+/* The two widgets, drawn at a working size and scaled down whole. Motion moves the outer piece; the scale sits on an
+   inner box, so the two never meet on one element. */
+.cart__main,
+.cart__stat {
+  position: absolute;
+  z-index: 1;
+  display: block;
+}
+.cart__main {
+  bottom: 10px;
+  left: 14px;
+}
+.cart__stat {
+  z-index: 2;
+  top: 10px;
+  right: 12px;
+}
+.cart__piece {
+  position: relative;
+  display: block;
+}
+.cart__scale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  scale: var(--s);
+  transform-origin: top left;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--el-mid);
+}
+.cart__stat .cart__scale {
+  box-shadow: var(--el-high, var(--el-mid));
+}
+.cart__card {
+  display: flex;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart * {
+    animation: none !important;
+  }
+}

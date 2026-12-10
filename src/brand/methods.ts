@@ -26,6 +26,8 @@ import { shows } from './rollout'
 /* The testers' sheet, 28 Nov 2026, Authentication Methods Issues (the rollout table's `methodsSheetFixes`): the wording
    fixes below, RSA's one name, and the rest of the entry where its screens read it. Off, every word is as it was. */
 export const SHEET_FIXES: boolean = shows('methodsSheetFixes')
+/** OTP over WhatsApp in the SMS family, as the live console has it (rollout.ts whatsappOtp). */
+export const WHATSAPP_OTP: boolean = shows('whatsappOtp')
 
 /* Passkeys and FIDO2 / Passkey told apart (owner, 28 Nov 2026: "keep both, make it clear"; the rollout table's
    `passkeysApart`). Passkeys signs in without a password; FIDO2 / Passkey is a second step after it. */
@@ -384,6 +386,21 @@ export const AUTH_METHODS: AuthMethod[] = [
     allowed: false,
     canBeDefault: true,
   },
+  ...(WHATSAPP_OTP
+    ? [
+        {
+          id: 'otp-whatsapp',
+          use: 'second' as const,
+          name: 'OTP over WhatsApp',
+          tier: 'Delivery-based' as const,
+          channel: 'SMS',
+          description: 'A one-time code sent on WhatsApp, to the number the user registered with WhatsApp.',
+          configured: true,
+          active: false,
+          allowed: false,
+        },
+      ]
+    : []),
   {
     id: 'otp-email',
     use: 'second',

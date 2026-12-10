@@ -1595,26 +1595,53 @@ export const ROLLOUT = {
    *  appears with the added devices ... revert and redo". Configure slides a Passkeys panel over the methods: the list,
    *  Add passkey as its second page, Save back to the list. screens/user-config.tsx `PasskeyDrawer`. Every line on the owner's pick, 10 Dec 2026 night (replaces passkeyList). */
   passkeySlider: ALL,
+  /** A layout card's picture is the two widgets the layout is for, drawn as themselves (the board's numbers and
+   *  colours), over the layout's first screen as a faint skeleton tilted back in perspective (10 Dec, owner: "something
+   *  real, with real dashboard widgets combined together, but with a skeleton … a mix of realism and amazing", after
+   *  the mini board read as cartoonish). The cards lift apart when pointed at. dashboard/composed-art.tsx, board-art.tsx. */
+  layoutBoardArt: ['design'],
+  /** Grid Pattern's settings in the live console's words and order: Grid pattern size, Grid pattern clickable (was
+   *  missing) and Grid pattern OTP length, each size and length with the console's line that users already set up
+   *  keep their setup (11 Dec, owner: "check the content we have in the screenshot and add it the same way, also add
+   *  the missing option"). mfa-settings.ts, setting-field.tsx `note`. */
+  gridConsoleFields: ['design'],
+  /** OTP over WhatsApp, the live console's method, in the SMS family beside OTP over SMS (11 Dec, owner: "in SMS add
+   *  the WhatsApp option"). methods.ts, mfa-settings.ts and the maps that name each method. */
+  whatsappOtp: ['design'],
+  /** Display Token's Manage tokens sits under its description, so the right end keeps Make default and the switch in
+   *  the place every other row has them (11 Dec, owner: "move this button down to make things scalable … not both,
+   *  only one; mark as default can be same place like other"). AuthMethods.tsx MethodCard. */
+  methodActionsBelow: ['design'],
+  /** A vendor logo on a method card (WhatsApp, Google, Microsoft) stands on its own, without the grey tile, and fills the
+   *  tile's room (11 Dec, owner: "we might not need background for logos, just make the logo bigger"). AuthMethods.tsx. */
+  bareMethodLogos: ['design'],
+  /** "Was in Advanced Options" beside a setting's name goes (11 Dec, owner: "no need any more, can remove"). */
+  noSettingWas: ['design'],
+  /** The Add passkey page with the live console's two authenticator groups (Platform: fingerprint, face, device PIN;
+   *  Cross-platform: security key, phone or tablet) as icon tiles, and Device name / Device type in the product's own
+   *  field and dropdown, stacked label over field (11 Dec, owner: "add this info part there with icons … change the input
+   *  box and dropdown like we use in our product"). user-config.tsx PasskeyDrawer. */
+  passkeyAddLook: ['design'],
   /** 10 Dec 2026, owner, on Test sign-in's canvas: "use the top part as a test mode, and edits are off… remove this, and
    *  remove the blue background as well". Test mode and Edits are off ride in the start pill at the head of the chain,
    *  with the flask and the turning ring; the separate banner and the canvas's blue wash go. screens/board/Board.tsx
-   *  `testWord`, board.css `.bb__start.is-test`. */
-  testInStart: ['design'],
+   *  `testWord`, board.css `.bb__start.is-test`. Every line on the owner's pick, 11 Dec 2026. */
+  testInStart: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's IP addresses: "I don't need the subheadings… remove that", "on click, expand
    *  that IP and showcase all the IP around this range or this zone, so the user can select", "move the accordion to the
    *  right side". The pill is the address alone; a range or CIDR, typed or from a zone, opens its addresses to pick; From
-   *  zones' chevron at the row's end. screens/sign-in-tests/network-pills.tsx `RangeList`. */
-  rangeAddresses: ['design'],
+   *  zones' chevron at the row's end. screens/sign-in-tests/network-pills.tsx `RangeList`. Every line on the owner's pick, 11 Dec 2026. */
+  rangeAddresses: ALL,
   /** 10 Dec 2026, owner, on device health: "remove this [Row look], this is the current version", "add the name [of
    *  the ≥]", "they don't want this [miniOrange app pill] inside… add a static note to the right side", "this lock is
    *  misleading… a generic pill like enabled / disabled", and the side note "based on how device health works". The
    *  profile page and the wizard's checks read alike. screens/device-profile-parts.tsx, device-health-v2-checks.tsx,
-   *  profile-notes.ts `HEALTH_NOTE`. */
-  healthTidy: ['design'],
+   *  profile-notes.ts `HEALTH_NOTE`. Every line on the owner's pick, 11 Dec 2026. */
+  healthTidy: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's Sign-in card: "by default only show person and application… the additional
    *  conditions part should be designed beautifully, scalable… icons on every IP or range… stack one by one". Person
-   *  and Application, then Additional conditions folded, each value its own row. sign-in-tests/TryPanel.tsx. */
-  summaryStack: ['design'],
+   *  and Application, then Additional conditions folded, each value its own row. sign-in-tests/TryPanel.tsx. Every line on the owner's pick, 11 Dec 2026. */
+  summaryStack: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's Additional conditions: "they don't want this empty state, start the form
    *  directly with the additional conditions list". The parts are there from the start, each empty; no Add conditions
    *  step. screens/sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */

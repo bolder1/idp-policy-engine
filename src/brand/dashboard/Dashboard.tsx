@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, Ellipsis, LayoutDashboard,LayoutGrid, Moon, Plus, Redo2, RotateCcw, Rows3, Settings2, Shapes, Store, Sun, Undo2, type LucideIcon } from 'lucide-react'
 import { PageHead } from '../Shell'
 import { EmptyState } from '../empty'
-import { Button, Chip, IconButton, Modal, RowMenu, Tabs, Toggle, type MenuItem } from '../kit'
+import { Button, Chip, IconButton, MenuButton, Modal, RowMenu, Tabs, Toggle, type MenuItem } from '../kit'
 import { Picker } from '../picker'
 import { PageBar } from '../screens/page-bar'
 import { primeSound } from '../sound'
@@ -577,11 +577,16 @@ export function Dashboard({ switches }: { switches?: ReactNode }) {
                 <Button variant="neutral" icon={Plus} onClick={openLibrary}>
                   Add widgets
                 </Button>
-                <span className="bdash-headbar__set" role="group" aria-label="Arrange">
-                  {ARRANGE.map((a) => (
-                    <IconButton key={a.mode} icon={a.icon} label={a.label} tone="ghost" disabled={empty} onClick={() => doArrange(a.mode)} />
-                  ))}
-                </span>
+                {/* One named menu, not three bare icons (owner's review, 10 Dec: "very bad icons"). Design tools name these
+                    actions too: Linear's Display options, Notion's Group, Figma's Tidy up. */}
+                <MenuButton
+                  label="Arrange"
+                  icon={LayoutDashboard}
+                  variant="neutral"
+                  align="start"
+                  items={ARRANGE.map((a) => ({ id: a.mode, label: a.label, disabled: empty }))}
+                  onSelect={(id) => doArrange(id as ArrangeMode)}
+                />
                 <span className="bdash-headbar__set" role="group" aria-label="History">
                   <IconButton icon={Undo2} label="Undo (Ctrl+Z)" tone="ghost" disabled={past.current.length === 0} onClick={undo} />
                   <IconButton icon={Redo2} label="Redo (Ctrl+Y)" tone="ghost" disabled={future.current.length === 0} onClick={redo} />

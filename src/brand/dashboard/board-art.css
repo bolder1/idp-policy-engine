@@ -1,0 +1,148 @@
+/* A layout card's picture as a mini board (board-art.tsx, rollout `layoutBoardArt`, Design only). Every rule is scoped
+   to .bart, so the sheet loads for every line without touching anything else. The shelf's colour comes from the card
+   (`--tpl` on `.bgcard.is-cat-*`). */
+
+.bart {
+  --bart-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bart-ink: var(--tpl, var(--text-secondary));
+  --bart-wash: color-mix(in srgb, var(--bart-ink) 12%, var(--surface-raised));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 300px;
+  max-width: 100%;
+  /* The board's first screen, cut at the bottom like the window cuts the board. */
+  height: 180px;
+  overflow: hidden;
+  padding: var(--space-3) var(--space-3) 0;
+  border: var(--bw-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.bart__pan {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.bart__row {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  min-height: 0;
+}
+.bart__col {
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.bart__tile {
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px;
+  overflow: hidden;
+  border: var(--bw-thin) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--border-strong);
+}
+.bart__thumb {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.bart__thumb > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The widget the layout is for: the shelf's colour, its name, a little more weight. */
+.bart__tile.is-focus {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  padding: 26px var(--space-2) var(--space-2);
+  border-color: var(--bart-ink);
+  background: var(--bart-wash);
+  color: var(--bart-ink);
+  box-shadow: 0 0 0 1px var(--bart-ink);
+}
+/* Its name, a label on the tile's top edge that may run over the tiles beside it. */
+.bart__name {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  padding: 1px var(--space-2);
+  border: var(--bw-thin) solid var(--bart-ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.bart__tile.is-end .bart__name {
+  right: var(--space-1);
+  left: auto;
+}
+
+/* Start blank: three empty spaces and the plus that fills them. */
+.bart.is-blank {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding-bottom: var(--space-3);
+}
+.bart__slot {
+  display: grid;
+  place-items: center;
+  border: var(--bw-thin) dashed color-mix(in srgb, var(--bart-ink) 45%, var(--surface-raised));
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+.bart__slot:first-child {
+  grid-row: span 2;
+}
+.bart__plus {
+  padding: var(--space-1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--bart-ink);
+  color: var(--bart-ink);
+  box-sizing: content-box;
+}
+
+/* The play, while the card is pointed at or in focus: tiles land in reading order, the picked one last. */
+@keyframes bart-land {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes bart-pick {
+  0% {
+    box-shadow: 0 0 0 1px var(--bart-ink);
+  }
+  45% {
+    box-shadow: 0 0 0 4px var(--bart-wash);
+  }
+}
+.bgcard:is(:hover, :has(:focus-visible)) :is(.bart__tile, .bart__slot) {
+  animation: bart-land 0.34s calc(var(--i) * 30ms) var(--bart-ease) both;
+}
+.bgcard:is(:hover, :has(:focus-visible)) .bart__tile.is-focus {
+  animation:
+    bart-land 0.34s calc(var(--i) * 30ms) var(--bart-ease) both,
+    bart-pick 0.6s 0.45s var(--bart-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bart * {
+    animation: none !important;
+  }
+}

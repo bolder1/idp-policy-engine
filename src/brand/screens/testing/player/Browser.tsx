@@ -8,7 +8,9 @@ import { AppLogo } from '../../../logos/AppLogo'
 import { DENIAL_REASONS } from '../../sign-in-tests/phase'
 import { EASE_OUT, PRESS, PRESS_T, isPressing, usePlay, useTyped } from './play-state'
 import { SIGN_IN_DOMAIN, type FieldKey, type Page, type Remember, type Sheet, type WaitIcon } from './script'
+import { useLook } from './look'
 import { BrowserSheet } from './Sheets'
+import { AppHomeV2 } from './v2/AppHomeV2'
 
 /* -----------------------------------------------------------------------------
    The browser window: the tenant's sign-in page at mo.xecurify.com, the
@@ -45,6 +47,7 @@ export function Browser({
 }) {
   const { reduced } = usePlay()
   const home = page.kind === 'signed-in'
+  const look = useLook()
   return (
     <motion.div className="tpw" initial={false} animate={{ '--tp-in': covered ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.42, ease: EASE_OUT }}>
       <div className="tpw__bar">
@@ -66,7 +69,7 @@ export function Browser({
             transition={{ duration: reduced ? 0 : 0.2 }}
           >
             {home ? (
-              <AppHome appId={appId} appName={appName} person={person} />
+              look === 'new' ? <AppHomeV2 appId={appId} appName={appName} person={person} /> : <AppHome appId={appId} appName={appName} person={person} />
             ) : (
               <div className="tpw__card">
                 <div className="tpw__brand">

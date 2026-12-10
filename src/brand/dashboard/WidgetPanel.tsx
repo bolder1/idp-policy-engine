@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { X } from 'lucide-react'
 import { IconButton, SearchBox } from '../kit'
 import { appRoot } from '../dialog-chrome'
-import { BASE } from './base'
 
 /* -----------------------------------------------------------------------------
    Add widgets beside the board (rollout.ts widgetPanel; owner, 3 Dec 2026: the
@@ -75,19 +74,6 @@ export function WidgetPanel({
 
   const tree = (
     <AnimatePresence>
-      {/* The phase 1 base (base.ts): a slider over an overlay, which closes it when pressed (owner's review, 10 Dec: "make
-          this slider only with overlay"). */}
-      {open && BASE && (
-        <motion.div
-          key="scrim"
-          className="bx-scrim bdash-wpanel__scrim"
-          aria-hidden
-          initial={still ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: still ? 0 : 0.16 } }}
-          onClick={onClose}
-        />
-      )}
       {open && (
         <motion.aside
           key="panel"

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CircleHelp, LayoutGrid, Store, Trash2 } from 'lucide-react'
 import { Button, Chip, IconButton, RowMenu } from '../kit'
 import { shows } from '../rollout'
+import { ComposedArt } from './composed-art'
 import { allCells, fromSpecs } from './layout'
 import { LayoutArt } from './layout-art'
 import { FullPreview, LayoutPreview } from './LayoutPreview'
@@ -19,6 +20,8 @@ const USE = shows('dashboardUseCases')
 const FULL = USE && shows('layoutPreviewFull')
 /* A card's picture is an illustration of the layout's job, not its first screen scaled down (rollout.ts layoutArt). */
 const ART = USE && shows('layoutArt')
+/* The picture is the layout's two main widgets, real, on its skeleton (rollout.ts layoutBoardArt). */
+const BOARD_ART = ART && shows('layoutBoardArt')
 
 /* -----------------------------------------------------------------------------
    Layouts: where a dashboard starts, as a gallery like the template store
@@ -232,7 +235,7 @@ function UseCaseCard({ t, theme, onPreview, onRemove }: { t: DashTemplate; theme
       <div className="bgcard__in">
         {ART ? (
           <div className="bgcard__canvas is-picture">
-            <LayoutArt id={t.own ? 'own' : t.id} hot={hot} />
+            {BOARD_ART ? <ComposedArt id={t.own ? 'own' : t.id} rows={rows} name={t.name} theme={theme} hot={hot} /> : <LayoutArt id={t.own ? 'own' : t.id} hot={hot} />}
           </div>
         ) : (
         <div className="bgcard__canvas is-live">

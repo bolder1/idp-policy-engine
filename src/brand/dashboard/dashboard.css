@@ -2077,7 +2077,14 @@ button.bdw-bar__row:hover .bdw-bar {
 .bdash.is-base-editing > .bpage__head {
   position: sticky;
   top: 0;
-  z-index: 6;
+  /* Over the board's own layers (its notes reach 30), so the Arrange menu is never drawn under them; a carried widget
+     (--z-overlay) still passes over it. */
+  z-index: 40;
+  /* Room above and below once it sticks, taken back with the margins so the page doesn't shift (owner, 10 Dec). */
+  margin-top: calc(-1 * var(--space-7));
+  margin-bottom: calc(var(--space-8) - var(--space-5));
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-5);
   background: var(--surface-page);
   box-shadow: 0 var(--bw-thin) 0 var(--border-subtle);
 }
@@ -2144,6 +2151,204 @@ button.bdw-bar__row:hover .bdw-bar {
 }
 .bdw-status button:hover .bdw-status__label {
   text-decoration: underline;
+}
+/* Phase 1 base revamp (owner's review, 10 Dec). Quick actions: each action a soft tile with its icon on a tinted square. */
+.bdw-actions__grid .bdw-action:has(.bdw-mark) {
+  border-color: transparent;
+  background: var(--surface-sunken);
+}
+.bdw-actions__grid .bdw-action:has(.bdw-mark):hover {
+  border-color: var(--border-subtle);
+  background: var(--surface-raised);
+}
+.bdw-actions__grid .bdw-action button:has(.bdw-mark) {
+  height: 44px;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) 0 var(--space-2);
+}
+.bdw-action .bdw-mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.bdw-action button:disabled .bdw-mark {
+  opacity: 0.6;
+}
+/* License: each limit a card, its icon, count against the limit and meter; three across on a wide tile. */
+.bdw-limits {
+  display: grid;
+  align-content: space-evenly;
+  gap: var(--space-4);
+  margin: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.bdw-limits li {
+  display: grid;
+  grid-template-areas:
+    'mark label'
+    'mark count'
+    'meter meter';
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.bdw-limits .bdw-mark {
+  grid-area: mark;
+}
+.bdw-limits .bdc-meter {
+  grid-area: meter;
+  margin-top: var(--space-3);
+}
+.bdw-limits__label {
+  grid-area: label;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bdw-limits__count {
+  grid-area: count;
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.bdw-limits__count b {
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-semibold);
+}
+@container tile (min-width: 720px) {
+  .bdw-limits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Users by status, Apps by type and Directory share one look: the total as the big number, then a card each, two, three or
+   five across as the tile widens (four for Directory). */
+.bdw-people {
+  gap: var(--space-5);
+}
+.bdw-people__all {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--text-primary);
+  text-align: left;
+}
+.bdw-people__count {
+  font-size: var(--fs-5xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+}
+.bdw-people__label {
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+}
+.bdw-people__all:hover .bdw-people__label {
+  text-decoration: underline;
+}
+.bdw-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+@container tile (min-width: 520px) {
+  .bdw-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container tile (min-width: 780px) {
+  .bdw-tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.bdw-tiles button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-4);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: var(--bw-thin) solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  text-align: left;
+}
+.bdw-tiles button:hover {
+  border-color: var(--border-subtle);
+  background: var(--surface-raised);
+}
+.bdw-tiles .bdw-mark {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+}
+.bdw-tiles .bdw-mark ~ * {
+  grid-column: 2;
+}
+.bdw-tiles b {
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-semibold);
+  line-height: 1.1;
+}
+.bdw-tiles b + span {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container tile (min-width: 520px) {
+  .bdw-tiles.is-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container tile (min-width: 640px) {
+  .bdw-tiles.is-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* A very narrow tile keeps the words whole: the cards and actions drop their icon squares. */
+@container tile (max-width: 320px) {
+  .bdw-tiles .bdw-mark,
+  .bdw-actions__grid .bdw-action .bdw-mark {
+    display: none;
+  }
+  .bdw-tiles .bdw-mark ~ * {
+    grid-column: 1 / -1;
+  }
+}
+/* Apps by type: its three cards in one row at every width, each ending in its share of the apps. */
+.bdw-tiles.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bdw-tiles .bdw-tiles__share {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  height: 4px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+.bdw-tiles .bdw-tiles__share i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
 }
 /* A quick action whose page this line doesn't have yet (phase 1 base, Add identity provider): shown, not opened. */
 .bdw-action button:disabled {
@@ -4121,6 +4326,23 @@ button.bdw-bar__row:hover .bdw-bar {
   gap: var(--space-5);
 }
 .bdash-wpanel .bdash-market__shelf + .bdash-market__shelf {
+  margin-top: var(--space-8);
+}
+/* Phase 1 base (base.ts): Add widgets in the kit Drawer, the search on top and the cards two to a row. */
+.bdash-wdrawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.bdash-wdrawer .bmarket__chips {
+  margin: 0;
+}
+.bdash-wdrawer .bgal__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: var(--space-5);
+}
+.bdash-wdrawer .bdash-market__shelf + .bdash-market__shelf {
   margin-top: var(--space-8);
 }
 /* A card that can be carried onto the board (rollout.ts panelDrag): it grabs only while the board can take it, in

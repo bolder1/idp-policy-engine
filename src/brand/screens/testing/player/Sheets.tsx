@@ -2,7 +2,9 @@ import { motion } from 'motion/react'
 import { Check, FileBadge, Fingerprint } from 'lucide-react'
 
 import { EASE_OUT, PRESS, PRESS_T, isPressing, isScanning, usePlay } from './play-state'
+import { useLook } from './look'
 import { SIGN_IN_DOMAIN, type Sheet } from './script'
+import { SheetBodyV2 } from './v2/SheetsV2'
 
 /* -----------------------------------------------------------------------------
    The browser's own sheets, over the page: the passkey prompt with its
@@ -13,6 +15,7 @@ import { SIGN_IN_DOMAIN, type Sheet } from './script'
 
 export function BrowserSheet({ sheet }: { sheet: Sheet }) {
   const { reduced } = usePlay()
+  const look = useLook()
   return (
     <motion.div
       className="tps"
@@ -27,7 +30,7 @@ export function BrowserSheet({ sheet }: { sheet: Sheet }) {
         animate={{ y: 0 }}
         transition={{ duration: reduced ? 0 : 0.3, ease: EASE_OUT }}
       >
-        {sheet.kind === 'passkey' ? <Passkey account={sheet.account} done={sheet.done} /> : <Certificate person={sheet.person} chosen={sheet.chosen} />}
+        {look === 'new' ? <SheetBodyV2 sheet={sheet} /> : sheet.kind === 'passkey' ? <Passkey account={sheet.account} done={sheet.done} /> : <Certificate person={sheet.person} chosen={sheet.chosen} />}
       </motion.div>
     </motion.div>
   )

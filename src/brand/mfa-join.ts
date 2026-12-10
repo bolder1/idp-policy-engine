@@ -1,4 +1,4 @@
-import { SHEET_FIXES } from './methods'
+import { SHEET_FIXES, WHATSAPP_OTP } from './methods'
 import { FAMILIES, allSettings, type MfaFamily, type MfaMethod, type MfaSetting } from './mfa-settings'
 
 /* -----------------------------------------------------------------------------
@@ -82,6 +82,7 @@ export const MFA_METHOD_ID: Record<string, string> = {
   fido2: 'passkey',
   'otp-sms': 'sms-otp',
   'otp-sms-email': 'sms-email-otp',
+  ...(WHATSAPP_OTP ? { 'otp-whatsapp': 'whatsapp-otp' } : {}),
   'otp-email': 'email-otp',
   'otp-alt-email': 'email-alt',
   'otp-call': 'call-otp',

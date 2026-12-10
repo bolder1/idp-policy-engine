@@ -30,7 +30,13 @@
    answer to a different question — but it no longer drives the layout.
    -------------------------------------------------------------------------- */
 
-import { RSA_NAME, SHEET_FIXES } from './methods'
+import { RSA_NAME, SHEET_FIXES, WHATSAPP_OTP } from './methods'
+import { shows } from './rollout'
+
+/** Grid Pattern in the live console's words and order, Clickable included (rollout.ts gridConsoleFields). */
+const GRID_CONSOLE: boolean = shows('gridConsoleFields')
+/** The console's line under Grid size and OTP length: changing them does not touch existing setups. */
+const GRID_KEEPS = 'For users who have already configured this, the configuration will not be updated.'
 
 /** Where an option lives today, so the migration is legible on the screen. */
 export type SettingSource = 'prod' | 'advanced' | '2fa' | 'new'
@@ -64,7 +70,14 @@ export type MfaField =
       custom?: boolean
     }
   | { kind: 'toggle'; value: boolean }
-  | { kind: 'choice'; value: string; options: string[] }
+  | {
+      kind: 'choice'
+      value: string
+      options: string[]
+      /** Each option as a card with a coloured mark and a line under its name, as the builder's Then part picks a
+          decision (gridConsoleFields). Keyed by the option. */
+      cards?: Record<string, { gloss: string; tone: 'positive' | 'info'; icon: 'click' | 'type' }>
+    }
   /* Free text — a sender name, an issuer, a subject line. Added when the whole
      of the prototype's settings moved here: three of its thirty-three options
      are typed rather than chosen, and a kind no renderer knows about draws as
@@ -107,6 +120,8 @@ export interface MfaSetting {
   label: string
   /** One line. Anything longer belongs in documentation. */
   help?: string
+  /** A caution the console states under the field at all times (Grid Pattern's "will not be updated"). */
+  note?: string
   source?: SettingSource
   field: MfaField
   /* Settings that only exist because of what this one is set to, keyed by the
@@ -230,6 +245,7 @@ export const FAMILIES: MfaFamily[] = [
       { id: 'sms-otp', name: 'OTP over SMS', blurb: SHEET_FIXES ? 'A 4- to 8-digit code sent by text message.' : 'A 4 to 8 digit code by text message.', tier: 'Delivery-based', canBeDefault: true, enrolled: 512, balance: { label: 'SMS transactions', remaining: 0 } },
       { id: 'sms-link', name: 'SMS Link', blurb: 'A text with a link to accept or deny the sign-in.', tier: 'Delivery-based', canBeDefault: true, balance: { label: 'SMS transactions', remaining: 0 } },
       { id: 'sms-email-otp', name: 'OTP over SMS and Email', blurb: 'The same code by both, so either one gets the user in.', tier: 'Delivery-based', canBeDefault: true },
+      ...(WHATSAPP_OTP ? [{ id: 'whatsapp-otp', name: 'OTP over WhatsApp', blurb: 'A one-time code sent on WhatsApp, to the number the user registered with WhatsApp.', tier: 'Delivery-based' as const }] : []),
     ],
   },
   {
@@ -351,7 +367,41 @@ export const FAMILIES: MfaFamily[] = [
        spreadsheet, which was short on this family: the sheet had three sizes
        where the product ships five, no clickable option at all, and a pattern
        length starting at 3 where the product starts at 4. */
-    settings: [
+    settings: GRID_CONSOLE
+      ? [
+          {
+            id: 'grid-size',
+            label: 'Grid pattern size',
+            help: 'The size of the square grid used for grid pattern MFA. Avoid changing it often: users have to set their MFA up again.',
+            note: GRID_KEEPS,
+            source: 'advanced',
+            field: { kind: 'choice', value: '4x4', options: ['4x4', '5x5', '6x6', '7x7', '8x8'] },
+          },
+          {
+            id: 'grid-click',
+            label: 'Grid pattern clickable',
+            help: 'Enabled, users click tiles on the grid to enter their pattern. Disabled, the grid is a reference only and users type the values.',
+            source: 'advanced',
+            field: {
+              kind: 'choice',
+              value: 'Enabled',
+              options: ['Enabled', 'Disabled'],
+              cards: {
+                Enabled: { gloss: 'Users click tiles on the grid to enter their pattern.', tone: 'positive', icon: 'click' },
+                Disabled: { gloss: 'The grid is a reference only; users type the values.', tone: 'info', icon: 'type' },
+              },
+            },
+          },
+          {
+            id: 'grid-length',
+            label: 'Grid pattern OTP length',
+            help: 'The number of tiles the user selects inside the grid.',
+            note: GRID_KEEPS,
+            source: 'advanced',
+            field: { kind: 'number', value: 4, min: 4, max: 8, unit: 'tiles', options: [4, 5, 6, 7, 8] },
+          },
+        ]
+      : [
       {
         id: 'grid-size',
         label: 'Grid size',

@@ -38,7 +38,8 @@ import {
 } from 'lucide-react'
 
 import { TipDot, Toggle } from '../kit'
-import { PASSKEYS_APART, methodBlocker, type AuthMethod } from '../methods'
+import { PASSKEYS_APART, WHATSAPP_OTP, methodBlocker, type AuthMethod } from '../methods'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
 import { recoveryBlocker } from './auth-panel'
 
@@ -85,6 +86,8 @@ const VENDOR_LOGO: { match: RegExp; src: string; name: string }[] = [
   },
   { match: /google/i, src: '/logos/google.ico', name: 'Google' },
   { match: /microsoft/i, src: '/logos/m365.ico', name: 'Microsoft' },
+  /* OTP over WhatsApp wears WhatsApp's mark, as the live console's row does (rollout.ts whatsappOtp). */
+  ...(WHATSAPP_OTP ? [{ match: /whatsapp/i, src: '/logos/whatsapp.svg', name: 'WhatsApp' }] : []),
 ]
 
 const CHANNEL_ICON: { match: RegExp; icon: LucideIcon }[] = [
@@ -108,12 +111,15 @@ const CHANNEL_ICON: { match: RegExp; icon: LucideIcon }[] = [
   { match: /push|authenticator|otp|totp|qr/i, icon: Smartphone },
 ]
 
+/** Vendor logos stand on their own, without the grey tile, wherever a method shows (rollout.ts bareMethodLogos). */
+const BARE_LOGOS: boolean = shows('bareMethodLogos')
+
 export function MethodIcon({ name, size = 24, plain = false }: { name: string; size?: number; /** An icon for the channel, never the vendor's logo (owner, 21 Oct 2026, on the person's methods). */ plain?: boolean }) {
   const vendor = plain ? undefined : VENDOR_LOGO.find((v) => v.match.test(name))
   if (vendor) {
     return (
       <img
-        className="bv5__mico bv5__mico--logo"
+        className={`bv5__mico bv5__mico--logo${BARE_LOGOS ? ' is-bare' : ''}`}
         src={vendor.src}
         alt=""
         aria-hidden

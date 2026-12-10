@@ -830,6 +830,8 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
    else. Costs one row of card height, which is the right trade for an action
    that was previously an underlined word inside a line of values. */
 .bm8__ctlrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+/* A method card's worded actions, under its description (methodActionsBelow): they grow down, not into the switches. */
+.bm8__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 
 /* --- Funding, in the right-hand column ----------------------------------------
    The transactions chip used to sit on its own row under the description,
@@ -1221,18 +1223,6 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 .bmu__pklist { margin-bottom: var(--space-2); }
 .bmu__pkrename { width: 100%; height: var(--ctl-height-sm); padding: 0 var(--space-3); border: var(--bw-thin) solid var(--ctl-border-focus); border-radius: var(--radius-md); background: var(--surface-raised); font: inherit; font-size: var(--fs-sm); color: var(--text-primary); }
 .bmu__pkrename:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: 1px; }
-.bmu__pkkinds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
-.bmu__pkkinds > legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
-@container (max-width: 420px) { .bmu__pkkinds { grid-template-columns: 1fr; } }
-.bmu__pkkind { position: relative; display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
-.bmu__pkkind:hover { background: var(--surface-sunken); }
-.bmu__pkkind.is-on { border-color: var(--blue, var(--accent)); background: var(--blue-soft, var(--surface-sunken)); }
-.bmu__pkkind > input { position: absolute; opacity: 0; pointer-events: none; }
-.bmu__pkkind:has(> input:focus-visible) { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: 1px; }
-.bmu__pkkindicons { display: flex; gap: var(--space-2); color: var(--text-secondary); }
-.bmu__pkkind.is-on .bmu__pkkindicons { color: var(--blue, var(--accent-strong)); }
-.bmu__pkkindtitle { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-primary); }
-.bmu__pkkindblurb { font-size: var(--fs-sm); line-height: 1.4; color: var(--text-secondary); }
 .bmu__pkwait { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-5) 0 0; text-align: center; }
 .bmu__pkwait > h4 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .bmu__pkwait > .bmu__hint { margin: 0; max-width: 40ch; }
@@ -1242,3 +1232,27 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 .bmu__pkwaiticon.is-done { border-color: var(--fb-positive-border, var(--border-default)); background: var(--fb-positive-bg, var(--surface-sunken)); color: var(--fb-positive-fg, var(--text-primary)); }
 @keyframes bmu-pkwait { 0%, 100% { box-shadow: 0 0 0 0 var(--focus-ring); } 50% { box-shadow: 0 0 0 6px transparent; } }
 @media (prefers-reduced-motion: reduce) { .bmu__pkwaiticon.is-waiting { animation: none; } }
+
+/* Add passkey, the product look (passkeyAddLook): the console's two authenticator groups as icon tiles, then Device name
+   and Device type stacked, label over field, in the same field and dropdown as the method settings drawer. */
+.bmu__authgroups { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5); background: var(--fb-info-bg); border: 1px solid var(--fb-info-border); border-radius: var(--radius-md); }
+.bmu__authtitle { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bmu__authblurb { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 18px; color: var(--text-secondary); }
+.bmu__authkinds { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.bmu__authkind { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 88px; text-align: center; font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: 16px; color: var(--text-primary); }
+.bmu__authicon { display: grid; place-items: center; width: 48px; height: 48px; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--fb-info-fg); }
+.bmu__pkaddrow.is-product { grid-template-columns: 1fr; gap: var(--space-5); }
+.bmu__pkaddrow.is-product .bmu__field { gap: var(--space-2); }
+.bmu__pkaddrow.is-product .bmu__field > span { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); }
+.bmu__pkaddrow.is-product .bmu__pkinput {
+  box-sizing: border-box; width: 100%; height: var(--ctl-height-md); padding: 0 var(--space-4);
+  background: var(--ctl-bg); border: var(--bw-thin) solid var(--ctl-border); border-radius: var(--ctl-radius);
+  font: inherit; font-size: var(--fs-md); color: var(--text-primary);
+}
+.bmu__pkaddrow.is-product .bmu__pkinput:focus-visible { outline: none; border-color: var(--ctl-border-focus); box-shadow: 0 0 0 4px var(--focus-halo); }
+.bmu__pkaddrow.is-product .bmu__pkinput[aria-invalid="true"] { border-color: var(--fb-negative-border); }
+.bmu__pkaddrow.is-product .bsf__dd { display: flex; width: 100%; }
+.bmu__pkaddrow.is-product .bsf__ddtrigger { width: 100%; min-width: 0; }
+/* A vendor logo on a method card stands on its own and fills the tile's room (bareMethodLogos). */
+/* Wherever a method shows: the logo itself carries is-bare (recovery.tsx MethodIcon), above every rule that tiles .bv5__mico. */
+.bv5__mico.bv5__mico--logo.is-bare, [data-brand] .bv5__mico.bv5__mico--logo.is-bare, [data-brand] .bm8__card .bv5__mico.bv5__mico--logo.is-bare { padding: 0; background: none; border: 0; box-shadow: none; }

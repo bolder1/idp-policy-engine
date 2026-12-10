@@ -191,3 +191,29 @@
 .bsf__drop:hover { background: var(--fb-negative-bg); color: var(--fb-negative-fg); }
 .bsf__drop:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus-halo); opacity: 1; }
 
+/* A choice as cards (gridConsoleFields): the builder's Then part for a setting. Two across, each a coloured mark, its
+   name and a line; the picked one tinted in its own tone with a tick, never orange. */
+.bsf__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+.bsf__card {
+  box-sizing: border-box; display: grid; grid-template-columns: 32px minmax(0, 1fr) 16px; align-items: start; column-gap: var(--space-3);
+  padding: var(--space-4); font: inherit; text-align: left; color: var(--text-primary);
+  background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.bsf__card:hover { background: var(--surface-sunken); border-color: var(--border-default); }
+.bsf__card:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); }
+.bsf__cardmark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); }
+.bsf__card.is-positive .bsf__cardmark { background: var(--fb-positive-bg); color: var(--fb-positive-fg); }
+.bsf__card.is-info .bsf__cardmark { background: var(--fb-info-bg); color: var(--fb-info-fg); }
+.bsf__cardtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bsf__cardname { font-size: var(--fs-md); font-weight: var(--fw-medium); line-height: 20px; }
+.bsf__cardgloss { font-size: var(--fs-sm); line-height: 18px; color: var(--text-secondary); }
+.bsf__cardtick { display: grid; place-items: center; height: 20px; }
+.bsf__card[aria-checked="true"] { cursor: default; }
+.bsf__card[aria-checked="true"] .bsf__cardmark { background: var(--surface-raised); }
+.bsf__card[aria-checked="true"].is-positive { background: var(--fb-positive-bg); border-color: var(--fb-positive-border); }
+.bsf__card[aria-checked="true"].is-info { background: var(--fb-info-bg); border-color: var(--fb-info-border); }
+.bsf__card.is-positive .bsf__cardtick { color: var(--fb-positive-fg); }
+.bsf__card.is-info .bsf__cardtick { color: var(--fb-info-fg); }
+/* The trigger's words while nothing is picked (Dropdown placeholder). */
+.bsf__ddph { color: var(--text-muted); }

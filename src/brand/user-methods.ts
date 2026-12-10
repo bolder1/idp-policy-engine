@@ -84,6 +84,7 @@ const SHAPES: Record<string, EnrolShape> = {
   'otp-sms': { kind: 'phone', changeLink: 'Click here to update your phone number', label: 'Phone', placeholder: '+1' },
   'sms-link': { kind: 'phone', changeLink: 'Click here to update your phone number', label: 'Phone', placeholder: '+1' },
   'otp-call': { kind: 'phone', changeLink: 'Click here to update your phone number', label: 'Phone', placeholder: '+1' },
+  'otp-whatsapp': { kind: 'phone', changeLink: 'Click here to update your phone number', label: 'WhatsApp number', placeholder: '+1' },
 
   // --- Email ----------------------------------------------------------------
   'otp-email': { kind: 'email', changeLink: 'Click here to update your email', label: 'Email', placeholder: 'you@company.com' },

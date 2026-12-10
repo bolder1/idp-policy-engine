@@ -477,6 +477,25 @@ changes, no add template … design carries the full view"). Plan and four picks
   gone too. In Customize the head carries the controls (Add widgets, arrange, undo, redo, reset, Cancel, Done) and stays
   at the top on the page's solid ground (`.is-base-editing`); the glass dock is not drawn on the base ("not readable").
   Add widgets opens over a `.bx-scrim` overlay that closes it.
+- **Round 5 (same day):**
+  - Add widgets is now the kit `Drawer`, the console's own slider: 780 wide (the work width), over its overlay, with
+    the search on top and the cards two to a row (`.bdash-wdrawer`, `Library.tsx`).
+  - The three arrange icons are one named **Arrange** menu (the kit `MenuButton`): Tidy up, Group by type, Group by
+    topic. Design tools name these actions rather than draw them (Linear's Display options, Notion's Group, Figma's
+    Tidy up).
+  - The pinned head has room above and below it, without moving the board.
+  - A widget carried near the top or bottom of the window scrolls the page, faster the nearer the edge
+    (`EDGE_SCROLL` in `Board.tsx`).
+  - Widget revamp, base only (`BASE` picks the new layout; Design keeps the old one until the owner moves it):
+    - **License:** each limit a soft card with its icon, its name over the count against the limit, and a meter.
+    - **Quick actions:** each action a soft tile with its icon on a tinted square.
+    - **Users by status, Apps by type, Directory:** one shared card look (`.bdw-tiles`), with an icon, the count and the
+      name. Users by status leads with all users as the big number. Apps by type's three cards sit in one row, each
+      ending in its share of the apps in the bar's colour.
+    - Users by status is a grid, not the sideways scroll he floated, because no widget scrolls.
+    - On a tile 320px or narrower, the cards and actions drop their icon squares so the words stay whole.
+  - The Arrange menu options have no icons (his call).
+  - Design keeps its own panel, icons, drag and widgets.
 - **Users by status** is one row a state with its icon at every size.
 - **New widgets** (`widgets-base.tsx`): Apps by type, Users by status, Identity providers, Trusted devices. Also in
   Design's Add widgets on his pick (`dashboardPhase1Widgets: ['design']`), placed on no Design board.

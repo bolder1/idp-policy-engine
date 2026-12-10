@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Check, Copy, Fingerprint, Grid3x3, Monitor, Pencil, Plus, QrCode, ScanFace, Settings, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Copy, Fingerprint, Grid3x3, Grip, TabletSmartphone, Monitor, Pencil, Plus, QrCode, ScanFace, Settings, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { shows } from '../rollout'
 
@@ -7,6 +7,7 @@ import { Badge, Button, Callout, Drawer, IconButton, Note, RowMenu, TipDot, Togg
 import { EmptyState } from '../empty'
 import { USER_WORDS } from '../toggle-words'
 import { Picker } from '../picker'
+import { Dropdown } from '../setting-field'
 import { useBrand } from '../store'
 import { SHEET_FIXES, type AuthMethod } from '../methods'
 import { cantSendNote } from './auth-panel'
@@ -115,6 +116,51 @@ function usePasskeyDevices(): readonly PasskeyDevice[] {
   )
 }
 const PASSKEY_TYPES = ['Platform (Windows Hello, built-in fingerprint or face)', 'Cross-platform (security key, phone or tablet)']
+/** The add page's authenticator groups and the product's field look (rollout.ts passkeyAddLook). */
+const ADD_LOOK: boolean = shows('passkeyAddLook')
+/* The live console's two kinds of authenticator, each with what it is and the devices that count as one. */
+const AUTHENTICATOR_GROUPS: { title: string; blurb: string; kinds: { icon: LucideIcon; name: string }[] }[] = [
+  {
+    title: 'Platform authenticators',
+    blurb: 'Built into a phone, laptop or tablet, which creates and uses the passkey itself. The user confirms with biometrics or the device PIN.',
+    kinds: [
+      { icon: Fingerprint, name: 'Fingerprint recognition' },
+      { icon: ScanFace, name: 'Face recognition' },
+      { icon: Grip, name: 'Device PIN' },
+    ],
+  },
+  {
+    title: 'Cross-platform authenticators',
+    blurb: 'A USB, NFC or Bluetooth security key that keeps the passkey on the hardware. The user touches it, presses its button or enters its PIN.',
+    kinds: [
+      { icon: Usb, name: 'Security key' },
+      { icon: TabletSmartphone, name: 'Phone or tablet' },
+    ],
+  },
+]
+
+function AuthenticatorGroups() {
+  return (
+    <div className="bmu__authgroups">
+      {AUTHENTICATOR_GROUPS.map((g) => (
+        <section key={g.title} className="bmu__authgroup">
+          <h4 className="bmu__authtitle">{g.title}</h4>
+          <p className="bmu__authblurb">{g.blurb}</p>
+          <ul className="bmu__authkinds">
+            {g.kinds.map(({ icon: Icon, name }) => (
+              <li key={name} className="bmu__authkind">
+                <span className="bmu__authicon" aria-hidden>
+                  <Icon size={20} strokeWidth={1.8} />
+                </span>
+                {name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
 function PasskeyEnrol({ draft, onDraft, onCancel, onSave, bare }: { draft: Record<string, string>; onDraft: (k: string, v: string) => void; onCancel: () => void; onSave: () => void; bare: boolean }) {
   const [adding, setAdding] = useState(false)
   const [tried, setTried] = useState(false)
@@ -210,10 +256,12 @@ function PasskeyEnrol({ draft, onDraft, onCancel, onSave, bare }: { draft: Recor
       <Note title="Sign in from the branded URL" as="h4">
         To add a device, sign in using the branded URL. Cross-platform authenticators cannot be used as passkeys, but they can be used as a 2FA.
       </Note>
-      <div className="bmu__pkaddrow">
+      {ADD_LOOK && <AuthenticatorGroups />}
+      <div className={`bmu__pkaddrow${ADD_LOOK ? ' is-product' : ''}`}>
         <label className="bmu__field">
           <span>Device name</span>
           <input
+            className={ADD_LOOK ? 'bmu__pkinput' : undefined}
             value={draft.deviceName ?? ''}
             aria-invalid={!!nameError}
             aria-describedby={nameError ? `${uid}-err` : undefined}
@@ -227,7 +275,11 @@ function PasskeyEnrol({ draft, onDraft, onCancel, onSave, bare }: { draft: Recor
         </label>
         <div className="bmu__field">
           <span>Device type</span>
-          <Picker label="Device type" width="fill" value={draft.device || PASSKEY_TYPES[0]} options={PASSKEY_TYPES.map((t) => ({ value: t, label: t }))} onChange={(v) => onDraft('device', v)} />
+          {ADD_LOOK ? (
+            <Dropdown label="Device type" value={draft.device || PASSKEY_TYPES[0]} options={PASSKEY_TYPES} onChange={(v) => onDraft('device', v)} />
+          ) : (
+            <Picker label="Device type" width="fill" value={draft.device || PASSKEY_TYPES[0]} options={PASSKEY_TYPES.map((t) => ({ value: t, label: t }))} onChange={(v) => onDraft('device', v)} />
+          )}
         </div>
       </div>
       <div className="bmu__foot">
@@ -255,13 +307,9 @@ function PasskeyEnrol({ draft, onDraft, onCancel, onSave, bare }: { draft: Recor
    have an option to configure, on click it changes the slide ... on Add click a new form, the user fills the form and
    hits Save, and a list appears with the added devices ... and they can come back"). Configure (or the gear, once set up)
    slides a Passkeys panel over the methods, as CA chains slides over the CAC card: the passkeys first, Add passkey
-   opens the console's Add device form as the panel's second page, Save lands back on the list with the new row; Rename
+   opens the console's Add device form as the panel's second page, Proceed lands back on the list with the new row; Rename
    and Remove in each row's ⋯ menu, what the last action did said at the top of the list with Undo. */
 const PASSKEY_SLIDER: boolean = shows('passkeySlider')
-const PASSKEY_KINDS = [
-  { value: PASSKEY_TYPES[0], title: 'Platform', blurb: 'This computer or phone: Windows Hello, fingerprint, face or device PIN.', icons: [Fingerprint, ScanFace, Grid3x3] },
-  { value: PASSKEY_TYPES[1], title: 'Cross-platform', blurb: 'A security key, or another phone or tablet.', icons: [Usb, Smartphone] },
-] as const
 const isCross = (type: string) => type.startsWith('Cross')
 const PASSKEY_MENU: MenuItem[] = [
   { id: 'rename', label: 'Rename', icon: Pencil },
@@ -293,13 +341,15 @@ function PasskeyDrawer({
   const reduce = useReducedMotion()
   const say = (text: string, undo?: () => void) => setSaid({ id: ++saidSeq.current, text, undo })
   const name = (draft.deviceName ?? '').trim()
-  const type = draft.device || PASSKEY_TYPES[0]
+  /* As the console's form: no device type until one is picked ("Select Device Type"). */
+  const type = draft.device ?? ''
   const taken = devices.some((d) => d.name.toLowerCase() === name.toLowerCase())
   const nameError = !tried ? null : !name ? 'Enter a device name.' : taken ? 'You already have a passkey with this name.' : null
+  const typeError = tried && !type ? 'Choose a device type.' : null
 
   const close = () => (devices.length > 0 ? onSave() : onCancel())
   const toAdd = () => {
-    onDraft('device', type)
+    onDraft('device', '')
     onDraft('deviceName', '')
     setTried(false)
     setSaid(null)
@@ -309,7 +359,7 @@ function PasskeyDrawer({
   const back = () => setPage('list')
   const save = () => {
     setTried(true)
-    if (!name || taken) return
+    if (!name || taken || !type) return
     const d = { id: nextDevice++, name, type }
     setPasskeyDevices([...passkeyDevices, d])
     setFresh(new Set([d.id]))
@@ -435,48 +485,55 @@ function PasskeyDrawer({
       </ul>
     )
 
+  /* The console's Add device form as it is, word for word and in its order (owner, 10 Dec 2026: "same content as it is…
+     revert the whole slider form… first everything in the thing, then we can redo if needed"): the four steps, the
+     branded URL note, Device name and Device type side by side, Proceed. */
   const add = (
     <div className="bmu__pkadd">
       <Steps>
         <Step n={1} title="You will be asked to register a security key or a biometric authenticator (Windows Hello, Touch ID, Face ID)." />
         <Step n={2} title="To use an external authenticator, insert your security key (FIDO2 token) into a USB port." />
         <Step n={3} title="Enter a device name and choose the device type." />
-        <Step n={4} title="Select Save." />
+        <Step n={4} title="Select Proceed." />
       </Steps>
       <Note title="Sign in from the branded URL" as="h4">
         To add a device, sign in using the branded URL. Cross-platform authenticators cannot be used as passkeys, but they can be used as a 2FA.
       </Note>
-      <label className="bmu__field">
-        <span>Device name</span>
-        <input
-          value={draft.deviceName ?? ''}
-          placeholder="Work laptop"
-          autoFocus
-          aria-invalid={!!nameError}
-          aria-describedby={nameError ? `${uid}-err` : undefined}
-          onChange={(e) => onDraft('deviceName', e.target.value)}
-        />
-        {nameError && (
-          <p id={`${uid}-err`} className="bmu__error">
-            {nameError}
-          </p>
-        )}
-      </label>
-      <fieldset className="bmu__pkkinds">
-        <legend>Device type</legend>
-        {PASSKEY_KINDS.map((k) => (
-          <label key={k.value} className={`bmu__pkkind${type === k.value ? ' is-on' : ''}`}>
-            <input type="radio" name={`${uid}-kind`} value={k.value} checked={type === k.value} onChange={() => onDraft('device', k.value)} />
-            <span className="bmu__pkkindicons" aria-hidden>
-              {k.icons.map((Icon, i) => (
-                <Icon key={i} size={18} strokeWidth={1.8} />
-              ))}
-            </span>
-            <span className="bmu__pkkindtitle">{k.title}</span>
-            <span className="bmu__pkkindblurb">{k.blurb}</span>
-          </label>
-        ))}
-      </fieldset>
+      {ADD_LOOK && <AuthenticatorGroups />}
+      <div className={`bmu__pkaddrow${ADD_LOOK ? ' is-product' : ''}`}>
+        <label className="bmu__field">
+          <span>Device name</span>
+          <input
+            className={ADD_LOOK ? 'bmu__pkinput' : undefined}
+            value={draft.deviceName ?? ''}
+            autoFocus
+            aria-invalid={!!nameError}
+            aria-describedby={nameError ? `${uid}-err` : undefined}
+            onChange={(e) => onDraft('deviceName', e.target.value)}
+          />
+          {nameError && (
+            <p id={`${uid}-err`} className="bmu__error">
+              {nameError}
+            </p>
+          )}
+        </label>
+        <div className="bmu__field">
+          <span>Device type</span>
+          {ADD_LOOK ? (
+            <Dropdown label="Device type" placeholder="Select device type" value={type} options={PASSKEY_TYPES} onChange={(v) => onDraft('device', v)} />
+          ) : (
+            <Picker
+              label="Device type"
+              width="fill"
+              placeholder="Select device type"
+              value={type || null}
+              options={PASSKEY_TYPES.map((t) => ({ value: t, label: t }))}
+              onChange={(v) => onDraft('device', v)}
+            />
+          )}
+          {typeError && <p className="bmu__error">{typeError}</p>}
+        </div>
+      </div>
     </div>
   )
 
@@ -499,7 +556,7 @@ function PasskeyDrawer({
               Cancel
             </Button>
             <Button variant="brand" onClick={save}>
-              Save
+              Proceed
             </Button>
           </>
         )

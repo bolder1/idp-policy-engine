@@ -1365,3 +1365,7 @@
 .bcrv__count { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-secondary); }
 .bcrv__nav { display: flex; align-items: center; gap: var(--space-2); }
 .bcrv__pick { flex: 1 1 auto; min-width: 0; }
+/* The result header, room round it (owner, 10 Dec 2026: "fix the spacing and padding here"): flush with the card, the
+   count and the row apart from the card below. */
+.bcr-slider .bcrv.is-compact { margin: var(--space-2) 0 var(--space-4); padding: var(--space-3) var(--space-4); gap: var(--space-2); border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.bcr-slider .bcrv.is-compact .bcrv__nav { gap: var(--space-3); }

@@ -430,6 +430,8 @@ item is a `ROLLOUT` entry set to `['design']` (`src/brand/rollout.ts`, search th
   input are refused). Run tests each value; at most 12 sign-ins (`use-basic-form.ts` `pairingsOf`).
 - Results: `variantsCompact` (`RunVariants.tsx`): "Sign-in 2 of 5", back / forward and a dropdown grouped by IP
   addresses / Locations / Devices.
+- Follow-up polish (same day): profile rows pick with a box first and show their checks from a Details link; a device
+  form's head shows its platform as a pill with the logo; device forms and the result header have more room.
 - Play sign-in: `playOwnLook` (a soft blue pill with a play badge, not Test sign-in's ring).
 - Passkeys (`user-config.tsx`): `passkeyTiles` (view-only icon tiles in the console's words; Add device opens the
   console's form in the card; Proceed lists the device in a table with Remove).

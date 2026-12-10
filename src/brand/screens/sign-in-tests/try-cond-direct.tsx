@@ -437,17 +437,13 @@ function SourcePick({ label, icon: Icon, items, onSection }: { label: string; ic
                     const opened = peek === x.key
                     return (
                       <section key={x.key} className={`bpz__item${opened ? ' is-open' : ''}`}>
-                        <div className="tcd__profhead">
-                          <button
-                            type="button"
-                            className="tcd__profchev"
-                            aria-expanded={opened}
-                            aria-label={`${opened ? 'Hide' : 'Show'} what ${x.label} checks`}
-                            onClick={() => setPeek(opened ? null : x.key)}
-                          >
-                            <ChevronRight className="bpz__chev" size={14} strokeWidth={2} aria-hidden />
-                          </button>
-                          <button type="button" className={`tcd__srcrow${x.on ? ' is-on' : ''}`} aria-pressed={x.on} onClick={() => pick(x)}>
+                        {/* The row picks (its box first, as a multiselect reads); Details, at its end, shows what the profile
+                            checks under it (owner, 10 Dec 2026: "an accordion doesn't fit here, view details on click"). */}
+                        <div className={`tcd__profhead${x.on ? ' is-on' : ''}`}>
+                          <button type="button" className="tcd__srcrow" aria-pressed={x.on} onClick={() => pick(x)}>
+                            <span className={`tcd__profbox${x.on ? ' is-on' : ''}`} aria-hidden>
+                              {x.on && <Check size={12} strokeWidth={2.8} />}
+                            </span>
                             <span className="tcd__srcico" aria-hidden>
                               {x.mark ?? (XI ? <XI size={14} strokeWidth={1.9} /> : null)}
                             </span>
@@ -455,9 +451,15 @@ function SourcePick({ label, icon: Icon, items, onSection }: { label: string; ic
                               <strong>{x.label}</strong>
                               {x.sub && <em>{x.sub}</em>}
                             </span>
-                            <span className={`tcd__profbox${x.on ? ' is-on' : ''}`} aria-hidden>
-                              {x.on && <Check size={12} strokeWidth={2.8} />}
-                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="tcd__profmore"
+                            aria-expanded={opened}
+                            aria-label={`${opened ? 'Hide' : 'View'} details of ${x.label}`}
+                            onClick={() => setPeek(opened ? null : x.key)}
+                          >
+                            {opened ? 'Hide' : 'Details'}
                           </button>
                         </div>
                         <AnimatePresence initial={false}>
@@ -1249,14 +1251,20 @@ function DeviceList({
     <div className="tcd__devs">
       {devs.map((d, i) => {
         const on = open === i
-        const platform = d.device.kind === 'none' ? 'Nothing stated' : deviceFactsOf(d.device).platform ? HEALTH_OSES.find((o) => o.id === deviceFactsOf(d.device).platform)?.label ?? 'Stated' : 'Stated'
+        const os = d.device.kind === 'none' ? undefined : deviceFactsOf(d.device).platform
+        const platform = d.device.kind === 'none' ? 'Nothing stated' : os ? HEALTH_OSES.find((o) => o.id === os)?.label ?? 'Stated' : 'Stated'
+        const brand = os ? CHECK_BRAND[`os-${os}`] : undefined
         return (
           <section key={`${d.from ?? 'own'}-${i}`} className={`tcd__dev${on ? ' is-open' : ''}`}>
             <header className="tcd__devhead">
               <button type="button" className="tcd__devtoggle" aria-expanded={on} onClick={() => onOpen(on ? -1 : i)}>
                 <ChevronRight className="tcd__devchev" size={14} strokeWidth={2} aria-hidden />
                 <span className="tcd__devname">{d.name}</span>
-                <span className="tcd__devmeta">{platform}</span>
+                {/* The platform as a pill with its logo (owner, 10 Dec 2026: "add a logo here, or make this a pill"). */}
+                <span className={`tcd__devmeta${os ? '' : ' is-unset'}`}>
+                  {brand && <BrandMark brand={brand} size={12} />}
+                  {platform}
+                </span>
               </button>
               <IconButton
                 icon={X}

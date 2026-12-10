@@ -405,3 +405,25 @@
 }
 .tcd__whole.is-all, .tcd__whole.is-some { border-color: var(--accent); background: var(--accent); }
 .tcd__whole:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); outline-offset: 1px; }
+
+/* Round 2 (owner, 10 Dec 2026): profile rows pick with a box first and show their checks from Details; the device head's
+   platform is a pill with its logo; the device forms and the result header get room. */
+.tcd__profhead { display: flex; align-items: center; gap: var(--space-2); padding-right: var(--space-2); border-radius: var(--radius-sm); }
+.tcd__profhead.is-on { background: var(--accent-soft); }
+.tcd__profhead > .tcd__srcrow { flex: 1 1 auto; min-width: 0; gap: var(--space-3); background: none; }
+.tcd__profhead > .tcd__srcrow .tcd__profbox { margin-left: 0; }
+.tcd__profmore { flex: none; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--accent-strong); cursor: pointer; }
+.tcd__profmore:hover { background: var(--surface-sunken); }
+.tcd__profmore:focus-visible { outline: var(--bw-thick) solid var(--focus-ring); }
+.tcd__profacc .bpz__body { padding: var(--space-2) var(--space-4) var(--space-3) 44px; }
+
+.tcd__devmeta { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 var(--space-3); border: var(--bw-thin) solid var(--border-default); border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--text-primary); font-size: var(--fs-xs); font-weight: var(--fw-medium); }
+.tcd__devmeta.is-unset { color: var(--text-secondary); background: none; border-style: dashed; }
+.tcd__devs { gap: var(--space-3); }
+.tcd__devhead { padding-right: var(--space-2); }
+.tcd__devtoggle { height: 44px; padding: 0 var(--space-4); gap: var(--space-3); }
+.tcd__devinner { padding: var(--space-4) var(--space-5) var(--space-5); }
+.tcd__devinner > .tfields, .tcd__devinner { display: flex; flex-direction: column; gap: var(--space-3); }
+.tcd__devinner .tfields__row { grid-template-columns: 128px minmax(0, 1fr); }
+.tcd__devadd { margin-top: var(--space-3); }
+.tcd__srcpop:has(.tcd__profacc) { width: 380px; }

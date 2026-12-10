@@ -150,49 +150,49 @@ export const ROLLOUT = {
   /** 10 Dec 2026, owner, on a Windows health profile holding its one check (OS version): "here we don't want this add
    *  [and] remove, cause we have one only". A health profile shows no Add checks once its platform has nothing left to
    *  add, and no Remove on its last check (an empty health profile cannot be saved). screens/device-profile-parts.tsx
-   *  `ChosenList`. */
-  healthFixedChecks: ['design'],
+   *  `ChosenList`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  healthFixedChecks: ALL,
   /** 10 Dec 2026, owner, on a version floor's "≥": "add the label as well". The mark says its words on hover: That
-   *  version or newer. screens/device-profile-parts.tsx. */
-  geLabel: ['design'],
+   *  version or newer. screens/device-profile-parts.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */
+  geLabel: ALL,
   /** 10 Dec 2026, owner, on a health profile's checks with a set answer (rooted, emulator, debugger): "change this like
    *  trusted device, since we have some locked options… things should be consistent". The answer is a dimmed field and the
    *  lock stands at the row's end, in the list's lock column, as a trusted device's always-on signal does.
-   *  screens/device-health-v2-checks.tsx, device-profile-wizard.tsx `InlineRow`. */
-  healthLockLook: ['design'],
+   *  screens/device-health-v2-checks.tsx, device-profile-wizard.tsx `InlineRow`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  healthLockLook: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's run: "instead of using the heading to show which rule is testing, add this to
    *  the Test mode button… and make the top head static and one line". The Test mode tag says what the run is doing
    *  (Starting, Reading rule 4, Rule 4 decided); the canvas's head is the sign-in, one line, unchanging.
-   *  screens/board/run-line.ts, BoardCheckRun.tsx, BoardBuilder.tsx. */
-  runInTestFlag: ['design'],
+   *  screens/board/run-line.ts, BoardCheckRun.tsx, BoardBuilder.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */
+  runInTestFlag: ALL,
   /** 10 Dec 2026, owner, after the 20-rule policy built to test Test sign-in: "add that stress rule permanently inside the
    *  table". Seeded as a draft on Trello and BambooHR, with the data sweep (it names the sweep's zones and profiles).
-   *  stress-seed.ts, showcase-seed.ts. */
-  stressSeed: ['design'],
+   *  stress-seed.ts, showcase-seed.ts. Every line on the owner's pick, 10 Dec 2026 evening. */
+  stressSeed: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's From zones list: "here can add icons". Each zone has an icon for what it
-   *  holds (addresses, countries, cities, or both). screens/sign-in-tests/try-cond-direct.tsx `zoneIconOf`. */
-  zoneSourceIcons: ['design'],
+   *  holds (addresses, countries, cities, or both). screens/sign-in-tests/try-cond-direct.tsx `zoneIconOf`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  zoneSourceIcons: ALL,
   /** 10 Dec 2026, owner, on Additional conditions' empty state: "add a note… the run is still possible, these are for a
-   *  more defined answer". screens/sign-in-tests/try-cond-direct.tsx. */
-  runWithoutConds: ['design'],
+   *  more defined answer". screens/sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */
+  runWithoutConds: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's Network: "you can add pills inside it, multiple… remove From IP address from
    *  the list and make it multiselect like zones as well". Several IP addresses and places; Run tests each pairing, the
    *  canvas plays the first and the result lists each, to open. screens/board/use-basic-form.ts `pairingsOf`,
-   *  BoardCheck.tsx, sign-in-tests/try-cond-direct.tsx. */
-  multiNetwork: ['design'],
+   *  BoardCheck.tsx, sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */
+  multiNetwork: ALL,
   /** 10 Dec 2026, owner, on From zones: "while selecting something inside it's still same, can't tell is it selected or
-   *  not". The button says what is picked and is tinted while it is. sign-in-tests/try-cond-direct.tsx `SourcePick`. */
-  sourcePicked: ['design'],
+   *  not". The button says what is picked and is tinted while it is. sign-in-tests/try-cond-direct.tsx `SourcePick`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  sourcePicked: ALL,
   /** 10 Dec 2026, owner, on the Test mode tag: "why don't make the whole background blue, half gray looks weird".
-   *  screens/board/BoardBuilder.tsx, board.css `.is-allblue`. */
-  testFlagBlue: ['design'],
+   *  screens/board/BoardBuilder.tsx, board.css `.is-allblue`. Every line on the owner's pick, 10 Dec 2026 evening. */
+  testFlagBlue: ALL,
   /** 10 Dec 2026, owner, on the run-without-conditions note: "make this a common note in a smart way for the whole
    *  form, not part of additional conditions", and on the section's pin: "change the icon". One note at the form's top,
-   *  its words following what the form states; Additional conditions wears a sliders mark. sign-in-tests/TryPanel.tsx. */
-  formNote: ['design'],
+   *  its words following what the form states; Additional conditions wears a sliders mark. sign-in-tests/TryPanel.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */
+  formNote: ALL,
   /** 10 Dec 2026, owner, on Play sign-in: "add something else for this button, something different from the test sign
-   *  in". board/CheckBasicResult.tsx `PreviewBanner`, check-on-board.css. */
-  playOwnLook: ['design'],
+   *  in". board/CheckBasicResult.tsx `PreviewBanner`, check-on-board.css. Every line on the owner's pick, 10 Dec 2026 evening. */
+  playOwnLook: ALL,
   /** 9 Dec 2026, owner: "just like while hover we can see the whole zones beautifully, create the same for device health
    *  and trusted device while hover in the left cards". A device profile condition's peek is the zone peek's accordion: one
    *  fold per profile, its platform logo and name in the head, its checks with their icons and values inside, the risk
@@ -1575,8 +1575,8 @@ export const ROLLOUT = {
   sharedNoteOnCanvas: ['design'],
   /** 10 Dec 2026, owner, on FIDO2 / Passkey's Add device: "too much text and no icon, so hard to distinguish". Each
    *  authenticator a tile with its icon over its name, as the live console draws them; each group's long blurb behind
-   *  an info dot beside its heading, one short line under it. screens/user-config.tsx, auth-methods.css. */
-  passkeyTiles: ['design'],
+   *  an info dot beside its heading, one short line under it. screens/user-config.tsx, auth-methods.css. Every line on the owner's pick, 10 Dec 2026 evening. */
+  passkeyTiles: ALL,
   /** 10 Dec 2026, owner, on Grid Pattern's step 2 hint: "make this a note". A kit Note in the live console's words.
    *  screens/user-config.tsx `GRID_NOTE`. */
   gridNote: ['design'],
@@ -1586,26 +1586,26 @@ export const ROLLOUT = {
   passkeyList: ['design'],
   /** 10 Dec 2026, owner, on Test sign-in's Additional conditions: "they don't want this empty state, start the form
    *  directly with the additional conditions list". The parts are there from the start, each empty; no Add conditions
-   *  step. screens/sign-in-tests/try-cond-direct.tsx. */
-  condsOpen: ['design'],
+   *  step. screens/sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 10 Dec 2026 evening. */
+  condsOpen: ALL,
   /** 10 Dec 2026, owner, on Each sign-in: "not scalable at all, if the user adds more the scroll keeps increasing". One
    *  fixed-height block however many pairings: a strip of one cell per pairing coloured by its answer, a key with each
    *  answer's count, and a picker with previous / next for the one on the canvas. screens/board/RunVariants.tsx. */
-  /* Then (owner, same day): no colours, no answer words; "Sign-in 2 of 12" and a dropdown with back and forth. */
-  variantsCompact: ['design'],
+  /* Then (owner, same day): no colours, no answer words; "Sign-in 2 of 12" and a dropdown with back and forth. Every line on the owner's pick, 10 Dec 2026 evening. */
+  variantsCompact: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's Device health: "treat it like zones… an accordion to see what's inside the
    *  device profile, but select the profile directly, and select multiple… maybe multiple forms for device health".
    *  From profiles lists each profile as an accordion row (its checks inside) that picks on its own and several at a
    *  time; each picked profile, or Add device, is its own device form; Run tests each device with each network.
-   *  Trusted device unchanged. screens/sign-in-tests/try-cond-direct.tsx, use-basic-form.ts. */
-  multiDevice: ['design'],
+   *  Trusted device unchanged. screens/sign-in-tests/try-cond-direct.tsx, use-basic-form.ts. Every line on the owner's pick, 10 Dec 2026 evening. */
+  multiDevice: ALL,
   /** 10 Dec 2026, owner, on Additional conditions' Network: "the user added a range but they want to pick values from
    *  this range… only show results based on IPs and locations, don't mix… the result part is not very clear… pick the
    *  whole zone as well", then "think the edge cases and solutions inside the additional conditions, please fix".
    *  A range in a zone (or typed) adds one address from it, tagged with its range and editable, checked against it;
    *  each IP pill says the place its lookup gives. Each IP and each location is its own sign-in, never crossed; Run's
-   *  list names each by kind and groups them. A zone's head ticks the whole zone in or out. */
-  networkApart: ['design'],
+   *  list names each by kind and groups them. A zone's head ticks the whole zone in or out. Every line on the owner's pick, 10 Dec 2026 evening. */
+  networkApart: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

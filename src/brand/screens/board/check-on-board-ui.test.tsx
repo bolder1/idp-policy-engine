@@ -310,7 +310,7 @@ describe('Test sign-in on the board, wiring', () => {
     expect(builderSrc).toMatch(/if \(testOff && basicOn\) closeRef\.current\(\)/)
   })
 
-  /* Design (rollout `testCardOnCanvas`, owner 10 Dec 2026): Test sign-in moved from the bar to the canvas's start line. */
+  /* `TEST_CARD_ON_CANVAS` (off since 10 Dec 2026): Test sign-in moved to the canvas's start line, then back to the bar. */
   it('has Test sign-in in the bar again; the kept start line button says why it cannot run yet, as its title', () => {
     const bar = renderToStaticMarkup(
       <BrandProvider>

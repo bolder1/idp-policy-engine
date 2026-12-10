@@ -81,6 +81,8 @@ const PASSKEY_GROUPS = [
 /** Design only (rollout `passkeyTiles`): the authenticators drawn as icon tiles to read, not buttons to pick, under the
     live console's own headings and words. */
 const PASSKEY_TILES: boolean = shows('passkeyTiles')
+/** Design only (rollout `gridNote`): Grid Pattern's reminder is a Note, in the live console's words. */
+const GRID_NOTE: boolean = shows('gridNote')
 const PASSKEY_ICON: Record<string, LucideIcon> = {
   'Fingerprint recognition': Fingerprint,
   'Face recognition': ScanFace,
@@ -676,7 +678,14 @@ export function EnrolForm({
               </div>
             </Step>
             <Step n={2} title="Enter the numbers in selected order sequence">
-              <p className="bmu__hint">Remember the exact sequence of locations you select, as you will need to select the same locations to sign in.</p>
+              {GRID_NOTE ? (
+                /* Owner, 10 Dec 2026: "make this a note". The live console's banner, with sign in for its "logins". */
+                <Note title="Remember the sequence" as="h4">
+                  Remember the exact sequence of locations you select during setup, as you will need to select the same locations each time you sign in.
+                </Note>
+              ) : (
+                <p className="bmu__hint">Remember the exact sequence of locations you select, as you will need to select the same locations to sign in.</p>
+              )}
               <label className="bmu__field">
                 <span className="u-sr-only">Numbers in the sequence</span>
                 <input value={draft.sequence ?? ''} inputMode="numeric" placeholder="Enter numbers in the sequence" onChange={(e) => onDraft('sequence', e.target.value)} />

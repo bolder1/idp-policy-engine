@@ -4435,7 +4435,7 @@ ul.bb__wholist { margin: 0; padding: 0; list-style: none; }
   .bbtop__try.is-ring > .bx-btn:hover::after { translate: -110% 0; }
 }
 
-/* Test sign-in on the start line (rollout `testCardOnCanvas`, Design only): beside "A sign-in arrives at …", the pill
+/* Test sign-in on the start line (`TEST_CARD_ON_CANVAS`, off): beside "A sign-in arrives at …", the pill
    and the button one row, centred where the pill was. The button wears Test sign-in's turning ring; its mark is a
    route a sign-in runs to a tick. Selection blues; no orange fill. */
 .bb__startrow { display: flex; align-items: center; gap: var(--space-3); align-self: flex-start; }

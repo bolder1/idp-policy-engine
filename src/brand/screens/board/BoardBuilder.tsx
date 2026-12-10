@@ -92,6 +92,7 @@ import { boardTourSeen } from '../../tour/board-tour'
 import { ChangeState, DraftTag, useLeaveGuard } from '../../leave-guard'
 import { DRAFT_TAG } from '../../draft-tag'
 import { shows } from '../../rollout'
+import { TEST_CARD_ON_CANVAS } from './test-card-phase'
 import { useRunLine } from './run-line'
 import { EMAIL_ALERTS_START, asPolicy, type EmailAlerts } from '../../email-alerts'
 import { EmailAlertsPopup } from './email-alerts-card'
@@ -104,8 +105,8 @@ const TEST_MODE_CANVAS: boolean = shows('testModeCanvas')
 const TEST_MODE_LOUD: boolean = shows('testModeLoud')
 /** Design only (rollout `runInTestFlag`): the Test mode tag says what the run is doing. */
 const RUN_IN_FLAG: boolean = shows('runInTestFlag')
-/** Design only (rollout `testCardOnCanvas`): Test sign-in is a card on the canvas, not a button in the bar. */
-const TEST_CARD: boolean = shows('testCardOnCanvas')
+/** Off (test-card-phase.ts): Test sign-in is a card on the canvas, not a button in the bar. */
+const TEST_CARD: boolean = TEST_CARD_ON_CANVAS
 /** Design only (rollout `testFlagBlue`): the Test mode tag is one blue face, not blue fading to white. */
 const TEST_FLAG_BLUE: boolean = shows('testFlagBlue')
 /** Design only (rollout `runGlow`): a turning gradient ring round the test's run, settling once it lands (check-on-board.css). */
@@ -3488,7 +3489,7 @@ export function BoardBuilder({
          `gapsForCards`). The panel reads the outer provider, as before. */
       <RuleGapsContext.Provider value={gapsForCards(shownGaps, panelShown)}>
       <Board
-        /* Test sign-in on the start line (rollout `testCardOnCanvas`), while no test is open. */
+        /* Test sign-in on the start line (`TEST_CARD_ON_CANVAS`, off), while no test is open. */
         onTest={TEST_CARD && canTest && !post && !testOn && !basicOn && draft.rules.length > 0 ? { run: pressTest, blocked: testOff || undefined, ref: testButton } : undefined}
         /* Fix's Live view: the stored rules, read only (draft-model.ts). */
         policy={v3s.shown ? { ...draft, ...v3s.shown } : (fixLive || viewShown) && saved ? { ...draft, rules: saved.rules, fallback: saved.fallback, appIds: saved.appIds } : draft}

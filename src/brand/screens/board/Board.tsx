@@ -283,7 +283,7 @@ export function Board({
   foldOnPress?: boolean
   /** Check access v3: the chain read by a run (`BoardRunView`). Absent, the builder's canvas. */
   run?: BoardRunView
-  /** Test sign-in beside the start pill (rollout `testCardOnCanvas`): the builder's, while no test is open. */
+  /** Test sign-in beside the start pill (`TEST_CARD_ON_CANVAS`, off): the builder's, while no test is open. */
   onTest?: { run: () => void; blocked?: string; ref: RefObject<HTMLSpanElement | null> }
   /* A read-only canvas with nothing beside it to open (ReadOnlyCanvas `still`: Add existing policy's preview, 24 Oct
      2026): the start pill is its sentence alone, not a button with a chevron that says it opens a pane — there is no
@@ -1405,7 +1405,7 @@ export function Board({
 /* The start pill: the way into the Applications pane on the builder, and on a still canvas (`still`) the sentence
    alone — the same pill, with no chevron and nothing to press, because there is no pane to open. A button that
    opened nothing was a dead stop in the tab order with `aria-expanded` promising a panel. */
-/* The start pill and Test sign-in side by side (rollout `testCardOnCanvas`); the pill alone otherwise, as it was. */
+/* The start pill and Test sign-in side by side (`TEST_CARD_ON_CANVAS`, off); the pill alone otherwise, as it was. */
 function StartRow({ on, children }: { on: boolean; children: ReactNode }) {
   return on ? <div className="bb__startrow">{children}</div> : <>{children}</>
 }

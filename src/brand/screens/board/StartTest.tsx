@@ -1,4 +1,4 @@
-/* Test sign-in on the canvas's start line (rollout `testCardOnCanvas`, Design only).
+/* Test sign-in on the canvas's start line (`TEST_CARD_ON_CANVAS`, off, Design only).
 
    Owner, 10 Dec 2026: "move this Test sign-in button inside the canvas… a beautiful way to highlight it", then of the
    floating card that followed, "the cards look off, think something else". The chain already begins with a sentence,

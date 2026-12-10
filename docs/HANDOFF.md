@@ -408,7 +408,7 @@ Owner's brief, 13 Oct: a second policy type that acts after sign-in, during the 
 
 ## 10 Dec 2026: Test sign-in, Additional conditions and passkeys (temporary account, Design only)
 
-Built on a temporary account and committed to `main` in one commit, not pushed: push it from the usual account. Every
+Built on a temporary account: commits `e056977` and `ff1eb07`, pushed to `origin/main` on 10 Dec. Every
 item is a `ROLLOUT` entry set to `['design']` (`src/brand/rollout.ts`, search the entry name).
 
 - Moved to every line before this round, on the owner's picks: osMarkInPicker, healthAddRemove, healthCheckIcons,
@@ -417,7 +417,7 @@ item is a `ROLLOUT` entry set to `['design']` (`src/brand/rollout.ts`, search th
 - Device profiles: `healthFixedChecks` (no Add / Remove on Windows' fixed checks), `healthLockLook` (locks at the row end,
   as Trusted device draws them), `geLabel` (the ≥ says "That version or newer").
 - Test mode: `runInTestFlag` (the rule being read sits in the Test mode tag; the start line is a static one-liner),
-  `testFlagBlue` (the tag one blue face). `testCardOnCanvas` is OFF (`[]`): the owner asked for Test sign-in back in the
+  `testFlagBlue` (the tag one blue face). `TEST_CARD_ON_CANVAS` (`screens/board/test-card-phase.ts`) is OFF: the owner asked for Test sign-in back in the
   bar; the start-line button is kept in `StartTest.tsx`.
 - Seed: `stressSeed` adds "Stress test, 20 rules" (`src/brand/stress-seed.ts`) to the policy table.
 - Additional conditions (`try-cond-direct.tsx`): `zoneSourceIcons`, `sourcePicked` (From zones / From profiles say what is

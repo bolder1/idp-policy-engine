@@ -175,13 +175,6 @@ export const ROLLOUT = {
   /** 10 Dec 2026, owner, on Additional conditions' empty state: "add a note… the run is still possible, these are for a
    *  more defined answer". screens/sign-in-tests/try-cond-direct.tsx. */
   runWithoutConds: ['design'],
-  /** 10 Dec 2026, owner, on the bar's Test sign-in: "move this Test sign-in button inside the canvas and add a beautiful
-   *  way to highlight it, like we did for Play sign-in, a card or something with an animated SVG". A card in the canvas's
-   *  top-left corner, a sign-in walking down three rules to the one that decides; the bar's button goes.
-   *  screens/board/TestCanvasCard.tsx, BoardBuilder.tsx, BoardBar.tsx. */
-  /* Off, 10 Dec 2026 (owner: "revert this, give me the button in the top bar as we used to have"). Kept, not deleted:
-     the start-line button is StartTest.tsx. */
-  testCardOnCanvas: [],
   /** 10 Dec 2026, owner, on Test sign-in's Network: "you can add pills inside it, multiple… remove From IP address from
    *  the list and make it multiselect like zones as well". Several IP addresses and places; Run tests each pairing, the
    *  canvas plays the first and the result lists each, to open. screens/board/use-basic-form.ts `pairingsOf`,
@@ -1584,6 +1577,9 @@ export const ROLLOUT = {
    *  authenticator a tile with its icon over its name, as the live console draws them; each group's long blurb behind
    *  an info dot beside its heading, one short line under it. screens/user-config.tsx, auth-methods.css. */
   passkeyTiles: ['design'],
+  /** 10 Dec 2026, owner, on Grid Pattern's step 2 hint: "make this a note". A kit Note in the live console's words.
+   *  screens/user-config.tsx `GRID_NOTE`. */
+  gridNote: ['design'],
   /** 10 Dec 2026, owner, on Test sign-in's Additional conditions: "they don't want this empty state, start the form
    *  directly with the additional conditions list". The parts are there from the start, each empty; no Add conditions
    *  step. screens/sign-in-tests/try-cond-direct.tsx. */

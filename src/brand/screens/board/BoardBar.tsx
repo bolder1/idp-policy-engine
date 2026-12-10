@@ -22,13 +22,14 @@ import { useShows } from './builder-version'
 import { BUILDER_CHECK_PANEL } from './check-basic'
 import { MARK_LABEL, UNMARK_LABEL } from '../../tester'
 import { shows } from '../../rollout'
+import { TEST_CARD_ON_CANVAS } from './test-card-phase'
 
 /* No status pill on a new policy nobody has saved (rollout.ts `newPolicyUnsaved`). */
 const NEW_POLICY_UNSAVED: boolean = shows('newPolicyUnsaved')
 /** Design only (rollout `testButtonRing`): Test sign-in wears the blue-and-orange ring, a sheen on hover. */
 const TEST_RING: boolean = shows('testButtonRing')
-/** Design only (rollout `testCardOnCanvas`): the button moves to a card on the canvas (TestCanvasCard.tsx). */
-const TEST_CARD: boolean = shows('testCardOnCanvas')
+/** Off (test-card-phase.ts): the button moves to a card on the canvas (TestCanvasCard.tsx). */
+const TEST_CARD: boolean = TEST_CARD_ON_CANVAS
 /* While the bar is held back ("Save the rule first"), Activate policy keeps its own look, switched off, as it has when
    there is nothing to save: the dimmed primary, not a grey outline (rollout `stoppedKeepsLook`; owner, 1 Dec 2026:
    "don't make all those deactivate. Just make it like a disabled mode, as we used to have in the normal state").

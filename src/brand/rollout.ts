@@ -265,7 +265,9 @@ export const ROLLOUT = {
   seedSweep: ALL,
   /* Sign-in preview back in Test sign-in's result, open by default (owner, 9 Dec 2026: "add the preview part in the right
      panel for quick preview"). Every line on the owner's word (9 Dec push). */
-  resultSeePreview: ALL,
+  /* Back to Design only, 11 Dec 2026 (owner: "for dev and for tester hide the sign-in preview… will not push in this
+     phase"): CheckBoardResult.tsx and CheckBasicResult.tsx. */
+  resultSeePreview: ['design'],
   /** The default rule ("Nothing else matched") counts as a rule, so a policy whose only change is its default can be
    *  saved, as a draft or a policy (23 Nov, owner: "by default rule is the first rule"). Every line on the owner's word
    *  (23 Nov: "change this to all 3 roles"), as are the six below. */

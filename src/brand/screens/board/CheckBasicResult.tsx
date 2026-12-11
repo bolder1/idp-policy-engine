@@ -66,6 +66,9 @@ const PANEL_LOOK = shows('checkPanelLook')
 const PREVIEW_BANNER: boolean = shows('previewBanner')
 /** Design only (rollout `playOwnLook`): Play sign-in in its own look, not Test sign-in's ring. */
 const PLAY_OWN: boolean = shows('playOwnLook')
+/** Sign-in preview in the result (rollout `resultSeePreview`): Design only since 11 Dec 2026 (owner: "hide the sign-in
+    preview from dev and tester"). Without it the asked-for methods show instead. Read once. */
+const SEE_PREVIEW: boolean = shows('resultSeePreview')
 /* The door to the Sign-in simulator waits for the phase that launches the full simulation (owner 7 Dec 2026). */
 const DOOR_LATER = shows('checkPanelNoDoor')
 
@@ -494,7 +497,7 @@ function ResultLook({ result, stale, onRunAgain }: CheckBasicResultProps) {
     see.screens.some((x) => x.steps.length > 0) || !noPolicy
       ? see.screens
       : [{ decision: 'deny', policyName: '', ruleName: '', steps: [{ kind: 'deny', message: NO_POLICY_DENY }] }]
-  const hasSee = screens.some((x) => x.steps.length > 0) && !!see.appId
+  const hasSee = SEE_PREVIEW && screens.some((x) => x.steps.length > 0) && !!see.appId
   /* The player names the factors as it plays: Asked for would say them twice. */
   const asked = result.whyKind === 'asked' && !hasSee ? result.why : []
   const needs = result.whyKind === 'needs' ? result.why : []

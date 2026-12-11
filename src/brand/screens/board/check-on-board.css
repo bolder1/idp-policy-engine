@@ -870,6 +870,9 @@
 .bcr-slider .sit-part__peek { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; margin-inline-start: auto; font-size: var(--fs-sm); color: var(--text-secondary); }
 .bcr-slider .sit-part__peek .bx-face { font-size: var(--fs-xs); letter-spacing: 0; }
 .bcr-slider .sit-part__peektext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The application with its logo (rollout `peekAppLogo`, Design only). */
+.bcr-slider .sit-part__peekapp { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.bcr-slider .sit-part__peekapp > img, .bcr-slider .sit-part__peekapp > span:not(.sit-part__peektext) { flex: none; }
 /* The form sits in a card of its own, so it never reads as part of the result under it. */
 .bcr-slider .sit-part.is-signin .sit-stack__form { border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
 .bcr-slider .sit-part.is-signin .sit-stack__form .bb__sec:first-child { border-top: 0; }

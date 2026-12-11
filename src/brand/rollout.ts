@@ -1680,6 +1680,13 @@ export const ROLLOUT = {
   testCondPhase1: ['design', 'handoff'],
   /** Phase 2 of the above: the Phase pick's Phase 2 brings the three pulls back. Design only. */
   testCondPhase2: ['design'],
+  /** Test sign-in's Device health is Platform only (11 Dec 2026, owner, asked how Device differs from Platform and
+   *  where its values come from, picked "Platform only"): the sample-device Device picker goes, and picking a
+   *  Platform opens the check rows to state by hand. testing/SignInFields.tsx DeviceRows `platformFirst`. */
+  platformOnly: ['design'],
+  /** The folded sign-in in Test sign-in ("Maya Iyer · AWS Console") shows the application's logo before its name (11 Dec
+   *  2026, owner: "should showcase the logo of the apps here as well"). sign-in-tests/TryPanel.tsx SignInPeek. */
+  peekAppLogo: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -842,6 +842,9 @@ function SignInSummary({
 
 /* The sign-in, folded to one line beside its heading (Test sign-in's list look, Design only): who, as which group, and
    the application. The rest is the form's, one press away. */
+/** Design only (rollout `peekAppLogo`): the folded sign-in shows the application's logo. */
+const PEEK_APP_LOGO: boolean = shows('peekAppLogo')
+
 function SignInPeek({ form, rows, asGroup }: { form: SignInForm; rows: RowsRead; asGroup: string | null }) {
   const { users, apps, zones, groups } = useBrand()
   const ctx = { people: users, apps, zones, rows }
@@ -854,8 +857,15 @@ function SignInPeek({ form, rows, asGroup }: { form: SignInForm; rows: RowsRead;
       <span className="sit-part__peektext">
         {person.text}
         {group ? ` as ${group}` : ''}
-        {app.unset ? '' : ` · ${app.text}`}
+        {app.unset || (PEEK_APP_LOGO && form.appId) ? '' : ` · ${app.text}`}
       </span>
+      {PEEK_APP_LOGO && !app.unset && form.appId && (
+        <span className="sit-part__peekapp">
+          <span aria-hidden>·</span>
+          <AppLogo appId={form.appId} name={app.text} size={16} />
+          <span className="sit-part__peektext">{app.text}</span>
+        </span>
+      )}
     </span>
   )
 }

@@ -44,6 +44,10 @@ import {
 } from './sign-in-fields'
 import { ORIGIN_PRESETS, factsOf, originPatch, typedAddressPatch, type FormField, type FormIssue, type SignInForm } from './sign-in-form'
 import './testing.css'
+import { shows } from '../../rollout'
+
+/** Design only (rollout `platformOnly`): Test sign-in's Device health has Platform and no sample-device picker. */
+const PLATFORM_ONLY: boolean = shows('platformOnly')
 
 /* -----------------------------------------------------------------------------
    The sign-in, as rows of controls — the board's Try a sign-in and the Policy
@@ -613,9 +617,12 @@ export function DeviceRows({
         })
       : presets
 
+  /* Platform only (rollout `platformOnly`): no sample devices; the platform opens the checks. */
+  const sampleOff = platformFirst && PLATFORM_ONLY
   return (
     <>
       {platformFirst && <DetailRow row="platform" facts={facts} size={size} onSet={(v) => set('platform', v)} onVersion={() => undefined} />}
+      {!sampleOff && (
       <Row id={id} label="Device" source={form.device.kind === 'none' ? null : 'stated'}>
         <div className="tfields__device is-stack">
           <Picker
@@ -637,6 +644,7 @@ export function DeviceRows({
           )}
         </div>
       </Row>
+      )}
       {open &&
         shown.map((r) => (
           <DetailRow

@@ -32,6 +32,7 @@ import {
   type Registration,
   type Remediation,
   type Roster,
+  MAC_SIGNAL,
 } from '../fingerprint'
 import { LOCKED_SIGNALS, REGISTRATION_MFA, SIGNALS_STEP } from './device-profile-phase'
 import type { ChallengeEvent } from '../step-up-alerts'
@@ -283,8 +284,8 @@ export function stepIssue(step: WizardStepId, s: WizardState, names: Iterable<st
 export function arrive(s: WizardState, steps: WizardStep[], from: number, to: number): WizardState {
   const devices = steps.findIndex((x) => x.id === 'devices')
   const crosses = devices >= 0 && from <= devices && to > devices
-  if (!crosses || s.registration !== 'pre-approved' || s.picked.includes('mac')) return s
-  return { ...s, picked: [...s.picked, 'mac'] }
+  if (!crosses || s.registration !== 'pre-approved' || s.picked.includes(MAC_SIGNAL)) return s
+  return { ...s, picked: [...s.picked, MAC_SIGNAL] }
 }
 
 /* Which steps the stepper lets you open. Any step already done, and any step

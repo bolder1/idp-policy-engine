@@ -86,7 +86,7 @@ import { leaves } from '../../predicate'
 import { useBrand } from '../../store'
 import { shows } from '../../rollout'
 import { AddressRow, AttrRow, DetailRow, DeviceRows, PlaceRow, Row, WhenControls } from '../testing/SignInFields'
-import { DEVICE_ROWS, type DeviceRowId, type RowsRead } from '../testing/rows-read'
+import { DEVICE_ROWS, deviceRowsOf, type DeviceRowId, type RowsRead } from '../testing/rows-read'
 import { DEVICE_ROW_LABEL, deviceFactsOf, withDetail, withDevice } from '../testing/sign-in-fields'
 import { HEALTH_OSES } from '../../device-health-v2'
 import { FieldIconContext, OptionIconContext } from '../testing/field-icons'
@@ -122,6 +122,11 @@ const SOURCE_PICKED: boolean = shows('sourcePicked')
 const COND_PHASE1: boolean = shows('testCondPhase1')
 /** Its Phase 2 (rollout `testCondPhase2`, Design only): the Phase pick's Phase 2 brings them back. */
 const COND_PHASE2: boolean = shows('testCondPhase2')
+/** Design only (rollout `platformRows`): under Platform, only that platform's checks. */
+const PLATFORM_ROWS: boolean = shows('platformRows')
+/* Design only (rollout `phase1NoRegNote`): no Registration only note in Phase 1. */
+const NO_REG_NOTE: boolean = shows('phase1NoRegNote')
+const PLATFORM_IDS: readonly string[] = ['windows', 'macos', 'ios', 'android', 'linux']
 
 /** A zone's icon, by what it holds: addresses only a network, countries only a globe, cities or states a pin, and
     addresses with places a building (an office has both). */
@@ -760,6 +765,18 @@ export function TryCondDirect({
   const healthForm = onlyRegistration ? { ...form, device: { kind: 'none' as const } } : form
   /* The checks the policy's health profiles read; registration is Trusted device's own. */
   const healthRows = new Set(DEVICE_ROWS.filter((r) => read.device.has(r) && !TRUSTED_ROWS.includes(r)))
+  /* Each platform's checks: those of this policy's health profiles covering it (a v2 profile's `os`, else its os- checks). */
+  const platformRows = new Map<string, Set<DeviceRowId>>()
+  if (PLATFORM_ROWS)
+    for (const p of fingerprints) {
+      if (p.mode === 'device' || !checks.kinds.health.has(p.id)) continue
+      const oses = p.os ? [p.os] : p.enabled.filter((id) => id.startsWith('os-')).map((id) => id.slice(3)).filter((o) => PLATFORM_IDS.includes(o))
+      for (const os of oses) {
+        const at = platformRows.get(os) ?? new Set<DeviceRowId>()
+        for (const r of deviceRowsOf(p)) if (healthRows.has(r)) at.add(r)
+        platformRows.set(os, at)
+      }
+    }
   /* A health write keeps the registration answers, so the two groups never undo each other. */
   const keepRegistration = (d: SignInForm['device']) => {
     if (deviceFacts.registeredToPerson === undefined && deviceFacts.registeredCount === undefined) return d
@@ -1166,6 +1183,7 @@ export function TryCondDirect({
                   onOpen={setOpenDev}
                   form={form}
                   rows={healthRows}
+                  platformRows={platformRows}
                   onChange={(next) => {
                     byHand()
                     setDevs(next)
@@ -1176,6 +1194,7 @@ export function TryCondDirect({
                   id="tcd-device"
                   form={healthForm}
                   rows={healthRows}
+                  platformRows={platformRows}
                   size="sm"
                   alwaysOpen
                   platformFirst
@@ -1206,10 +1225,13 @@ export function TryCondDirect({
             >
               {/* Only what these fields do; how trusted devices work is in the title's tip (owner, 9 Dec 2026: "move the
                   whole how it works into a tooltip and only keep the note that is relevant to this setting"). */}
-              <Note title="Registration only" as="h4" className="tcd__note">
-                State whether the device is registered to this person and how many they have. A profile fills these as one of its
-                registered devices would.
-              </Note>
+              {/* Phase 1 has no profile to fill these, and the two labels say the rest: no note (owner, 11 Dec 2026). */}
+              {(pulls || !NO_REG_NOTE) && (
+                <Note title="Registration only" as="h4" className="tcd__note">
+                  State whether the device is registered to this person and how many they have. A profile fills these as one of its
+                  registered devices would.
+                </Note>
+              )}
               {look === 'fill' && pulls &&
                 sourcePick('trusted', 'Trusted device profile', trustedList, checks.kinds.trusted, () =>
                   write({ device: withDevice({ ...deviceFacts, registeredToPerson: true, registeredCount: 1 }) }, 'device'),
@@ -1325,6 +1347,7 @@ function DeviceList({
   onOpen,
   form,
   rows,
+  platformRows,
   onChange,
 }: {
   devs: readonly TestDevice[]
@@ -1332,6 +1355,7 @@ function DeviceList({
   onOpen: (i: number) => void
   form: SignInForm
   rows: Set<DeviceRowId>
+  platformRows?: ReadonlyMap<string, ReadonlySet<DeviceRowId>>
   onChange: (next: readonly TestDevice[]) => void
 }) {
   const reduce = useReducedMotion()
@@ -1342,6 +1366,7 @@ function DeviceList({
       id={i === 0 ? 'tcd-device' : `tcd-device-${i}`}
       form={{ ...form, device: d.device }}
       rows={rows}
+      platformRows={platformRows}
       size="sm"
       alwaysOpen
       platformFirst

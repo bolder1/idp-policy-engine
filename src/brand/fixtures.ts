@@ -18,7 +18,8 @@ import {
   type User,
   type Zone,
 } from './data'
-import { seedProfiles, type FingerprintProfile } from './fingerprint'
+import { seedProfiles, SIGNALS_V3, type FingerprintProfile } from './fingerprint'
+import { profileWithSignalsV3 } from './device-signals-v3'
 import { type HardwareToken } from './hardware-tokens'
 import { seedHooks, type Hook } from './hooks'
 import { AUTH_METHODS, type AuthMethod } from './methods'
@@ -571,7 +572,7 @@ export function tenantAt(depth: Depth): Tenant {
     methodSets: methodSetsAt(depth),
     tokens: tokensAt(depth),
     methods: methodsAt(depth),
-    fingerprints: fingerprintsAt(depth),
+    fingerprints: v3(fingerprintsAt(depth)),
     riskProfiles: riskProfilesAt(depth),
     activeRiskProfileId: 'rp-shipped',
     hooks: hooksAt(depth),
@@ -588,6 +589,9 @@ export function tenantAt(depth: Depth): Tenant {
    the Authentication methods and the display-token drawer, whose holders
    (priya, u-it-1, u-fin-2) the showcase directory keeps. The risk library is
    the shipped profile alone and there are no hooks: no scenario uses either. */
+/* Design only (rollout `signalsV3`): Trusted device profiles name their signals in the dev team's tables. */
+const v3 = (ps: FingerprintProfile[]): FingerprintProfile[] => (SIGNALS_V3 ? ps.map(profileWithSignalsV3) : ps)
+
 export function showcaseTenant(): Tenant {
   const medium = tenantAt('medium')
   return {
@@ -597,7 +601,7 @@ export function showcaseTenant(): Tenant {
     policies: [...showcasePolicies, ...showcasePostSignInPolicies].map(settled),
     zones: showcaseZones,
     scenarios: showcaseScenarios,
-    fingerprints: showcaseProfiles,
+    fingerprints: v3(showcaseProfiles),
     riskProfiles: riskProfilesAt('none'),
     hooks: [],
     apps: showcaseApps,

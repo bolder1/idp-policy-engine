@@ -1,11 +1,11 @@
 import { Picker } from '../../picker'
-import { TEST_PHASES, useTestPhase } from './test-phase'
+import { TEST_PHASE_PICK, useTestPhase } from './test-phase'
 
 /* Test sign-in's Phase dropdown (test-phase.ts), in a file of its own so it exports a component only. */
 /** The dropdown in Test sign-in's bar, beside its title. Not drawn with the entry off. */
 export function TestPhasePick() {
   const [phase, setPhase] = useTestPhase()
-  if (!TEST_PHASES) return null
+  if (!TEST_PHASE_PICK) return null
   return (
     <span className="bcr-phase">
       <Picker

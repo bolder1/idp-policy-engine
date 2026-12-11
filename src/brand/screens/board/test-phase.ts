@@ -22,6 +22,9 @@ export type TestPhase = 1 | 2
 
 /** The dropdown and Phase 1 are offered (Design only). */
 export const TEST_PHASES: boolean = shows('testPhases')
+/** The Phase dropdown itself is Design only (rollout `testPhasePick`; owner, 11 Dec 2026: "the phase 1 dropdown… that is
+    for design only"). Without it the line stays on Phase 1, whatever this browser stored. */
+export const TEST_PHASE_PICK: boolean = TEST_PHASES && shows('testPhasePick')
 
 export const TEST_PHASE_KEY = 'idp.test-sign-in-phase'
 /** What a viewer who never chose sees: Phase 1 (owner: "give me the phase 1 now"). */
@@ -31,6 +34,7 @@ const listeners = new Set<() => void>()
 
 function read(): TestPhase {
   if (!TEST_PHASES) return 2
+  if (!TEST_PHASE_PICK) return DEFAULT_TEST_PHASE
   try {
     const v = globalThis.localStorage?.getItem(TEST_PHASE_KEY)
     return v === '1' ? 1 : v === '2' ? 2 : DEFAULT_TEST_PHASE

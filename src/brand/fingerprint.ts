@@ -35,6 +35,7 @@
    software and configuration 5.
    -------------------------------------------------------------------------- */
 
+import { AGENTLESS_SIGNALS, AGENT_SIGNALS, signalIdV3 } from './device-signals-v3'
 import { CHECK_TRUTH } from './check-truth'
 import { nameTaken } from './data'
 import type { ChallengeEvent } from './step-up-alerts'
@@ -57,7 +58,19 @@ import type { DevicePlatform, FactKey, SignInDevice } from './screens/sign-in-fa
    the risk list never does: what is this device RUNNING, and what miniOrange
    software is on it. One union serves both catalogues although they file
    differently: a category only picks a row's family mark and feeds the search. */
-export type AttrCategory = 'Platform' | 'Hardware' | 'Browser' | 'Security' | 'Client' | 'Network' | 'Behaviour'
+export type AttrCategory =
+  | 'Platform'
+  | 'Hardware'
+  | 'Browser'
+  | 'Security'
+  | 'Client'
+  | 'Network'
+  | 'Behaviour'
+  /* The dev team's tables (device-signals-v3.ts): */
+  | 'Device'
+  | 'Location'
+  | 'Integrity'
+  | 'Software'
 
 export type Priority = 'High' | 'Medium' | 'Low'
 
@@ -958,9 +971,16 @@ function withRiskParameters(base: Attribute[]): Attribute[] {
   return out
 }
 
+/** Design only (rollout `signalsV3`): Trusted device reads the dev team's two tables, seven agentless and 42 agent. */
+export const SIGNALS_V3: boolean = shows('signalsV3')
+
 export const CATALOGUE: Record<ProfileMode, Attribute[]> = {
   os: OS_ATTRIBUTES,
-  device: shows('allRiskParameters') ? withRiskParameters(DEVICE_ATTRIBUTES) : DEVICE_ATTRIBUTES,
+  device: SIGNALS_V3
+    ? [...AGENTLESS_SIGNALS, ...AGENT_SIGNALS]
+    : shows('allRiskParameters')
+      ? withRiskParameters(DEVICE_ATTRIBUTES)
+      : DEVICE_ATTRIBUTES,
 }
 
 export const attributesFor = (mode: ProfileMode): Attribute[] => CATALOGUE[mode]
@@ -978,7 +998,12 @@ export const attributesFor = (mode: ProfileMode): Attribute[] => CATALOGUE[mode]
    an id alone was never enough to identify an attribute, and pretending it was
    is what let the wrong row through. */
 export const attrOf = (mode: ProfileMode, id: string): Attribute | undefined =>
-  CATALOGUE[mode].find((a) => a.id === id) ?? (mode === 'os' ? HEALTH_V2_ATTRIBUTES.find((a) => a.id === id) : undefined)
+  CATALOGUE[mode].find((a) => a.id === id) ??
+  (mode === 'os'
+    ? HEALTH_V2_ATTRIBUTES.find((a) => a.id === id)
+    : SIGNALS_V3
+      ? CATALOGUE.device.find((a) => a.id === signalIdV3(id))
+      : undefined)
 
 /* Both lists, WITH the duplicate, and only for the transcription receipt.
 
@@ -1140,10 +1165,17 @@ export const reachLabel = (r: ProfileReach) => REACH_META[r].label
    question with no consequence attached to either answer. */
 /* `os`: a Device health v2 profile, which offers its one operating system's checks (device-health-v2.ts). */
 export const offeredAttributes = (mode: ProfileMode, reach: ProfileReach | null, os?: HealthOs | null): Attribute[] =>
-  mode === 'os' && os ? healthChecksFor(os) : CATALOGUE[mode].filter((a) => !(a.needsAgent && reach !== 'agent'))
+  mode === 'os' && os
+    ? healthChecksFor(os)
+    : SIGNALS_V3 && mode === 'device'
+      ? reach === 'agent'
+        ? AGENT_SIGNALS
+        : AGENTLESS_SIGNALS
+      : CATALOGUE[mode].filter((a) => !(a.needsAgent && reach !== 'agent'))
 
+/* With the dev team's tables, each reach has its own list, so nothing is shown locked. */
 export const blockedAttributes = (mode: ProfileMode, reach: ProfileReach | null): Attribute[] =>
-  CATALOGUE[mode].filter((a) => a.needsAgent && reach !== 'agent')
+  SIGNALS_V3 && mode === 'device' ? [] : CATALOGUE[mode].filter((a) => a.needsAgent && reach !== 'agent')
 
 /* The signals a profile of this kind cannot switch off.
 
@@ -1160,7 +1192,8 @@ export const withAlwaysOn = (mode: ProfileMode, enabled: string[]): string[] => 
 }
 
 /** Whether this kind of profile is ever asked the agent question. */
-export const asksReach = (mode: ProfileMode) => blockedAttributes(mode, 'agentless').length > 0
+export const asksReach = (mode: ProfileMode) =>
+  SIGNALS_V3 ? mode === 'device' : blockedAttributes(mode, 'agentless').length > 0
 
 /* How a device gets onto a person's list in the first place. The console's two,
    and they are a BRANCH rather than a menu: choosing a roster removes the
@@ -1412,8 +1445,11 @@ export const platformsNamed = (p: FingerprintProfile): string[] =>
    data.ts takes `{ status }`: this reads exactly two fields, and the enrolment
    form that asks the question holds those two before a profile exists to put
    them on. Demanding the full record there would mean building a fake one. */
+/** The signal a roster is matched on: MAC address, under the dev team's id once `signalsV3` is on. */
+export const MAC_SIGNAL: string = SIGNALS_V3 ? 'device.MACAddress' : 'mac'
+
 export const rosterNeedsMac = (p: Pick<FingerprintProfile, 'registration' | 'enabled'>): boolean =>
-  p.registration === 'pre-approved' && !p.enabled.includes('mac')
+  p.registration === 'pre-approved' && !p.enabled.includes(MAC_SIGNAL)
 
 /* --- What stops a profile from saving -------------------------------------------
    One answer for the create wizard, the profile page's save bar and the leave

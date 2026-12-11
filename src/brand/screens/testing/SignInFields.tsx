@@ -13,6 +13,7 @@ import { useBrand } from '../../store'
 import { clock } from '../simulate'
 import type { Band, Boundaries } from './boundaries'
 import { DEVICE_PRESETS } from './device-presets'
+import { healthAttr } from '../../device-health-v2'
 import { DEVICE_ROWS, type DeviceRowId, type RowsRead } from './rows-read'
 import {
   CUSTOM_DEVICE,
@@ -48,6 +49,14 @@ import { shows } from '../../rollout'
 
 /** Design only (rollout `platformOnly`): Test sign-in's Device health has Platform and no sample-device picker. */
 const PLATFORM_ONLY: boolean = shows('platformOnly')
+const NO_ROWS: ReadonlySet<DeviceRowId> = new Set()
+/** Design only (rollout `osVersionPick`): OS version picks from the platform's versions in the device health catalogue. */
+const OS_VERSION_PICK: boolean = shows('osVersionPick')
+/* The versions a platform's device health offers (device-health-v2.ts `min_os_version`), newest first. */
+const versionsOf = (platform: string | undefined): readonly { value: string; label: string }[] => {
+  const c = platform ? healthAttr(`${platform}:min_os_version`)?.config : undefined
+  return c && c.kind === 'version' ? (c.versions ?? []).map((v) => ({ value: v.value, label: v.label ?? v.value })) : []
+}
 
 /* -----------------------------------------------------------------------------
    The sign-in, as rows of controls — the board's Try a sign-in and the Policy
@@ -578,6 +587,7 @@ export function DeviceRows({
   alwaysOpen,
   toggle = ['Edit details', 'Hide details'],
   platformFirst,
+  platformRows,
   detailsShown = true,
 }: {
   id: string
@@ -591,6 +601,8 @@ export function DeviceRows({
   toggle?: readonly [string, string]
   /** Platform above Device, and Device offering that platform's sample devices only (Test sign-in's Direct conditions). */
   platformFirst?: boolean
+  /** Design only (`platformRows`): the checks each platform brings, by platform id; the chosen one's rows show. */
+  platformRows?: ReadonlyMap<string, ReadonlySet<DeviceRowId>>
   /** With `alwaysOpen`, whether the detail rows show yet: Test sign-in shows them once a device is chosen. */
   detailsShown?: boolean
 }) {
@@ -607,7 +619,9 @@ export function DeviceRows({
     [],
   )
   const set = (row: DeviceRowId, value: string) => onPatch({ device: withDevice(withDetail(facts, row, value)) }, 'device')
-  const shown = DEVICE_ROWS.filter((r) => rows.has(r) && !(platformFirst && r === 'platform'))
+  /* The chosen platform's checks; a platform no profile of the policy covers brings none. */
+  const rowsNow = platformRows && platformRows.size > 0 && facts.platform ? (platformRows.get(facts.platform) ?? NO_ROWS) : rows
+  const shown = DEVICE_ROWS.filter((r) => rowsNow.has(r) && !(platformFirst && r === 'platform'))
   /* With Platform first, Device offers that platform's samples (and Not stated). */
   const onPlatform =
     platformFirst && facts.platform
@@ -684,6 +698,22 @@ export function DetailRow({
     if (row === 'authenticator' || row === 'agent') onVersion(row, v)
   })
 
+  const osVersions = OS_VERSION_PICK ? versionsOf(facts.platform) : []
+  if (row === 'os-version' && osVersions.length > 0) {
+    return (
+      <Row label={label}>
+        <Picker
+          label={label}
+          placeholder="Not stated"
+          size={size}
+          width="fill"
+          value={osVersions.some((v) => v.value === facts.osVersion) ? (facts.osVersion ?? null) : null}
+          options={[{ value: '', label: 'Not stated' }, ...osVersions]}
+          onChange={(v) => onSet(v)}
+        />
+      </Row>
+    )
+  }
   if (row === 'os-version') {
     return (
       <Row label={label} htmlFor={inputId}>

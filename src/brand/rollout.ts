@@ -1416,6 +1416,10 @@ export const ROLLOUT = {
    *  this result… give me a dropdown and give me the phase 1 now"): a Phase dropdown in Test sign-in's bar; Phase 1 (the
    *  default) shows the sign-in and the result only, Phase 2 today's result. board/test-phase.tsx `TEST_PHASES`. Every line on the owner's word, 9 Dec evening ("push this test sign in to main for all 3 roles"), Phase 1 by default. */
   testPhases: ALL,
+  /** Test sign-in's Phase dropdown, Design only (owner, 11 Dec 2026: "I can still see the phase 1 dropdown in dev and
+   *  tester… that is for design only"). Dev handoff and Tester stay on Phase 1 with no pick. board/test-phase.ts
+   *  `TEST_PHASE_PICK`, test-phase-pick.tsx. */
+  testPhasePick: ['design'],
   /** 8 Dec 2026, owner (picked "Pick or type" of five looks: "the user either selects their zones or can add a custom
    *  one… a custom IP… we can also add the quick add option… the user selects the condition or can fetch from the
    *  rules inside the policy"): Test sign-in's Sign-in conditions as one field per attribute (pick a zone or profile,
@@ -1687,6 +1691,22 @@ export const ROLLOUT = {
   /** The folded sign-in in Test sign-in ("Maya Iyer · AWS Console") shows the application's logo before its name (11 Dec
    *  2026, owner: "should showcase the logo of the apps here as well"). sign-in-tests/TryPanel.tsx SignInPeek. */
   peekAppLogo: ['design'],
+  /** Under Test sign-in's Platform, only the checks this policy's device health profiles make for that platform (11 Dec
+   *  2026, owner: "based on platform the rest of the things should appear; check the device health profile and what
+   *  things it provides under which platform"). A profile covers its `os` (v2) or the platforms its os- checks name.
+   *  sign-in-tests/try-cond-direct.tsx `platformRows`, testing/SignInFields.tsx DeviceRows. */
+  platformRows: ['design'],
+  /** Test sign-in's OS version is a dropdown of the chosen platform's versions, from the device health catalogue
+   *  (11 Dec 2026, owner: "this can be a dropdown instead of an input box, so we can fetch the details of the OS
+   *  version from there"). device-health-v2.ts `min_os_version` versions; testing/SignInFields.tsx DetailRow. */
+  osVersionPick: ['design'],
+  /** Trusted device signals are the dev team's two tables: seven agentless risk checks, and the 42-row agent
+   *  fingerprint table (11 Dec 2026, owner: "change the whole list ... the new attributes everywhere, inner pages
+   *  of any agentless profile or the builder"). device-signals-v3.ts; fingerprint.ts CATALOGUE; store seed. */
+  signalsV3: ['design'],
+  /** Phase 1 Test sign-in drops the Trusted device "Registration only" note: no profile fills these fields in
+   *  Phase 1, and the two labels say the rest (11 Dec 2026, owner). sign-in-tests/try-cond-direct.tsx. */
+  phase1NoRegNote: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -7,6 +7,9 @@ import { DENY_ALERT_EVENTS } from '../data'
 import { DEVICE_STEP_UP, STEP_UP_FIELD, STEP_UP_LABEL, STEP_UP_ONE_FIELD, STEP_UP_TIP_SHOWN, stepUpOf, type StepUp } from '../device-step-up'
 import {
   Activity,
+  AppWindow,
+  MapPin,
+  ShieldAlert,
   AlertTriangle,
   BadgeCheck,
   Bug,
@@ -136,6 +139,10 @@ const CAT_ICON: Record<AttrCategory, typeof Cpu> = {
   Network: Network,
   Client: Smartphone,
   Behaviour: Activity,
+  Device: Fingerprint,
+  Location: MapPin,
+  Integrity: ShieldAlert,
+  Software: AppWindow,
 }
 
 /* A category is optional on the type, so the shield stays as the floor — it is

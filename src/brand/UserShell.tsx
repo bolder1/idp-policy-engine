@@ -9,7 +9,7 @@ import { useTheme } from './theme-mode'
 import { SHOWCASE } from './showcase'
 import { USER_DASH_PICKERS } from './user-dash/phase'
 import { UserBell } from './user-dash/UserBell'
-import { navFor, useUserDashVersion } from './user-dash/version'
+import { navFor, useUserDashVersion, USER_DASH_FIXED } from './user-dash/version'
 import './user-dash/user-dash.css'
 
 /* The proposed User Dashboard (user-dash/) reaches only the lines in its rollout entry: Design. */
@@ -85,7 +85,7 @@ export function UserShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="bus__right">
-          {USER_DASH && USER_DASH_PICKERS && (
+          {USER_DASH && USER_DASH_PICKERS && !USER_DASH_FIXED && (
             <span className="bud-switch">
             <Picker
               label="User Dashboard"

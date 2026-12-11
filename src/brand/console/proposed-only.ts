@@ -1,4 +1,5 @@
 import { shows, type Change } from '../rollout'
+import { USER_DASH_FIXED } from '../user-dash/version'
 import { readConsoleVersion } from './version'
 
 /* -----------------------------------------------------------------------------
@@ -16,6 +17,8 @@ export const PROPOSED_EXPLORATIONS = ['darkSweep', 'appearance', 'organisation',
 
 /** On for this line, and the Console is on Proposed. Read at load. */
 export function proposedOnly(change: (typeof PROPOSED_EXPLORATIONS)[number]): boolean {
+  /* The User Dashboard on a line with no Console switch is always on (user-dash/version.ts USER_DASH_FIXED). */
+  if (change === 'userDashboard' && USER_DASH_FIXED) return true
   return shows(change) && readConsoleVersion() === 'proposed'
 }
 

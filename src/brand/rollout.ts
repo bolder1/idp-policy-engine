@@ -34,8 +34,8 @@ export const ROLLOUT = {
   dashboardBase: ['handoff', 'tester'],
   /** The four widgets the base brought (10 Dec): Apps by type, Users by status, Identity providers, Trusted devices.
    *  In Design's Add widgets too, on the owner's pick ("Also in Design's library"); placed on no Design board.
-   *  The base lines get them through dashboardBase. dashboard/widgets-base.tsx. */
-  dashboardPhase1Widgets: ['design'],
+   *  The base lines get them through dashboardBase. dashboard/widgets-base.tsx.  Every line on the owner's pick, 11 Dec 2026. */
+  dashboardPhase1Widgets: ALL,
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   moreFilters: ALL,
@@ -629,8 +629,8 @@ export const ROLLOUT = {
   darkSweep: ['design'],
   /** The proposed User Dashboard (26 Nov, owner's demo for his manager; spec 2026-11-26-user-dashboard-design.md): a
    *  Today / Proposed switch on the end-user site, Apps + My account, Travel notice, and the admin's Requests. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push. */
-  userDashboard: ['design'],
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push.  Every line on the owner's pick, 11 Dec 2026: Dev handoff and Tester always get Proposed, with no switch (user-dash/version.ts USER_DASH_FIXED). */
+  userDashboard: ALL,
   /** The live console's admin pages the prototype lacked, copied for parity and working on seed data (26 Nov, owner:
    *  "in design role only try to replicate all the pages that we have in our current product first for admin").
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
@@ -668,8 +668,8 @@ export const ROLLOUT = {
    *  and provide good cards and lists based on need, with strong content and useful functions"; plan agreed the same
    *  day; user-launcher.ts, screens/app-launcher.tsx). Cards and rows carry the description, when you last opened the
    *  app, a New mark and the sign-in type; a star, and a menu with Open, favourites, Copy link, Details and Hide.
-   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Back to Design only in the owner's 9 Dec review of the day's push. */
-  appLauncher: ['design'],
+   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Back to Design only in the owner's 9 Dec review of the day's push.  Every line on the owner's pick, 11 Dec 2026. */
+  appLauncher: ALL,
   /** Decide by device risk (risk-ladder.ts; 27 Nov, owner: "remove the high, medium, low … low score allow, high score
    *  deny, the medium band is a grey zone"). The device profile condition loses its risk pick and reads "Device profile is
    *  X"; an Allow whose If names a profile gets "Device risk" in Then, set up in the rule panel itself (28 Nov: "remove the
@@ -1603,25 +1603,25 @@ export const ROLLOUT = {
   /** Grid Pattern's settings in the live console's words and order: Grid pattern size, Grid pattern clickable (was
    *  missing) and Grid pattern OTP length, each size and length with the console's line that users already set up
    *  keep their setup (11 Dec, owner: "check the content we have in the screenshot and add it the same way, also add
-   *  the missing option"). mfa-settings.ts, setting-field.tsx `note`. */
-  gridConsoleFields: ['design'],
+   *  the missing option"). mfa-settings.ts, setting-field.tsx `note`.  Every line on the owner's pick, 11 Dec 2026. */
+  gridConsoleFields: ALL,
   /** OTP over WhatsApp, the live console's method, in the SMS family beside OTP over SMS (11 Dec, owner: "in SMS add
-   *  the WhatsApp option"). methods.ts, mfa-settings.ts and the maps that name each method. */
-  whatsappOtp: ['design'],
+   *  the WhatsApp option"). methods.ts, mfa-settings.ts and the maps that name each method.  Every line on the owner's pick, 11 Dec 2026. */
+  whatsappOtp: ALL,
   /** Display Token's Manage tokens sits under its description, so the right end keeps Make default and the switch in
    *  the place every other row has them (11 Dec, owner: "move this button down to make things scalable … not both,
-   *  only one; mark as default can be same place like other"). AuthMethods.tsx MethodCard. */
-  methodActionsBelow: ['design'],
+   *  only one; mark as default can be same place like other"). AuthMethods.tsx MethodCard.  Every line on the owner's pick, 11 Dec 2026. */
+  methodActionsBelow: ALL,
   /** A vendor logo on a method card (WhatsApp, Google, Microsoft) stands on its own, without the grey tile, and fills the
-   *  tile's room (11 Dec, owner: "we might not need background for logos, just make the logo bigger"). AuthMethods.tsx. */
-  bareMethodLogos: ['design'],
-  /** "Was in Advanced Options" beside a setting's name goes (11 Dec, owner: "no need any more, can remove"). */
-  noSettingWas: ['design'],
+   *  tile's room (11 Dec, owner: "we might not need background for logos, just make the logo bigger"). AuthMethods.tsx.  Every line on the owner's pick, 11 Dec 2026. */
+  bareMethodLogos: ALL,
+  /** "Was in Advanced Options" beside a setting's name goes (11 Dec, owner: "no need any more, can remove").  Every line on the owner's pick, 11 Dec 2026. */
+  noSettingWas: ALL,
   /** The Add passkey page with the live console's two authenticator groups (Platform: fingerprint, face, device PIN;
    *  Cross-platform: security key, phone or tablet) as icon tiles, and Device name / Device type in the product's own
    *  field and dropdown, stacked label over field (11 Dec, owner: "add this info part there with icons … change the input
-   *  box and dropdown like we use in our product"). user-config.tsx PasskeyDrawer. */
-  passkeyAddLook: ['design'],
+   *  box and dropdown like we use in our product"). user-config.tsx PasskeyDrawer.  Every line on the owner's pick, 11 Dec 2026. */
+  passkeyAddLook: ALL,
   /** 10 Dec 2026, owner, on Test sign-in's canvas: "use the top part as a test mode, and edits are off… remove this, and
    *  remove the blue background as well". Test mode and Edits are off ride in the start pill at the head of the chain,
    *  with the flask and the turning ring; the separate banner and the canvas's blue wash go. screens/board/Board.tsx
@@ -1667,8 +1667,8 @@ export const ROLLOUT = {
   /** Two Dashboard fixes (10 Dec 2026, owner: "Yes, fix both", found while recording the walkthroughs). A rename saved
    *  with Enter left the ⋮ menu open, because the same keypress then pressed the button focus came back to; and Rename
    *  took a name another dashboard already had. It is numbered now, as New and Duplicate number theirs.
-   *  dashboard/model.ts `RENAME_FIX`. Design only until the owner checks. */
-  dashboardRenameFix: ['design'],
+   *  dashboard/model.ts `RENAME_FIX`. Design only until the owner checks.  Every line on the owner's pick, 11 Dec 2026. */
+  dashboardRenameFix: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

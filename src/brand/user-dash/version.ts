@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import { shows } from '../rollout'
 import type { AccountPage, BrandScreen } from '../store'
 
 /* -----------------------------------------------------------------------------
@@ -9,6 +10,10 @@ import type { AccountPage, BrandScreen } from '../store'
    -------------------------------------------------------------------------- */
 
 export type UserDashVersion = 'today' | 'proposed'
+
+/* A line with the proposed User Dashboard but no Console switch (Dev handoff and Tester, owner 11 Dec 2026: "always
+   on, no switch") is always on Proposed: no pick is read or offered. Design keeps both switches. */
+export const USER_DASH_FIXED: boolean = shows('userDashboard') && !shows('consoleProposed')
 
 const KEY = 'idp.userDash'
 const listeners = new Set<() => void>()
@@ -33,7 +38,7 @@ export function writeVersion(v: UserDashVersion): void {
 
 /* What the page reads: the last pick made in this load, else what storage holds. */
 let memory: UserDashVersion | null = null
-const current = (): UserDashVersion => memory ?? readVersion()
+const current = (): UserDashVersion => (USER_DASH_FIXED ? 'proposed' : (memory ?? readVersion()))
 
 const subscribe = (l: () => void) => {
   listeners.add(l)
@@ -43,7 +48,7 @@ const subscribe = (l: () => void) => {
 }
 
 export function useUserDashVersion(): [UserDashVersion, (v: UserDashVersion) => void] {
-  const v = useSyncExternalStore(subscribe, current, () => 'today' as const)
+  const v = useSyncExternalStore(subscribe, current, (): UserDashVersion => (USER_DASH_FIXED ? 'proposed' : 'today'))
   return [v, writeVersion]
 }
 

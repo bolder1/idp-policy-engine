@@ -1291,8 +1291,8 @@ export const ROLLOUT = {
   checkPhases: ['design'],
   /** The run says what really happened (5 Dec: 'the zone changes, the device profile changes, and the things we can
    *  actually implement'): a blacklist refusal named before any rule, v2 device health graded, step-up keeps the
-   *  score, 'No policy covers …'. check-truth.ts `CHECK_TRUTH`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
-  checkTruth: ['design'],
+   *  score, 'No policy covers …'. check-truth.ts `CHECK_TRUTH`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 11 Dec 2026 evening (Test sign-in's platform rows need it). */
+  checkTruth: ALL,
   /** Example sign-ins on Check access (5 Dec: 'some recently added things to check the zones, check device profile,
    *  and some of the use cases'): the case shelf, Aruna's Run chips, This week. sign-in-tests/check-cases.ts
    *  `CHECK_CASES_ON`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
@@ -1680,33 +1680,33 @@ export const ROLLOUT = {
    *  From zones, From profiles and Corporate devices: "this 3 should be hidden in phase 1"; then "add all the other
    *  options in phase one… don't remove those"). Phase 1, the Phase pick's default: no zone or device profile pulls;
    *  every other option, Add attribute among them, stays.
-   *  sign-in-tests/try-cond-direct.tsx `phase`. Dev handoff gets Phase 1 only (owner: "in dev push the phase 1 only"). */
-  testCondPhase1: ['design', 'handoff'],
+   *  sign-in-tests/try-cond-direct.tsx `phase`. Dev handoff gets Phase 1 only (owner: "in dev push the phase 1 only"). Every line on the owner's pick, 11 Dec 2026 evening. */
+  testCondPhase1: ALL,
   /** Phase 2 of the above: the Phase pick's Phase 2 brings the three pulls back. Design only. */
   testCondPhase2: ['design'],
   /** Test sign-in's Device health is Platform only (11 Dec 2026, owner, asked how Device differs from Platform and
    *  where its values come from, picked "Platform only"): the sample-device Device picker goes, and picking a
-   *  Platform opens the check rows to state by hand. testing/SignInFields.tsx DeviceRows `platformFirst`. */
-  platformOnly: ['design'],
+   *  Platform opens the check rows to state by hand. testing/SignInFields.tsx DeviceRows `platformFirst`. Every line on the owner's pick, 11 Dec 2026 evening. */
+  platformOnly: ALL,
   /** The folded sign-in in Test sign-in ("Maya Iyer · AWS Console") shows the application's logo before its name (11 Dec
-   *  2026, owner: "should showcase the logo of the apps here as well"). sign-in-tests/TryPanel.tsx SignInPeek. */
-  peekAppLogo: ['design'],
+   *  2026, owner: "should showcase the logo of the apps here as well"). sign-in-tests/TryPanel.tsx SignInPeek. Every line on the owner's pick, 11 Dec 2026 evening. */
+  peekAppLogo: ALL,
   /** Under Test sign-in's Platform, only the checks this policy's device health profiles make for that platform (11 Dec
    *  2026, owner: "based on platform the rest of the things should appear; check the device health profile and what
    *  things it provides under which platform"). A profile covers its `os` (v2) or the platforms its os- checks name.
-   *  sign-in-tests/try-cond-direct.tsx `platformRows`, testing/SignInFields.tsx DeviceRows. */
-  platformRows: ['design'],
+   *  sign-in-tests/try-cond-direct.tsx `platformRows`, testing/SignInFields.tsx DeviceRows. Every line on the owner's pick, 11 Dec 2026 evening. */
+  platformRows: ALL,
   /** Test sign-in's OS version is a dropdown of the chosen platform's versions, from the device health catalogue
    *  (11 Dec 2026, owner: "this can be a dropdown instead of an input box, so we can fetch the details of the OS
-   *  version from there"). device-health-v2.ts `min_os_version` versions; testing/SignInFields.tsx DetailRow. */
-  osVersionPick: ['design'],
+   *  version from there"). device-health-v2.ts `min_os_version` versions; testing/SignInFields.tsx DetailRow. Every line on the owner's pick, 11 Dec 2026 evening. */
+  osVersionPick: ALL,
   /** Trusted device signals are the dev team's two tables: seven agentless risk checks, and the 42-row agent
    *  fingerprint table (11 Dec 2026, owner: "change the whole list ... the new attributes everywhere, inner pages
-   *  of any agentless profile or the builder"). device-signals-v3.ts; fingerprint.ts CATALOGUE; store seed. */
-  signalsV3: ['design'],
+   *  of any agentless profile or the builder"). device-signals-v3.ts; fingerprint.ts CATALOGUE; store seed. Every line on the owner's pick, 11 Dec 2026 evening. */
+  signalsV3: ALL,
   /** Phase 1 Test sign-in drops the Trusted device "Registration only" note: no profile fills these fields in
-   *  Phase 1, and the two labels say the rest (11 Dec 2026, owner). sign-in-tests/try-cond-direct.tsx. */
-  phase1NoRegNote: ['design'],
+   *  Phase 1, and the two labels say the rest (11 Dec 2026, owner). sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 11 Dec 2026 evening. */
+  phase1NoRegNote: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

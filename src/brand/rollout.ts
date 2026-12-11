@@ -1671,6 +1671,15 @@ export const ROLLOUT = {
    *  took a name another dashboard already had. It is numbered now, as New and Duplicate number theirs.
    *  dashboard/model.ts `RENAME_FIX`. Design only until the owner checks.  Every line on the owner's pick, 11 Dec 2026. */
   dashboardRenameFix: ALL,
+  /** Test sign-in's Additional conditions in phases (11 Dec 2026, owner: "hide those behind phase 2… in the phase,
+   *  showcase the condition attribute by default, whatever we have inside that policy, so no more that dropdown"; on
+   *  From zones, From profiles and Corporate devices: "this 3 should be hidden in phase 1"; then "add all the other
+   *  options in phase one… don't remove those"). Phase 1, the Phase pick's default: no zone or device profile pulls;
+   *  every other option, Add attribute among them, stays.
+   *  sign-in-tests/try-cond-direct.tsx `phase`. Dev handoff gets Phase 1 only (owner: "in dev push the phase 1 only"). */
+  testCondPhase1: ['design', 'handoff'],
+  /** Phase 2 of the above: the Phase pick's Phase 2 brings the three pulls back. Design only. */
+  testCondPhase2: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

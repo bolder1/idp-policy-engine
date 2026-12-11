@@ -176,6 +176,8 @@ export interface TryPanelProps {
   onToggleWidth?: () => void
   /** The X: the panel shuts (the page's Escape does the same). */
   onClose: () => void
+  /** Test sign-in's Phase pick (board/test-phase.ts), for Additional conditions' Phase 1. Absent on other pages. */
+  condPhase?: 1 | 2
   /** Reset: the form back as a visit finds it. Absent while there is nothing to take away, and the press goes. */
   onReset?: () => void
   /* Who and what may be chosen. The page's: everybody, every application.
@@ -445,7 +447,7 @@ export function TryPanel(props: TryPanelProps) {
         {ON_DEMAND ? (
           <PanelSection id="where" title={TRY_COND_ALL ? 'Additional conditions' : 'Sign-in conditions'} icon={FORM_NOTE && TRY_COND_ALL ? SlidersHorizontal : MapPin} aside={TRY_COND_LOOKS && TRY_COND_ROWS ? SHOWCASE ? undefined : <CondLookPick value={condLook} onChange={setCondLook} /> : TRY_COND_ALL ? undefined : TRY_COND_PICK ? <FillFromRule rules={props.rules} onPatch={onPatch} /> : undefined}>
             {TRY_COND_LOOKS && TRY_COND_ROWS && condLook !== 'rows' ? (
-              <TryCondDirect key={condLook} look={condLook} rows={rows} rules={props.rules} form={form} onPatch={onPatch} />
+              <TryCondDirect key={condLook} look={condLook} rows={rows} rules={props.rules} form={form} onPatch={onPatch} phase={props.condPhase} />
             ) : TRY_COND_ROWS ? (
               /* Design only (`tryCondRows`): the If part's rows, no operator, several values each. */
               <TryCondRows rules={props.rules} form={form} onPatch={onPatch} />

@@ -118,6 +118,10 @@ const APART: boolean = shows('networkApart')
 const MULTI: boolean = shows('multiNetwork')
 /** Design only (rollout `sourcePicked`): From zones / From profiles say what is picked. */
 const SOURCE_PICKED: boolean = shows('sourcePicked')
+/** Test sign-in's Phase 1 (rollout `testCondPhase1`, Design and Dev handoff): no zone or profile pulls; every other option stays. */
+const COND_PHASE1: boolean = shows('testCondPhase1')
+/** Its Phase 2 (rollout `testCondPhase2`, Design only): the Phase pick's Phase 2 brings them back. */
+const COND_PHASE2: boolean = shows('testCondPhase2')
 
 /** A zone's icon, by what it holds: addresses only a network, countries only a globe, cities or states a pin, and
     addresses with places a building (an office has both). */
@@ -596,8 +600,11 @@ export function TryCondDirect({
   rows: read,
   rules,
   onPatch,
+  phase,
 }: {
   look: 'direct' | 'fill' | 'quick'
+  /** Test sign-in's Phase pick (board/test-phase.ts); absent elsewhere, where the form is as it was. */
+  phase?: 1 | 2
   form: SignInForm
   /** What this policy's rules check (rows-read.ts): which groups and device checks show. */
   rows: RowsRead
@@ -605,6 +612,9 @@ export function TryCondDirect({
   onPatch: (p: Partial<SignInForm>, field: FormField) => void
 }) {
   const { zones, fingerprints } = useBrand()
+  /* Phase 1: no From zones, From profiles or Corporate devices. A line without Phase 2 stays on Phase 1 whatever the pick says. */
+  const phase1 = COND_PHASE1 && phase !== undefined && !(COND_PHASE2 && phase === 2)
+  const pulls = !phase1
 
   /* What the rules check, and the library values they name (first in the fill pickers). */
   const checks = useMemo(() => {
@@ -1036,10 +1046,10 @@ export function TryCondDirect({
               step={step()}
               aside={head(
                 resetBtn('network', networkSet, resetNetwork),
-                quick && <SourcePick label="From zones" icon={Layers} items={[...ipItems, ...placeItems]} onSection={APART ? toggleZone : undefined} />,
+                quick && pulls && <SourcePick label="From zones" icon={Layers} items={[...ipItems, ...placeItems]} onSection={APART ? toggleZone : undefined} />,
               )}
             >
-              {look === 'fill' &&
+              {look === 'fill' && pulls &&
                 sourcePick('zone', 'Zone', zones, checks.z, (id) => {
                   const z = zones.find((x) => x.id === id)
                   const pick = z && zonePick(z)
@@ -1123,10 +1133,10 @@ export function TryCondDirect({
               tip="A device health profile checks the device itself at each sign-in: its OS version, whether it is rooted or jailbroken, its screen lock and the other checks the profile holds. A device that fails a check does not match the rule, and the next rule is tried. A profile covers one platform."
               aside={head(
                 resetBtn('device health', healthSet, resetHealth),
-                quick && <SourcePick label="From profiles" icon={MonitorSmartphone} items={healthItems} />,
+                quick && pulls && <SourcePick label="From profiles" icon={MonitorSmartphone} items={healthItems} />,
               )}
             >
-              {look === 'fill' && (
+              {look === 'fill' && pulls && (
                 <Row label="Device health profile">
                   {/* One profile: each covers one platform, and a sign-in is on one device. */}
                   <Picker
@@ -1190,7 +1200,7 @@ export function TryCondDirect({
               step={step()}
               aside={head(
                 resetBtn('trusted device', trustedSet, resetTrusted),
-                quick && <SourcePick label="From profiles" icon={Fingerprint} items={trustedItems} />,
+                quick && pulls && <SourcePick label="From profiles" icon={Fingerprint} items={trustedItems} />,
               )}
               tip="A device is trusted once the person registers it. At each sign-in its signals, such as device type, OS, browser and IP (and hardware with the Device Agent), are compared with the registered device. What changed adds up by each signal's priority, and the score decides whether the sign-in goes through or is challenged."
             >
@@ -1200,7 +1210,7 @@ export function TryCondDirect({
                 State whether the device is registered to this person and how many they have. A profile fills these as one of its
                 registered devices would.
               </Note>
-              {look === 'fill' &&
+              {look === 'fill' && pulls &&
                 sourcePick('trusted', 'Trusted device profile', trustedList, checks.kinds.trusted, () =>
                   write({ device: withDevice({ ...deviceFacts, registeredToPerson: true, registeredCount: 1 }) }, 'device'),
                 )}

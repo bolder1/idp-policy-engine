@@ -14,6 +14,7 @@ import { usePanelLook, type PanelLook } from './test-panel-look'
 import { useBasicForm, type FormRan } from './use-basic-form'
 import { RunVariants } from './RunVariants'
 import { TestPhasePick } from './test-phase-pick'
+import { useTestPhase } from './test-phase'
 import { personPick } from '../sign-in-tests/sign-in-card'
 import { useBrand } from '../../store'
 import './check-on-board.css'
@@ -81,6 +82,8 @@ export interface BoardCheckProps {
 export function BoardCheck({ saved, draft, kept, onClose, onPhase }: BoardCheckProps) {
   const reduced = useReducedMotion() === true
   const form = useBasicForm(saved, draft, kept, reduced)
+  /* The Phase pick, for Additional conditions' Phase 1 (rollout `testCondPhase1`). */
+  const [testPhase] = useTestPhase()
   /* A test run as a group: the run's Who line names the group, not the member it signs in as. */
   const { users, groups } = useBrand()
   const asGroupId = personPick(form.props.identities[0] ?? '', users).asGroup
@@ -299,6 +302,7 @@ export function BoardCheck({ saved, draft, kept, onClose, onPhase }: BoardCheckP
           {...form.props}
           rules={draft.rules}
           barExtra={<TestPhasePick />}
+          condPhase={testPhase}
           appsFixed={TEST_GRAPHITE ? (draft.isSystem ? 'all' : draft.appIds.length > 0 ? draft.appIds : undefined) : undefined}
           onRun={runFromForm}
           onClose={onClose}

@@ -157,8 +157,8 @@ describe('content and links', () => {
 })
 
 describe('rollout and the page', () => {
-  it('ships to every line (11 Dec), and is off where no line is signed in, as in this test run', () => {
-    expect(ROLLOUT.appLauncher).toEqual(['design', 'handoff', 'tester'])
+  it('ships to Design only, and is off where no line is signed in, as in this test run', () => {
+    expect(ROLLOUT.appLauncher).toEqual(['design'])
     expect(APP_LAUNCHER).toBe(false)
     expect(userAppsSrc).toContain('return APP_LAUNCHER ? <LauncherApps /> : <ClassicApps />')
   })

@@ -631,8 +631,8 @@ export const ROLLOUT = {
   darkSweep: ['design'],
   /** The proposed User Dashboard (26 Nov, owner's demo for his manager; spec 2026-11-26-user-dashboard-design.md): a
    *  Today / Proposed switch on the end-user site, Apps + My account, Travel notice, and the admin's Requests. */
-  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push.  Every line on the owner's pick, 11 Dec 2026: Dev handoff and Tester always get Proposed, with no switch (user-dash/version.ts USER_DASH_FIXED). */
-  userDashboard: ALL,
+  /* Proposed only since 1 Dec 2026: drawn while the Console switch says Proposed (console/proposed-only.ts). Back to Design only in the owner's 9 Dec review of the day's push. Sent to every line on 11 Dec and taken back the same day (owner: "just the change we did for sign-in methods, the rest hide … this is for the proposed part, nothing related to today's dashboard"); Sign-in methods is today's Setup 2FA, whose changes ride their own entries. */
+  userDashboard: ['design'],
   /** The live console's admin pages the prototype lacked, copied for parity and working on seed data (26 Nov, owner:
    *  "in design role only try to replicate all the pages that we have in our current product first for admin").
    *  The rail items open them (src/brand/admin/), and the rail follows the live tree: Custom Providers as one item,
@@ -670,8 +670,8 @@ export const ROLLOUT = {
    *  and provide good cards and lists based on need, with strong content and useful functions"; plan agreed the same
    *  day; user-launcher.ts, screens/app-launcher.tsx). Cards and rows carry the description, when you last opened the
    *  app, a New mark and the sign-in type; a star, and a menu with Open, favourites, Copy link, Details and Hide.
-   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Back to Design only in the owner's 9 Dec review of the day's push.  Every line on the owner's pick, 11 Dec 2026. */
-  appLauncher: ALL,
+   *  Sections: Featured, Favourites, Recently used, All apps (sorted), Hidden apps. Back to Design only in the owner's 9 Dec review of the day's push. Sent to every line on 11 Dec and taken back the same day with userDashboard. */
+  appLauncher: ['design'],
   /** Decide by device risk (risk-ladder.ts; 27 Nov, owner: "remove the high, medium, low … low score allow, high score
    *  deny, the medium band is a grey zone"). The device profile condition loses its risk pick and reads "Device profile is
    *  X"; an Allow whose If names a profile gets "Device risk" in Then, set up in the rule panel itself (28 Nov: "remove the

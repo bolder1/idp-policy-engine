@@ -21,8 +21,8 @@ describe('the User Dashboard switch', () => {
     expect(nav[1].screen).toEqual({ name: 'account', page: 'overview' })
   })
 
-  it('rollout is every line, fixed on Proposed where there is no Console switch (11 Dec)', () => {
-    expect(ROLLOUT.userDashboard).toEqual(['design', 'handoff', 'tester'])
+  it('rollout is design only', () => {
+    expect(ROLLOUT.userDashboard).toEqual(['design'])
   })
 
   it('reads the pick safely', () => {

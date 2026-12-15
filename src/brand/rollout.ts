@@ -1554,8 +1554,8 @@ export const ROLLOUT = {
    *  application, groups first and users on demand, with Depends and its reason by default and an optional conditions
    *  bar (network zone, device, sign-in time). All applications is the Coverage matrix, a cell opening By application.
    *  Replaces the full edition's Coverage view on this line only. screens/FlipAccess.tsx, flip-access.ts. Design only
-   *  until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026. */
-  flipAccess: ALL,
+   *  until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026; back to Design only the same day (owner: "remove this from the dev and tester role… only for design as of now"). */
+  flipAccess: ['design'],
   /** 7 Dec 2026, owner ("organise the buttons … distinguish the difference between the filters and the other
    *  buttons"): the All policies bar in three groups, left to right. View (Table · Access, in words), then Find (search,
    *  Status, More filters, and Columns as an icon button on the table), then the page's actions on the right: Sign-in
@@ -1594,8 +1594,8 @@ export const ROLLOUT = {
    *  the application and a first rule for the group filled in, and a Note saying they came from the cell; a `+` on an
    *  application that already has its one policy says why the group is uncovered there and opens that policy. Also a
    *  Rows switch (Groups as rows · Applications as rows) in place of the corner Flip, sticky heads kept opaque when lit, a worded legend. The Covered applications filter was tried and removed (owner: "no use"). screens/access-cell.ts,
-   *  access-cell-peek.tsx, Coverage.tsx, coverage.css `.bacp`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026. */
-  accessCells: ALL,
+   *  access-cell-peek.tsx, Coverage.tsx, coverage.css `.bacp`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026; back to Design only the same day (owner: "remove this from the dev and tester role… only for design as of now"). */
+  accessCells: ['design'],
   /** Device health values, said where they are read (8 Dec, owner: "when i hover I can see the list of compliance
    *  checks and all but not their values", then "add a greater then before the select so its easy to read"). The
    *  card peek of a device profile condition gives each check its value ("Windows · ≥ Windows 10", "Device integrity ·

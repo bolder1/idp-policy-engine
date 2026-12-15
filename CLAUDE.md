@@ -14,6 +14,12 @@ This repo is the IdP Policy Engine prototype: the Policies section of the miniOr
 - Never copy `src/` from an old worktree branch. They are archive backups, and `main` supersedes them.
 - Commit or push only when the owner asks. Both remotes are public: `docs/memory/`, `docs/research/`, `docs/artifacts/` and `tools/rigs/walkthroughs/` are local only (gitignored) — never force-add them, and never copy tenant identifiers or internal research into a tracked file (see `docs/HANDOFF.md`, Git).
 
+## Two links: preview and live (15 Dec 2026)
+
+- **Preview** (https://idp-policy-preview.vercel.app) is what localhost runs. After work lands in this checkout, run `npm run preview:vercel` (`tools/rigs/preview/deploy.mjs`): it builds this checkout, uncommitted work included, and deploys it with the Vercel CLI. No GitHub, no confirmation needed. `/version.json` there names the commit it was built from.
+- **Live** (https://idp-policy-engine-zrhl.vercel.app) follows GitHub `main`. It moves only on the owner's "push": list what is on localhost but not live, one row per change, and he picks what goes and to which lines in one question. Then push, update the artifact, and redeploy the preview.
+- The preview project has no GitHub link. Never connect one: a push to `main` would then overwrite the preview.
+
 ## Design only until the owner checks
 
 - The sign-in's line decides what shows: Design, Dev handoff or Tester (`src/brand/lines.ts`). `src/brand/rollout.ts` maps each change to the lines that see it.

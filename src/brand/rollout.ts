@@ -252,6 +252,22 @@ export const ROLLOUT = {
    *  here"): Setup guide, Contact us and Set up provider leave the person's Setup 2FA page and sit on the admin's
    *  Authentication methods rows instead. user-config.tsx `MethodLinks`, AuthMethods.tsx. */
   methodLinksAdmin: ['design'],
+  /** A method that cannot send says so at its card's foot (15 Dec 2026, owner: "this can be moved to the footer for each
+   *  card, as we did for the policy builder"): "No SMS transactions left…" leaves the text column for one red line
+   *  across the card's foot, with its mark. AuthMethods.tsx `MethodCard`, auth-methods.css `.bm8__nobalfoot`. */
+  noBalanceFoot: ['design'],
+  /** A scratch policy opens on its default, already Deny (15 Dec 2026, owner: "remove the Allow to Deny switch, and by
+   *  default the rule can be Deny", then "no need to add a rule by default; make the global policy card expanded and
+   *  the right-side form open"): no turn of the default and no note about one (default-flip.ts), and "Nothing else
+   *  matched" open with its form. BoardBuilder.tsx. */
+  scratchStartsDeny: ['design'],
+  /** The method card in a family's panel, rebuilt to take more (15 Dec 2026, owner: "redo the card design as needed… make
+   *  things scalable; if needed increase the popup's width"): the name, its line and the switch on top; a foot strip with
+   *  the links on the left and the actions on the right; the panel 640 wide. AuthMethods.tsx `MethodCard`. */
+  methodCardV2: ['design'],
+  /** Grid Pattern's switch after its two dropdowns (15 Dec 2026, owner: "move it at the end, so first two dropdowns then
+   *  this toggle, in the form"): size, OTP length, then Grid pattern clickable. mfa-settings.ts. */
+  gridClickLast: ['design'],
   /** 9 Dec 2026, owner: "the test sign-in button can be like the add condition [button], and add condition can be a simple
    *  button". The builder bar's Test sign-in wears the blue-to-orange ring with a turn and a sheen on hover; Test
    *  sign-in's Add conditions is the plain secondary button. screens/board/BoardBar.tsx, board.css `.bbtop__try.is-ring`. */

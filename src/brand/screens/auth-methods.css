@@ -1148,6 +1148,11 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 /* The testers' sheet, 28 Nov 2026. A method that is on with its pool empty says so on its card in the slider, under its
    line, in the colour the row's "No SMS transactions left" chip wears. */
 .bm8__nobal { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-negative-fg); }
+/* At the card's foot instead (rollout `noBalanceFoot`): one red line across the card, its mark first, as the builder's
+   rule cards say what is wrong (rule-gaps.css `.bb__gapline`). */
+.bm8__card.has-foot { flex-wrap: wrap; row-gap: var(--space-2); }
+.bm8__card > .bm8__nobalfoot { flex: 1 0 100%; display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-negative-fg); }
+.bm8__card > .bm8__nobalfoot svg { flex: none; }
 /* The person's side of the same fact: quiet, and in their words. One line on the page's fixed-height rows. */
 .bmu__cantsend { font-size: var(--fs-sm); color: var(--text-secondary); }
 .bm8__list--oneline .bmu__cantsend { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1278,3 +1283,22 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 /* A row on the page's one-line list that carries links (rollout `userMethodGuides`, Design only) grows to fit them
    instead of clipping at 84px (owner, 14 Dec 2026, Phone call: "this one is broken"). */
 .bm8__list--oneline > .bm8__card:has(.bmu__links) { height: auto; min-height: 84px; padding-block: var(--space-4); }
+
+/* The panel's method card, head and foot (rollout `methodCardV2`, Design only). The head: the tile, the name with its
+   line, and the switch at the top right, level with the name. The foot, under a hairline: the links on the left, the
+   method's actions on the right; it goes when it holds nothing. The balance line and an open setup span the card. */
+.bm8__card--method.is-v2 {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start;
+  column-gap: var(--space-4); row-gap: var(--space-3);
+}
+.bm8__card--method.is-v2 > .bm8__right { align-self: start; }
+.bm8__card--method.is-v2 > .bm8__mfoot,
+.bm8__card--method.is-v2 > .bm8__nobalfoot,
+.bm8__card--method.is-v2 > .bm8__msetup { grid-column: 1 / -1; min-width: 0; }
+.bm8__card--method.is-v2 > .bm8__mfoot {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3); border-top: var(--bw-thin) solid var(--border-subtle);
+}
+.bm8__card--method.is-v2 > .bm8__mfoot:not(:has(a, button)) { display: none; }
+.bm8__card--method.is-v2 > .bm8__mfoot .bmu__links { margin-top: 0; }
+.bm8__card--method.is-v2 > .bm8__mfoot .bm8__ctlrow { margin-left: auto; }

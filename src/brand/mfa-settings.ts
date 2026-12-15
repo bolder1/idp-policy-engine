@@ -35,8 +35,16 @@ import { shows } from './rollout'
 
 /** Grid Pattern in the live console's words and order, Clickable included (rollout.ts gridConsoleFields). */
 const GRID_CONSOLE: boolean = shows('gridConsoleFields')
+/** Design only (rollout `gridClickLast`): the two dropdowns first, then the clickable switch. */
+const GRID_CLICK_LAST: boolean = shows('gridClickLast')
 /** The console's line under Grid size and OTP length: changing them does not touch existing setups. */
 const GRID_KEEPS = 'For users who have already configured this, the configuration will not be updated.'
+
+/** Grid Pattern's settings with the clickable switch moved after the dropdowns, where `gridClickLast` is on. */
+function clickLast<T extends { id: string }>(list: T[]): T[] {
+  if (!GRID_CLICK_LAST) return list
+  return [...list.filter((s) => s.id !== 'grid-click'), ...list.filter((s) => s.id === 'grid-click')]
+}
 
 /** Where an option lives today, so the migration is legible on the screen. */
 export type SettingSource = 'prod' | 'advanced' | '2fa' | 'new'
@@ -371,7 +379,7 @@ export const FAMILIES: MfaFamily[] = [
        where the product ships five, no clickable option at all, and a pattern
        length starting at 3 where the product starts at 4. */
     settings: GRID_CONSOLE
-      ? [
+      ? clickLast([
           {
             id: 'grid-size',
             label: 'Grid pattern size',
@@ -411,7 +419,7 @@ export const FAMILIES: MfaFamily[] = [
             source: 'advanced',
             field: { kind: 'number', value: 4, min: 4, max: 8, unit: 'tiles', options: [4, 5, 6, 7, 8] },
           },
-        ]
+        ])
       : [
       {
         id: 'grid-size',

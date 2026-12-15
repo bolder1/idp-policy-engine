@@ -7,6 +7,7 @@ import {
   BellRing,
   Check,
   ChevronRight,
+  CircleAlert,
   Compass,
   CreditCard,
   Fingerprint,
@@ -299,6 +300,10 @@ const KBA_VERIFY_KEY = settingKey('family', 'Security Questions', 'kba-verify')
 const SEARCH_BY_NAME: boolean = shows('searchByName')
 /** A method card's worded actions under its description, the switch alone at its end (rollout.ts methodActionsBelow). */
 const ACTIONS_BELOW: boolean = shows('methodActionsBelow')
+/** Design only (rollout `noBalanceFoot`): a method that cannot send says so in one red line at its card's foot. */
+const NOBAL_FOOT: boolean = shows('noBalanceFoot')
+/** Design only (rollout `methodCardV2`): the panel's method card as head and foot, and the panel 640 wide. */
+const METHOD_CARD_V2: boolean = shows('methodCardV2')
 /** No "Was in …" beside a setting's name (rollout.ts noSettingWas). */
 const NO_WAS: boolean = shows('noSettingWas')
 
@@ -1939,7 +1944,7 @@ function CategoryDrawer({
          same). It was 680, sized for the old setup modal; the owner asked for
          a narrower panel (16 Sep 2026), and the setup form is one stacked
          column that reflows. */
-      width={560}
+      width={METHOD_CARD_V2 ? 640 : 560}
       title={pageSetup ? `${pageSetup.name} ${card ? 'setup' : 'configuration'}` : (single?.name ?? family?.channel ?? '')}
       /* One header, not two.
 
@@ -2434,8 +2439,57 @@ function MethodCard({
     <MethodControls m={m} isDefault={isDefault} onToggle={onToggle} onSetup={onSetup} onMakeDefault={onMakeDefault} setupOpen={!!setup} part="actions" />
   ) : null
 
+  /* Head and foot (rollout `methodCardV2`), in a family's panel only: the page's list rows keep their one line. */
+  if (METHOD_CARD_V2 && Tag === 'div') {
+    const props = { m, isDefault, onToggle, onSetup, onMakeDefault, setupOpen: !!setup }
+    return (
+      <div className={`bm8__card bm8__card--method is-v2 ${blocked ? 'is-off' : ''}${setup ? ' is-setup' : ''}`}>
+        <span className="bm8__tile bm8__tile--logo" aria-hidden>
+          <MethodIcon name={m.name} size={36} />
+        </span>
+        <div className="bm8__info">
+          <span className="bm8__name">
+            {m.name}
+            {m.summary && <TipDot text={m.description} label={`About ${m.name}`} />}
+            {m.alsoRecovery && <i className="bm8__badge bm8__badge--use">Recovery</i>}
+            {m.tier === 'Phishing-resistant' && (
+              <i className="bm8__badge">
+                <ShieldCheck size={11} strokeWidth={2.2} aria-hidden />
+                Phishing-resistant
+              </i>
+            )}
+            {isDefault && (
+              <i className="bm8__badge bm8__badge--default">
+                <Star size={11} strokeWidth={2.2} aria-hidden />
+                Default
+              </i>
+            )}
+          </span>
+          <span className="bm8__blurb">{m.summary ?? m.description}</span>
+          {standing && !NOBAL_FOOT && <span className="bm8__nobal">{standing}</span>}
+        </div>
+        <div className="bm8__right">
+          <MethodControls {...props} part="toggle" />
+        </div>
+        {/* The foot: where to read and what to set up on the left, what to do to this method on the right. Gone when
+            it holds nothing (auth-methods.css). */}
+        <div className="bm8__mfoot">
+          <MethodLinks m={m} side="admin" />
+          <MethodControls {...props} part="buttons" />
+        </div>
+        {standing && NOBAL_FOOT && (
+          <p className="bm8__nobalfoot">
+            <CircleAlert size={14} strokeWidth={2.2} aria-hidden />
+            {standing}
+          </p>
+        )}
+        {setup && <div className="bm8__msetup">{setup}</div>}
+      </div>
+    )
+  }
+
   return (
-    <Tag className={`bm8__card bm8__card--method ${blocked ? 'is-off' : ''}${setup ? ' is-setup' : ''}`}>
+    <Tag className={`bm8__card bm8__card--method ${blocked ? 'is-off' : ''}${setup ? ' is-setup' : ''}${standing && NOBAL_FOOT ? ' has-foot' : ''}`}>
       <span className="bm8__tile bm8__tile--logo" aria-hidden>
         <MethodIcon name={m.name} size={36} />
       </span>
@@ -2468,7 +2522,7 @@ function MethodCard({
           )}
         </span>
         <span className="bm8__blurb">{m.summary ?? m.description}</span>
-        {standing && <span className="bm8__nobal">{standing}</span>}
+        {standing && !NOBAL_FOOT && <span className="bm8__nobal">{standing}</span>}
         {/* The method's live links, the admin's (rollout `methodLinksAdmin`). */}
         <MethodLinks m={m} side="admin" />
         {actions}
@@ -2483,6 +2537,13 @@ function MethodCard({
           controls
         )}
       </div>
+      {/* The card's foot, as the builder's rule cards say what is wrong (rollout `noBalanceFoot`). */}
+      {standing && NOBAL_FOOT && (
+        <p className="bm8__nobalfoot">
+          <CircleAlert size={14} strokeWidth={2.2} aria-hidden />
+          {standing}
+        </p>
+      )}
       {setup}
     </Tag>
   )
@@ -2510,7 +2571,7 @@ function MethodControls({
 }: {
   /** `actions`: the token inventory button only, for under a card's description; `switch`: everything else; `all`: both
       in one row, as every list row has them (methodActionsBelow). */
-  part?: 'all' | 'actions' | 'switch'
+  part?: 'all' | 'actions' | 'switch' | 'toggle' | 'buttons'
   m: AuthMethod
   isDefault: boolean
   onToggle: (id: string, on: boolean) => void
@@ -2563,9 +2624,11 @@ function MethodControls({
      invites the click it then refuses. */
   /* Only the token inventory moves under the description; Make default, Edit and Configure keep the place they have on
      every other row (owner, 11 Dec: "not both, only one; mark as default can be same place like other"). */
-  const words = part !== 'actions'
-  const tokens = part !== 'switch'
-  const rest = part !== 'actions'
+  /* methodCardV2 splits the row in two: `toggle` is the switch alone, `buttons` everything else. */
+  const words = part === 'all' || part === 'switch' || part === 'buttons'
+  const tokens = part === 'all' || part === 'actions' || part === 'buttons'
+  const gear = part === 'all' || part === 'switch' || part === 'buttons'
+  const rest = part === 'all' || part === 'switch' || part === 'toggle'
   if (part === 'actions' && !(m.configured && !m.locked && tokenLabel)) return null
   return (
     <div className={part === 'actions' ? 'bm8__acts' : 'bm8__ctlrow'}>
@@ -2597,7 +2660,7 @@ function MethodControls({
           every row in the drawer read as four things to do before any method
           would work; the gear is the same glyph the rows on the page use for
           settings, and its name is on its tooltip. */}
-      {rest && m.configured && !m.locked && setupCardFor(m.id) && !setupOpen && (
+      {gear && m.configured && !m.locked && setupCardFor(m.id) && !setupOpen && (
         <IconButton icon={Settings} size="sm" tone="ghost" label={`Set up ${m.name}`} onClick={() => onSetup(m)} />
       )}
 

@@ -115,6 +115,8 @@ const TEST_FLAG_BLUE: boolean = shows('testFlagBlue')
 const TEST_IN_START: boolean = shows('testInStart')
 /** Rollout `runGlow`: the run's softer reading band (check-on-board.css); its gradient ring was removed 15 Dec 2026. */
 const RUN_GLOW: boolean = shows('runGlow')
+/** Design only (rollout `scratchStartsDeny`): a scratch policy opens on its first rule, the default already Deny. */
+const SCRATCH_DENY: boolean = shows('scratchStartsDeny')
 /* The v1 test panel's roomier width on Design (owner 7 Dec 2026), tied to its three-section look. */
 const CHECK_PANEL_ROOMY: boolean = shows('checkPanelLook')
 
@@ -2216,6 +2218,22 @@ export function BoardBuilder({
        you a selected card and no panel. */
     select(ruleAt(rule.id))
   }
+
+  /* A scratch policy opens on its default (rollout `scratchStartsDeny`; owner, 15 Dec 2026: "no need to add a rule by
+     default; make the global policy card expanded and the right-side form open"): "Nothing else matched" is Deny from
+     the start, its card open and its form in the panel. The Deny is where the policy starts, not an edit, so it is no
+     step for Undo. Once a visit. */
+  const seeded = useRef(false)
+  useEffect(() => {
+    if (!SCRATCH_DENY || seeded.current || !scratch || liveView || describing || post) return
+    if (draft.rules.length > 0 || draft.isSystem) return
+    seeded.current = true
+    if (!canUndo(hist) && draft.fallback?.decision !== 'deny')
+      setHist(historyOf({ ...draft, fallback: { ...(draft.fallback ?? fallbackRule()), decision: 'deny' } }))
+    openOnly('fallback')
+    select({ kind: 'fallback' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scratch, draft.rules.length])
 
   /* No selection fix-up. The selection names the rule, so moving the rule
      moves the selection with it — this used to re-point the index at the

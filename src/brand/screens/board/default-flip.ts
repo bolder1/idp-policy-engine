@@ -20,7 +20,8 @@ import { shows } from '../../rollout'
    entry as the rule it follows, so one Undo takes both back.
    -------------------------------------------------------------------------- */
 
-export const DEFAULT_FLIPS: boolean = shows('defaultFlips')
+/* Off where a scratch policy starts on Deny (rollout `scratchStartsDeny`): the default no longer turns by itself. */
+export const DEFAULT_FLIPS: boolean = shows('defaultFlips') && !shows('scratchStartsDeny')
 
 export type DefaultFlip = 'to-deny' | 'to-allow'
 

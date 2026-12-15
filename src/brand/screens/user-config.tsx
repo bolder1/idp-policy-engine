@@ -91,6 +91,8 @@ const GRID_NOTE: boolean = shows('gridNote')
 /** Design only (rollout `userMethodGuides`): each card's live links (Setup guide, Contact us) on the card itself, and
     the store buttons wearing the platform's own mark. method-guides.ts. */
 const METHOD_GUIDES: boolean = shows('userMethodGuides')
+/** Design only (rollout `methodLinksAdmin`): the links are the admin's, so they leave the person's page for the admin's. */
+const LINKS_ADMIN: boolean = shows('methodLinksAdmin')
 const STORE_MARK = { Android: 'android', iOS: 'ios', Windows: 'windows' } as const
 const PASSKEY_ICON: Record<string, LucideIcon> = {
   'Fingerprint recognition': Fingerprint,
@@ -694,14 +696,16 @@ function CodeBoxes({ value, label, onChange }: { value: string; label: string; o
   )
 }
 
-/** A method's live links (Setup guide, Contact us), on the person's card or row; nothing when the live page gives none
-    or while `userMethodGuides` is off for the line. */
-export function MethodLinks({ m }: { m: Pick<AuthMethod, 'id' | 'name'> }) {
+/** A method's live links (Setup guide, Contact us, Set up provider); nothing when the live page gives none. On the
+    person's card or row while `userMethodGuides` is on and `methodLinksAdmin` is off; on the admin's rows once
+    `methodLinksAdmin` is on. */
+export function MethodLinks({ m, side = 'user' }: { m: Pick<AuthMethod, 'id' | 'name'>; side?: 'user' | 'admin' }) {
   const { showToast } = useBrand()
-  const links = METHOD_GUIDES ? methodLinks(m.id) : []
+  const on = side === 'admin' ? LINKS_ADMIN : METHOD_GUIDES && !LINKS_ADMIN
+  const links = on ? methodLinks(m.id) : []
   /* The live page's "Setup your own SMS / Email / WhatsApp provider" (Design only, with the guides): their pages are not
      built yet, so a toast says so. */
-  const providers = METHOD_GUIDES ? methodProviders(m.id) : []
+  const providers = on ? methodProviders(m.id) : []
   if (links.length === 0 && providers.length === 0) return null
   return (
     <span className="bmu__links">

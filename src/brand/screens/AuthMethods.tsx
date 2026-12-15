@@ -1636,6 +1636,8 @@ function FamilyListRow({
         {cantSend && <span className="bmu__cantsend">{cantSend}</span>}
         {/* A person's family of one: its method's live links, as on the cards in a family's panel. */}
         {isUser && me && <MethodLinks m={me.m} />}
+        {/* An admin's family of one: its method's links on the row (rollout `methodLinksAdmin`). */}
+        {!isUser && (single ?? solo) && <MethodLinks m={(single ?? solo)!} side="admin" />}
       </span>
 
       <span className="bm8__right">
@@ -2467,6 +2469,8 @@ function MethodCard({
         </span>
         <span className="bm8__blurb">{m.summary ?? m.description}</span>
         {standing && <span className="bm8__nobal">{standing}</span>}
+        {/* The method's live links, the admin's (rollout `methodLinksAdmin`). */}
+        <MethodLinks m={m} side="admin" />
         {actions}
       </div>
 

@@ -248,6 +248,10 @@ export const ROLLOUT = {
    *  Setup 2FA page, and the app-store buttons wearing the platform's own mark (14 Dec 2026). method-guides.ts,
    *  user-config.tsx. Every line on the owner's pick, 15 Dec 2026. */
   userMethodGuides: ALL,
+  /** Those links are the admin's (15 Dec 2026, owner: "all this are for admin side, so move to admin side and remove from
+   *  here"): Setup guide, Contact us and Set up provider leave the person's Setup 2FA page and sit on the admin's
+   *  Authentication methods rows instead. user-config.tsx `MethodLinks`, AuthMethods.tsx. */
+  methodLinksAdmin: ['design'],
   /** 9 Dec 2026, owner: "the test sign-in button can be like the add condition [button], and add condition can be a simple
    *  button". The builder bar's Test sign-in wears the blue-to-orange ring with a turn and a sheen on hover; Test
    *  sign-in's Add conditions is the plain secondary button. screens/board/BoardBar.tsx, board.css `.bbtop__try.is-ring`. */

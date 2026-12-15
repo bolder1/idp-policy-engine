@@ -234,6 +234,11 @@ export const ROLLOUT = {
   runMissGrey: ALL,
   /** Icons on the check lists, shown or hidden by one switch (14 Dec 2026, owner: "give me a toggle that helps me to hide and show the icons from the list"). Only the check lists in the profile form and the create wizard, with their category filter and rail (owner, same day: "No need to hide this icons, only the list inside form and while creation"); the profiles list, risk signals and the board's peek keep theirs. attr-icons.ts, page-bar.tsx `IconSwitch`. Every line on the owner's pick, 15 Dec 2026. */
   attrIconSwitch: ALL,
+  /** No icons on the check lists (15 Dec 2026, owner: "they are planning to go with no icons… hide the tab from all
+   *  three roles… by default make it with no icon"). The Icons switch is not drawn, and the check lists in the device
+   *  health and trusted device pages and the create wizard draw no icons, whatever an earlier visit stored.
+   *  attr-icons.ts `ATTR_ICONS_OFF`. Every line on the owner's word, 15 Dec 2026. */
+  attrIconsOff: ALL,
   /** Grid pattern clickable as one card with a switch inside, an open note under it, and the tip on its label
    *  (14 Dec 2026, owner: "toggle inside of this card and a note for this setting, an open note, and a tooltip with
    *  explanation"). setting-field.tsx `asToggle` (a plain switch, owner 14 Dec), mfa-settings.ts `openNote`. Every line on the owner's pick, 15 Dec 2026. */

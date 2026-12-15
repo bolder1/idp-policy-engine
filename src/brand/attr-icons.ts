@@ -19,7 +19,10 @@ import { shows } from './rollout'
    the icons always show, whatever an earlier visit stored.
    -------------------------------------------------------------------------- */
 
-export const ATTR_ICON_SWITCH: boolean = shows('attrIconSwitch')
+/** No icons, and no switch (owner, 15 Dec 2026: "go with no icons", on every line). */
+export const ATTR_ICONS_OFF: boolean = shows('attrIconsOff')
+
+export const ATTR_ICON_SWITCH: boolean = shows('attrIconSwitch') && !ATTR_ICONS_OFF
 
 export const ATTR_ICONS_KEY = 'idp.attrIcons'
 
@@ -39,7 +42,10 @@ function readAttrIcons(): AttrIcons {
   }
 }
 
-let current: AttrIcons = ATTR_ICON_SWITCH ? readAttrIcons() : 'show'
+/** What a viewer sees before any choice, and on a line with no switch. */
+const FIXED: AttrIcons = ATTR_ICONS_OFF ? 'hide' : 'show'
+
+let current: AttrIcons = ATTR_ICON_SWITCH ? readAttrIcons() : FIXED
 const listeners = new Set<() => void>()
 
 export function applyAttrIcons(next: AttrIcons): void {
@@ -64,7 +70,7 @@ export function useAttrIcons(): [AttrIcons, (v: AttrIcons) => void] {
   const v = useSyncExternalStore(
     subscribe,
     () => current,
-    () => 'show' as AttrIcons,
+    () => (ATTR_ICON_SWITCH ? 'show' : FIXED),
   )
   return [v, applyAttrIcons]
 }

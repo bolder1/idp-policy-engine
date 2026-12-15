@@ -7,6 +7,7 @@ import './checked-first.css'
 
 /** The note at the body's size and colour, not a helper line's (rollout.ts noteReadable). */
 const READABLE: boolean = shows('noteReadable')
+const ON_RULE: boolean = shows('checkedFirstOnRule')
 
 /* What a zone or device profile does before the rule, as a note under the condition that names it (rollout
    `checkedFirst`).
@@ -77,5 +78,24 @@ export function CheckedFirstNote({ c }: { c: { typeId: string; key?: string; val
       <Info className="cfn__mark" size={READABLE ? 16 : 14} strokeWidth={2} aria-hidden />
       <span>{check.brief}</span>
     </div>
+  )
+}
+
+/** One line on the rule card for all its conditions: what runs before it, each named once. The full sentences are on
+    hover. Nothing when no condition has a setting of its own, and nothing for time to fix, which changes what matches
+    rather than running first. */
+export function CheckedFirstOnRule({ conditions }: { conditions: Parameters<typeof checkedFirst>[0][] }) {
+  const { zones, fingerprints } = useBrand()
+  if (!ON_RULE) return null
+  const checks = conditions
+    .map((c) => checkedFirst(c, { zones, fingerprints }))
+    .filter((k): k is FirstCheck => !!k && !k.quiet && k.title !== 'Time to fix')
+  if (checks.length === 0) return null
+  const says = [...new Set(checks.map((k) => (k.title === 'Zone blacklist' ? 'blacklisted IPs and locations are denied' : 'MFA or deny by device risk')))]
+  return (
+    <p className="cfn-rule" title={[...new Set(checks.map((k) => k.brief))].join(' ')}>
+      <Info size={13} strokeWidth={2} aria-hidden />
+      <span>Before this rule: {says.join(', ')}</span>
+    </p>
   )
 }

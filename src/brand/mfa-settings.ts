@@ -122,6 +122,9 @@ export interface MfaSetting {
   help?: string
   /** A caution the console states under the field at all times (Grid Pattern's "will not be updated"). */
   note?: string
+  /** A kit Note under the field, open (no fold): the setting's explanation, stated rather than hovered
+      (gridClickToggle, Design only). */
+  openNote?: { title: string; body: string }
   source?: SettingSource
   field: MfaField
   /* Settings that only exist because of what this one is set to, keyed by the
@@ -381,6 +384,14 @@ export const FAMILIES: MfaFamily[] = [
             id: 'grid-click',
             label: 'Grid pattern clickable',
             help: 'Enabled, users click tiles on the grid to enter their pattern. Disabled, the grid is a reference only and users type the values.',
+            /* One card with a switch, and this note open under it (owner, 14 Dec 2026: "toggle inside of this card and a
+               note for this setting, an open note, and a tooltip with explanation"). Design only. */
+            openNote: shows('gridClickToggle')
+              ? {
+                  title: 'How users enter the pattern',
+                  body: 'On, users click the tiles of their pattern on the grid. Off, the grid is shown as a reference and users type the values from it.',
+                }
+              : undefined,
             source: 'advanced',
             field: {
               kind: 'choice',

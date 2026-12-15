@@ -1394,3 +1394,38 @@
 .bcr-slider .sit-sum__val + .sit-sum__val { border-top: var(--bw-thin) solid var(--border-subtle); }
 .bcr-slider .sit-sum__val svg { flex: none; color: var(--text-muted); }
 .bcr-slider .sit-sum__val span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- The run flows down the chain (rollout `runVeinFlow`, Design only) ----------------------------------------------
+   Owner, 14 Dec 2026: "that animated part should flow through the vein… from that top bar to the whole line, then the
+   next rectangle… it should feel like the animations are connected, and when we go back… it will just gray out".
+   Made subtle the same day ("they don't want the gradient border… make the animation subtle as we used to have"):
+   no ring on the head pill, and no orange or glow on the line. Each line the walk takes fills top to bottom in its
+   graphite grey with a soft slate light drifting down it, into the card being read, which wears the run's ring
+   (`runGlow`, above). Reduced motion: no drift. */
+.bcr.is-vein.is-play .bb__link.is-taken::before {
+  /* Subtle (owner, 14 Dec 2026: no gradient border after Run, "make the animation subtle"): the line keeps its
+     own width and no glow; a soft slate light drifts down it, and the head pill keeps its plain border. */
+  background: linear-gradient(to bottom, var(--border-strong), var(--accent-soft-border), var(--border-strong)) 0 0 / 100% var(--bbr-link);
+  animation: bcr-link-fill 520ms var(--ease-standard) both, bcr-vein-flow 2.4s linear infinite;
+}
+@keyframes bcr-vein-flow { to { background-position: 0 var(--bbr-link); } }
+@media (prefers-reduced-motion: reduce) {
+  .bcr.is-vein.is-play .bb__link.is-taken::before { animation: none; }
+}
+
+/* --- A rule that did not match goes grey but for what did not match (rollout `runMissGrey`, Design only) -------------
+   Owner, 14 Dec 2026: "gray out these whole not-matched cards… only the [part that is not matching] can be showcased
+   with colors". On an open card that missed (or that the test could not tell), every piece of the body beside the path
+   to the failing pill goes grey, the Then included; the failing pill ("Maya Iyer isn't in the audience") and an amber
+   "can't tell" keep their colour. The head's Not matched pill goes grey with it, since the row says it. A folded card
+   keeps its head pill: it is the only place that card says why. */
+.bcr.is-miss-grey .bb__card:is(.is-r-miss, .is-r-unknown).is-open .bb__cardbody:not(:has(.bcr__mk:is([data-bcr-mark='fail'], [data-bcr-mark='unknown']))),
+.bcr.is-miss-grey .bb__card:is(.is-r-miss, .is-r-unknown).is-open :is(.bb__cardbody, .bb__cardbody *):has(.bcr__mk:is([data-bcr-mark='fail'], [data-bcr-mark='unknown'])) > :not(:has(.bcr__mk:is([data-bcr-mark='fail'], [data-bcr-mark='unknown']))):not(.bcr__mk:is([data-bcr-mark='fail'], [data-bcr-mark='unknown'])),
+.bcr.is-miss-grey .bb__card:is(.is-r-miss, .is-r-unknown).is-open > .bb__cardhead .bcr__nr.is-miss {
+  /* The fade rides in the filter: the head pill is a motion element, and Motion writes its own inline opacity. */
+  filter: grayscale(1) opacity(0.55);
+  transition: filter 200ms var(--ease-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcr.is-miss-grey .bb__card .bb__cardbody * { transition: none; }
+}

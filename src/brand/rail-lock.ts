@@ -24,7 +24,7 @@ export const DESIGN_RAIL_LOCK: boolean = shows('designRailLock')
 const DESIGN_ONLY: readonly BrandScreen['name'][] = ['admin', 'risk-signals', 'hooks']
 
 /** Unlocked again when one is needed: a screen's name ('risk-signals'), or an admin page's id ('branding'). */
-export const DESIGN_OPEN: readonly string[] = []
+export const DESIGN_OPEN: readonly string[] = shows('devicesLive') ? ['trusted-devices', 'mfa-agents', 'mdm', 'reports'] : []
 
 /* Locked on every line, whatever the line (rollout.ts `lockSignInMessages`; owner, 2 Dec 2026: "not needed as of now"). */
 export const LOCK_SIGN_IN_MESSAGES: boolean = shows('lockSignInMessages')

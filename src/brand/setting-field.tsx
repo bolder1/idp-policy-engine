@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, Check, ChevronDown, ChevronRight, Keyboard, MousePointerClick, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Info, Keyboard, MousePointerClick, Trash2 } from 'lucide-react'
 
 import { Button, TipDot, Toggle } from './kit'
 import { fieldValue, type MfaSetting } from './mfa-settings'
@@ -8,6 +8,8 @@ import type { MfaValue } from './mfa-join'
 
 /* Search (Ctrl+K) finds a row by its data-setting key; only the lines that see the Proposed console carry it. */
 const SEARCH_TARGETS: boolean = shows('consoleProposed')
+/* A two-option card choice as ONE card with a switch inside (owner, 14 Dec 2026, Grid pattern clickable). Design only. */
+const TOGGLE_CARD: boolean = shows('gridClickToggle')
 
 /* -----------------------------------------------------------------------------
    One settings row, and the three controls it can carry.
@@ -107,7 +109,10 @@ export function SettingField({
 
   /* A switch and a door stay beside their label; everything you pick a value
      from stacks under it. See the module note. */
-  const inline = f.kind === 'toggle' || f.kind === 'link'
+  /* An on/off choice (Enabled / Disabled) drawn as the plain switch every toggle setting has (owner, 14 Dec 2026:
+     "treat this section like we did for other toggles"): the first option is on. Design only (`gridClickToggle`). */
+  const asToggle = f.kind === 'choice' && !!f.cards && TOGGLE_CARD && f.options.length === 2
+  const inline = f.kind === 'toggle' || f.kind === 'link' || asToggle
 
   const control = (
     <span className="bsf__ctl">
@@ -128,7 +133,9 @@ export function SettingField({
         />
       )}
       {f.kind === 'choice' &&
-        (f.cards ? (
+        (asToggle ? (
+          <Toggle checked={String(value) === f.options[0]} onChange={(next) => onChange(next ? f.options[0] : f.options[1])} label={setting.label} size="sm" />
+        ) : f.cards ? (
           <ChoiceCards options={f.options} cards={f.cards} value={String(value)} label={setting.label} onChange={onChange} />
         ) : f.options.length <= 3 ? (
           <Segmented
@@ -205,6 +212,18 @@ export function SettingField({
         <p className="bsf__warn">
           <AlertTriangle size={12} strokeWidth={2} aria-hidden />
           {warn}
+        </p>
+      )}
+
+      {/* The setting's explanation, open under the card (gridClickToggle). */}
+      {setting.openNote && (
+        /* Attached under its switch in the same strip shape as the field cautions, so it reads as part of the
+           setting (owner, 14 Dec 2026: the boxed note "feels like not a part of" the toggle). */
+        <p className="bsf__warn bsf__warn--info">
+          <Info size={12} strokeWidth={2} aria-hidden />
+          <span>
+            <strong>{setting.openNote.title}.</strong> {setting.openNote.body}
+          </span>
         </p>
       )}
 

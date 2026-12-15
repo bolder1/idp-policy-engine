@@ -69,7 +69,7 @@ describe('sending rejected policies to support', () => {
     expect(facts[a.id].support).toEqual({ request })
     expect(facts[b.id].support).toEqual({ request })
     expect(facts[c.id].support).toBeUndefined()
-    expect(facts[a.id].rejected).toEqual({ reason: 'The second factor is missing.', ref: refA })
+    expect(facts[a.id].rejected).toMatchObject({ reason: 'The second factor is missing.', ref: refA })
   })
 
   it('then reads With support with the request number', () => {

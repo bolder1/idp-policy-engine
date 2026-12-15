@@ -110,6 +110,13 @@ function WhoSaid({ text }: { text: string }) {
 /* Graphite (`TEST_GRAPHITE`): a row's mark lands on a spring; the sign-in's value slides in beside it. */
 const MARK_SPRING = { type: 'spring', stiffness: 500, damping: 32 } as const
 
+/* Design only (rollout `runVeinFlow`; owner, 14 Dec 2026): Test mode's turning ring flows from the head down each line
+   the walk takes into the card being read; grey once landed. check-on-board.css `.bcr.is-vein`. */
+const VEIN_FLOW: boolean = shows('runVeinFlow')
+/* Design only (rollout `runMissGrey`; owner, 14 Dec 2026): a rule that did not match goes grey but for what did not
+   match. check-on-board.css `.bcr.is-miss-grey`. */
+const MISS_GREY: boolean = shows('runMissGrey')
+
 /** Design only (rollout `runInTestFlag`): the run's line goes to the Test mode tag; the head is the sign-in, static. */
 const RUN_IN_FLAG: boolean = shows('runInTestFlag')
 
@@ -640,7 +647,7 @@ export function BoardCheckRun({ plan, walked, runKey, reduced, skipped, pinned, 
       {RUN_IN_FLAG && <RunLineOut key={runKey} line={headLine} />}
       <motion.div
         ref={host}
-        className={`bcr is-graphite${play ? ' is-play' : ''}${landedNow ? ' is-landed' : ''}`}
+        className={`bcr is-graphite${play ? ' is-play' : ''}${landedNow ? ' is-landed' : ''}${VEIN_FLOW ? ' is-vein' : ''}${MISS_GREY ? ' is-miss-grey' : ''}`}
         initial={false}
         animate={{ opacity: 1 }}
         exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}

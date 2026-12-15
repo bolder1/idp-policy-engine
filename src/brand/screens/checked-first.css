@@ -48,3 +48,7 @@
 .cfn__setting .cfn__setvalue { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary); }
 .cfn__setting .cfn__setvalue svg { flex: none; color: var(--fb-info-fg); }
 .cfn__setting .cfn__setline { margin: var(--space-1) 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); }
+
+/* The same fact on the rule card (rollout `checkedFirstOnRule`), a line under the rule's name. */
+.cfn-rule { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--text-secondary); }
+.cfn-rule svg { flex: none; color: var(--fb-info-fg); }

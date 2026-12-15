@@ -74,7 +74,17 @@ export const BUILT: readonly AdminPageId[] = [
   'settings',
 ]
 
+/** The device pages open on every line the Devices revamp is on, though the other admin pages stay Design only
+ *  (rollout `devicesLive`; owner, 15 Dec 2026, picked the revamp for Dev handoff and Tester): All Devices, MFA Agents,
+ *  MDM Configuration and Reports, the pages rail-lock.ts `DESIGN_OPEN` unlocks on Design. */
+export const DEVICE_PAGES: readonly AdminPageId[] = shows('devicesLive') ? ['trusted-devices', 'mfa-agents', 'mdm', 'reports'] : []
+
+/** Whether this admin page opens on the line open now. */
+export function adminPageOn(page: string | undefined): boolean {
+  return ADMIN_PAGES || (page !== undefined && (DEVICE_PAGES as readonly string[]).includes(page))
+}
+
 /** The screen a rail row opens for this page, or none while the page is not built or not on this line. */
 export function adminScreen(page: AdminPageId): { name: 'admin'; page: AdminPageId } | undefined {
-  return ADMIN_PAGES && BUILT.includes(page) ? { name: 'admin', page } : undefined
+  return adminPageOn(page) && BUILT.includes(page) ? { name: 'admin', page } : undefined
 }

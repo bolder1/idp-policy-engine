@@ -20,6 +20,11 @@ import { TemplatesPage } from './templates-page'
 import { RulesPage } from './rules-page'
 import { WorkflowsPage } from './workflows-page'
 import { TrustedDevicesPage } from './trusted-devices-page'
+import { AllDevicesLive, MfaAgentsLive } from './devices-live'
+import { shows } from '../rollout'
+
+/* Devices as the live console reads on 14 Dec 2026 (rollout `devicesLive`, Design only). */
+const DEVICES_LIVE = shows('devicesLive')
 import { MdmPage } from './mdm-page'
 import { SettingsPage } from './settings-page'
 import './admin.css'
@@ -47,7 +52,7 @@ export function AdminPage({ page }: { page: AdminPageId }) {
     case 'approvals':
       return <ApprovalsPage />
     case 'mfa-agents':
-      return <MfaAgentsPage />
+      return DEVICES_LIVE ? <MfaAgentsLive /> : <MfaAgentsPage />
     case 'manage-cards':
       return <ManageCardsPage />
     case 'progressive-profiling':
@@ -73,7 +78,7 @@ export function AdminPage({ page }: { page: AdminPageId }) {
     case 'workflows':
       return <WorkflowsPage />
     case 'trusted-devices':
-      return <TrustedDevicesPage />
+      return DEVICES_LIVE ? <AllDevicesLive /> : <TrustedDevicesPage />
     case 'mdm':
       return <MdmPage />
     case 'settings':

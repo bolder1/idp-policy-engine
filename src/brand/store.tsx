@@ -171,6 +171,9 @@ export type BrandScreen =
          Policies tab. A navigation inside the board that drops it falls back
          to Policies. */
       from?: { appId: string }
+      /* Opens in draft mode rather than the view: Edit policy's popup on an application's page, where editing is what
+         was picked (app-edit-choice.tsx, rollout `appEditChoice`). */
+      edit?: boolean
     }
   /* The tenant's Sign-in tests (Policy testing V4, §3): the tester, the saved
      sign-ins, people and runs for every policy at once. A policy's board keeps

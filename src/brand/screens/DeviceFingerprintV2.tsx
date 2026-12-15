@@ -70,7 +70,7 @@ import { UsedByPanel } from './used-by'
 import { ConfirmDelete } from './confirm-delete'
 import { pageForRow, usePagedList } from './paged-list'
 import { LibraryRows, ViewSwitch, type LibRow } from './library-view'
-import { PageBar, WidthSwitch } from './page-bar'
+import { IconSwitch, PageBar, WidthSwitch } from './page-bar'
 import { compactClass, usePageWidth } from '../page-width'
 import { PageHead } from '../Shell'
 import { libRowHeight, useLibView } from './library-view-state'
@@ -1225,6 +1225,7 @@ function ProfilePage({
           <TipDot label="Profile type" text={modeFixedTip(draft)} />
           <ChangeState unsaved={dirty} />
         </div>
+        <IconSwitch />
       </header>
 
       {/* Two tabs, or none, and the type decides which. A health profile is a

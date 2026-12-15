@@ -28,6 +28,8 @@ import {
 import { footerEdge } from '../footer-edge'
 import { useShows } from './board/builder-version'
 import { shows } from '../rollout'
+import { useAttrIconsShown } from '../attr-icons'
+import { IconSwitch } from './page-bar'
 import { CharCount } from '../CharCount'
 import { RemediationForm } from './device-profile-remediation'
 import { HealthV2Checks, OsPick, SavedRows } from './device-health-v2-checks'
@@ -591,6 +593,7 @@ export function DeviceProfileWizard({
 
       <header className="bfp2__head bdpw__head">
         <h1>New device profile</h1>
+        <IconSwitch />
       </header>
 
       <Steps
@@ -862,6 +865,7 @@ export function InlineRow({
   onWeight: (id: string, w: number) => void
 }) {
   const descId = useId()
+  const icons = useAttrIconsShown()
   /* "Windows" beside the release, as on the page — see `checkName`. */
   const name = checkName(attr, config)
   /* Only for a ticked row. An unticked one's value is not going in. */
@@ -885,7 +889,7 @@ export function InlineRow({
       <span className="bx-tick" aria-hidden>
         <Check size={11} strokeWidth={3.2} />
       </span>
-      {mark ?? <CheckMark attr={attr} />}
+      {icons && (mark ?? <CheckMark attr={attr} />)}
       <span className="bfp2__pickname">
         <span className="bfp2__pickword" title={name}>
           {name}

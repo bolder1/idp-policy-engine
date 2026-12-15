@@ -215,6 +215,39 @@ export const ROLLOUT = {
    *  time": the card being read wears a turning blue-and-orange ring, passed card to card, gone once the run lands; the run's beats are spaced 2.2× (was 1.5×). check-on-board.css, BoardCheckRun.tsx. */
   /* Every line on the owner's pick, 10 Dec 2026. */
   runGlow: ALL,
+  /** The run flows down the chain (14 Dec 2026, owner: "that animated part should flow through the vein… from that top
+   *  bar to the whole line, then the next rectangle… it should feel like the animations are connected"): while the run
+   *  plays, each line the walk takes fills top to bottom, a soft slate light drifting down it into the card being read;
+   *  landed or cleared, the lines go grey. Made subtle the same day ("they don't want the gradient border"): no ring on
+   *  the head pill, no orange or glow on the line.
+   *  check-on-board.css `.bcr.is-vein`, BoardCheckRun.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  runVeinFlow: ALL,
+  /** A rule that did not match goes grey but for what did not match (14 Dec 2026, owner: "gray out these whole
+   *  not-matched cards… only the [part that is not matching] can be showcased with colors"): its rows, chips and Then
+   *  in grey; the failing row's pill (or the one the test can't tell) keeps its colour. check-on-board.css
+   *  `.bcr.is-miss-grey`, BoardCheckRun.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  runMissGrey: ALL,
+  /** Icons on the check lists, shown or hidden by one switch (14 Dec 2026, owner: "give me a toggle that helps me to hide and show the icons from the list"). Only the check lists in the profile form and the create wizard, with their category filter and rail (owner, same day: "No need to hide this icons, only the list inside form and while creation"); the profiles list, risk signals and the board's peek keep theirs. attr-icons.ts, page-bar.tsx `IconSwitch`. Every line on the owner's pick, 15 Dec 2026. */
+  attrIconSwitch: ALL,
+  /** Grid pattern clickable as one card with a switch inside, an open note under it, and the tip on its label
+   *  (14 Dec 2026, owner: "toggle inside of this card and a note for this setting, an open note, and a tooltip with
+   *  explanation"). setting-field.tsx `asToggle` (a plain switch, owner 14 Dec), mfa-settings.ts `openNote`. Every line on the owner's pick, 15 Dec 2026. */
+  gridClickToggle: ALL,
+  /** One Download menu in place of a page's bare PDF and CSV icons, each file named, with coloured format icons and
+   *  the agent installer in the same menu (owner, 14 Dec 2026). admin/download-menu.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  downloadMenu: ALL,
+  /** An application's Policies tab: one Edit policy button and a popup of every way to change the policy, each card
+   *  saying what it does, picked then confirmed (14 Dec 2026, owner: "add an Edit policy button. When clicked, it should
+   *  first open a popup with complete information for each option"). app-edit-choice.tsx, app-policy-view.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  appEditChoice: ALL,
+  /** Opened from an application's page, the builder keeps the application fixed: the start pill is locked (14 Dec 2026,
+   *  owner: "while creating or doing anything from app flow … we can lock the top part. So user come for something and we
+   *  have focus on those parts only. For other things we have a dedicated policy part"). BoardBuilder.tsx, Board.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  appFlowLock: ALL,
+  /** The person's sign-in methods: each card's live links (Setup guide, Contact us) shown on the card, read from the live
+   *  Setup 2FA page, and the app-store buttons wearing the platform's own mark (14 Dec 2026). method-guides.ts,
+   *  user-config.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  userMethodGuides: ALL,
   /** 9 Dec 2026, owner: "the test sign-in button can be like the add condition [button], and add condition can be a simple
    *  button". The builder bar's Test sign-in wears the blue-to-orange ring with a turn and a sheen on hover; Test
    *  sign-in's Add conditions is the plain secondary button. screens/board/BoardBar.tsx, board.css `.bbtop__try.is-ring`. */
@@ -1707,6 +1740,24 @@ export const ROLLOUT = {
   /** Phase 1 Test sign-in drops the Trusted device "Registration only" note: no profile fills these fields in
    *  Phase 1, and the two labels say the rest (11 Dec 2026, owner). sign-in-tests/try-cond-direct.tsx. Every line on the owner's pick, 11 Dec 2026 evening. */
   phase1NoRegNote: ALL,
+  /** Devices, unlocked in the Design rail and copied from the live console as it reads on 14 Dec 2026 (owner, 14 Dec:
+   *  "just unlock the part … derive inner page as well"), then revamped the same day (team notes and owner: "they want
+   *  device-based things", "Trusted devices, now we cannot call it"). Trusted Devices becomes All Devices with three
+   *  tabs, Devices (agent), Browsers (agentless) and Mobile; each list shows OS, user identifier and device ID, the rest
+   *  under Columns (Okta's model). A device's own page (Hardware, Software, Network, Location) keeps the console's
+   *  design. User audit and Agent audit move to Reports as two cards, opened filtered from a device's menu. MFA Agents
+   *  takes the live columns, Device details and Event details. Reports is unlocked in the rail with them
+   *  (rail-lock.ts `DESIGN_OPEN`). admin/devices-live.tsx, admin/devices-live-seed.ts, admin/devices-live.css,
+   *  admin/reports-page.tsx. Design only. Every line on the owner's pick, 15 Dec 2026. */
+  devicesLive: ALL,
+  /** Send to support's list folds each rejected policy's reason away: one row open at a time, opened by Show reason
+   *  beside Move to review (owner, 14 Dec 2026: "make this accordion … give a option to show reason and on click open
+   *  the reason"). migrate/support-tracker.tsx SupportPreviewList. Design only. Every line on the owner's pick, 15 Dec 2026. */
+  supportReasonFold: ALL,
+  /** A rule card says what is checked before it (a zone's blacklist, a Trusted device step-up), so it is read on the
+   *  canvas without opening the rule (12 Dec 2026, owner: "Show it on rules"). checked-first-mark.tsx
+   *  `CheckedFirstOnRule`. Every line on the owner's pick, 15 Dec 2026. */
+  checkedFirstOnRule: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

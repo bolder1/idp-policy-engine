@@ -22,7 +22,8 @@ import { FaceStack, type FaceItem } from '../../faces'
 import { Badge, Callout, RowMenu, Toggle } from '../../kit'
 import { shows } from '../../rollout'
 import { ruleMenu } from './rule-menu'
-import { cardJoin, cardLetter, leafCount, topJoin } from '../../predicate'
+import { cardJoin, cardLetter, leafCount, leaves, topJoin } from '../../predicate'
+import { CheckedFirstOnRule } from '../checked-first-mark'
 import { hasWho, normaliseWho, whoSummary } from '../../rule-who'
 import type { NameLookup } from '../predicate-prose'
 import type { RuleState } from '../rule-form'
@@ -562,6 +563,7 @@ export function RuleCard({
           {/* Check access v3: what the sign-in made of the rule, on a line of its own under the name (owner, 20 Oct
               2026, evening: "What if the rules get bigger? … put it under it"); nothing before the run reaches it. */}
           {run?.word}
+          {!run && !route && rule.enabled && <CheckedFirstOnRule conditions={leaves(rule.when)} />}
           {source && (
             <p className="bb__card__from" title={`From your text: “${source}”`}>
               From your text: “{source}”

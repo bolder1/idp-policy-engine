@@ -73,3 +73,11 @@ tools/rigs/walkthroughs/
 
 # Local workflow scripts (they can carry internal briefs; both remotes are public).
 .wf-*.js
+
+# Makers' own product pictures for the device page, local only: they are the makers' copyright and both remotes
+# are public (src/brand/admin/device-photos.ts falls back to the free Commons pictures in public/devices).
+public/devices/official/
+
+# Local agent team (owner): never in git, both remotes are public.
+.claude/agents/
+.claude/agent-rules/

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { ATTR_ICON_SWITCH, useAttrIcons, type AttrIcons } from '../attr-icons'
 import { usePageWidth, type PageWidth } from '../page-width'
 import { SHOWCASE } from '../showcase'
 
@@ -96,6 +97,27 @@ export function WidthSwitch() {
         Width
       </span>
       <FilterTabs label="Page width" value={width} options={WIDTHS} onChange={setWidth} />
+    </div>
+  )
+}
+
+/* Icons on the check lists, shown or hidden — see `attr-icons.ts`. The width
+   switch's shape: a word, then the console's two-way segments. Design only;
+   on the other lines it is not drawn and the icons stay. */
+const ICON_OPTIONS: { value: AttrIcons; label: string }[] = [
+  { value: 'show', label: 'Show' },
+  { value: 'hide', label: 'Hide' },
+]
+
+export function IconSwitch() {
+  const [icons, setIcons] = useAttrIcons()
+  if (!ATTR_ICON_SWITCH) return null
+  return (
+    <div className="bwidth bicons">
+      <span className="bwidth__label" aria-hidden>
+        Icons
+      </span>
+      <FilterTabs label="Icons on lists" value={icons} options={ICON_OPTIONS} onChange={setIcons} />
     </div>
   )
 }

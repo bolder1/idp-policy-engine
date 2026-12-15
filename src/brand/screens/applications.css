@@ -1200,3 +1200,19 @@ button.apol__gdstrip:hover { background: var(--int-ghost-bg-hover); }
 
 /* Rollout `pickerPopup`: the slider's caption, as the popup's first line. */
 .bapp__popcap { margin: 0 0 var(--space-5); font-size: var(--fs-sm); color: var(--text-secondary); }
+
+/* --- Edit policy popup (app-edit-choice.tsx, rollout `appEditChoice`, Design only) --------------------------------
+   The question over the cards, and under each card's line the applications it reaches: a label, then a chip per
+   application with its logo and name. */
+.baec .bfork__policy b { font-weight: var(--fw-semibold); color: var(--text-primary); }
+.baec .bfork__way { align-items: start; }
+.baec .bfork__waytext strong { display: inline-flex; align-items: center; gap: var(--space-3); }
+.baec__reach { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.baec__reachlabel { font-size: var(--fs-sm); color: var(--text-secondary); margin-right: var(--space-1); }
+.baec__chip {
+  display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%;
+  padding: 2px var(--space-3) 2px var(--space-2); border: var(--bw-thin) solid var(--border-subtle); border-radius: var(--radius-pill);
+  background: var(--surface-raised); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-primary);
+}
+.baec__chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.baec__more { font-size: var(--fs-sm); color: var(--text-secondary); }

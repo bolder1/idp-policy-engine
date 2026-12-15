@@ -160,7 +160,7 @@ export function LiveBuilder({
                            new row and arrives with the tint. */
                         <div key={`${f.attr?.id ?? f.label}|${f.value}`} className="bdlv__fact">
                           <dt>
-                            {f.attr && <CheckMark attr={f.attr} />}
+                            {f.attr && <CheckMark attr={f.attr} keep />}
                             <span>{f.label}</span>
                           </dt>
                           <dd>{f.pill ? <Badge tone="neutral">{f.value}</Badge> : f.value}</dd>

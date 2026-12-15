@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { DownloadMenu } from './download-menu'
+import { shows } from '../rollout'
 import {
   CircleCheck,
   Clock,
@@ -23,6 +25,9 @@ import { FormRow, FormSlider } from './FormSlider'
 import { useDelete } from './list-actions'
 import { agentAudits, trustedDevices, userAudits, type DeviceAudit, type TrustedDevice } from './seed3-ops'
 import './admin-ops.css'
+
+/** One Download menu in place of the bare PDF and CSV icons (rollout `downloadMenu`, Design only). */
+const DOWNLOAD_MENU: boolean = shows('downloadMenu')
 
 /* -----------------------------------------------------------------------------
    Devices > Trusted devices (the live "Device Management", read 26 Nov 2026, A §4).
@@ -74,12 +79,21 @@ export function TrustedDevicesPage() {
       {extra}
     </>
   )
-  const exports = (what: string) => (
-    <>
-      <IconButton icon={FileText} label="Download PDF" onClick={() => download(`${what} PDF`)} />
-      <IconButton icon={FileSpreadsheet} label="Download CSV" onClick={() => download(`${what} CSV`)} />
-    </>
-  )
+  const exports = (what: string) =>
+    DOWNLOAD_MENU ? (
+      <DownloadMenu
+        assets={[
+          { id: 'PDF', label: `${what} as PDF`, hint: 'The rows shown, ready to print', kind: 'pdf' },
+          { id: 'CSV', label: `${what} as CSV`, hint: 'Every column, for a spreadsheet', kind: 'csv' },
+        ]}
+        onDownload={(id) => download(`${what} ${id}`)}
+      />
+    ) : (
+      <>
+        <IconButton icon={FileText} label="Download PDF" onClick={() => download(`${what} PDF`)} />
+        <IconButton icon={FileSpreadsheet} label="Download CSV" onClick={() => download(`${what} CSV`)} />
+      </>
+    )
 
   if (tab === 'devices') return <DevicesTab head={pageHead} exports={exports('Devices')} onAgent={() => download('MFA agent installer')} />
   return (
@@ -160,7 +174,7 @@ function DevicesTab({ head, exports, onAgent }: { head: (extra?: ReactNode) => R
 }
 
 /** A stat tile. With `onPress` it filters the list, and its selection is the blue one, never orange. */
-function Tile({ icon: Icon, label, value, on, onPress }: { icon: LucideIcon; label: string; value: number; on?: boolean; onPress?: () => void }) {
+export function Tile({ icon: Icon, label, value, on, onPress }: { icon: LucideIcon; label: string; value: number; on?: boolean; onPress?: () => void }) {
   const body = (
     <>
       <span className="badm-ops__tileicon" aria-hidden>
@@ -207,7 +221,18 @@ function parseDevices(text: string): Parsed {
   return { rows, skipped }
 }
 
-function UploadDevices({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (added: number, skipped: number) => void }) {
+export function UploadDevices({
+  open,
+  onClose,
+  onDone,
+  add = (r) => trustedDevices.add(r),
+}: {
+  open: boolean
+  onClose: () => void
+  onDone: (added: number, skipped: number) => void
+  /** Where an uploaded row goes: the 26 Nov list, or Devices as the live console reads (devices-live.tsx). */
+  add?: (row: Omit<TrustedDevice, 'id'>) => void
+}) {
   const [file, setFile] = useState<File | null>(null)
   const [parsed, setParsed] = useState<Parsed | null>(null)
   const [tried, setTried] = useState(false)
@@ -242,7 +267,7 @@ function UploadDevices({ open, onClose, onDone }: { open: boolean; onClose: () =
       setTried(true)
       return false
     }
-    parsed.rows.forEach((r) => trustedDevices.add(r))
+    parsed.rows.forEach(add)
     onDone(parsed.rows.length, parsed.skipped)
     return true
   }

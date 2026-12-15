@@ -2,7 +2,7 @@ import type { Features } from './edition'
 import type { BrandScreen } from './store'
 import { CHECKS_WITHHELD, TESTER, TESTER_WITHHELD } from './tester'
 import { shows } from './rollout'
-import { ADMIN_PAGES } from './admin/pages'
+import { ADMIN_PAGES, adminPageOn } from './admin/pages'
 import { EMAIL_ON_THEN } from './policy-email'
 import { proposedOnly } from './console/proposed-only'
 
@@ -42,7 +42,9 @@ export function screenOffered(screen: Pick<BrandScreen, 'name'> | undefined, fea
   /* The copied admin pages are Design only (admin/pages.ts), but for Settings, open on every line where
      `settingsEveryLine` says so (the top bar's gear, Shell.tsx `SETTINGS_SCREEN`). */
   const settingsOnly = SETTINGS_EVERY_LINE && screen?.name === 'admin' && (screen as { page?: string }).page === 'settings'
-  if (!ADMIN_PAGES && !settingsOnly && (screen?.name === 'admin' || screen?.name === 'console-settings')) return false
+  /* The device pages open wherever the Devices revamp is (admin/pages.ts `DEVICE_PAGES`). */
+  const devicePage = screen?.name === 'admin' && adminPageOn((screen as { page?: string }).page)
+  if (!ADMIN_PAGES && !settingsOnly && !devicePage && (screen?.name === 'admin' || screen?.name === 'console-settings')) return false
   if (!APPEARANCE_PAGE && screen?.name === 'settings') return false
   if (!ORGANISATION_PAGES && screen && ORGANISATION_SCREENS.includes(screen.name)) return false
   /* Email templates under Policies are Design only (rollout `emailOnThen`). */

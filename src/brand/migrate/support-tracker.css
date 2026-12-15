@@ -31,3 +31,32 @@
   .bst-list .bst-list__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who act' 'why why'; padding: var(--space-4); }
   .bst-list .bst-list__logo { display: none; }
 }
+
+/* Folded list (rollout `supportReasonFold`, Design only): a small table in the dialog, only it scrolls. Head row sticky;
+   each line is chevron, logo, name, date and Move to review on one track; the reason opens under the name. */
+.bst-fold { --bst-cols: 20px 28px minmax(0, 1fr) 112px; flex: 0 1 auto; min-height: 120px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.bst-fold:focus-visible { outline: var(--bw-thin) solid var(--focus-ring); outline-offset: 2px; }
+.bst-fold__head { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: var(--bst-cols) 136px; column-gap: var(--space-3); padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border-subtle); background: var(--surface-sunken); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); }
+.bst-fold__head > :first-child { grid-column: 1 / 4; padding-left: calc(20px + 28px + 2 * var(--space-3)); }
+.bst-fold__list { margin: 0; padding: 0; list-style: none; }
+.bst-fold__row { display: grid; grid-template-columns: minmax(0, 1fr) 136px; grid-template-areas: 'line act' 'why why'; align-items: center; border-top: 1px solid var(--border-subtle); }
+.bst-fold__row:first-child { border-top: 0; }
+.bst-fold__row.is-open { background: var(--surface-sunken); }
+.bst-fold__line { grid-area: line; display: grid; grid-template-columns: var(--bst-cols); align-items: center; column-gap: var(--space-3); min-height: 48px; padding: var(--space-2) 0 var(--space-2) var(--space-5); border: 0; background: none; font: inherit; color: var(--text-primary); text-align: left; cursor: pointer; }
+.bst-fold__row:not(.is-open):hover { background: var(--surface-sunken); }
+.bst-fold__line:focus-visible { outline: var(--bw-thin) solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-md); }
+.bst-fold__chev { display: inline-flex; color: var(--text-secondary); }
+.bst-fold__logo { display: inline-grid; place-items: center; width: 28px; height: 28px; color: var(--text-secondary); }
+.bst-fold__name { font-size: var(--fs-md); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bst-fold__date { font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; }
+.bst-fold__act { grid-area: act; display: flex; justify-content: flex-end; padding-right: var(--space-4); }
+.bst-fold__why { grid-area: why; overflow: hidden; }
+.bst-fold__why p { margin: 0; padding: 0 var(--space-5) var(--space-4) calc(var(--space-5) + 20px + 28px + 2 * var(--space-3)); font-size: var(--fs-md); line-height: 1.55; color: var(--text-primary); }
+.bst-fold__whyhead { display: block; margin-bottom: var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-secondary); }
+
+/* Only the list scrolls (owner, 14 Dec 2026: "this part has no individual scroll; only the list of rejected policy can
+   have its own scroll"). The dialog's body stops scrolling and becomes a column: the sentence and the message keep
+   their height, and the list takes what is left of the dialog's 88vh and scrolls inside it. */
+.bx-modal__body:has(> .bst-ask--fold) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.bst-ask--fold { flex: 1 1 auto; min-height: 0; }
+.bst-ask--fold > :not(.bst-fold) { flex: none; }

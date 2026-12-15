@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, animate, useReducedMotion, Reorder, useDragControls } from 'motion/react'
 import { TEMPLATES_IN_RAIL, TEMPLATES_MANAGED } from './template-phase'
-import { ADMIN_PAGES, adminScreen } from './admin/pages'
+import { ADMIN_PAGES, adminScreen, DEVICE_PAGES } from './admin/pages'
 import { EMAIL_ON_THEN } from './policy-email'
 import { MIGRATION_FIRST } from './migrate/phase'
 import { MoveJobPill } from './migrate/move-job-pill'
@@ -252,9 +252,10 @@ const NAV: { section?: string; items: NavItem[] }[] = [
         icon: MonitorSmartphone,
         badge: 'New',
         children: [
-          { label: 'Trusted Devices', screen: adminScreen('trusted-devices') },
+          /* Renamed with its revamp into Devices, Browsers and Mobile (rollout `devicesLive`, Design only, 14 Dec 2026). */
+          { label: shows('devicesLive') ? 'All Devices' : 'Trusted Devices', screen: adminScreen('trusted-devices') },
           { label: 'MFA Agents', screen: adminScreen('mfa-agents') },
-          ...(ADMIN_PAGES ? [{ label: 'MDM Configuration', screen: adminScreen('mdm') }] : []),
+          ...(ADMIN_PAGES || DEVICE_PAGES.includes('mdm') ? [{ label: 'MDM Configuration', screen: adminScreen('mdm') }] : []),
         ],
       },
     ],

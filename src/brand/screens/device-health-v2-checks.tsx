@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useAttrIconsShown } from '../attr-icons'
 import { Apple, BadgeCheck, Bug, Check, CornerDownRight, Fingerprint, KeyRound, Laptop, Lock, Monitor, MonitorSmartphone, PackageCheck, ScanFace, ShieldOff, Smartphone, type LucideIcon } from 'lucide-react'
 import { BrandMark, type Brand } from '../logos/BrandMark'
 import { Picker } from '../picker'
@@ -115,6 +116,8 @@ function CheckTile({ attr, os }: { attr: HealthAttr; os: HealthOs }) {
   /* Face ID is a face on an iPhone. */
   const Ico =
     os === 'ios' && attr.dbName === 'require_biometrics_enrolled' ? ScanFace : look.family === 'os' ? OS_DEVICE[os] : look.icon
+  /* The Icons switch (attr-icons.ts, Design only). */
+  if (!useAttrIconsShown()) return null
   return (
     <span className={`dh3__tile is-${look.family}`} aria-hidden>
       {look.family === 'os' && !OS_IN_PICKER ? <BrandMark brand={OS_BRAND[os]} size={16} /> : <Ico size={16} strokeWidth={1.8} />}

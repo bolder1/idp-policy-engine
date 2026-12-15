@@ -67,6 +67,9 @@ import {
 import type { StandRow } from './app-standing'
 import { AppsPeek } from './apps-peek'
 import { SharedPolicyFork } from './shared-policy-fork'
+import { AppEditChoice } from './app-edit-choice'
+/* Edit policy as one button and a popup of the ways (app-edit-choice.tsx). Design only. */
+const APP_EDIT_CHOICE: boolean = shows('appEditChoice')
 import { StatusScopeDialog } from './status-scope-dialog'
 import { STATUS_WORD, storedVersions } from './board/read-as-text'
 import { useSimpleDraft, useViewEdit } from './board/draft-model'
@@ -1255,6 +1258,8 @@ export function AppPolicyView({
      an option"), the pair of Edit for this app. The popup it opens says how many applications the change reaches. */
   const editAllLabel = row.policy.appIds.length === 2 ? 'Edit for both apps' : 'Edit for all apps'
   const [scopeOpen, setScopeOpen] = useState(false)
+  /* Edit policy's popup (`APP_EDIT_CHOICE`, Design only): every way to change the policy, picked and then confirmed. */
+  const [choiceOpen, setChoiceOpen] = useState(false)
   /* Save as template, from the ⋯ (owner, 27 Oct 2026: every place a policy is managed offers it). */
   const saveTemplate = useSaveAsTemplate()
   const check = useAppCheck(app)
@@ -1346,7 +1351,15 @@ export function AppPolicyView({
               Make active
             </Button>
           )}
-          {HEAD_SPLIT_EDIT ? (
+          {APP_EDIT_CHOICE ? (
+            /* One button, one popup (app-edit-choice.tsx; owner, 14 Dec 2026): the ways to change the policy are cards
+               in the popup, each saying what it does, and the popup's button does the picked one. */
+            /* The orange (owner, 14 Dec 2026: "make this button primary"), unless Make active or the save bar holds the
+               view's one orange. */
+            <Button variant={activates || saving ? 'secondary' : 'brand'} icon={Pencil} onClick={() => setChoiceOpen(true)}>
+              Edit policy
+            </Button>
+          ) : HEAD_SPLIT_EDIT ? (
             <>
               {/* One split button (`HEAD_SPLIT_EDIT`, owner, 27 Oct 2026; Edit all moved into it the same day: "move this
                   button inside the split button"). Its action is the one that touches this application alone — Edit
@@ -1528,6 +1541,21 @@ export function AppPolicyView({
         onEverywhere={() => onTurnOffShared('everywhere')}
         onHere={() => onTurnOffShared('here')}
       />
+      {APP_EDIT_CHOICE && (
+        <AppEditChoice
+          open={choiceOpen}
+          policy={policy}
+          app={app}
+          replaceHeld={HEAD_REPLACE_ON_HOLD}
+          live={policy.status === 'active'}
+          draft={anyNotice?.kind === 'pending'}
+          onClose={() => setChoiceOpen(false)}
+          /* Straight into editing: the builder skips its view-only first look, since editing is what was picked. */
+          onEdit={() => store.go({ name: 'board', policyId: policy.id, from: { appId: app.id }, edit: true })}
+          onCopy={onDuplicate}
+          onReplace={onReplace}
+        />
+      )}
       <SharedPolicyFork
         open={forkOpen}
         policy={policy}

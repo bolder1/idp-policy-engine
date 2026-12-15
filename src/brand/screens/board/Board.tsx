@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { StartTest } from './StartTest'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react'
-import { AppWindow, ChevronRight, FlaskConical, Maximize, Plus, ZoomIn, ZoomOut } from 'lucide-react'
+import { AppWindow, ChevronRight, FlaskConical, Lock, Maximize, Plus, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { fallbackRule, type Policy, type Rule } from '../../data'
 import { AppLogo } from '../../logos/AppLogo'
@@ -194,6 +194,7 @@ export function Board({
   still = false,
   bareLinks = false,
   testWord,
+  appLocked = false,
   idPrefix = '',
   onTest,
 }: {
@@ -294,6 +295,9 @@ export function Board({
   bareLinks?: boolean
   /** Test mode said in the start pill (rollout `testInStart`, Design only): the words after "Test mode". */
   testWord?: string
+  /** Opened from an application's page (rollout `appFlowLock`, Design only): the application is fixed, so the start
+      pill is its sentence and a lock, not a button. */
+  appLocked?: boolean
   /* Before every id the chain draws — the start pill's and each card's (RuleCard `idPrefix`) — for a canvas drawn
      while another is in the page, so `#bb-start` and `#bb-terminal-title` name one element each. The run has its
      own (`BoardRunView.idPrefix`). */
@@ -1037,7 +1041,8 @@ export function Board({
                 rest lives here too — the bar above no longer carries a mark. */}
             <StartRow on={!!onTest && !test}>
             <StartPill
-              still={still}
+              still={still || (!!appLocked && !test)}
+              locked={!!appLocked && !test}
               id={`${idPrefix}bb-start`}
               className={`bb__start ${selection.kind === 'apps' ? 'is-on' : ''}${testWord ? ' is-test' : ''}`}
               label={
@@ -1434,6 +1439,7 @@ function StartRow({ on, children }: { on: boolean; children: ReactNode }) {
 
 function StartPill({
   still,
+  locked = false,
   id,
   className,
   label,
@@ -1442,6 +1448,8 @@ function StartPill({
   children,
 }: {
   still: boolean
+  /** The application is fixed (`appLocked`): a lock after the sentence, with why on its title. */
+  locked?: boolean
   id: string
   className: string
   label: string
@@ -1451,8 +1459,13 @@ function StartPill({
 }) {
   if (still) {
     return (
-      <div id={id} className={className}>
+      <div id={id} className={`${className}${locked ? ' is-locked' : ''}`}>
         {children}
+        {locked && (
+          <span className="bb__start__lock" title="Set by the application you came from" aria-label="Application fixed">
+            <Lock size={12} strokeWidth={2.2} aria-hidden />
+          </span>
+        )}
       </div>
     )
   }

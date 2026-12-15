@@ -1,0 +1,229 @@
+import { useEffect, useState } from 'react'
+import { Calendar, Check, Clock, Copy, Laptop, Monitor, Smartphone } from 'lucide-react'
+
+import { Badge } from '../kit'
+import { BrandMark, type Brand } from '../logos/BrandMark'
+import { PlatformMark } from '../logos/PlatformMark'
+import { useBrand } from '../store'
+import { seenMinutes, seenText, type LiveDevice } from './devices-live-seed'
+
+/* -----------------------------------------------------------------------------
+   The small parts the revamped device list and device page share (rollout `devicesLive`, Design only; owner, 14 Dec
+   2026: "device name with an icon … what type of device it is … inside the icon … MAC address can be easily copied …
+   OS type can have its icons … agent version can have some pills … device ID can be copied").
+   -------------------------------------------------------------------------- */
+
+const BROWSER: Record<string, Brand> = { Chrome: 'chrome', Edge: 'edge', Firefox: 'firefox', Safari: 'safari' }
+
+/** The browser's own mark from its name ("Chrome 131"), or null for one the kit has no mark for. */
+function browserBrand(d: LiveDevice): Brand | null {
+  const name = (d.browser ?? '').split(' ')[0]
+  return BROWSER[name] ?? null
+}
+
+const PLATFORM_NAME = { windows: 'Windows', macos: 'macOS', ios: 'iOS', android: 'Android' } as const
+
+/** What the device is, drawn: the kind of hardware (or the browser's mark) in a tile, the OS in its corner. The
+    accessible name says both. */
+export function DeviceMark({ device, size = 32 }: { device: LiveDevice; size?: number }) {
+  const brand = device.kind === 'browser' ? browserBrand(device) : null
+  const Icon = device.kind === 'phone' ? Smartphone : device.kind === 'desktop' ? Monitor : Laptop
+  const kind = device.kind === 'browser' ? (device.browser ?? 'Browser') : device.kind === 'phone' ? 'Phone' : device.kind === 'desktop' ? 'Desktop' : 'Laptop'
+  const glyph = Math.round(size * 0.55)
+  return (
+    <span className="bdx-mark" style={{ width: size, height: size }} role="img" aria-label={`${kind}, ${PLATFORM_NAME[device.platform]}`}>
+      {brand ? <BrandMark brand={brand} size={glyph} /> : <Icon size={glyph} strokeWidth={1.8} aria-hidden />}
+      <span className="bdx-mark__os" aria-hidden>
+        <PlatformMark platform={device.platform} size={Math.max(10, Math.round(size * 0.34))} />
+      </span>
+    </span>
+  )
+}
+
+/** A value that copies: the text, and a copy button that shows on hover or focus and confirms with a tick. */
+export function CopyValue({ value, label, shown, mono = true }: { value: string; label: string; shown?: string; mono?: boolean }) {
+  const { showToast } = useBrand()
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (!done) return
+    const t = window.setTimeout(() => setDone(false), 1400)
+    return () => window.clearTimeout(t)
+  }, [done])
+  if (!value || value === '—') return <span className="bdx-copy__none">—</span>
+  const copy = () => {
+    if (!navigator.clipboard) return showToast(`Couldn’t copy the ${label.toLowerCase()}`)
+    navigator.clipboard.writeText(value).then(
+      () => {
+        setDone(true)
+        showToast(`${label} copied`)
+      },
+      () => showToast(`Couldn’t copy the ${label.toLowerCase()}`),
+    )
+  }
+  return (
+    <span className="bdx-copy">
+      <span className={mono ? 'bdx-copy__text badm__mono' : 'bdx-copy__text'} title={value}>
+        {shown ?? value}
+      </span>
+      <button type="button" className={`bdx-copy__btn${done ? ' is-done' : ''}`} onClick={copy} aria-label={`Copy ${label.toLowerCase()}`} title={`Copy ${label.toLowerCase()}`}>
+        {done ? <Check size={13} strokeWidth={2.2} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
+      </button>
+    </span>
+  )
+}
+
+/** A version as a pill: the latest reads plain, an older one says an update is out, none says not installed. */
+export function VersionPill({ version, latest, none = 'Not installed' }: { version: string; latest: string; none?: string }) {
+  if (!version) return <Badge tone="neutral">{none}</Badge>
+  if (version === latest) return <Badge tone="positive">{version}</Badge>
+  return (
+    <span className="bdx-ver" title={`Version ${latest} is out`}>
+      <Badge tone="notice">{version}</Badge>
+      <span className="bdx-ver__note">Update available</span>
+    </span>
+  )
+}
+
+/** Last seen, relative, with the exact time on hover. A fresh one (under an hour) gets a quiet live mark. */
+export function LastSeen({ device }: { device: LiveDevice }) {
+  const min = seenMinutes(device)
+  return (
+    <span className={`bdx-seen${min !== null && min < 60 ? ' is-fresh' : ''}${min === null ? ' is-never' : ''}`} title={min === null ? 'Has not reported yet' : `Updated ${device.updated}`}>
+      {seenText(min)}
+    </span>
+  )
+}
+
+/** Enrolled or pending, the console's words. */
+export function DeviceStatus({ device }: { device: LiveDevice }) {
+  return <Badge tone={device.enrolled ? 'positive' : 'notice'}>{device.enrolled ? 'Enrolled' : 'Pending'}</Badge>
+}
+
+/** The OS: its mark and its name, one line. */
+export function OsCell({ device }: { device: LiveDevice }) {
+  return (
+    <span className="bdx-os">
+      <PlatformMark platform={device.platform} size={14} />
+      <span>{device.os.replace(/^Microsoft /, '')}</span>
+    </span>
+  )
+}
+
+/* --- The maker's logo (owner, 14 Dec 2026: "add logo"). Fetched once from a public favicon service into
+   public/makers, the way public/logos holds the apps': makers are not apps, so they keep a folder of their own. ---- */
+
+const MAKER_FILE: Record<string, string> = {
+  apple: '/makers/apple.png',
+  google: '/makers/google.png',
+  samsung: '/makers/samsung.png',
+  oneplus: '/makers/oneplus.ico',
+  lenovo: '/makers/lenovo.png',
+  dell: '/makers/dell.png',
+}
+
+/** The maker's logo beside its name; just the name for a maker with no logo here. */
+export function Maker({ name, size = 18 }: { name: string; size?: number }) {
+  const file = MAKER_FILE[name.toLowerCase().replace(/\s+/g, '')]
+  const shown = name.length > 3 && name === name.toUpperCase() ? name.charAt(0) + name.slice(1).toLowerCase() : name
+  return (
+    <span className="bdx-maker">
+      {file && <img src={file} width={size} height={size} alt="" aria-hidden />}
+      {shown}
+    </span>
+  )
+}
+
+/* --- The device itself, drawn (owner, 14 Dec 2026: "add actual product image here for all the devices"). A drawn
+   likeness rather than a maker's photo: the prototype carries no third-party product photography, and a drawing
+   stays crisp at any size, in both themes. Each kind keeps what makes it recognisable: a phone's camera cut-out by
+   maker, a MacBook's silver and notch, a ThinkPad's black, a monitor on its stand, a browser window. The OS (or the
+   browser) sits on the screen. ---------------------------------------------------------------------------------- */
+
+export function DeviceArt({ device, maker }: { device: LiveDevice; maker: string }) {
+  const m = maker.toLowerCase()
+  const brand = device.kind === 'browser' ? browserBrand(device) : null
+  const screen = (
+    <span className="bdx-art__glyph" aria-hidden>
+      {brand ? <BrandMark brand={brand} size={30} /> : <PlatformMark platform={device.platform} size={26} />}
+    </span>
+  )
+  if (device.kind === 'phone') {
+    return (
+      <span className="bdx-art bdx-art--phone" role="img" aria-label={`${maker} ${device.model ?? 'phone'}`}>
+        <svg viewBox="0 0 64 120" width="64" height="120" aria-hidden>
+          <rect x="2" y="2" width="60" height="116" rx="12" className="bdx-art__body" />
+          <rect x="6" y="6" width="52" height="108" rx="9" className="bdx-art__screen" />
+          {m === 'apple' ? (
+            <rect x="24" y="10" width="16" height="5" rx="2.5" className="bdx-art__cut" />
+          ) : m === 'oneplus' ? (
+            <circle cx="14" cy="13" r="2.4" className="bdx-art__cut" />
+          ) : (
+            <circle cx="32" cy="13" r="2.4" className="bdx-art__cut" />
+          )}
+        </svg>
+        {screen}
+      </span>
+    )
+  }
+  if (device.kind === 'browser') {
+    return (
+      <span className="bdx-art bdx-art--browser" role="img" aria-label={`${device.browser ?? 'Browser'} window`}>
+        <svg viewBox="0 0 150 100" width="150" height="100" aria-hidden>
+          <rect x="2" y="2" width="146" height="96" rx="8" className="bdx-art__body" />
+          <path d="M2 10a8 8 0 0 1 8-8h130a8 8 0 0 1 8 8v12H2z" className="bdx-art__bar" />
+          <rect x="40" y="8" width="70" height="9" rx="4.5" className="bdx-art__field" />
+          <rect x="8" y="26" width="134" height="66" rx="4" className="bdx-art__page" />
+        </svg>
+        {screen}
+      </span>
+    )
+  }
+  if (device.kind === 'desktop') {
+    return (
+      <span className="bdx-art bdx-art--desktop" role="img" aria-label={`${maker} desktop`}>
+        <svg viewBox="0 0 150 116" width="150" height="116" aria-hidden>
+          <rect x="2" y="2" width="146" height="88" rx="6" className="bdx-art__body bdx-art__body--dark" />
+          <rect x="7" y="7" width="136" height="76" rx="3" className="bdx-art__screen" />
+          <path d="M62 90h26l4 18H58z" className="bdx-art__body" />
+          <rect x="44" y="106" width="62" height="8" rx="4" className="bdx-art__body" />
+        </svg>
+        {screen}
+      </span>
+    )
+  }
+  const mac = device.kind === 'mac'
+  return (
+    <span className={`bdx-art bdx-art--laptop${mac ? ' is-mac' : ''}`} role="img" aria-label={`${maker} laptop`}>
+      <svg viewBox="0 0 160 104" width="160" height="104" aria-hidden>
+        <rect x="18" y="2" width="124" height="86" rx="6" className={mac ? 'bdx-art__body' : 'bdx-art__body bdx-art__body--dark'} />
+        <rect x="23" y="7" width="114" height="76" rx="2" className="bdx-art__screen" />
+        {mac && <rect x="72" y="7" width="16" height="4" rx="2" className="bdx-art__cut" />}
+        <path d="M4 90h152l-6 10a4 4 0 0 1-3.5 2H13.5a4 4 0 0 1-3.5-2z" className={mac ? 'bdx-art__body' : 'bdx-art__body bdx-art__body--dark'} />
+        <rect x="68" y="90" width="24" height="3" rx="1.5" className="bdx-art__cut" />
+      </svg>
+      {screen}
+    </span>
+  )
+}
+
+/* --- A date and a time, one line (owner, 14 Dec 2026: "make it one liner … add icons for date and time"). ---------- */
+
+/** "Dec 13, 2026, 18:42:10" as a calendar day and a clock time, side by side; the seconds wait in the hover. */
+export function DateTime({ value }: { value: string }) {
+  const at = value.lastIndexOf(', ')
+  if (at < 0) return <span className="bdx-when">{value}</span>
+  const day = value.slice(0, at)
+  const time = value.slice(at + 2)
+  return (
+    <span className="bdx-when" title={value}>
+      <span className="bdx-when__part">
+        <Calendar size={13} strokeWidth={1.9} aria-hidden />
+        {day}
+      </span>
+      <span className="bdx-when__part">
+        <Clock size={13} strokeWidth={1.9} aria-hidden />
+        {time.slice(0, 5)}
+      </span>
+    </span>
+  )
+}

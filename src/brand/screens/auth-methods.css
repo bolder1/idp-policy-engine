@@ -1256,3 +1256,25 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
 /* A vendor logo on a method card stands on its own and fills the tile's room (bareMethodLogos). */
 /* Wherever a method shows: the logo itself carries is-bare (recovery.tsx MethodIcon), above every rule that tiles .bv5__mico. */
 .bv5__mico.bv5__mico--logo.is-bare, [data-brand] .bv5__mico.bv5__mico--logo.is-bare, [data-brand] .bm8__card .bv5__mico.bv5__mico--logo.is-bare { padding: 0; background: none; border: 0; box-shadow: none; }
+
+/* A method's live links on the person's card (user-config.tsx, rollout `userMethodGuides`, Design only): link-blue
+   words with the out arrow, in a row under the line. */
+.bmu__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+/* Each thing a method links to is a small neutral button (owner, 14 Dec 2026: "a different, better button" than blue
+   text): an icon for what it is, the label, an out-arrow only when it leaves the console. Neutral, so the row's
+   switch stays the one control that reads as the action; never orange (one orange button per view). */
+.bmu__links .bmu__link {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3);
+  border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-raised);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1; color: var(--text-primary);
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.bmu__link > svg { color: var(--text-secondary); flex: none; }
+.bmu__links .bmu__link:hover { background: var(--surface-sunken); border-color: var(--border-strong); }
+.bmu__link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-halo); }
+.bmu__link > .bmu__linkout { color: var(--text-tertiary); }
+
+/* A row on the page's one-line list that carries links (rollout `userMethodGuides`, Design only) grows to fit them
+   instead of clipping at 84px (owner, 14 Dec 2026, Phone call: "this one is broken"). */
+.bm8__list--oneline > .bm8__card:has(.bmu__links) { height: auto; min-height: 84px; padding-block: var(--space-4); }

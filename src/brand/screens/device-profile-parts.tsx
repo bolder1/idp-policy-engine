@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { shows } from '../rollout'
+import { useAttrIconsShown } from '../attr-icons'
 import { ENROL_OPTIONS, LOCKED_SIGNALS, REGISTRATION_MFA, ROSTER_SAMPLE, ROSTER_SAMPLE_CSV } from './device-profile-phase'
 import { METHOD_ICON } from '../method-icons'
 import { ALERTS_SPLIT, PROFILE_ALERT_EVENTS, stepUpAlertsOf, type ChallengeEvent } from '../step-up-alerts'
@@ -183,9 +184,14 @@ const healthMark = (attr: Attribute): LucideIcon | undefined => {
   return HEALTH_ICON[h.dbName]
 }
 
-export function CheckMark({ attr }: { attr: Attribute }) {
+/** `keep`: drawn whatever the Icons switch says — for marks outside the profile form's
+    and the wizard's check lists (the policy builder's peek, the live panel). */
+export function CheckMark({ attr, keep = false }: { attr: Attribute; keep?: boolean }) {
   const brand = CHECK_BRAND[attr.id]
   const Mark = healthMark(attr) ?? markFor(attr)
+  /* The Icons switch (attr-icons.ts, Design only) takes the mark off every list. */
+  const shown = useAttrIconsShown()
+  if (!shown && !keep) return null
   return (
     <span className={`bfp2__pickico${brand ? ' is-brand' : ''}`} aria-hidden>
       {brand ? <BrandMark brand={brand} size={15} /> : <Mark size={15} strokeWidth={1.7} />}
@@ -428,6 +434,7 @@ export function PickBar({
   /* Drawn when the caller offers families to narrow by — see
      `CATEGORY_FILTER_MIN` for which lists are long enough to be worth it. */
   const filters = onCats && categories.length > 1
+  const icons = useAttrIconsShown()
   return (
     <div className="bfp2__pickbar">
       <SearchBox
@@ -455,7 +462,7 @@ export function PickBar({
             summary={cats[0] ?? 'All'}
             options={[
               { value: ALL_CATS, label: 'All categories' },
-              ...categories.map((c) => ({ value: c, label: c, art: <CategoryMark category={c} /> })),
+              ...categories.map((c) => ({ value: c, label: c, art: icons ? <CategoryMark category={c} /> : undefined })),
             ]}
             onChange={(c) => onCats(c === ALL_CATS ? [] : [c as AttrCategory])}
           />
@@ -503,6 +510,7 @@ export function CategoryRail({
     ...DEVICE_GROUPS.filter((g) => groups.includes(g.id)).map((g) => ({ id: g.id, label: g.label, mark: GROUP_MARK[g.id] })),
   ]
   const current = group ?? ALL_CATS
+  const icons = useAttrIconsShown()
   return (
     <nav className="bfp2__rail" aria-label="Device types">
       {items.map((i) => (
@@ -513,7 +521,7 @@ export function CategoryRail({
           aria-pressed={current === i.id}
           onClick={() => onGroup(i.id === ALL_CATS ? null : (i.id as DeviceGroup))}
         >
-          {i.mark}
+          {icons && i.mark}
           <span>{i.label}</span>
         </button>
       ))}

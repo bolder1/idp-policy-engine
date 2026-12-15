@@ -99,6 +99,8 @@ import { EmailAlertsPopup } from './email-alerts-card'
 import type { EmailAlertsScope } from './email-alerts-scope'
 /* A refused save's reason in the rule panel as a small card (rollout.ts `gapCards`, Design only; owner, 2 Dec 2026). */
 const GAP_CARDS: boolean = shows('gapCards')
+/* Opened from an application's page, the application is fixed: the start pill is locked (rollout `appFlowLock`). */
+const APP_FLOW_LOCK: boolean = shows('appFlowLock')
 /** Design only: in Test sign-in the canvas reads only, and the bar is a test-mode bar (rollout `testModeCanvas`). */
 const TEST_MODE_CANVAS: boolean = shows('testModeCanvas')
 /** Design only (rollout `testModeLoud`): test mode framed on the whole canvas and said in a banner at its top. */
@@ -509,7 +511,7 @@ export function BoardBuilder({
   /* Draft mode, entered by Edit only (owner, 24 Nov 2026: "Only the Edit button"). Every door opens the view; a new
      policy, with nothing to view, starts in draft mode (`inEdit`, below). On Design a draft never published opens in
      draft mode too, and Active and the other published policies in the view (draft-model.ts `opensInDraftMode`). */
-  const [editMode, setEditMode] = useState(() => opensInDraftMode(saved))
+  const [editMode, setEditMode] = useState(() => opensInDraftMode(saved) || (store.screen.name === 'board' && !!store.screen.edit))
   /* Show published policy, in draft mode: the live version in the right-hand panel. */
   const [pubOpen, setPubOpen] = useState(false)
   /* "Nothing else matched" just turned with the first rule or the last (default-flip.ts): its note, until put away. */
@@ -773,6 +775,9 @@ export function BoardBuilder({
      sign-in to read, so Check access, Past sign-ins, Describe it, the
      template chooser and the checks before saving stay off for it. */
   const post = isPostSignIn(draft)
+  /* Came from an application's page (`from`), outside a post sign-in policy, whose applications are linked from each
+     application's page anyway: the application is that one, and the top of the chain is locked (`APP_FLOW_LOCK`). */
+  const appLocked = APP_FLOW_LOCK && !post && store.screen.name === 'board' && !!store.screen.from?.appId
   /* Save as template, from the bar's ⋯ (owner, 27 Oct 2026). The template is what the canvas holds, so the policy it is
      made from carries the rules on screen — edits not yet saved included — and no saved draft under them. Offered for a
      sign-in policy with a rule on the canvas (`canSaveAsTemplate`). */
@@ -1793,6 +1798,8 @@ export function BoardBuilder({
      Harmless while the panel was always up; now that it is not, it is a dead
      end with nothing on screen to explain it. Every caller, one handler. */
   const select = (s: Selection) => {
+    /* The application is fixed when the board came from its page: nothing opens the Applications pane. */
+    if (appLocked && s.kind === 'apps') return
     /* While Describe it is open a card opens the answer it came from, not the
        rule editor: the panel is what writes the cards (describe spec, §3.8).
        Guided setup's panel takes the card as its context instead — the
@@ -3568,6 +3575,7 @@ export function BoardBuilder({
         resolve={resolve}
         /* Live is a view: a card there is read, never selected for editing (draft-model.ts). */
         onSelect={liveView || testRead ? () => undefined : select}
+        appLocked={appLocked}
         expandedOf={expandedOf}
         onToggleExpand={toggleExpand}
         /* Read-only while Describe it is open (V4 §4.1): the board is the

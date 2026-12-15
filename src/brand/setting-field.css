@@ -217,3 +217,10 @@
 .bsf__card.is-info .bsf__cardtick { color: var(--fb-info-fg); }
 /* The trigger's words while nothing is picked (Dropdown placeholder). */
 .bsf__ddph { color: var(--text-muted); }
+
+/* The open note under a setting (gridClickToggle, Design only). */
+.bsf__note { margin-top: var(--space-3); }
+/* The setting's own explanation, in the caution strip's shape but the info tone (gridClickToggle, Design only). */
+.bsf__warn--info { background: var(--fb-info-bg); border-color: var(--fb-info-border); color: var(--text-secondary); }
+.bsf__warn--info svg { color: var(--fb-info-fg); }
+.bsf__warn--info strong { font-weight: var(--fw-semibold); color: var(--text-primary); }

@@ -48,7 +48,7 @@ import { PasswordTab } from '../console/settings/PasswordTab'
 import { ProposedGeneralSettings } from '../console/settings/ProposedGeneralSettings'
 import { EmptyState, NoMatches } from '../empty'
 import { MethodIcon, RecoveryTab } from './recovery'
-import { EnrolForm, ProfileFacts, UserMethodCard } from './user-config'
+import { EnrolForm, MethodLinks, ProfileFacts, UserMethodCard } from './user-config'
 import {
   GRID_SHAPE,
   PROFILE,
@@ -1634,6 +1634,8 @@ function FamilyListRow({
             : (single ?? solo) ? ((single ?? solo)!.summary ?? (single ?? solo)!.description) : f.blurb}
         </span>
         {cantSend && <span className="bmu__cantsend">{cantSend}</span>}
+        {/* A person's family of one: its method's live links, as on the cards in a family's panel. */}
+        {isUser && me && <MethodLinks m={me.m} />}
       </span>
 
       <span className="bm8__right">

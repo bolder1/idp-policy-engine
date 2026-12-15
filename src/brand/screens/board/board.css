@@ -3582,6 +3582,10 @@ button.bb__start {
 .bb__stage button.bb__start.is-on { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--focus-halo); }
 .bb__start__go { flex: none; color: var(--text-muted); }
 .bb__stage button.bb__start:hover .bb__start__go { color: var(--text-secondary); }
+/* The application fixed by the page the board came from (rollout `appFlowLock`, Design only): a small lock where the
+   chevron would be, muted, and why on its title. */
+.bb__start.is-locked { cursor: default; }
+.bb__start__lock { flex: none; display: inline-grid; place-items: center; color: var(--text-muted); }
 
 /* --- The policy's name in the bar, and renaming it in place --------------------
    The heading and an always-shown pencil, as on every library page. Renaming

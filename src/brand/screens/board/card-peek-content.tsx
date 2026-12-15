@@ -274,7 +274,7 @@ export function ProfileBody({ p, level }: { p: FingerprintProfile; level?: Retur
       <ul className="bpeek__rows">
         {valued.slice(0, CHECK_LIST).map((a) => (
           <li key={a.id} className="bpeek__row is-valued">
-            <CheckMark attr={a} />
+            <CheckMark attr={a} keep />
             <span className="bpeek__name">{checkName(a, p.config)}</span>
             {a.config && <span className="bpeek__meta">{checkValue(a, p.config[a.id])}</span>}
           </li>

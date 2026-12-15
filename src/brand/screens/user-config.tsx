@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Check, Copy, Fingerprint, Grid3x3, Grip, TabletSmartphone, Monitor, Pencil, Plus, QrCode, ScanFace, Settings, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, Copy, Fingerprint, Grid3x3, Grip, Headset, TabletSmartphone, Monitor, Pencil, Plus, QrCode, ScanFace, Settings, Settings2, ShieldCheck, Smartphone, Trash2, Usb, X, type LucideIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { shows } from '../rollout'
 
@@ -28,6 +28,8 @@ import {
   type ProfileField,
 } from '../user-methods'
 import { MethodIcon } from './recovery'
+import { methodLinks, methodProviders } from '../method-guides'
+import { PlatformMark } from '../logos/PlatformMark'
 
 /* -----------------------------------------------------------------------------
    A method, from the person's side.
@@ -86,6 +88,10 @@ const PASSKEY_GROUPS = [
 const PASSKEY_TILES: boolean = shows('passkeyTiles')
 /** Design only (rollout `gridNote`): Grid Pattern's reminder is a Note, in the live console's words. */
 const GRID_NOTE: boolean = shows('gridNote')
+/** Design only (rollout `userMethodGuides`): each card's live links (Setup guide, Contact us) on the card itself, and
+    the store buttons wearing the platform's own mark. method-guides.ts. */
+const METHOD_GUIDES: boolean = shows('userMethodGuides')
+const STORE_MARK = { Android: 'android', iOS: 'ios', Windows: 'windows' } as const
 const PASSKEY_ICON: Record<string, LucideIcon> = {
   'Fingerprint recognition': Fingerprint,
   'Face recognition': ScanFace,
@@ -688,6 +694,36 @@ function CodeBoxes({ value, label, onChange }: { value: string; label: string; o
   )
 }
 
+/** A method's live links (Setup guide, Contact us), on the person's card or row; nothing when the live page gives none
+    or while `userMethodGuides` is off for the line. */
+export function MethodLinks({ m }: { m: Pick<AuthMethod, 'id' | 'name'> }) {
+  const { showToast } = useBrand()
+  const links = METHOD_GUIDES ? methodLinks(m.id) : []
+  /* The live page's "Setup your own SMS / Email / WhatsApp provider" (Design only, with the guides): their pages are not
+     built yet, so a toast says so. */
+  const providers = METHOD_GUIDES ? methodProviders(m.id) : []
+  if (links.length === 0 && providers.length === 0) return null
+  return (
+    <span className="bmu__links">
+      {links.map((l) => (
+        <a key={l.label} className="bmu__link" href={l.href} target="_blank" rel="noreferrer">
+          {l.label === 'Contact us' ? <Headset size={14} strokeWidth={1.9} aria-hidden /> : <BookOpen size={14} strokeWidth={1.9} aria-hidden />}
+          {l.label}
+          <ArrowUpRight size={12} strokeWidth={2} aria-hidden className="bmu__linkout" />
+          <span className="u-sr-only"> for {m.name} (opens in a new tab)</span>
+        </a>
+      ))}
+      {providers.map((p) => (
+        <button key={p} type="button" className="bmu__link" onClick={() => showToast(`${p} setup: coming soon`)}>
+          <Settings2 size={14} strokeWidth={1.9} aria-hidden />
+          Set up {p}
+          <span className="u-sr-only"> for {m.name}</span>
+        </button>
+      ))}
+    </span>
+  )
+}
+
 export function UserMethodCard({
   m,
   enrolled,
@@ -760,6 +796,8 @@ export function UserMethodCard({
           {/* The line, as on the admin's rows. */}
           <span className="bm8__blurb">{m.summary ?? m.description}</span>
           {cantSend && <span className="bmu__cantsend">{cantSend}</span>}
+          {/* The live console's links for this method, out on the card rather than behind a menu: each opens in a new tab. */}
+          <MethodLinks m={m} />
         </div>
 
         {/* One control per state. Before enrolment there is nothing to turn on,
@@ -1065,7 +1103,15 @@ export function EnrolForm({
               aside={
                 <span className="bmu__stores">
                   {flow.stores.map((p) => (
-                    <Button key={p} variant="secondary" size="sm" icon={p === 'Windows' ? Monitor : Smartphone} onClick={() => toast(`${p} download is not live in this prototype.`)}>
+                    <Button
+                      key={p}
+                      variant="secondary"
+                      size="sm"
+                      icon={METHOD_GUIDES ? undefined : p === 'Windows' ? Monitor : Smartphone}
+                      onClick={() => toast(`${p} download is not live in this prototype.`)}
+                    >
+                      {/* The platform's own mark (owner, 14 Dec 2026: "for platform use their own logo"). */}
+                      {METHOD_GUIDES && p in STORE_MARK && <PlatformMark platform={STORE_MARK[p as keyof typeof STORE_MARK]} size={14} />}
                       {p}
                     </Button>
                   ))}

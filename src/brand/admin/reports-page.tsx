@@ -32,6 +32,9 @@ import { PageBar } from '../screens/page-bar'
 import { usePagedList } from '../screens/paged-list'
 import { PAGINATION } from '../pager-state'
 import { FormRow, FormSlider, TextRow } from './FormSlider'
+import { shows } from '../rollout'
+import { DeviceAuditReport } from './devices-live'
+import { auditScope, DEVICE_REPORTS, type DeviceReportId } from './devices-live-seed'
 import {
   AUDIT_EVENTS,
   AUTH_TYPES,
@@ -53,7 +56,11 @@ import {
    sample, as Sign-in activity is, said so in the hand-off.
    -------------------------------------------------------------------------- */
 
-type View = { at: 'home' } | { at: 'report'; id: string } | { at: 'user-data'; id: string }
+type View = { at: 'home' } | { at: 'report'; id: string } | { at: 'user-data'; id: string } | { at: 'device'; id: DeviceReportId }
+
+/* All devices' User audit and Agent audit, as two report cards (rollout `devicesLive`, Design only). */
+const DEVICES_LIVE = shows('devicesLive')
+const isDeviceReport = (id: string): id is DeviceReportId => DEVICES_LIVE && DEVICE_REPORTS.some((r) => r.id === id)
 
 const ICON: Record<string, LucideIcon> = {
   'user-data': UsersIcon,
@@ -78,22 +85,28 @@ const ICON: Record<string, LucideIcon> = {
 }
 
 export function ReportsPage() {
-  const [view, setView] = useState<View>({ at: 'home' })
+  /* A device's menu opens its audit here, already filtered (devices-live-seed.ts `auditScope`). */
+  const [view, setView] = useState<View>(() => {
+    const scope = DEVICES_LIVE ? auditScope.get() : null
+    return scope ? { at: 'device', id: scope.kind === 'user' ? 'device-user-audit' : 'device-agent-audit' } : { at: 'home' }
+  })
   const home = () => setView({ at: 'home' })
+  if (view.at === 'device') return <DeviceAuditReport key={view.id} id={view.id} onBack={home} />
   if (view.at === 'user-data') return <UserDataReport key={view.id} id={view.id} onBack={() => setView({ at: 'report', id: 'user-data' })} onHome={home} />
   if (view.at === 'report') {
     const card = REPORTS.find((r) => r.id === view.id)!
     if (card.kind === 'user-data') return <UserDataList onBack={home} onOpen={(id) => setView({ at: 'user-data', id })} />
     return <ReportPage key={card.id} card={card} onBack={home} />
   }
-  return <ReportsHome onOpen={(id) => setView({ at: 'report', id })} />
+  return <ReportsHome onOpen={(id) => setView(isDeviceReport(id) ? { at: 'device', id } : { at: 'report', id })} />
 }
 
 /* --- The cards --------------------------------------------------------------------------------------------------------- */
 
 function ReportsHome({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState('')
-  const shown = REPORTS.filter((r) => `${r.title} ${r.caption}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const cards = DEVICES_LIVE ? [...REPORTS, ...DEVICE_REPORTS] : REPORTS
+  const shown = cards.filter((r) => `${r.title} ${r.caption}`.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <div className="bpage badm">
       <PageHead title="Reports" caption="Monitor access and usage across your applications, users and admins." />
@@ -101,7 +114,7 @@ function ReportsHome({ onOpen }: { onOpen: (id: string) => void }) {
       {shown.length === 0 ? (
         <NoMatches noun="reports" query={q} onClear={() => setQ('')} />
       ) : (
-        <ReportGrid items={shown.map((r) => ({ id: r.id, title: r.title, caption: r.caption, icon: ICON[r.id] ?? FileText, isNew: r.isNew }))} link="Detailed report" onOpen={onOpen} />
+        <ReportGrid items={shown.map((r) => ({ id: r.id, title: r.title, caption: r.caption, icon: ICON[r.id] ?? FileText, isNew: 'isNew' in r ? r.isNew : undefined }))} link="Detailed report" onOpen={onOpen} />
       )}
     </div>
   )

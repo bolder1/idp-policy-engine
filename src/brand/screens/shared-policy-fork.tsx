@@ -65,7 +65,7 @@ const LOGOS = 5
 type Way = 'edit' | 'duplicate'
 
 /* The applications that keep it, as a row of logos with a count: the Remove dialog's "Still on". */
-function KeepsRow({ label, apps }: { label: string; apps: readonly { id: string; name: string }[] }) {
+export function KeepsRow({ label, apps }: { label: string; apps: readonly { id: string; name: string }[] }) {
   if (apps.length === 0) return null
   return (
     <p className="bapr__keeps">

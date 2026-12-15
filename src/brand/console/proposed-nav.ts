@@ -29,6 +29,7 @@ import {
 import type { BrandScreen } from '../store'
 import type { SearchSources } from '../global-search'
 import type { ConsoleSettingsSection } from './settings/sections'
+import { shows } from '../rollout'
 
 /* -----------------------------------------------------------------------------
    The Proposed rail's tree (spec 2026-11-28-console-proposed-rail-design.md, 5.2): pure data and functions, so the
@@ -158,7 +159,8 @@ function tree(migrationStarted: boolean): ProposedSection[] {
           icon: MonitorSmartphone,
           screen: admin('trusted-devices'),
           tabs: [
-            { label: 'Trusted devices', screen: admin('trusted-devices') },
+            /* Renamed with its revamp (rollout `devicesLive`, Design only, 14 Dec 2026). */
+            { label: shows('devicesLive') ? 'All devices' : 'Trusted devices', screen: admin('trusted-devices') },
             { label: 'MFA agents', screen: admin('mfa-agents') },
             { label: 'MDM configuration', screen: admin('mdm') },
           ],

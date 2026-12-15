@@ -73,7 +73,7 @@ export function useExperience(): MigrationExperience {
 
 export interface ReviewFact {
   /** Assisted: rejected with a reason, waiting on miniOrange. */
-  rejected?: { reason: string; ref: string }
+  rejected?: { reason: string; ref: string; /** When it was rejected (ms). Older seeds have none. */ at?: number }
   /** Sent to miniOrange support with the rejection: the one request it went in (contact-support.tsx). */
   support?: { request: string }
   /** Assisted: miniOrange fixed it and sent it back to To review. */
@@ -94,7 +94,7 @@ const setFact = (id: string, patch: (f: ReviewFact) => ReviewFact) => {
 /** Assisted: a rejection, with the reason miniOrange works from. Returns the request number. */
 export function rejectMoved(id: string, reason: string) {
   const ref = `MO-${nextRef++}`
-  setFact(id, (f) => ({ ...f, updated: undefined, rejected: { reason, ref } }))
+  setFact(id, (f) => ({ ...f, updated: undefined, rejected: { reason, ref, at: Date.now() } }))
   return ref
 }
 
@@ -149,9 +149,12 @@ export const REJECT_REASONS: readonly string[] = [
 export function seedReviewMix(ids: readonly string[], approve: (id: string) => void): void {
   const next: Record<string, ReviewFact> = { ...facts }
   let reason = 0
+  /* Seeded rejections a few hours apart, latest first, from a fixed day so a render is the same every time. */
+  const day = Date.UTC(2026, 11, 13, 16)
   ids.slice(REVIEW_MIX_KEEP).forEach((id, i) => {
     if (i % 3 === 2) {
-      next[id] = { ...(next[id] ?? {}), rejected: { reason: REJECT_REASONS[reason++ % REJECT_REASONS.length], ref: `MO-${nextRef++}` } }
+      const at = day - reason * 5 * 3_600_000
+      next[id] = { ...(next[id] ?? {}), rejected: { reason: REJECT_REASONS[reason++ % REJECT_REASONS.length], ref: `MO-${nextRef++}`, at } }
     } else approve(id)
   })
   facts = next

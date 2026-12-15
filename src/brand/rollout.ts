@@ -212,7 +212,7 @@ export const ROLLOUT = {
   /** 9 Dec 2026, owner, on Test sign-in's run: "add some gradient around the background, the whole run… something cool
    *  and not generic; during the run the run should be pleasing, smooth, and the user should watch… and understand
    *  slowly what happens". Then "the border with gradient should be inside each card… not all the
-   *  time": the card being read wears a turning blue-and-orange ring, passed card to card, gone once the run lands; the run's beats are spaced 2.2× (was 1.5×). check-on-board.css, BoardCheckRun.tsx. */
+   *  time": the card being read wears a turning blue-and-orange ring, passed card to card, gone once the run lands; the run's beats are spaced 2.2× (was 1.5×). The ring is gone since 15 Dec 2026 (owner: remove the gradient border after Run, every line); the slower pace and the reading band stay. check-on-board.css, BoardCheckRun.tsx. */
   /* Every line on the owner's pick, 10 Dec 2026. */
   runGlow: ALL,
   /** The run flows down the chain (14 Dec 2026, owner: "that animated part should flow through the vein… from that top
@@ -1758,6 +1758,10 @@ export const ROLLOUT = {
    *  canvas without opening the rule (12 Dec 2026, owner: "Show it on rules"). checked-first-mark.tsx
    *  `CheckedFirstOnRule`. Every line on the owner's pick, 15 Dec 2026. */
   checkedFirstOnRule: ALL,
+  /** That line moves off the head (15 Dec 2026, owner: "don't show directly… while open add this note… the same way
+   *  [as the card's foot note] and highlight, cause it's important and it's an action"): on an open card only, an amber
+   *  note at the card's foot, inside its fold. checked-first-mark.tsx `CheckedFirstFoot`, RuleCard.tsx. */
+  checkedFirstInFoot: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

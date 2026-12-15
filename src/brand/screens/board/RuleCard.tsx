@@ -23,7 +23,7 @@ import { Badge, Callout, RowMenu, Toggle } from '../../kit'
 import { shows } from '../../rollout'
 import { ruleMenu } from './rule-menu'
 import { cardJoin, cardLetter, leafCount, leaves, topJoin } from '../../predicate'
-import { CheckedFirstOnRule } from '../checked-first-mark'
+import { CheckedFirstFoot, CheckedFirstHeadMark, CheckedFirstOnRule } from '../checked-first-mark'
 import { hasWho, normaliseWho, whoSummary } from '../../rule-who'
 import type { NameLookup } from '../predicate-prose'
 import type { RuleState } from '../rule-form'
@@ -559,6 +559,7 @@ export function RuleCard({
                 New
               </Badge>
             )}
+            {!expanded && !run && !route && rule.enabled && <CheckedFirstHeadMark conditions={leaves(rule.when)} />}
           </span>
           {/* Check access v3: what the sign-in made of the rule, on a line of its own under the name (owner, 20 Oct
               2026, evening: "What if the rules get bigger? … put it under it"); nothing before the run reaches it. */}
@@ -673,6 +674,7 @@ export function RuleCard({
               back, still at zero height, the moment test mode closes, so the
               first press of the chevron after it still glides. */}
           <div className="bb__cardbody">{!route && <IfBlock rule={rule} resolve={resolve} mark={run?.mark} />}</div>
+          {!run && !route && rule.enabled && <CheckedFirstFoot conditions={leaves(rule.when)} />}
           {/* At the open card's foot, inside its fold, for a few seconds after a refused save: a red edge alone does
               not say why. It folds away by itself; the head's pill keeps saying it in a few words. */}
           <AnimatePresence initial={false}>

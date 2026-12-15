@@ -1214,40 +1214,8 @@
 .bcrp__body .bcrp__seesec .bbchk-look__fold:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .bcrp__body .bcrp__seesec .bbchk-look__chev { display: inline-flex; color: var(--text-tertiary); }
 
-/* --- The run's ring (rollout `runGlow`, Design only) ---------------------------------------------------------------
-   Owner, 9 Dec 2026: "add some gradient… something cool and not generic", then "the border with gradient should be
-   inside each card [during the] run, not all the time". The card being read wears a turning ring in the product's
-   own two colours, blue and orange, with a soft glow; it passes to the next card as the run moves on, and no card
-   keeps it once the run lands. Reduced motion: the ring is there, still. */
-@property --bcr-ring { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.bb.is-run-glow .bcr .bb__card.is-r-reading { border-color: transparent; isolation: isolate; }
-.bb.is-run-glow .bcr .bb__card.is-r-reading::before,
-.bb.is-run-glow .bcr .bb__card.is-r-reading::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--bw-thin));
-  border-radius: inherit;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--bcr-ring),
-    var(--accent) 0deg,
-    var(--accent-soft-border) 90deg,
-    var(--brand) 160deg,
-    var(--accent-soft-border) 230deg,
-    var(--accent) 360deg
-  );
-  -webkit-mask: linear-gradient(var(--text-primary) 0 0) content-box, linear-gradient(var(--text-primary) 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(var(--text-primary) 0 0) content-box exclude, linear-gradient(var(--text-primary) 0 0);
-  animation: bcr-ring-turn 2.4s linear infinite;
-}
-.bb.is-run-glow .bcr .bb__card.is-r-reading::before { padding: var(--bw-thick); }
-.bb.is-run-glow .bcr .bb__card.is-r-reading::after { inset: calc(-1 * var(--space-1)); padding: var(--space-2); filter: blur(10px); opacity: 0.4; z-index: -1; }
-@keyframes bcr-ring-turn { to { --bcr-ring: 360deg; } }
-@media (prefers-reduced-motion: reduce) {
-  .bb.is-run-glow .bcr .bb__card.is-r-reading::before,
-  .bb.is-run-glow .bcr .bb__card.is-r-reading::after { animation: none; }
-}
+/* The run's ring is gone (owner, 15 Dec 2026: remove the gradient border after Run, on every line): the card being
+   read keeps its plain graphite look, a strong grey border and a lift (`.bcr.is-graphite .bb__card.is-r-reading`). */
 
 /* Sign-in preview as a banner (rollout `previewBanner`, Design only): plain, as a row of the panel (owner: "remove the colours"): the
    mark, the noun and a line, and a ringed button that opens the screens in a dialog. Reduced motion: no turn. */
@@ -1400,8 +1368,8 @@
    next rectangle… it should feel like the animations are connected, and when we go back… it will just gray out".
    Made subtle the same day ("they don't want the gradient border… make the animation subtle as we used to have"):
    no ring on the head pill, and no orange or glow on the line. Each line the walk takes fills top to bottom in its
-   graphite grey with a soft slate light drifting down it, into the card being read, which wears the run's ring
-   (`runGlow`, above). Reduced motion: no drift. */
+   graphite grey with a soft slate light drifting down it, into the card being read, which keeps its plain graphite
+   border (no ring since 15 Dec). Reduced motion: no drift. */
 .bcr.is-vein.is-play .bb__link.is-taken::before {
   /* Subtle (owner, 14 Dec 2026: no gradient border after Run, "make the animation subtle"): the line keeps its
      own width and no glow; a soft slate light drifts down it, and the head pill keeps its plain border. */

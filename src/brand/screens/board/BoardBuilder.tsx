@@ -113,7 +113,7 @@ const TEST_CARD: boolean = TEST_CARD_ON_CANVAS
 const TEST_FLAG_BLUE: boolean = shows('testFlagBlue')
 /** Design only (rollout `testInStart`): test mode said in the start pill; no banner, no blue wash on the canvas. */
 const TEST_IN_START: boolean = shows('testInStart')
-/** Design only (rollout `runGlow`): a turning gradient ring round the test's run, settling once it lands (check-on-board.css). */
+/** Rollout `runGlow`: the run's softer reading band (check-on-board.css); its gradient ring was removed 15 Dec 2026. */
 const RUN_GLOW: boolean = shows('runGlow')
 /* The v1 test panel's roomier width on Design (owner 7 Dec 2026), tied to its three-section look. */
 const CHECK_PANEL_ROOMY: boolean = shows('checkPanelLook')

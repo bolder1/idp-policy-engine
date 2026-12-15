@@ -52,3 +52,10 @@
 /* The same fact on the rule card (rollout `checkedFirstOnRule`), a line under the rule's name. */
 .cfn-rule { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: var(--fs-xs); color: var(--text-secondary); }
 .cfn-rule svg { flex: none; color: var(--fb-info-fg); }
+
+/* At the open card's foot instead (rollout `checkedFirstInFoot`): one amber line, shaped like the card's red foot
+   line (rule-gaps.css `.bb__gapline`). */
+.bb__card .cfn-foot { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-5) var(--space-3); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--fb-notice-fg); }
+.bb__card .cfn-foot svg { flex: none; }
+/* Its mark on a closed card's head, after the state pill. */
+.bb__card .cfn-headmark { display: inline-flex; flex: none; color: var(--fb-notice-fg); }

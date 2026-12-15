@@ -36,6 +36,11 @@ export const ROLLOUT = {
    *  In Design's Add widgets too, on the owner's pick ("Also in Design's library"); placed on no Design board.
    *  The base lines get them through dashboardBase. dashboard/widgets-base.tsx.  Every line on the owner's pick, 11 Dec 2026. */
   dashboardPhase1Widgets: ALL,
+  /** The team's three widgets (owner, 15 Dec 2026: "Service health (for on-premise), Most logged in users, Suspicious
+   *  login activity monitoring … add this inside the first draft first and also add it in the main dashboard that we have in
+   *  design"): placed on the phase 1 base's board, above Recent sign-ins, and in Design's Add widgets on no board (his
+   *  picks, same day). Every line on his word, since the base is only Dev handoff's and Tester's. dashboard/widgets-ops.tsx. */
+  dashboardOpsWidgets: ALL,
   /** All Policies → More filters, its one chip and its button (19 Nov: 25b0bd7, 7c29103, c76c28a). Pushed to every
    *  line before the Design-only rule; taken back to Design on the owner's word ("Move to Design only"). Every line on the owner's word (1 Dec, "update the developer and the tester"). */
   moreFilters: ALL,

@@ -218,7 +218,8 @@ export function saveAsTemplate(p: DashPrefs, name: string): DashPrefs {
 /* ---- storage -------------------------------------------------------------- */
 
 /* The phase 1 base (base.ts) keeps its one board apart, so the full Dashboard's boards in the same browser are untouched. */
-export const DASH_KEY = BASE ? 'idp.dashboard.base-3' : 'idp.dashboard'
+/* base-4 (15 Dec 2026): the team's three widgets joined the board, so a board stored before them opens on the new one. */
+export const DASH_KEY = BASE ? 'idp.dashboard.base-4' : 'idp.dashboard'
 
 /* rollout.ts dashboardNewFirst: on Design, a visit with nothing stored opens on the New Dashboard. */
 const NEW_FIRST = shows('dashboardNewFirst')

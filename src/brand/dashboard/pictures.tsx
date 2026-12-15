@@ -66,6 +66,12 @@ const BARS: Partial<Record<WidgetId, [string, number][]>> = {
     ['New device', 58],
     ['Everyone else', 40],
   ],
+  'top-users': [
+    ['Maya Chen', 100],
+    ['Dev Patel', 82],
+    ['Ana Ruiz', 71],
+    ['Leo Brandt', 63],
+  ],
   groups: [
     ['Engineering', 100],
     ['Sales', 72],
@@ -83,6 +89,16 @@ const LIST: Partial<Record<WidgetId, [string, string][]>> = {
     ['Google', 'OAuth'],
     ['Okta workforce', 'SAML'],
     ['Head office AD', 'LDAP'],
+  ],
+  'service-health': [
+    ['SMS gateway', 'Down'],
+    ['Directory agent', 'Slow'],
+    ['IdP server', 'Up'],
+  ],
+  suspicious: [
+    ['Ana Ruiz', 'Blocked'],
+    ['Dev Patel', 'Asked for MFA'],
+    ['Mia Chen', 'Blocked'],
   ],
   'trusted-devices': [
     ['SALES-LT-0207', 'Waiting'],

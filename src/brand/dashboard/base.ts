@@ -33,6 +33,9 @@ export const BASE_DEFAULTS: readonly WidgetId[] = [
   'shortcuts',
   'methods',
   'admin-activity',
+  'service-health',
+  'top-users',
+  'suspicious',
   'recent-sign-ins',
 ]
 
@@ -59,3 +62,7 @@ export const BASE_WIDGETS: ReadonlySet<WidgetId> = new Set<WidgetId>([...BASE_DE
 
 /** The widgets the base brought, which Design's library offers too (rollout.ts dashboardPhase1Widgets). */
 export const PHASE1_WIDGETS: readonly WidgetId[] = ['app-types', 'user-status', 'idps', 'trusted-devices']
+
+/** The team's three (owner, 15 Dec 2026; rollout.ts dashboardOpsWidgets): on the base's board, and in Design's library
+    on no Design board. */
+export const OPS_WIDGETS: readonly WidgetId[] = ['service-health', 'top-users', 'suspicious']

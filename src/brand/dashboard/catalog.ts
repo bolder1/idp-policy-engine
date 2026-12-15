@@ -92,6 +92,9 @@ export type WidgetId =
   | 'user-status'
   | 'idps'
   | 'trusted-devices'
+  | 'service-health'
+  | 'top-users'
+  | 'suspicious'
 
 /** One way a widget can be drawn, where it has more than one. The first is the default. */
 export interface ViewChoice {
@@ -218,6 +221,11 @@ export const WIDGETS: Record<WidgetId, WidgetMeta> = {
   'user-status': { ...LIST, name: 'Users by status', blurb: 'Every user, and how many are registered, onboarded, dormant, locked or disabled', category: 'people', kind: 'list', words: 'registered onboarded disabled dormant locked total' },
   idps: { ...LIST, name: 'Identity providers', blurb: 'The identity providers people can sign in with, by type', category: 'admin', kind: 'list', words: 'idp saml oauth ldap external federation' },
   'trusted-devices': { ...LIST, name: 'Trusted devices', blurb: 'Devices enrolled as trusted, and the ones waiting', category: 'posture', kind: 'list', words: 'device management enrolled pending mac' },
+
+  /* The team's three (15 Dec; rollout.ts dashboardOpsWidgets, base.ts OPS_WIDGETS; withheld.ts keeps them off lines without it). */
+  'service-health': { ...LIST, name: 'Service health', blurb: 'The on-premise servers and services, up, slow or down now', category: 'admin', kind: 'list', words: 'on premise server status uptime database radius gateway node' },
+  'top-users': { ...LIST, name: 'Most signed-in users', blurb: 'The people who signed in most across the range', category: 'people', kind: 'barlist', words: 'active users busiest top logins' },
+  suspicious: { ...LIST, name: 'Suspicious sign-in activity', blurb: 'Sign-ins the signals flagged: who, from where and why', category: 'activity', kind: 'list', words: 'risk threat unusual impossible travel tor failed tries monitoring' },
 }
 export const WIDGET_IDS = Object.keys(WIDGETS) as WidgetId[]
 

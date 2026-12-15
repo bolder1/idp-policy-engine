@@ -1,7 +1,7 @@
 import { HIDE_CHECKS } from '../tester'
 import { shows } from '../rollout'
 import { WIDGET_IDS, type WidgetId } from './catalog'
-import { BASE, BASE_WIDGETS, PHASE1_WIDGETS } from './base'
+import { BASE, BASE_WIDGETS, OPS_WIDGETS, PHASE1_WIDGETS } from './base'
 import { allCells, removeCell, type Row } from './layout'
 
 /* Widgets a line doesn't get. Dev handoff has no Check access anywhere (rollout.ts activityAndChecks, owner 23 Nov
@@ -13,12 +13,13 @@ const MORE: WidgetId[] = ['identity-score', 'attacks', 'lockouts', 'map']
 /* The phase 1 base (base.ts) offers its own widgets and nothing else. Elsewhere its four new widgets reach only the lines
    that have them (rollout.ts dashboardPhase1Widgets). */
 const WITHHELD: ReadonlySet<WidgetId> = BASE
-  ? new Set<WidgetId>(WIDGET_IDS.filter((w) => !BASE_WIDGETS.has(w)))
+  ? new Set<WidgetId>(WIDGET_IDS.filter((w) => !BASE_WIDGETS.has(w) || (OPS_WIDGETS.includes(w) && !shows('dashboardOpsWidgets'))))
   : new Set<WidgetId>([
       ...(HIDE_CHECKS ? (['check'] as WidgetId[]) : []),
       ...(shows('dashboardMoreWidgets') ? [] : MORE),
       ...(shows('dashboardAttention') ? [] : (['attention'] as WidgetId[])),
       ...(shows('dashboardPhase1Widgets') ? [] : PHASE1_WIDGETS),
+      ...(shows('dashboardOpsWidgets') ? [] : OPS_WIDGETS),
     ])
 
 export const offered = (w: WidgetId): boolean => !WITHHELD.has(w)

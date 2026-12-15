@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { WIDGETS, WIDGET_IDS, type WidgetId } from './catalog'
-import { PHASE1_WIDGETS } from './base'
+import { OPS_WIDGETS, PHASE1_WIDGETS } from './base'
 import {
   COLS,
   GAP,
@@ -219,7 +219,7 @@ describe('templates read as rows', () => {
        this line withholds (withheld.ts) is in no layout here: Needs attention joins the Overview only where it shows. */
     const used = new Set([...XECURIFY_TEMPLATES, ...USE_CASES].flatMap((t) => allCells(fromSpecs(t.rows)).map((c) => c.widget)))
     /* The phase 1 base's widgets (base.ts) are reached from Add widgets; the owner put them on no Design board (10 Dec 2026). */
-    expect(WIDGET_IDS.filter((id) => !used.has(id) && !PHASE1_WIDGETS.includes(id) && (id !== 'attention' || shows('dashboardAttention')))).toEqual([])
+    expect(WIDGET_IDS.filter((id) => !used.has(id) && !PHASE1_WIDGETS.includes(id) && !OPS_WIDGETS.includes(id) && (id !== 'attention' || shows('dashboardAttention')))).toEqual([])
   })
   it('come back the same from what a saved layout holds', () => {
     const rows = fromSpecs(OVERVIEW.rows)

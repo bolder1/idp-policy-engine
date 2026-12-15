@@ -5,6 +5,8 @@ import { shows } from '../rollout'
 
 /** Needs attention sits under Migration on the Overview (rollout.ts dashboardAttention); off, the board is as it was. */
 const ATTENTION = shows('dashboardAttention')
+/** The team's three widgets on the base's board (rollout.ts dashboardOpsWidgets). */
+const OPS = shows('dashboardOpsWidgets')
 /** Moves a box down to make room for Needs attention's two rows. */
 const below = (b: Box): Box => (ATTENTION && b.y >= 2 ? { ...b, y: b.y + 2 } : b)
 
@@ -57,7 +59,9 @@ export const BASE_OVERVIEW: DashTemplate = tpl('base-overview', 'Overview', 'You
   at('shortcuts', 8, 9, 4, 6),
   at('methods', 0, 15, 6, 6),
   at('admin-activity', 6, 15, 6, 6),
-  at('recent-sign-ins', 0, 21, 12, 7),
+  /* The team's three (15 Dec 2026, rollout.ts dashboardOpsWidgets). */
+  ...(OPS ? [at('service-health', 0, 21, 4, 6), at('top-users', 4, 21, 4, 6), at('suspicious', 8, 21, 4, 6)] : []),
+  at('recent-sign-ins', 0, OPS ? 27 : 21, 12, 7),
 ])
 
 export const BLANK_ID = 'blank'

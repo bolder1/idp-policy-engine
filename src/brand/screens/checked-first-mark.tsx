@@ -8,7 +8,7 @@ import './checked-first.css'
 /** The note at the body's size and colour, not a helper line's (rollout.ts noteReadable). */
 const READABLE: boolean = shows('noteReadable')
 const ON_RULE: boolean = shows('checkedFirstOnRule')
-/** Design only (rollout `checkedFirstInFoot`): off the head, an amber note at the open card's foot. */
+/** Every line (rollout `checkedFirstInFoot`): off the head, an amber note at the open card's foot. */
 const IN_FOOT: boolean = shows('checkedFirstInFoot')
 
 /* What a zone or device profile does before the rule, as a note under the condition that names it (rollout

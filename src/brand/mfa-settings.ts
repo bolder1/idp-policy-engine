@@ -35,7 +35,7 @@ import { shows } from './rollout'
 
 /** Grid Pattern in the live console's words and order, Clickable included (rollout.ts gridConsoleFields). */
 const GRID_CONSOLE: boolean = shows('gridConsoleFields')
-/** Design only (rollout `gridClickLast`): the two dropdowns first, then the clickable switch. */
+/** Every line (rollout `gridClickLast`): the two dropdowns first, then the clickable switch. */
 const GRID_CLICK_LAST: boolean = shows('gridClickLast')
 /** The console's line under Grid size and OTP length: changing them does not touch existing setups. */
 const GRID_KEEPS = 'For users who have already configured this, the configuration will not be updated.'

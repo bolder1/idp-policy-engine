@@ -250,24 +250,24 @@ export const ROLLOUT = {
   userMethodGuides: ALL,
   /** Those links are the admin's (15 Dec 2026, owner: "all this are for admin side, so move to admin side and remove from
    *  here"): Setup guide, Contact us and Set up provider leave the person's Setup 2FA page and sit on the admin's
-   *  Authentication methods rows instead. user-config.tsx `MethodLinks`, AuthMethods.tsx. */
-  methodLinksAdmin: ['design'],
+   *  Authentication methods rows instead. user-config.tsx `MethodLinks`, AuthMethods.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  methodLinksAdmin: ALL,
   /** A method that cannot send says so at its card's foot (15 Dec 2026, owner: "this can be moved to the footer for each
    *  card, as we did for the policy builder"): "No SMS transactions left…" leaves the text column for one red line
-   *  across the card's foot, with its mark. AuthMethods.tsx `MethodCard`, auth-methods.css `.bm8__nobalfoot`. */
-  noBalanceFoot: ['design'],
+   *  across the card's foot, with its mark. AuthMethods.tsx `MethodCard`, auth-methods.css `.bm8__nobalfoot`. Every line on the owner's pick, 15 Dec 2026. */
+  noBalanceFoot: ALL,
   /** A scratch policy opens on its default, already Deny (15 Dec 2026, owner: "remove the Allow to Deny switch, and by
    *  default the rule can be Deny", then "no need to add a rule by default; make the global policy card expanded and
    *  the right-side form open"): no turn of the default and no note about one (default-flip.ts), and "Nothing else
-   *  matched" open with its form. BoardBuilder.tsx. */
-  scratchStartsDeny: ['design'],
+   *  matched" open with its form. BoardBuilder.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  scratchStartsDeny: ALL,
   /** The method card in a family's panel, rebuilt to take more (15 Dec 2026, owner: "redo the card design as needed… make
    *  things scalable; if needed increase the popup's width"): the name, its line and the switch on top; a foot strip with
-   *  the links on the left and the actions on the right; the panel 640 wide. AuthMethods.tsx `MethodCard`. */
-  methodCardV2: ['design'],
+   *  the links on the left and the actions on the right; the panel 640 wide. AuthMethods.tsx `MethodCard`. Every line on the owner's pick, 15 Dec 2026. */
+  methodCardV2: ALL,
   /** Grid Pattern's switch after its two dropdowns (15 Dec 2026, owner: "move it at the end, so first two dropdowns then
-   *  this toggle, in the form"): size, OTP length, then Grid pattern clickable. mfa-settings.ts. */
-  gridClickLast: ['design'],
+   *  this toggle, in the form"): size, OTP length, then Grid pattern clickable. mfa-settings.ts. Every line on the owner's pick, 15 Dec 2026. */
+  gridClickLast: ALL,
   /** 9 Dec 2026, owner: "the test sign-in button can be like the add condition [button], and add condition can be a simple
    *  button". The builder bar's Test sign-in wears the blue-to-orange ring with a turn and a sheen on hover; Test
    *  sign-in's Add conditions is the plain secondary button. screens/board/BoardBar.tsx, board.css `.bbtop__try.is-ring`. */
@@ -1544,16 +1544,16 @@ export const ROLLOUT = {
    *  application, groups first and users on demand, with Depends and its reason by default and an optional conditions
    *  bar (network zone, device, sign-in time). All applications is the Coverage matrix, a cell opening By application.
    *  Replaces the full edition's Coverage view on this line only. screens/FlipAccess.tsx, flip-access.ts. Design only
-   *  until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
-  flipAccess: ['design'],
+   *  until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026. */
+  flipAccess: ALL,
   /** 7 Dec 2026, owner ("organise the buttons … distinguish the difference between the filters and the other
    *  buttons"): the All policies bar in three groups, left to right. View (Table · Access, in words), then Find (search,
    *  Status, More filters, and Columns as an icon button on the table), then the page's actions on the right: Sign-in
    *  activity and the simulator as icon buttons with tooltips, then New policy, the one orange button. A thin rule
    *  splits View from Find, another Find from Act. With the bar under about 1040px (a window under about 1340px with
    *  the rail open, so a 1280 window) Find takes its own line under View and Act rather than overlap. Policies.tsx,
-   *  screens.css `.bpol__tidy`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
-  policyBarTidy: ['design'],
+   *  screens.css `.bpol__tidy`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026. */
+  policyBarTidy: ALL,
   /** 7 Dec 2026, owner, on the builder's Test sign-in board ("this looks sucks… the execution is not there, the colour
    *  and all, redo it") and its result ("can add icons and logos here as well"): "Graphite frame, marked cards". The
    *  canvas stays the builder's (its dots, its column, nothing moves), framed by one graphite hairline; the start pill
@@ -1584,8 +1584,8 @@ export const ROLLOUT = {
    *  the application and a first rule for the group filled in, and a Note saying they came from the cell; a `+` on an
    *  application that already has its one policy says why the group is uncovered there and opens that policy. Also a
    *  Rows switch (Groups as rows · Applications as rows) in place of the corner Flip, sticky heads kept opaque when lit, a worded legend. The Covered applications filter was tried and removed (owner: "no use"). screens/access-cell.ts,
-   *  access-cell-peek.tsx, Coverage.tsx, coverage.css `.bacp`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. */
-  accessCells: ['design'],
+   *  access-cell-peek.tsx, Coverage.tsx, coverage.css `.bacp`. Design only until he checks. Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026. */
+  accessCells: ALL,
   /** Device health values, said where they are read (8 Dec, owner: "when i hover I can see the list of compliance
    *  checks and all but not their values", then "add a greater then before the select so its easy to read"). The
    *  card peek of a device profile condition gives each check its value ("Windows · ≥ Windows 10", "Device integrity ·
@@ -1626,8 +1626,8 @@ export const ROLLOUT = {
    *  one we don't have email for allow, only for deny, so hide it"). Every line on the owner's word (7 Dec push). */
   emailDenyOnly: ALL,
   /** The Policies list: resting on a policy's name a moment opens a quick look at it, its status, applications and rules
-   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Back to Design only in the owner's 9 Dec review of the day's push. */
-  policyHoverPeek: ['design'],
+   *  (owner, 7 Dec 2026: "while hover, a quick peek of the policy … add a small timer delay"). Back to Design only in the owner's 9 Dec review of the day's push. Every line on the owner's pick, 15 Dec 2026. */
+  policyHoverPeek: ALL,
   /** Every field of a condition row in one size, 14px, whether or not the row has a Checked first note (owner, 7 Dec
    *  2026: "two types of font size … 14 is good for all … all the selects in a condition should feel the same"). Every line on the owner's word (7 Dec push). */
   conditionType14: ALL,
@@ -1780,8 +1780,8 @@ export const ROLLOUT = {
   checkedFirstOnRule: ALL,
   /** That line moves off the head (15 Dec 2026, owner: "don't show directly… while open add this note… the same way
    *  [as the card's foot note] and highlight, cause it's important and it's an action"): on an open card only, an amber
-   *  note at the card's foot, inside its fold. checked-first-mark.tsx `CheckedFirstFoot`, RuleCard.tsx. */
-  checkedFirstInFoot: ['design'],
+   *  note at the card's foot, inside its fold. checked-first-mark.tsx `CheckedFirstFoot`, RuleCard.tsx. Every line on the owner's pick, 15 Dec 2026. */
+  checkedFirstInFoot: ALL,
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -1284,7 +1284,7 @@ ul.bm8__list { margin: 0; padding: 0; list-style: none; }
    instead of clipping at 84px (owner, 14 Dec 2026, Phone call: "this one is broken"). */
 .bm8__list--oneline > .bm8__card:has(.bmu__links) { height: auto; min-height: 84px; padding-block: var(--space-4); }
 
-/* The panel's method card, head and foot (rollout `methodCardV2`, Design only). The head: the tile, the name with its
+/* The panel's method card, head and foot (rollout `methodCardV2`). The head: the tile, the name with its
    line, and the switch at the top right, level with the name. The foot, under a hairline: the links on the left, the
    method's actions on the right; it goes when it holds nothing. The balance line and an open setup span the card. */
 .bm8__card--method.is-v2 {

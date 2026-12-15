@@ -91,7 +91,7 @@ const GRID_NOTE: boolean = shows('gridNote')
 /** Design only (rollout `userMethodGuides`): each card's live links (Setup guide, Contact us) on the card itself, and
     the store buttons wearing the platform's own mark. method-guides.ts. */
 const METHOD_GUIDES: boolean = shows('userMethodGuides')
-/** Design only (rollout `methodLinksAdmin`): the links are the admin's, so they leave the person's page for the admin's. */
+/** Every line (rollout `methodLinksAdmin`): the links are the admin's, so they leave the person's page for the admin's. */
 const LINKS_ADMIN: boolean = shows('methodLinksAdmin')
 const STORE_MARK = { Android: 'android', iOS: 'ios', Windows: 'windows' } as const
 const PASSKEY_ICON: Record<string, LucideIcon> = {

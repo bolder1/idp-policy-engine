@@ -300,9 +300,9 @@ const KBA_VERIFY_KEY = settingKey('family', 'Security Questions', 'kba-verify')
 const SEARCH_BY_NAME: boolean = shows('searchByName')
 /** A method card's worded actions under its description, the switch alone at its end (rollout.ts methodActionsBelow). */
 const ACTIONS_BELOW: boolean = shows('methodActionsBelow')
-/** Design only (rollout `noBalanceFoot`): a method that cannot send says so in one red line at its card's foot. */
+/** Every line (rollout `noBalanceFoot`): a method that cannot send says so in one red line at its card's foot. */
 const NOBAL_FOOT: boolean = shows('noBalanceFoot')
-/** Design only (rollout `methodCardV2`): the panel's method card as head and foot, and the panel 640 wide. */
+/** Every line (rollout `methodCardV2`): the panel's method card as head and foot, and the panel 640 wide. */
 const METHOD_CARD_V2: boolean = shows('methodCardV2')
 /** No "Was in …" beside a setting's name (rollout.ts noSettingWas). */
 const NO_WAS: boolean = shows('noSettingWas')

@@ -2,9 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 /* -----------------------------------------------------------------------------
-   Flip access off the Design line (rollout `flipAccess` is ['design']): Dev
-   handoff's and Tester's All policies is the page it was. No Access view; in
-   the full edition the head's switch is still Table · Coverage view.
+   Flip access on every line (rollout `flipAccess`, owner's pick 15 Dec 2026; Design only before): Dev handoff's and
+   Tester's All policies has the Access view, its switch reading Table · Access.
    -------------------------------------------------------------------------- */
 
 async function load(line: 'handoff' | 'tester') {
@@ -35,21 +34,17 @@ afterEach(() => {
   vi.resetModules()
 })
 
-describe('flip access, off the Design line', { timeout: 60000 }, () => {
-  it('is Design only', async () => {
-    const { on, lines } = await load('tester')
-    expect(on).toBe(false)
-    expect(lines).toEqual(['design'])
+describe('flip access, on every line', { timeout: 60000 }, () => {
+  it('is on every line', async () => {
+    for (const line of ['handoff', 'tester'] as const) {
+      const { on, lines } = await load(line)
+      expect(on).toBe(true)
+      expect(lines).toEqual(['design', 'handoff', 'tester'])
+    }
   })
 
-  it.each(['handoff', 'tester'] as const)('draws no Access view on %s', async (line) => {
-    const { html } = await load(line)
-    expect(html).not.toContain('aria-label="Access view"')
-    expect(html).not.toContain('class="bfa')
-  })
-
-  it('keeps the full edition Table · Coverage view switch on Dev handoff', async () => {
+  it('draws the Access view switch on Dev handoff', async () => {
     const { html } = await load('handoff')
-    expect(html).toMatch(/role="tablist" aria-label="Policy view">.*?aria-label="Table view".*?aria-label="Coverage view"/)
+    expect(html).toMatch(/role="tablist" aria-label="Policy view">.*?aria-label="Table view".*?aria-label="Access view"/)
   })
 })

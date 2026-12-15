@@ -115,7 +115,7 @@ const TEST_FLAG_BLUE: boolean = shows('testFlagBlue')
 const TEST_IN_START: boolean = shows('testInStart')
 /** Rollout `runGlow`: the run's softer reading band (check-on-board.css); its gradient ring was removed 15 Dec 2026. */
 const RUN_GLOW: boolean = shows('runGlow')
-/** Design only (rollout `scratchStartsDeny`): a scratch policy opens on its first rule, the default already Deny. */
+/** Every line (rollout `scratchStartsDeny`): a scratch policy opens on its first rule, the default already Deny. */
 const SCRATCH_DENY: boolean = shows('scratchStartsDeny')
 /* The v1 test panel's roomier width on Design (owner 7 Dec 2026), tied to its three-section look. */
 const CHECK_PANEL_ROOMY: boolean = shows('checkPanelLook')

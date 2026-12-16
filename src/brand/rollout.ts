@@ -881,6 +881,11 @@ export const ROLLOUT = {
    *  health is ticked, several at once; a Trusted device is picked alone. A rule that already holds a withheld
    *  condition still reads and runs. condition-trim.ts. Every line on the owner's word (2 Dec, his picks of what to move). */
   conditionTrim: ALL,
+  /** Device health's operator is a dropdown of Compliant · Not compliant (16 Dec 2026, owner, on the If row's fixed
+   *  "Equals": "add a dropdown with two options… change this part for device health"). The words only: the stored
+   *  operator stays `matches` / `does not match`. Trusted device and zones keep "Equals". library-equals.ts
+   *  `HEALTH_COMPLIANT`, ConditionPopover.tsx. Design only until he checks. */
+  healthCompliantOp: ['design'],
   /** A note under a Network zone, Trusted device or Device health condition saying what is checked before the rule,
    *  from how the zone or profile is set up now (1 Dec, owner: "an IP address that can be blocklisted in any network
    *  zones … the user should know that if this IP address ever hits, no matter what, it will go into deny"): a zone's

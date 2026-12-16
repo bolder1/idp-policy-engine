@@ -11,6 +11,13 @@ import { shows } from '../rollout'
 
 export const LIBRARY_EQUALS: boolean = shows('libraryEquals')
 
+/** Device health reads Compliant · Not compliant, a dropdown in place of the fixed "Equals" (rollout `healthCompliantOp`,
+    owner 16 Dec 2026). Words only: the stored operator stays `matches` / `does not match`. */
+export const HEALTH_COMPLIANT: boolean = shows('healthCompliantOp')
+
+/** The operator as a Device health row says it. */
+export const healthWord = (op: string): string => (op === 'matches' ? 'Compliant' : 'Not compliant')
+
 /** The affirmative operator of each library kind, by condition type id. */
 const AFFIRM: Record<string, string> = { zone: 'in zone', fingerprint: 'matches' }
 

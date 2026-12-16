@@ -132,7 +132,7 @@ const OP_EQUALS: boolean = shows('opEquals')
 const CUSTOM_ATTR_PLAIN: boolean = shows('customAttrPlain')
 const CUSTOM_ATTR_NAME = 'Custom attribute'
 import { SchedulePicker } from './schedule-picker'
-import { LIBRARY_EQUALS, equalsKind, fixedEquals, opWord, pickMixed } from './library-equals'
+import { HEALTH_COMPLIANT, LIBRARY_EQUALS, equalsKind, fixedEquals, healthWord, opWord, pickMixed } from './library-equals'
 import { CONDITION_TRIM, PROFILE_KIND, PROFILE_KINDS, profileKindLabel, profileKindOf, trimKeys, trimOffers, type ProfileKind } from '../condition-trim'
 
 import './condition-popover.css'
@@ -460,8 +460,12 @@ export function ConditionPopover({
      this is the one moment the next step is certain. */
   /* An operator with nothing to choose ("=" for a zone or a profile, library-equals.ts; or a profile's "is",
      rollout `profileRisk`) is drawn as text, so a fresh row starts at its values instead. */
+  /* Device health's operator is Compliant · Not compliant, a dropdown (rollout `healthCompliantOp`). */
+  const healthOp = HEALTH_COMPLIANT && profileKind === 'health'
+  const opText = (typeId: string, op: string) => (healthOp && typeId === 'fingerprint' ? healthWord(op) : opWord(typeId, op))
   const fixedOp = (typeId: string, op: string) =>
-    fixedEquals(typeId, op) || (!LIBRARY_EQUALS && PROFILE_RISK && conditionType(typeId).valueKind === 'fingerprint' && op === 'matches')
+    !(healthOp && typeId === 'fingerprint') &&
+    (fixedEquals(typeId, op) || (!LIBRARY_EQUALS && PROFILE_RISK && conditionType(typeId).valueKind === 'fingerprint' && op === 'matches'))
   const [open, setOpen] = useState<Part | null>(autoOpen ? (noOp || fixedOp(c.typeId, c.operator) ? 'val' : 'op') : null)
   const values = c.values.filter(Boolean)
   const rowRef = useRef<HTMLDivElement | null>(null)
@@ -722,7 +726,7 @@ export function ConditionPopover({
             label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
             onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
           >
-            {opWord(c.typeId, c.operator)}
+            {opText(c.typeId, c.operator)}
           </Field>
         )}
 
@@ -765,7 +769,7 @@ export function ConditionPopover({
         {whatLabel}
       </Seg>
 
-      {fixedEquals(c.typeId, c.operator) ? (
+      {!healthOp && fixedEquals(c.typeId, c.operator) ? (
         <span className="cp__seg is-op">
           <span className="cp__seg__text">=</span>
         </span>
@@ -777,7 +781,7 @@ export function ConditionPopover({
           label={`Change how ${tLabel} is compared. Currently ${c.operator}.`}
           onOpen={() => setOpen((o) => (o === 'op' ? null : 'op'))}
         >
-          {opWord(c.typeId, c.operator)}
+          {opText(c.typeId, c.operator)}
         </Seg>
       )}
 
@@ -867,7 +871,7 @@ export function ConditionPopover({
                  the affirmative or the negation, so that is what the glyph
                  says. `between` is the one worth drawing separately: it is
                  neither, it is a range. */
-              items={t.operators.map((o) => ({ value: o, label: opWord(c.typeId, o), icon: operatorIcon(o), tone: stacked ? operatorTone(o) : undefined }))}
+              items={t.operators.map((o) => ({ value: o, label: opText(c.typeId, o), icon: operatorIcon(o), tone: stacked ? operatorTone(o) : undefined }))}
               picked={[c.operator]}
               single
               menu={stacked}

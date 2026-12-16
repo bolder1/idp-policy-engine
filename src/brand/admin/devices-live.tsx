@@ -23,7 +23,7 @@ import { useDelete } from './list-actions'
 import { Tile, UploadDevices } from './trusted-devices-page'
 import { DownloadMenu } from './download-menu'
 import { shows } from '../rollout'
-import { CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
+import { AuthStatus, CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
 import { DevicePage } from './device-page'
 import {
   auditScope,
@@ -37,7 +37,10 @@ import {
   liveDevices,
   liveUserAudits,
   matchRate,
+  METHOD_LABEL,
+  methodsOf,
   mfaAgents,
+  usersOf,
   type AgentEvent,
   type Decision,
   type DeviceType,
@@ -51,6 +54,13 @@ import './devices-live.css'
 
 /** One Download menu in place of the bare PDF and CSV icons (rollout `downloadMenu`, Design only). */
 const DOWNLOAD_MENU: boolean = shows('downloadMenu')
+
+/** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
+    several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
+const METHODS: boolean = shows('deviceMethods')
+
+/** The Authenticator based tab says Active, Suspended or Deactivated (rollout `authDevicePage`, Design only). */
+const AUTH_PAGE: boolean = shows('authDevicePage')
 
 /* -----------------------------------------------------------------------------
    Devices, revamped (rollout `devicesLive`, Design only). Read from the live console on 14 Dec 2026, then reshaped
@@ -69,11 +79,35 @@ const DOWNLOAD_MENU: boolean = shows('downloadMenu')
 /** The page's name, in the rail and its head (placeholder until the owner names it). */
 const ALL_DEVICES = 'All devices'
 
-const TYPE_TABS: { value: DeviceType; label: string }[] = [
-  { value: 'agent', label: 'Devices' },
-  { value: 'browser', label: 'Browsers' },
-  { value: 'mobile', label: 'Mobile' },
-]
+const TYPE_TABS: { value: DeviceType; label: string }[] = METHODS
+  ? (['agent', 'mobile', 'browser'] as const).map((value) => ({ value, label: METHOD_LABEL[value] }))
+  : [
+      { value: 'agent', label: 'Devices' },
+      { value: 'browser', label: 'Browsers' },
+      { value: 'mobile', label: 'Mobile' },
+    ]
+
+/** Whether a tab lists the device. */
+const inTab = (d: LiveDevice, type: DeviceType) => (METHODS ? methodsOf(d).includes(type) : d.type === type)
+
+/** A shared device's users, one a line; past two, the rest fold into "+N more" (rollout `deviceMethods`). */
+function UsersCell({ device }: { device: LiveDevice }) {
+  const users = usersOf(device)
+  if (users.length === 1) return <>{device.email}</>
+  const rest = users.slice(2)
+  return (
+    <span className="bdx-users">
+      {users.slice(0, 2).map((u) => (
+        <span key={u}>{u}</span>
+      ))}
+      {rest.length > 0 && (
+        <span className="bdx-users__more" title={rest.join(', ')}>
+          +{rest.length} more
+        </span>
+      )}
+    </span>
+  )
+}
 
 
 const idShort = (id: string) => (id ? `${id.slice(0, 20)}…` : '—')
@@ -106,28 +140,28 @@ type StateFilter = 'all' | 'enrolled' | 'pending'
 /** A tab's columns (owner, 14 Dec 2026: "categorize … device name with an icon … device type … inside the icon"). Each
     leads with the device drawn and named (its page opens from the name), then who uses it, then what an admin looks a
     device up by, copyable. The rest wait under Columns. */
-function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void): AdminColumn<LiveDevice>[] {
+function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void, onType: (t: DeviceType) => void): AdminColumn<LiveDevice>[] {
   const device: AdminColumn<LiveDevice> = {
     id: 'device',
-    label: type === 'browser' ? 'Browser' : 'Device',
+    label: type === 'browser' && !METHODS ? 'Browser' : 'Device',
     sort: (a, b) => a.name.localeCompare(b.name),
     cell: (d) => (
       <span className="bdx-cell">
         <DeviceMark device={d} size={32} />
         <button type="button" className="bdev__link bdx-cell__name" onClick={() => onProfile(d)}>
-          {type === 'browser' ? (d.browser ?? d.name) : d.name}
+          {d.kind === 'browser' && !METHODS ? (d.browser ?? d.name) : d.name}
         </button>
       </span>
     ),
   }
-  const user: AdminColumn<LiveDevice> = { id: 'user', label: 'User', sort: (a, b) => a.email.localeCompare(b.email), cell: (d) => d.email }
-  const os: AdminColumn<LiveDevice> = { id: 'os', label: type === 'browser' ? 'Runs on' : 'OS', cell: (d) => <OsCell device={d} /> }
+  const user: AdminColumn<LiveDevice> = { id: 'user', label: METHODS ? 'Users' : 'User', sort: (a, b) => a.email.localeCompare(b.email), cell: (d) => (METHODS ? <UsersCell device={d} /> : d.email) }
+  const os: AdminColumn<LiveDevice> = { id: 'os', label: type === 'browser' && !METHODS ? 'Runs on' : 'OS', cell: (d) => <OsCell device={d} /> }
   const id: AdminColumn<LiveDevice> = {
     id: 'device-id',
     label: 'Device ID',
     cell: (d) => <CopyValue value={d.deviceId} label="Device ID" shown={d.deviceId ? `${d.deviceId.slice(0, 12)}…` : undefined} />,
   }
-  const status: AdminColumn<LiveDevice> = { id: 'status', label: 'Status', cell: (d) => <DeviceStatus device={d} /> }
+  const status: AdminColumn<LiveDevice> = { id: 'status', label: 'Status', cell: (d) => (AUTH_PAGE && type === 'mobile' ? <AuthStatus device={d} /> : <DeviceStatus device={d} />) }
   const seen: AdminColumn<LiveDevice> = {
     id: 'seen',
     label: 'Last seen',
@@ -136,6 +170,31 @@ function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void): Ad
   }
   const reg: AdminColumn<LiveDevice> = { id: 'reg', label: 'Registration type', muted: true, extra: true, cell: (d) => d.reg }
   const updated: AdminColumn<LiveDevice> = { id: 'updated', label: 'Updated at', muted: true, extra: true, sort: (a, b) => a.age - b.age, cell: (d) => <DateTime value={d.updated} /> }
+  /* The device's other tabs, each a link that opens it (rollout `deviceMethods`). */
+  const also: AdminColumn<LiveDevice>[] = METHODS
+    ? [
+        {
+          id: 'also',
+          label: 'Also in',
+          cell: (d) => {
+            const others = methodsOf(d).filter((m) => m !== type)
+            if (!others.length) return '—'
+            return (
+              <span className="bdx-also">
+                {others.map((m) => (
+                  <button key={m} type="button" className="bdev__link" onClick={() => onType(m)}>
+                    {METHOD_LABEL[m]}
+                  </button>
+                ))}
+              </span>
+            )
+          },
+        },
+      ]
+    : []
+  const browserCol: AdminColumn<LiveDevice>[] = METHODS
+    ? [{ id: 'browser', label: 'Browser', cell: (d) => <span className="bdx-nowrap">{(d.kind === 'browser' ? d.browser : d.agentless) ?? '—'}</span> }]
+    : []
   if (type === 'agent')
     return [
       device,
@@ -145,12 +204,13 @@ function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void): Ad
       { id: 'mac', label: 'MAC address', cell: (d) => <CopyValue value={d.mac} label="MAC address" /> },
       { id: 'agent', label: 'Agent version', cell: (d) => <VersionPill version={d.agent} latest={LATEST_AGENT} /> },
       status,
+      ...also,
       seen,
       reg,
       updated,
     ]
   if (type === 'browser')
-    return [device, user, os, id, status, seen, { id: 'ip', label: 'IP address', extra: true, cell: (d) => <CopyValue value={deviceFacts(d).ip} label="IP address" /> }, reg, updated]
+    return [device, user, os, ...browserCol, id, status, ...also, seen, { id: 'ip', label: 'IP address', extra: true, cell: (d) => <CopyValue value={deviceFacts(d).ip} label="IP address" /> }, reg, updated]
   return [
     device,
     user,
@@ -159,6 +219,7 @@ function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void): Ad
     { id: 'app', label: 'App version', cell: (d) => <VersionPill version={d.app ?? ''} latest={LATEST_APP} /> },
     id,
     status,
+    ...also,
     seen,
     reg,
     updated,
@@ -177,7 +238,7 @@ function DeviceList({
   onAudit: (d: LiveDevice, which: 'user' | 'agent') => void
 }) {
   const store = useBrand()
-  const all = liveDevices.use().filter((d) => d.type === type)
+  const all = liveDevices.use().filter((d) => inTab(d, type))
   const [state, setState] = useState<StateFilter>('all')
   const [uploading, setUploading] = useState(false)
   const del = useDelete(liveDevices, (d) => d.name, 'device')
@@ -185,12 +246,12 @@ function DeviceList({
   const enrolled = all.filter((d) => d.enrolled).length
   const shown = all.filter((d) => state === 'all' || (state === 'enrolled') === d.enrolled)
   const agent = type === 'agent'
-  const noun = type === 'agent' ? 'devices' : type === 'browser' ? 'browsers' : 'mobile devices'
+  const noun = METHODS || type === 'agent' ? 'devices' : type === 'browser' ? 'browsers' : 'mobile devices'
 
   const tiles = (
     <div className="badm-ops__tiles">
-      <Tile icon={Users} label="No. of users" value={new Set(all.map((d) => d.email)).size} />
-      <Tile icon={MonitorSmartphone} label={type === 'browser' ? 'Total browsers' : 'Total devices'} value={all.length} on={state === 'all'} onPress={() => setState('all')} />
+      <Tile icon={Users} label="No. of users" value={new Set(all.flatMap((d) => (METHODS ? usersOf(d) : [d.email]))).size} />
+      <Tile icon={MonitorSmartphone} label={type === 'browser' && !METHODS ? 'Total browsers' : 'Total devices'} value={all.length} on={state === 'all'} onPress={() => setState('all')} />
       <Tile icon={CircleCheck} label="Enrolled" value={enrolled} on={state === 'enrolled'} onPress={() => setState(state === 'enrolled' ? 'all' : 'enrolled')} />
       <Tile icon={Clock} label="Pending" value={all.length - enrolled} on={state === 'pending'} onPress={() => setState(state === 'pending' ? 'all' : 'pending')} />
     </div>
@@ -211,12 +272,12 @@ function DeviceList({
       rows={shown}
       noun={noun}
       name={(d) => d.name}
-      search={{ placeholder: 'Search devices, users or IDs', text: (d) => `${d.email} ${d.deviceId} ${d.mac} ${d.name}` }}
+      search={{ placeholder: 'Search devices, users or IDs', text: (d) => (METHODS ? `${usersOf(d).join(' ')} ${d.deviceId} ${d.mac} ${d.name} ${d.agentless ?? ''}` : `${d.email} ${d.deviceId} ${d.mac} ${d.name}`) }}
       filters={{ set: state !== 'all', clear: () => setState('all'), controls: null }}
-      columns={deviceColumns(type, onProfile)}
-      menu={() => [
+      columns={deviceColumns(type, onProfile, onType)}
+      menu={(d) => [
         { id: 'user-audit', label: 'View user audit', icon: ScrollText },
-        ...(agent ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
+        ...((METHODS ? methodsOf(d).includes('agent') : agent) ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
         { id: 'delete', label: 'Delete device', icon: Trash2, danger: true },
       ]}
       onMenu={(d, id) => (id === 'delete' ? del.ask(d) : onAudit(d, id === 'user-audit' ? 'user' : 'agent'))}

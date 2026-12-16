@@ -40,7 +40,33 @@ export interface LiveDevice {
   app?: string
   /** Generated rows: minutes since last seen (null: never). Hand rows read `SEEN`. */
   seenMin?: number | null
+  /** Every way the device is registered, `type` first (rollout `deviceMethods`, 16 Dec 2026): a laptop with the agent
+   *  that also signs in from a browser is in Agent based and Agentless. Absent: `type` alone. */
+  methods?: DeviceType[]
+  /** A device that also signs in agentless from a browser on it: that browser (rollout `deviceMethods`). */
+  agentless?: string
+  /** The other users who share the device, after `email` (rollout `deviceMethods`). */
+  sharedWith?: string[]
+  /** An authenticator device's own state, set from its page (rollout `authDevicePage`). Absent: active. */
+  state?: DeviceState
+  /** Why it was deactivated. */
+  stateReason?: string
+  /** A user's link to the device, where it is not Active (rollout `authDevicePage`). */
+  userStatus?: Record<string, LinkStatus>
 }
+
+/** An authenticator device's state (their Device details mockup, 16 Dec 2026). */
+export type DeviceState = 'active' | 'suspended' | 'deactivated'
+export type LinkStatus = 'Active' | 'Suspended' | 'Deactivated'
+export const DEACTIVATE_REASONS = ['Lost device', 'Stolen device', 'Replaced by a new device', 'User left the organisation'] as const
+
+/** The ways a device is registered, its own `type` first. */
+export const methodsOf = (d: LiveDevice): DeviceType[] => d.methods ?? [d.type]
+/** Everyone who uses the device, its own user first. */
+export const usersOf = (d: LiveDevice): string[] => [d.email, ...(d.sharedWith ?? [])]
+
+/** The three registration methods by their tab names (owner and team, 16 Dec 2026). */
+export const METHOD_LABEL: Record<DeviceType, string> = { agent: 'Agent based', mobile: 'Authenticator based', browser: 'Agentless' }
 
 const HAND_DEVICES: LiveDevice[] = [
   { id: 'ld-1', name: 'Kavya’s Device', email: 'kavya.m@mo.com', mac: '3C22FB419A07', deviceId: '7d41c2a98e0b54f3a6c19e2d8b07f5a1c3e9d264', os: 'Microsoft Windows 11 Pro', agent: '2.2.0', reg: 'Self', enrolled: true, updated: 'Dec 13, 2026, 18:42:10', age: 1, kind: 'laptop', type: 'agent', platform: 'windows' },
@@ -173,7 +199,35 @@ function generated(hand: readonly LiveDevice[]): LiveDevice[] {
   return out
 }
 
-export const liveDevices = collection<LiveDevice>('ld', [...HAND_DEVICES, ...generated(HAND_DEVICES)])
+/* --- Several ways in, several users (rollout `deviceMethods`, 16 Dec 2026). A device can be registered by the agent,
+   the authenticator app and a browser at once, and can be shared. Laid over the rows above with its own sequence, so
+   the rows themselves read the same on every line; only the Design line reads these fields. --- */
+
+const MULTI: Record<string, Pick<LiveDevice, 'methods' | 'sharedWith' | 'agentless' | 'state' | 'stateReason' | 'userStatus'>> = {
+  'ld-1': { methods: ['agent', 'browser'], agentless: 'Chrome 131' },
+  'ld-2': { methods: ['agent', 'browser'], agentless: 'Safari 18.2' },
+  'ld-3': { methods: ['agent', 'browser'], agentless: 'Edge 131', sharedWith: ['aisha.k@mo.com', 'leo.f@ext.com'] },
+  'ld-5': { sharedWith: ['meera.t@mo.com'] },
+  'ld-14': { methods: ['mobile', 'browser'], agentless: 'Safari 18.2' },
+  'ld-15': { state: 'deactivated', stateReason: 'Lost device' },
+  'ld-16': { methods: ['mobile', 'browser'], agentless: 'Chrome 131', sharedWith: ['nikhil.g@mo.com'], userStatus: { 'nikhil.g@mo.com': 'Suspended' } },
+}
+
+function overlay(rows: LiveDevice[]): LiveDevice[] {
+  const r = rng(1612)
+  return rows.map((d) => {
+    if (MULTI[d.id]) return { ...d, ...MULTI[d.id] }
+    if (!d.id.startsWith('ld-g') || !d.enrolled) return d
+    const roll = r()
+    const other = r() < 0.08 ? `${PEOPLE[Math.floor(r() * PEOPLE.length)]}@mo.com` : ''
+    const extra = other && other !== d.email ? { sharedWith: [other] } : {}
+    if (d.type === 'agent' && roll < 0.3) return { ...d, ...extra, methods: ['agent', 'browser'], agentless: d.platform === 'macos' ? 'Safari 18.2' : 'Chrome 131' }
+    if (d.type === 'mobile' && roll < 0.2) return { ...d, ...extra, methods: ['mobile', 'browser'], agentless: d.platform === 'ios' ? 'Safari 18.2' : 'Chrome 131' }
+    return { ...d, ...extra }
+  })
+}
+
+export const liveDevices = collection<LiveDevice>('ld', overlay([...HAND_DEVICES, ...generated(HAND_DEVICES)]))
 
 /* --- A device's profile (the live "Device Profile" page) ------------------------------------------------------------ */
 
@@ -520,4 +574,65 @@ export function deviceFacts(d: LiveDevice): DeviceFacts {
     city: d.enrolled ? profileValue(d, 'City') : '—',
     posture,
   }
+}
+
+/* --- An authenticator device's details (rollout `authDevicePage`; their Device details mockup, 16 Dec 2026): its
+   security signals by platform, and each user's link to it. Values are invented and fixed per device. ------------ */
+
+export type SignalTone = 'positive' | 'negative' | 'neutral' | 'notice' | null
+export interface Signal {
+  label: string
+  value: string
+  tone: SignalTone
+  tip: string
+}
+
+/** A device's state, active unless set. */
+export const stateOf = (d: LiveDevice): DeviceState => d.state ?? 'active'
+
+/** When each user enrolled the device: the first user a while before it was last updated, the rest after. */
+export function enrolledAt(d: LiveDevice, i: number): string {
+  return stamp(((d.age + 24 - i * 6) * 24 + 3) * 60)
+}
+
+/** A user's link to the device: a deactivated device deactivates every link. */
+export const linkStatus = (d: LiveDevice, email: string): LinkStatus => (stateOf(d) === 'deactivated' ? 'Deactivated' : (d.userStatus?.[email] ?? 'Active'))
+
+const yesNo = (bad: boolean): Pick<Signal, 'value' | 'tone'> => (bad ? { value: 'Yes', tone: 'negative' } : { value: 'No', tone: 'positive' })
+
+/** The device's security signals, iOS or Android, as its app last reported them. */
+export function mobileSignals(d: LiveDevice): Signal[] {
+  const seed = [...d.id].reduce((a, c) => a + c.charCodeAt(0), 0)
+  const risky = d.id === 'ld-16' || seed % 11 === 0
+  const at = stamp((seenMinutes(d) ?? 0) + 2)
+  const health = stamp((seenMinutes(d) ?? 0) + 1)
+  const lock = risky ? { value: 'Disabled', tone: 'negative' as const } : { value: 'Enabled', tone: 'positive' as const }
+  const bio = seed % 4 === 0 ? { value: 'Not reported', tone: 'neutral' as const } : { value: 'Yes', tone: 'positive' as const }
+  const head: Signal[] = [
+    { label: 'Attestation status', ...(risky ? { value: 'Compromised', tone: 'negative' as const } : { value: 'Trusted', tone: 'positive' as const }), tip: 'Trusted, Compromised or Unknown' },
+    { label: 'Last attested', value: at, tone: null, tip: 'When the platform last vouched for the device' },
+  ]
+  const tail: Signal[] = [
+    { label: 'Debugger attached', ...yesNo(false), tip: 'Yes, No or Not reported' },
+    { label: 'Screen lock', ...lock, tip: 'Enabled, Disabled or Not reported' },
+    { label: 'Biometrics enrolled', ...bio, tip: 'Yes, No or Not reported' },
+    { label: 'Last health report', value: health, tone: null, tip: 'When the app last sent these signals, or Never' },
+  ]
+  if (d.platform === 'ios')
+    return [
+      ...head,
+      { label: 'App Attest', value: 'Valid', tone: 'positive', tip: 'Valid, Invalid, Not registered, Unavailable or Expired' },
+      { label: 'Jailbroken', ...yesNo(risky), tip: 'Yes, No or Not reported' },
+      { label: 'Virtual device', ...yesNo(false), tip: 'Yes when it runs on a computer, not a phone. Yes, No or Not reported' },
+      ...tail,
+    ]
+  return [
+    ...head,
+    { label: 'Hardware keystore', value: seed % 3 === 0 ? 'StrongBox' : 'TEE', tone: 'positive', tip: 'StrongBox, TEE, Software only or Unavailable' },
+    { label: 'Device integrity', ...(risky ? { value: 'Basic', tone: 'notice' as const } : { value: 'Strong', tone: 'positive' as const }), tip: 'Strong, Device, Basic, None, Virtual device, Unavailable or Expired' },
+    { label: 'App recognition', value: 'Recognized', tone: 'positive', tip: 'Recognized, Unrecognized version, Not evaluated, Unavailable or Expired' },
+    { label: 'Rooted', ...yesNo(risky), tip: 'Yes, No or Not reported' },
+    { label: 'Emulator', ...yesNo(false), tip: 'Yes, No or Not reported' },
+    ...tail,
+  ]
 }

@@ -1797,6 +1797,17 @@ export const ROLLOUT = {
    *  [as the card's foot note] and highlight, cause it's important and it's an action"): on an open card only, an amber
    *  note at the card's foot, inside its fold. checked-first-mark.tsx `CheckedFirstFoot`, RuleCard.tsx. Every line on the owner's pick, 15 Dec 2026. */
   checkedFirstInFoot: ALL,
+  /** All devices' tabs are its registration methods, Agent based, Authenticator based and Agentless (16 Dec 2026, owner
+   *  relaying the team). A device can be in several tabs and belong to several users; each tab has one row per device,
+   *  its users listed in the row and its other tabs in Also in. The device page lists every method under Registered
+   *  by. admin/devices-live.tsx, admin/device-page.tsx, devices-live-seed.ts `methodsOf` / `usersOf`. Design only. */
+  deviceMethods: ['design'],
+  /** An authenticator device's page follows the team's Device details mockup (16 Dec 2026, dap-device-details-ui.html):
+   *  Overview holds Device specifications and Security signals (iOS and Android sets), a new Associated users tab lists
+   *  each user's status and when they enrolled, and the head offers Suspend / Resume and Deactivate (a confirm with a
+   *  reason). A deactivated device shows no signals. admin/device-page.tsx `AuthOverview`, devices-live-seed.ts
+   *  `mobileSignals`. Design only. */
+  authDevicePage: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

@@ -5,7 +5,7 @@ import { Badge } from '../kit'
 import { BrandMark, type Brand } from '../logos/BrandMark'
 import { PlatformMark } from '../logos/PlatformMark'
 import { useBrand } from '../store'
-import { seenMinutes, seenText, type LiveDevice } from './devices-live-seed'
+import { seenMinutes, seenText, stateOf, type LiveDevice } from './devices-live-seed'
 
 /* -----------------------------------------------------------------------------
    The small parts the revamped device list and device page share (rollout `devicesLive`, Design only; owner, 14 Dec
@@ -97,6 +97,14 @@ export function LastSeen({ device }: { device: LiveDevice }) {
 /** Enrolled or pending, the console's words. */
 export function DeviceStatus({ device }: { device: LiveDevice }) {
   return <Badge tone={device.enrolled ? 'positive' : 'notice'}>{device.enrolled ? 'Enrolled' : 'Pending'}</Badge>
+}
+
+/** An authenticator device's status: Pending until it enrols, then Active, Suspended or Deactivated (rollout
+    `authDevicePage`). */
+export function AuthStatus({ device }: { device: LiveDevice }) {
+  if (!device.enrolled) return <DeviceStatus device={device} />
+  const state = stateOf(device)
+  return <Badge tone={state === 'active' ? 'positive' : state === 'suspended' ? 'notice' : 'neutral'}>{state === 'active' ? 'Active' : state === 'suspended' ? 'Suspended' : 'Deactivated'}</Badge>
 }
 
 /** The OS: its mark and its name, one line. */

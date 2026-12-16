@@ -273,3 +273,14 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 .bdl-file--pdf .bdl-file__band { fill: var(--fb-negative-fg); }
 .bdl-file--csv .bdl-file__band { fill: var(--fb-positive-fg); }
 .bdl-file__tag { fill: var(--text-inverse); font-family: var(--font-sans); font-size: 6.5px; font-weight: 700; letter-spacing: 0.02em; }
+
+/* --- Registration methods and shared devices (rollout `deviceMethods`, Design only, 16 Dec 2026) --- */
+.bdx-users { display: inline-flex; flex-direction: column; gap: var(--space-1); }
+.bdx-users__more { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-also { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.bdx-reg { margin-top: var(--space-6); }
+.bdx-nowrap { white-space: nowrap; }
+
+/* --- An authenticator device's page (rollout `authDevicePage`, Design only, 16 Dec 2026) --- */
+.bdx-state__why { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-card__empty { margin: 0; padding: var(--space-8) var(--space-6); text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Calendar, Check, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone } from 'lucide-react'
+import { Calendar, Check, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone, Trash2 } from 'lucide-react'
 
-import { Badge, Button } from '../kit'
+import { Badge, Button, IconButton } from '../kit'
 import { BrandMark, type Brand } from '../logos/BrandMark'
 import { PlatformMark } from '../logos/PlatformMark'
 import { shows } from '../rollout'
@@ -255,6 +255,7 @@ const LINK_TONE: Record<LinkStatus, 'positive' | 'notice' | 'neutral'> = { Activ
 /* Suspend and Resume as text buttons, no border and no icon: the colour and the word say it (owner, 17 Dec 2026). */
 const TEXT_ACTS = shows('dateOneLine')
 const AGENT_DELETE = shows('devicePageTrim')
+const AGENT_DELETE_ICON = shows('authLifecycle')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()
@@ -308,9 +309,13 @@ export function DeviceUserList({ device }: { device: LiveDevice }) {
                     "suspend is something related to red"): Suspend in red, Resume plain. */}
                 {deletes ? (
                   shared.length > 0 && (
-                    <Button variant="danger" size="sm" title={`Delete ${u} from this device`} onClick={() => remove(u)}>
-                      Delete
-                    </Button>
+                    AGENT_DELETE_ICON ? (
+                      <IconButton icon={Trash2} size="sm" tone="danger" label={`Delete ${u} from this device`} onClick={() => remove(u)} />
+                    ) : (
+                      <Button variant="danger" size="sm" title={`Delete ${u} from this device`} onClick={() => remove(u)}>
+                        Delete
+                      </Button>
+                    )
                   )
                 ) : status !== 'Deactivated' &&
                   (status === 'Suspended' ? (

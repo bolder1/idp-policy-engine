@@ -356,3 +356,7 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 .bdx-head__chip .bdx-copy__text { color: var(--text-primary); }
 .bdx-head__chip .bdx-copy__btn { opacity: 1; }
 .bdx-head__act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); flex: none; }
+
+/* The head's identifiers as plain text, no chips (rollout `authLifecycle`, 17 Dec 2026). */
+.bdx-head__ids.is-plain { gap: var(--space-5); }
+.bdx-head__ids.is-plain .bdx-head__chip { min-height: 0; padding: 0; border: 0; background: none; }

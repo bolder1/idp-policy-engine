@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import {
+  Ban,
   CircleCheck,
+  CirclePause,
+  CirclePlay,
   Clock,
   Download,
   Eye,
@@ -47,13 +50,13 @@ import {
   type LiveDevice,
   type MfaAgent,
   type Priority,
-  type UserAuditRow,
-} from './devices-live-seed'
+  type UserAuditRow, stateOf } from './devices-live-seed'
 import './admin-ops.css'
 import './devices-live.css'
 
 /** One Download menu in place of the bare PDF and CSV icons (rollout `downloadMenu`, Design only). */
 const DOWNLOAD_MENU: boolean = shows('downloadMenu')
+const LIFECYCLE: boolean = shows('authLifecycle')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
     several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
@@ -126,6 +129,7 @@ export function AllDevicesLive() {
   const store = useBrand()
   const [type, setType] = useState<DeviceType>('agent')
   const [profile, setProfile] = useState<string | null>(null)
+  const [deactivateFirst, setDeactivateFirst] = useState(false)
   const device = liveDevices.use().find((d) => d.id === profile)
   const del = useDelete(liveDevices, (d) => d.name, 'device')
 
@@ -136,11 +140,39 @@ export function AllDevicesLive() {
   if (device)
     return (
       <>
-        <DevicePage device={device} onBack={() => setProfile(null)} onAudit={(w) => openAudit(device, w)} onDelete={() => del.ask(device)} />
+        <DevicePage
+          device={device}
+          startDeactivate={deactivateFirst}
+          onBack={() => {
+            setProfile(null)
+            setDeactivateFirst(false)
+          }}
+          onAudit={(w) => openAudit(device, w)}
+          onDelete={() => del.ask(device)}
+        />
         {del.dialog}
       </>
     )
-  return <DeviceList key={type} type={type} onType={setType} onProfile={(d) => setProfile(d.id)} onAudit={openAudit} />
+  /* The authenticator tab's row menu (owner, 17 Dec 2026): Suspend / Resume at once with Undo, Deactivate on the device
+     page with its reason, Delete only once deactivated. */
+  const lifecycle = (d: LiveDevice, id: string) => {
+    if (id === 'delete') return del.ask(d)
+    if (id === 'deactivate') {
+      setDeactivateFirst(true)
+      setProfile(d.id)
+      return
+    }
+    const before = d
+    const next = id === 'suspend' ? 'suspended' : 'active'
+    liveDevices.update({ ...d, state: next, stateReason: undefined })
+    store.showToast(`${d.name} ${id === 'suspend' ? 'suspended' : 'resumed'}.`, { label: 'Undo', run: () => liveDevices.update(before) })
+  }
+  return (
+    <>
+      <DeviceList key={type} type={type} onType={setType} onProfile={(d) => setProfile(d.id)} onAudit={openAudit} onLifecycle={lifecycle} />
+      {del.dialog}
+    </>
+  )
 }
 
 /* --- One tab's list ---------------------------------------------------------------------------------------------------- */
@@ -265,11 +297,14 @@ function DeviceList({
   onType,
   onProfile,
   onAudit,
+  onLifecycle = () => {},
 }: {
   type: DeviceType
   onType: (t: DeviceType) => void
   onProfile: (d: LiveDevice) => void
   onAudit: (d: LiveDevice, which: 'user' | 'agent') => void
+  /** The authenticator tab's Suspend / Resume / Deactivate / Delete (rollout `authLifecycle`). */
+  onLifecycle?: (d: LiveDevice, id: string) => void
 }) {
   const store = useBrand()
   const all = liveDevices.use().filter((d) => inTab(d, type))
@@ -310,12 +345,27 @@ function DeviceList({
       search={{ placeholder: 'Search devices, users or IDs', text: (d) => (METHODS ? `${usersOf(d).join(' ')} ${d.deviceId} ${d.mac} ${d.name} ${d.agentless ?? ''}` : `${d.email} ${d.deviceId} ${d.mac} ${d.name}`) }}
       filters={{ set: state !== 'all', clear: () => setState('all'), controls: null }}
       columns={showcaseColumns(deviceColumns(type, onProfile, onType, (d) => setUsersOf(d.id)))}
-      menu={(d) => [
-        { id: 'user-audit', label: 'View user audit', icon: ScrollText },
-        ...((METHODS ? methodsOf(d).includes('agent') : agent) ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
-        { id: 'delete', label: 'Delete device', icon: Trash2, danger: true },
-      ]}
-      onMenu={(d, id) => (id === 'delete' ? del.ask(d) : onAudit(d, id === 'user-audit' ? 'user' : 'agent'))}
+      menu={(d) =>
+        LIFECYCLE && type === 'mobile'
+          ? stateOf(d) === 'deactivated'
+            ? [{ id: 'delete', label: 'Delete device', icon: Trash2, danger: true }]
+            : [
+                stateOf(d) === 'suspended' ? { id: 'resume', label: 'Resume', icon: CirclePlay } : { id: 'suspend', label: 'Suspend', icon: CirclePause },
+                { id: 'deactivate', label: 'Deactivate', icon: Ban, danger: true, divide: true },
+              ]
+          : [
+              { id: 'user-audit', label: 'View user audit', icon: ScrollText },
+              ...((METHODS ? methodsOf(d).includes('agent') : agent) ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
+              { id: 'delete', label: 'Delete device', icon: Trash2, danger: true },
+            ]
+      }
+      onMenu={(d, id) =>
+        id === 'suspend' || id === 'resume' || id === 'deactivate' || (LIFECYCLE && type === 'mobile' && id === 'delete')
+          ? onLifecycle(d, id)
+          : id === 'delete'
+            ? del.ask(d)
+            : onAudit(d, id === 'user-audit' ? 'user' : 'agent')
+      }
       barRight={
         <>
           {DOWNLOAD_MENU ? (

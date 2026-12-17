@@ -95,6 +95,7 @@ const AUTH_PAGE: boolean = shows('authDevicePage')
 const HERO_V2: boolean = shows('deviceHeroV2')
 /** The head as an IDP detail page's (rollout `deviceHeadIdp`; owner, 17 Dec 2026). */
 const IDP_HEAD: boolean = shows('deviceHeadIdp')
+const LIFECYCLE: boolean = shows('authLifecycle')
 /** No user line on the card and no Status row in the authenticator Overview (rollout `devicePageTrim`; owner, 17 Dec 2026). */
 const DEVICE_TRIM: boolean = shows('devicePageTrim')
 /** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
@@ -155,16 +156,18 @@ const COPYABLE = new Set([
   'IP address',
 ])
 
-export function DevicePage({ device, onBack, onAudit, onDelete }: {
+export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate = false }: {
   device: LiveDevice
   onBack: () => void
   onAudit: (which: 'user' | 'agent') => void
   onDelete: () => void
+  /** Opened from the list's row menu on Deactivate: the page opens with its Deactivate dialog up. */
+  startDeactivate?: boolean
 }) {
   const store = useBrand()
   const [tab, setTab] = useState<PageTab>('overview')
-  const [deactivating, setDeactivating] = useState(false)
-  const [reason, setReason] = useState<string | null>(null)
+  const [deactivating, setDeactivating] = useState(startDeactivate)
+  const [reason, setReason] = useState<string | null>(startDeactivate ? DEACTIVATE_REASONS[0] : null)
   const auth = AUTH_PAGE && device.kind === 'phone'
   const state = stateOf(device)
   const facts = deviceFacts(device)
@@ -223,6 +226,12 @@ export function DevicePage({ device, onBack, onAudit, onDelete }: {
             Deactivate
           </Button>
         </>
+      )}
+      {/* A deactivated authenticator device can be deleted; an active one cannot (owner, 17 Dec 2026). */}
+      {auth && LIFECYCLE && state === 'deactivated' && (
+        <Button variant="danger" size="sm" icon={Trash2} onClick={onDelete}>
+          Delete
+        </Button>
       )}
       {!auth && (
         <>
@@ -512,13 +521,13 @@ function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; aut
       <header className="bz7__pagehead bdx-head">
         <div className="bz7__namewrap">
           <div className="bz7__titleline bdx-head__line">
-            <DeviceMark device={device} size={32} />
+            <DeviceMark device={device} size={LIFECYCLE ? 44 : 32} />
             <h1>{device.name || 'Unnamed device'}</h1>
             {auth ? <AuthStatus device={device} /> : <DeviceStatus device={device} />}
             {deactivated && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
           </div>
           {ids.length > 0 && (
-            <ul className="bdx-head__ids" aria-label="Identifiers">
+            <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}`} aria-label="Identifiers">
               {ids.map(({ icon: Icon, label, value, shown }) => (
                 <li key={label} className="bdx-head__chip" title={label}>
                   <Icon size={13} strokeWidth={2} aria-hidden />

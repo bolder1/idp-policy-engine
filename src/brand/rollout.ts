@@ -1841,6 +1841,10 @@ export const ROLLOUT = {
    *  the Device ID and MAC address as copy chips under the name; no card (owner, 17 Dec 2026). admin/device-page.tsx
    *  `DeviceHead`. Design only. */
   deviceHeadIdp: ['design'],
+  /** Authenticator devices (owner, 17 Dec 2026): Suspend / Resume and Deactivate, and Delete only once deactivated, on
+   *  the device page and in the authenticator tab's row menu; the device head's icon bigger and its IDs as plain text;
+   *  the users list's Delete as an icon button. admin/device-page.tsx, devices-live.tsx, device-parts.tsx. Design only. */
+  authLifecycle: ['design'],
   healthChecksLooks: [], // off on every line again (owner, 17 Dec 2026: "remove this again"); Vertical stays
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

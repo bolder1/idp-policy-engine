@@ -1836,20 +1836,20 @@ export const ROLLOUT = {
   /** A Look picker over the Device health Checks form, Vertical or Horizontal (owner, 17 Dec 2026).
    *  screens/device-health-v2-checks.tsx `HealthCheckForm`. Design only. */
   /** Nested checks on the Checks form hang off their check on a guide line, closer in (owner, 17 Dec 2026). screens/device-health-v2-checks.tsx. Design only. */
-  healthKidsLine: ['design'],
+  healthKidsLine: ALL, // every line on the owner's word, 17 Dec 2026
   /** The device page head as every IDP detail page's: back link, mark + name + status with the actions on the right,
    *  the Device ID and MAC address as copy chips under the name; no card (owner, 17 Dec 2026). admin/device-page.tsx
    *  `DeviceHead`. Design only. */
-  deviceHeadIdp: ['design'],
+  deviceHeadIdp: ALL, // every line on the owner's word, 17 Dec 2026
   /** Authenticator devices (owner, 17 Dec 2026): Suspend / Resume and Deactivate, and Delete only once deactivated, on
    *  the device page and in the authenticator tab's row menu; the device head's icon bigger and its IDs as plain text;
    *  the users list's Delete as an icon button. admin/device-page.tsx, devices-live.tsx, device-parts.tsx. Design only. */
-  authLifecycle: ['design'],
+  authLifecycle: ALL, // every line on the owner's word, 17 Dec 2026
   /** Devices as they really are (owner, 17 Dec 2026): every device has a name; an agent or agentless device has one or
    *  two users, an authenticator device up to about twelve; a count from two users up; each user's designation in the
    *  users list. admin/devices-live-seed.ts, devices-live.tsx, device-parts.tsx. Design only. */
-  deviceUsersReal: ['design'],
-  healthChecksLooks: [], // off on every line again (owner, 17 Dec 2026: "remove this again"); Vertical stays
+  deviceUsersReal: ALL, // every line on the owner's word, 17 Dec 2026
+  healthChecksLooks: ['design'], // the picker itself is off on every line: LOOKS_PICKER in device-health-v2-checks.tsx (owner, 17 Dec 2026)
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx
    *  `DeviceUserList`. Design only. */

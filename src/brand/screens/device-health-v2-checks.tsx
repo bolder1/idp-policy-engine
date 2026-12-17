@@ -412,7 +412,9 @@ const FORM = shows('healthChecksForm')
 /** Two looks of the form (owner, 17 Dec 2026: "the dropdown where we have the 2 versions"): Vertical puts the value
     under the name, Horizontal beside it with every value lined up. A Look picker over the list (rollout
     `healthChecksLooks`, Design only). */
-const LOOKS = shows('healthChecksLooks')
+/** The Look picker is off on every line (owner, 17 Dec 2026: "remove this again"); Vertical stays. Kept, not dead. */
+const LOOKS_PICKER: boolean = false
+const LOOKS = LOOKS_PICKER && shows('healthChecksLooks')
 /** A check that works with another hangs off it on a guide line, closer in (rollout `healthKidsLine`; owner, 17 Dec 2026). */
 const KIDS_LINE = shows('healthKidsLine')
 type FormLook = 'stacked' | 'inline'

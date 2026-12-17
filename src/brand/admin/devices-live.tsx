@@ -26,6 +26,7 @@ import { useDelete } from './list-actions'
 import { Tile, UploadDevices } from './trusted-devices-page'
 import { DownloadMenu } from './download-menu'
 import { shows } from '../rollout'
+import { Face } from '../faces'
 import { AuthStatus, DeviceUserList, CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
 import { DevicePage } from './device-page'
 import {
@@ -59,6 +60,8 @@ const DOWNLOAD_MENU: boolean = shows('downloadMenu')
 const LIFECYCLE: boolean = shows('authLifecycle')
 /** A count from two users up (rollout `deviceUsersReal`). */
 const USERS_REAL: boolean = shows('deviceUsersReal')
+/** The user icon in the Users column (rollout `deviceUserFaces`). */
+const USER_FACES: boolean = shows('deviceUserFaces')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
     several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
@@ -101,6 +104,22 @@ const inTab = (d: LiveDevice, type: DeviceType) => (METHODS ? methodsOf(d).inclu
 /** A shared device's users, one a line; past two, the rest fold into "+N more" (rollout `deviceMethods`). */
 function UsersCell({ device, onOpen }: { device: LiveDevice; onOpen: (d: LiveDevice) => void }) {
   const users = usersOf(device)
+  if (USER_FACES && users.length === 1)
+    return (
+      <span className="bdx-who">
+        <Face kind="user" name={device.email} size="sm" decorative />
+        {device.email}
+      </span>
+    )
+  if (USER_FACES && users.length > 1 && (USERS_REAL || users.length > 2))
+    return (
+      <span className="bdx-who">
+        <Face kind="group" name={`${users.length} users`} size="sm" decorative />
+        <button type="button" className="bdev__link" onClick={() => onOpen(device)}>
+          {users.length} users
+        </button>
+      </span>
+    )
   if (users.length === 1) return <>{device.email}</>
   /* More than two: a count, and the list in a slider (owner, 17 Dec 2026). */
   if ((MERGE && users.length > 2) || (USERS_REAL && users.length > 1))

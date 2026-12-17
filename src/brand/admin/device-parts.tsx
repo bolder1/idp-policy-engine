@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Calendar, Check, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone, Trash2 } from 'lucide-react'
+import { Calendar, Check, CircleArrowUp, CircleCheck, CircleDashed, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone, Trash2 } from 'lucide-react'
 
 import { Badge, Button, IconButton } from '../kit'
 import { BrandMark, type Brand } from '../logos/BrandMark'
@@ -80,6 +80,24 @@ export function CopyValue({ value, label, shown, mono = true }: { value: string;
 
 /** A version as a pill: the latest reads plain, an older one says an update is out, none says not installed. */
 export function VersionPill({ version, latest, none = 'Not installed' }: { version: string; latest: string; none?: string }) {
+  /* Three states, three looks, no pills (rollout `deviceVersionV2`): current, behind, missing. */
+  if (VERSION_V2) {
+    if (!version)
+      return (
+        <span className="bdx-ver2 is-none">
+          <CircleDashed size={14} strokeWidth={2} aria-hidden />
+          {none}
+        </span>
+      )
+    const behind = version !== latest
+    return (
+      <span className={`bdx-ver2${behind ? ' is-behind' : ' is-latest'}`} title={behind ? `Version ${latest} is out` : undefined}>
+        {behind ? <CircleArrowUp size={14} strokeWidth={2} aria-hidden /> : <CircleCheck size={14} strokeWidth={2} aria-hidden />}
+        <span className="bdx-ver2__num">{version}</span>
+        <span className="bdx-ver2__note">{behind ? `${latest} available` : 'Latest'}</span>
+      </span>
+    )
+  }
   if (!version) return <Badge tone="neutral">{none}</Badge>
   if (version === latest) return <Badge tone="positive">{version}</Badge>
   return (
@@ -257,6 +275,7 @@ const TEXT_ACTS = shows('dateOneLine')
 const AGENT_DELETE = shows('devicePageTrim')
 const AGENT_DELETE_ICON = shows('authLifecycle')
 const USERS_REAL = shows('deviceUsersReal')
+const VERSION_V2 = shows('deviceVersionV2')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()
@@ -324,9 +343,15 @@ export function DeviceUserList({ device }: { device: LiveDevice }) {
                   )
                 ) : status !== 'Deactivated' &&
                   (status === 'Suspended' ? (
-                    <Button variant={TEXT_ACTS ? 'ghost' : 'secondary'} size="sm" icon={TEXT_ACTS ? undefined : CirclePlay} title={`Resume ${u} on this device`} onClick={() => setLink(u, null)}>
-                      Resume
-                    </Button>
+                    VERSION_V2 ? (
+                      <IconButton icon={CirclePlay} size="sm" tone="ghost" label={`Resume ${u} on this device`} onClick={() => setLink(u, null)} />
+                    ) : (
+                      <Button variant={TEXT_ACTS ? 'ghost' : 'secondary'} size="sm" icon={TEXT_ACTS ? undefined : CirclePlay} title={`Resume ${u} on this device`} onClick={() => setLink(u, null)}>
+                        Resume
+                      </Button>
+                    )
+                  ) : VERSION_V2 ? (
+                    <IconButton icon={CirclePause} size="sm" tone="danger" label={`Suspend ${u} on this device`} onClick={() => setLink(u, 'Suspended')} />
                   ) : (
                     <Button variant="danger" size="sm" icon={TEXT_ACTS ? undefined : CirclePause} title={`Suspend ${u} on this device`} onClick={() => setLink(u, 'Suspended')}>
                       Suspend

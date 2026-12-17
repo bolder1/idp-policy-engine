@@ -1849,6 +1849,10 @@ export const ROLLOUT = {
    *  two users, an authenticator device up to about twelve; a count from two users up; each user's designation in the
    *  users list. admin/devices-live-seed.ts, devices-live.tsx, device-parts.tsx. Design only. */
   deviceUsersReal: ALL, // every line on the owner's word, 17 Dec 2026
+  /** Agent and app versions read as a SaaS device list does (owner, 17 Dec 2026: "think how we can do it in a better
+   *  way"): the number as plain text with a state icon, "Latest" or "2.2.0 available" beside it, "Not installed"
+   *  quiet; no pills. And the users list's Suspend / Resume as icon buttons. admin/device-parts.tsx. Design only. */
+  deviceVersionV2: ['design'],
   healthChecksLooks: ['design'], // the picker itself is off on every line: LOOKS_PICKER in device-health-v2-checks.tsx (owner, 17 Dec 2026)
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

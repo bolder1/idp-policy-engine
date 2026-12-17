@@ -360,3 +360,13 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 /* The head's identifiers as plain text, no chips (rollout `authLifecycle`, 17 Dec 2026). */
 .bdx-head__ids.is-plain { gap: var(--space-5); }
 .bdx-head__ids.is-plain .bdx-head__chip { min-height: 0; padding: 0; border: 0; background: none; }
+
+/* --- Versions, SaaS style (rollout `deviceVersionV2`, 17 Dec 2026): number, state icon, one quiet note. --- */
+.bdx-ver2 { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; font-size: var(--fs-sm); color: var(--text-primary); }
+.bdx-ver2 > svg { flex: none; }
+.bdx-ver2__num { font-variant-numeric: tabular-nums; font-weight: var(--fw-medium); }
+.bdx-ver2__note { color: var(--text-secondary); }
+.bdx-ver2.is-latest > svg { color: var(--fb-positive-fg); }
+.bdx-ver2.is-behind > svg,
+.bdx-ver2.is-behind .bdx-ver2__note { color: var(--fb-notice-fg); }
+.bdx-ver2.is-none { color: var(--text-secondary); }

@@ -15,6 +15,7 @@ import {
   Trash2,
   Upload,
   Users,
+  UserSearch,
   X,
 } from 'lucide-react'
 
@@ -62,8 +63,8 @@ const LIFECYCLE: boolean = shows('authLifecycle')
 const USERS_REAL: boolean = shows('deviceUsersReal')
 /** The user icon in the Users column (rollout `deviceUserFaces`). */
 const USER_FACES: boolean = shows('deviceUserFaces')
-/** Suspend, Deactivate, Delete-once-deactivated on every tab (rollout `lifecycleAllTabs`). */
-const LIFE_ALL: boolean = shows('lifecycleAllTabs')
+/** Row actions as icon buttons, distinct audit icons (rollout `devicesRound3`). */
+const ROUND3: boolean = shows('devicesRound3')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
     several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
@@ -116,10 +117,14 @@ function UsersCell({ device, onOpen }: { device: LiveDevice; onOpen: (d: LiveDev
   if (USER_FACES && users.length > 1 && (USERS_REAL || users.length > 2))
     return (
       <span className="bdx-who">
-        <span className="bx-faces is-sm" aria-hidden>
+        {ROUND3 ? (
           <Face kind="user" name={users[0]} size="sm" decorative />
-          <Face kind="user" name={users[1]} size="sm" decorative />
-        </span>
+        ) : (
+          <span className="bx-faces is-sm" aria-hidden>
+            <Face kind="user" name={users[0]} size="sm" decorative />
+            <Face kind="user" name={users[1]} size="sm" decorative />
+          </span>
+        )}
         <button type="button" className="bdev__link" onClick={() => onOpen(device)}>
           {users.length} users
         </button>
@@ -372,22 +377,7 @@ function DeviceList({
       filters={{ set: state !== 'all', clear: () => setState('all'), controls: null }}
       columns={showcaseColumns(deviceColumns(type, onProfile, onType, (d) => setUsersOf(d.id)))}
       menu={(d) =>
-        LIFE_ALL && type !== 'mobile'
-          ? [
-              { id: 'user-audit', label: 'View user audit', icon: ScrollText },
-              ...((METHODS ? methodsOf(d).includes('agent') : agent) ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
-              ...(stateOf(d) === 'deactivated'
-                ? [{ id: 'delete', label: 'Delete device', icon: Trash2, danger: true, divide: true }]
-                : d.enrolled
-                  ? [
-                      stateOf(d) === 'suspended'
-                        ? { id: 'resume', label: 'Resume', icon: CirclePlay, divide: true }
-                        : { id: 'suspend', label: 'Suspend', icon: CirclePause, divide: true },
-                      { id: 'deactivate', label: 'Deactivate', icon: Ban, danger: true },
-                    ]
-                  : [{ id: 'delete', label: 'Delete device', icon: Trash2, danger: true, divide: true }]),
-            ]
-          : LIFECYCLE && type === 'mobile'
+        LIFECYCLE && type === 'mobile'
           ? stateOf(d) === 'deactivated'
             ? [{ id: 'delete', label: 'Delete device', icon: Trash2, danger: true }]
             : [
@@ -395,13 +385,14 @@ function DeviceList({
                 { id: 'deactivate', label: 'Deactivate', icon: Ban, danger: true, divide: true },
               ]
           : [
-              { id: 'user-audit', label: 'View user audit', icon: ScrollText },
+              { id: 'user-audit', label: 'View user audit', icon: ROUND3 ? UserSearch : ScrollText },
               ...((METHODS ? methodsOf(d).includes('agent') : agent) ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
               { id: 'delete', label: 'Delete device', icon: Trash2, danger: true },
             ]
       }
+      inlineMenu={ROUND3}
       onMenu={(d, id) =>
-        id === 'suspend' || id === 'resume' || id === 'deactivate' || (LIFECYCLE && (type === 'mobile' || LIFE_ALL) && id === 'delete')
+        id === 'suspend' || id === 'resume' || id === 'deactivate' || (LIFECYCLE && type === 'mobile' && id === 'delete')
           ? onLifecycle(d, id)
           : id === 'delete'
             ? del.ask(d)

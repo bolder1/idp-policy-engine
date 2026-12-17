@@ -96,7 +96,7 @@ const HERO_V2: boolean = shows('deviceHeroV2')
 /** The head as an IDP detail page's (rollout `deviceHeadIdp`; owner, 17 Dec 2026). */
 const IDP_HEAD: boolean = shows('deviceHeadIdp')
 const LIFECYCLE: boolean = shows('authLifecycle')
-const LIFE_ALL: boolean = shows('lifecycleAllTabs')
+const ROUND3: boolean = shows('devicesRound3')
 /** No user line on the card and no Status row in the authenticator Overview (rollout `devicePageTrim`; owner, 17 Dec 2026). */
 const DEVICE_TRIM: boolean = shows('devicePageTrim')
 /** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
@@ -170,8 +170,6 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
   const [deactivating, setDeactivating] = useState(startDeactivate)
   const [reason, setReason] = useState<string | null>(startDeactivate ? DEACTIVATE_REASONS[0] : null)
   const auth = AUTH_PAGE && device.kind === 'phone'
-  /* Suspend, Deactivate and Delete-once-deactivated: authenticator devices, or every device (rollout `lifecycleAllTabs`). */
-  const lc = auth || LIFE_ALL
   const state = stateOf(device)
   const facts = deviceFacts(device)
   const sections = device.enrolled ? deviceProfile(device) : []
@@ -206,7 +204,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
 
   const actions = (
     <>
-      {lc && device.enrolled && state !== 'deactivated' && (
+      {auth && device.enrolled && state !== 'deactivated' && (
         <>
           {state === 'suspended' ? (
             <Button variant="secondary" size="sm" icon={CirclePlay} onClick={() => setState('active', 'resumed')}>
@@ -240,17 +238,14 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
               Agent audit
             </Button>
           )}
-          {/* Red on the trigger (owner, 17 Dec 2026: "this can be red"); the confirm still asks. On every tab, only
-              once deactivated (rollout `lifecycleAllTabs`), drawn with the lifecycle buttons above. */}
-          {!LIFE_ALL && (
-            <Button variant={HERO_V2 ? 'danger' : 'secondary'} size="sm" icon={Trash2} onClick={onDelete}>
-              Delete
-            </Button>
-          )}
+          {/* Red on the trigger (owner, 17 Dec 2026: "this can be red"); the confirm still asks. */}
+          <Button variant={HERO_V2 ? 'danger' : 'secondary'} size="sm" icon={Trash2} onClick={onDelete}>
+            Delete
+          </Button>
         </>
       )}
-      {/* A deactivated device (every tab: rollout `lifecycleAllTabs`) can be deleted; an active one cannot (owner, 17 Dec 2026). */}
-      {lc && LIFECYCLE && state === 'deactivated' && (
+      {/* A deactivated authenticator device can be deleted; an active one cannot (owner, 17 Dec 2026). */}
+      {auth && LIFECYCLE && state === 'deactivated' && (
         <Button variant="danger" size="sm" icon={Trash2} onClick={onDelete}>
           Delete
         </Button>
@@ -380,7 +375,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
         </div>
       )}
       {tab === 'signins' && <SignIns device={device} onAudit={() => onAudit('user')} />}
-      {lc && (
+      {auth && (
         <Confirm
           open={deactivating}
           onClose={() => setDeactivating(false)}
@@ -533,7 +528,7 @@ function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; aut
             {deactivated && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
           </div>
           {ids.length > 0 && (
-            <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}`} aria-label="Identifiers">
+            <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}${ROUND3 ? ' is-strong' : ''}`} aria-label="Identifiers">
               {ids.map(({ icon: Icon, label, value, shown }) => (
                 <li key={label} className="bdx-head__chip" title={label}>
                   <Icon size={13} strokeWidth={2} aria-hidden />

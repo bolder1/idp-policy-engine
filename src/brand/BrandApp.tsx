@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useEffect, useState, type ComponentProps } from 'react'
+import './icons-on'
 import { MotionConfig } from 'motion/react'
 
 import { screenOffered } from './edition-screens'

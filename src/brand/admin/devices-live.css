@@ -382,3 +382,13 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 .bdx-ver2.is-behind .bdx-ver2__note { font-size: var(--fs-sm); }
 /* Two people, then the count (owner, 17 Dec 2026: "show 2 icons of 2 users and then number"). */
 .bdx-who .bx-faces { flex: none; }
+
+/* --- All devices round 3 (rollout `devicesRound3`, 17 Dec 2026). --- */
+/* A row's actions as icon buttons, against the right edge. */
+.btable__inline-acts { display: inline-flex; gap: var(--space-1); justify-content: flex-end; }
+/* The head's IDs read as values: larger and darker than their labels. */
+.bdx-head__ids.is-strong .bdx-head__chiplabel { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-head__ids.is-strong .bdx-copy__text { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bdx-head__ids.is-strong .bdx-head__chip > svg { color: var(--text-secondary); }
+/* The behind tag says the whole thing (owner: "write the full thing"); the kit's badge cap would cut it. */
+.bdx-ver2 .bx-badge { max-width: none; }

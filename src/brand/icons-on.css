@@ -1,0 +1,34 @@
+/* Icons on inner pages are always shown, never only on hover (rollout `iconsAlwaysOn`, owner, 17 Dec 2026: "those
+   should be visible by default … in a list or a table those are okay, but for the inner pages … this icon should be
+   visible by default, always"). Every rule is scoped to `html[data-icons-on]`, which only the Design line sets
+   (icons-on.ts), so the other lines keep their hover reveals. Table and list rows keep theirs on every line. */
+
+/* The device page: copy beside each spec row, fact and ID (rows of the users table keep the hover). */
+:root[data-icons-on] :is(.bdx-spec__row, .bdx-facts, .bdx-facts2, .bdx-head__chip, .bdx-hero2) .bdx-copy__btn { opacity: 1; }
+
+/* The Dashboard: each widget's ⋯, and in Customize the remove, drag, colour and row tools. */
+:root[data-icons-on] .bdw-menu,
+:root[data-icons-on] .bdash[data-polish] :is(.bdash-tile__remove, .bdash-tile__grab),
+:root[data-icons-on] .bdash-tile__colour,
+:root[data-icons-on] .bdash[data-polish] .bdash-row__tools { opacity: 1; }
+
+/* The User Dashboard's app cards: star and hide. */
+:root[data-icons-on] .bud .bud-app__tools > *,
+:root[data-icons-on] .bud .bud-app__tools .bx-iconbtn { opacity: 1; }
+
+/* Settings fields: remove. Condition pills: remove. Describe: edit a message. Builder nodes: move up and down. */
+:root[data-icons-on] .bsf__drop,
+:root[data-icons-on] .cp__pill__x,
+:root[data-icons-on] .bdsc__pencil,
+:root[data-icons-on] .bf__nodemove { opacity: 1; }
+
+/* Access checks: a traced card's trail and the hero's, drawn inline in the card's head. */
+:root[data-icons-on] .bb__card.is-trace .bb__acts,
+:root[data-icons-on] .tj-hero .bb__acts { opacity: 1; pointer-events: auto; }
+
+/* Access checks layouts: each card's open / go / edit button. */
+:root[data-icons-on] :is(.rl-bento__open, .rl-chat__card .rl-chat__go, .rl-directions__tripedit, .rl-tree__go, .rl-marble__go, .rl-pass__fieldgo, .rl-depth__tilebtn) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Plus, type LucideIcon } from 'lucide-react'
+import { MoreVertical, Plus, type LucideIcon } from 'lucide-react'
 
-import { Button, RowMenu, SearchBox, type MenuItem } from '../kit'
+import { Button, IconButton, RowMenu, SearchBox, type MenuItem } from '../kit'
 import { EmptyState, NoMatches } from '../empty'
 import { PageHead } from '../Shell'
 import { MANAGE_COLUMNS, useColumns, type ColumnDef } from '../columns'
@@ -52,6 +52,8 @@ export interface AdminListProps<T extends { id: string }> {
   /** The ⋯ menu. A row with no items gets no menu. */
   menu?: (row: T) => MenuItem[]
   onMenu?: (row: T, id: string) => void
+  /** The menu's items as icon buttons in the row, no ⋯ (All devices, owner, 17 Dec 2026: "show the options directly"). */
+  inlineMenu?: boolean
   /** The page's one orange button, on the bar and in the empty state. */
   add?: { label: string; icon?: LucideIcon; run: () => void }
   /** Controls on the bar's right before the add button (a secondary action, a counter). */
@@ -172,7 +174,16 @@ export function AdminList<T extends { id: string }>(props: AdminListProps<T>) {
                             ))}
                           {menu && (
                             <td className="btable__actions">
-                              {items.length > 0 && <RowMenu label={`Actions for ${props.name(r)}`} items={items} onSelect={(id) => onMenu?.(r, id)} />}
+                              {items.length > 0 &&
+                          (props.inlineMenu ? (
+                            <span className="btable__inline-acts">
+                              {items.map((m) => (
+                                <IconButton key={m.id} icon={m.icon ?? MoreVertical} size="sm" tone={m.danger ? 'danger' : 'ghost'} label={`${m.label}: ${props.name(r)}`} onClick={() => onMenu?.(r, m.id)} />
+                              ))}
+                            </span>
+                          ) : (
+                            <RowMenu label={`Actions for ${props.name(r)}`} items={items} onSelect={(id) => onMenu?.(r, id)} />
+                          ))}
                             </td>
                           )}
                         </tr>

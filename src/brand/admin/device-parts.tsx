@@ -98,6 +98,15 @@ export function VersionPill({ version, latest, none = 'Not installed' }: { versi
           <Badge tone="positive">Latest</Badge>
         </span>
       )
+    /* Round 3 (owner, 17 Dec 2026: "make this like the other one … one is enough"): the number as Latest has it, and
+       one tag that says what is out. */
+    if (ROUND3)
+      return (
+        <span className="bdx-ver2 is-latest">
+          <span className="bdx-ver2__num">{version}</span>
+          <Badge tone="notice">Version {latest} available</Badge>
+        </span>
+      )
     return (
       <span className="bdx-ver2 is-behind">
         <CircleArrowUp size={20} strokeWidth={2} aria-hidden />
@@ -130,10 +139,6 @@ export function LastSeen({ device }: { device: LiveDevice }) {
 
 /** Enrolled or pending, the console's words. */
 export function DeviceStatus({ device }: { device: LiveDevice }) {
-  /* A suspended or deactivated device says so, on every tab (rollout `lifecycleAllTabs`). */
-  const state = stateOf(device)
-  if (LIFE_ALL && device.enrolled && state !== 'active')
-    return <Badge tone={state === 'suspended' ? 'notice' : 'neutral'}>{state === 'suspended' ? 'Suspended' : 'Deactivated'}</Badge>
   return <Badge tone={device.enrolled ? 'positive' : 'notice'}>{device.enrolled ? 'Enrolled' : 'Pending'}</Badge>
 }
 
@@ -290,7 +295,7 @@ const AGENT_DELETE = shows('devicePageTrim')
 const AGENT_DELETE_ICON = shows('authLifecycle')
 const USERS_REAL = shows('deviceUsersReal')
 const VERSION_V2 = shows('deviceVersionV2')
-const LIFE_ALL = shows('lifecycleAllTabs')
+const ROUND3 = shows('devicesRound3')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()

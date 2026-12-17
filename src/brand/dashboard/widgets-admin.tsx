@@ -56,6 +56,9 @@ import { BASE } from './base'
 import { adminScreen } from '../admin/pages'
 import { BarList, Clear, Count, Fit, Head, Legend, Mark, More, Row, Table } from './widget-kit'
 
+/** Dates go without a clock or calendar icon (rollout `dateOneLine`, Design only; owner, 17 Dec 2026). */
+const DATE_ONE_LINE = shows('dateOneLine')
+
 /* -----------------------------------------------------------------------------
    Policies, people and the console itself: the move from the old policies,
    what changed, which rules do the work, who is waiting, and how the
@@ -548,7 +551,7 @@ function LicenseLines() {
       <div className="bdw-license__head">
         <h2 className="bdw-title">License</h2>
         <p className="bdw-caption">
-          <Clock size={14} strokeWidth={2} aria-hidden />
+          {!DATE_ONE_LINE && <Clock size={14} strokeWidth={2} aria-hidden />}
           {LICENSE.plan}, renews {renews}
         </p>
       </div>
@@ -583,7 +586,7 @@ function LicenseCards() {
   ]
   return (
     <>
-      <Head caption={<><Clock size={14} strokeWidth={2} aria-hidden />{LICENSE.plan}, renews {renews}</>} />
+      <Head caption={<>{!DATE_ONE_LINE && <Clock size={14} strokeWidth={2} aria-hidden />}{LICENSE.plan}, renews {renews}</>} />
       <ul className="bdw-body bdw-limits">
         {lines.map((l) => (
           <li key={l.key} className={l.used > 0.85 ? 'is-high' : undefined}>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Calendar, Check, Clock, Copy, Laptop, Monitor, Smartphone } from 'lucide-react'
+import { Calendar, Check, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone } from 'lucide-react'
 
-import { Badge } from '../kit'
+import { Badge, Button } from '../kit'
 import { BrandMark, type Brand } from '../logos/BrandMark'
 import { PlatformMark } from '../logos/PlatformMark'
+import { shows } from '../rollout'
 import { useBrand } from '../store'
-import { seenMinutes, seenText, stateOf, type LiveDevice } from './devices-live-seed'
+import { enrolledAt, liveDevices, linkStatus, seenMinutes, seenText, stateOf, usersOf, type LinkStatus, type LiveDevice } from './devices-live-seed'
 
 /* -----------------------------------------------------------------------------
    The small parts the revamped device list and device page share (rollout `devicesLive`, Design only; owner, 14 Dec
@@ -21,6 +22,9 @@ function browserBrand(d: LiveDevice): Brand | null {
   return BROWSER[name] ?? null
 }
 
+/** No OS badge on the device icon: the OS has its own column (rollout `deviceMarkPlain`). */
+const PLAIN_MARK: boolean = shows('deviceMarkPlain')
+
 const PLATFORM_NAME = { windows: 'Windows', macos: 'macOS', ios: 'iOS', android: 'Android' } as const
 
 /** What the device is, drawn: the kind of hardware (or the browser's mark) in a tile, the OS in its corner. The
@@ -33,9 +37,11 @@ export function DeviceMark({ device, size = 32 }: { device: LiveDevice; size?: n
   return (
     <span className="bdx-mark" style={{ width: size, height: size }} role="img" aria-label={`${kind}, ${PLATFORM_NAME[device.platform]}`}>
       {brand ? <BrandMark brand={brand} size={glyph} /> : <Icon size={glyph} strokeWidth={1.8} aria-hidden />}
-      <span className="bdx-mark__os" aria-hidden>
-        <PlatformMark platform={device.platform} size={Math.max(10, Math.round(size * 0.34))} />
-      </span>
+      {!PLAIN_MARK && (
+        <span className="bdx-mark__os" aria-hidden>
+          <PlatformMark platform={device.platform} size={Math.max(10, Math.round(size * 0.34))} />
+        </span>
+      )}
     </span>
   )
 }
@@ -217,11 +223,15 @@ export function DeviceArt({ device, maker }: { device: LiveDevice; maker: string
 /* --- A date and a time, one line (owner, 14 Dec 2026: "make it one liner … add icons for date and time"). ---------- */
 
 /** "Dec 13, 2026, 18:42:10" as a calendar day and a clock time, side by side; the seconds wait in the hover. */
+const DATE_ONE_LINE = shows('dateOneLine')
+
 export function DateTime({ value }: { value: string }) {
   const at = value.lastIndexOf(', ')
   if (at < 0) return <span className="bdx-when">{value}</span>
   const day = value.slice(0, at)
   const time = value.slice(at + 2)
+  /* One line, date then time, no icons (rollout `dateOneLine`; owner, 17 Dec 2026: "a single row … like date and the time"). */
+  if (DATE_ONE_LINE) return <span className="bdx-when is-line" title={value}>{`${day}, ${time.slice(0, 5)}`}</span>
   return (
     <span className="bdx-when" title={value}>
       <span className="bdx-when__part">
@@ -233,5 +243,74 @@ export function DateTime({ value }: { value: string }) {
         {time.slice(0, 5)}
       </span>
     </span>
+  )
+}
+
+/* --- A device's users: one list for every registration method, in the list's users slider and on the device page's
+   Associated users tab (owner, 17 Dec 2026: "add the user list as common for all 3 tabs"). Suspend and Resume a user
+   on the device; Remove a user who shares it. Each with Undo. --- */
+
+const LINK_TONE: Record<LinkStatus, 'positive' | 'notice' | 'neutral'> = { Active: 'positive', Suspended: 'notice', Deactivated: 'neutral' }
+
+/* Suspend and Resume as text buttons, no border and no icon: the colour and the word say it (owner, 17 Dec 2026). */
+const TEXT_ACTS = shows('dateOneLine')
+
+export function DeviceUserList({ device }: { device: LiveDevice }) {
+  const store = useBrand()
+  const change = (next: LiveDevice, words: string) => {
+    const before = device
+    liveDevices.update(next)
+    store.showToast(words, { label: 'Undo', run: () => liveDevices.update(before) })
+  }
+  const setLink = (u: string, status: LinkStatus | null) => {
+    const userStatus = { ...(device.userStatus ?? {}) }
+    if (status) userStatus[u] = status
+    else delete userStatus[u]
+    change({ ...device, userStatus }, `${u} ${status ? 'suspended' : 'resumed'} on this device.`)
+  }
+  return (
+    <table className="bdx-table bdx-users-table">
+      <thead>
+        <tr>
+          <th scope="col">User</th>
+          <th scope="col">Status</th>
+          <th scope="col">Enrolled at</th>
+          <th scope="col" className="bdx-users-table__act" aria-label="Actions" />
+        </tr>
+      </thead>
+      <tbody>
+        {usersOf(device).map((u, i) => {
+          const status = linkStatus(device, u)
+          return (
+            <tr key={u}>
+              <td className="bdx-users-table__user">
+                <CopyValue value={u} label="User identifier" mono={false} />
+                {i === 0 && <span className="bdx-users-table__note">Registered it</span>}
+              </td>
+              <td>
+                <Badge tone={LINK_TONE[status]}>{status}</Badge>
+              </td>
+              <td className="bdx-users-table__when">
+                <DateTime value={enrolledAt(device, i)} />
+              </td>
+              <td className="bdx-users-table__act">
+                {/* The one action, on the row itself (owner, 17 Dec 2026: "we have one action, so no need for 3 dots";
+                    "suspend is something related to red"): Suspend in red, Resume plain. */}
+                {status !== 'Deactivated' &&
+                  (status === 'Suspended' ? (
+                    <Button variant={TEXT_ACTS ? 'ghost' : 'secondary'} size="sm" icon={TEXT_ACTS ? undefined : CirclePlay} title={`Resume ${u} on this device`} onClick={() => setLink(u, null)}>
+                      Resume
+                    </Button>
+                  ) : (
+                    <Button variant="danger" size="sm" icon={TEXT_ACTS ? undefined : CirclePause} title={`Suspend ${u} on this device`} onClick={() => setLink(u, 'Suspended')}>
+                      Suspend
+                    </Button>
+                  ))}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

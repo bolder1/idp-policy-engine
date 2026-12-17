@@ -284,3 +284,65 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 /* --- An authenticator device's page (rollout `authDevicePage`, Design only, 16 Dec 2026) --- */
 .bdx-state__why { font-size: var(--fs-sm); color: var(--text-secondary); }
 .bdx-card__empty { margin: 0; padding: var(--space-8) var(--space-6); text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-state { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* --- One Device column, a users slider (rollout `deviceColumnMerge`, Design only, 17 Dec 2026) --- */
+.bdx-cell__stack { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.bdx-cell__name--id { font-family: var(--font-mono); font-weight: var(--fw-regular); }
+.bdx-users-table { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.bdx-users-table__act { width: 48px; text-align: right; }
+
+/* --- A device's head, after the UEM device page (rollout `deviceHeroV2`, Design only, 17 Dec 2026) --- */
+.bdx-hero2 { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); overflow: hidden; }
+.bdx-hero2__top { display: flex; align-items: flex-start; gap: var(--space-5); padding: var(--space-6); }
+.bdx-hero2__main { display: flex; flex-direction: column; gap: var(--space-2); flex: 1 1 auto; min-width: 0; }
+.bdx-hero2__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--fs-md); color: var(--text-primary); }
+.bdx-hero2__meta { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-hero2__who { color: var(--text-primary); font-weight: var(--fw-medium); }
+.bdx-hero2__avatar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-sunken); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.bdx-hero2__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; border-top: 1px solid var(--border-subtle); }
+.bdx-hero2__stat { padding: var(--space-4) var(--space-6); border-left: 1px solid var(--border-subtle); min-width: 0; }
+.bdx-hero2__stat:first-child { border-left: 0; }
+.bdx-hero2__stat dt { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-hero2__stat dd { margin: var(--space-1) 0 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.bdx-hero2__stat dd.is-bad { color: var(--fb-negative-fg); }
+.bdx-hero2__stat dd.bdx-hero2__sub { margin-top: var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--text-secondary); }
+
+/* --- The device card, after the UEM device page (rollout `deviceHeroV2`, round 2, 17 Dec 2026): the way back and the
+   actions on one row above, the name and status in the card, then what the device is, then who uses it. --- */
+.bdx-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.bdx-top .bpage__crumbs { margin: 0; }
+.bdx-hero2__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.bdx-hero2__title h1 { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: 1.25; color: var(--text-primary); }
+.bdx-hero2__main { gap: var(--space-2); }
+.bdx-hero2__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) 0; font-size: var(--fs-md); color: var(--text-secondary); }
+.bdx-hero2__part { display: inline-flex; align-items: center; }
+.bdx-hero2__part + .bdx-hero2__part::before { content: '·'; margin: 0 var(--space-2); color: var(--text-tertiary); }
+.bdx-hero2__people { gap: var(--space-2); margin-top: var(--space-1); }
+.bdx-hero2__avatar { width: 32px; height: 32px; background: var(--surface-sunken); border: var(--bw-thin) solid var(--border-subtle); color: var(--text-primary); }
+.bdx-hero2__people { gap: var(--space-3); font-size: var(--fs-md); }
+.bdx-hero2__people .bdx-hero2__who { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.bdx-hero2__more { font-size: inherit; }
+
+/* --- The device card, round 3 (rollout `deviceHeroV2`, 17 Dec 2026): every key fact as an icon, a label and a value. --- */
+.bdx-facts2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-5) var(--space-6); margin: 0; padding: var(--space-5) var(--space-6) var(--space-6); border-top: 1px solid var(--border-subtle); }
+.bdx-fact { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.bdx-fact__icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); }
+.bdx-fact__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bdx-fact dt { font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-fact dd { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-primary); min-width: 0; }
+.bdx-fact dd.is-bad { color: var(--fb-negative-fg); }
+.bdx-fact__pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+.bdx-fact__pair .bdx-copy__text { font-weight: var(--fw-regular); color: var(--text-secondary); }
+
+/* --- A device's users, round 2 (17 Dec 2026): fits the slider, no sideways scroll; one action on the row. --- */
+.bdx-users-table { width: 100%; table-layout: auto; }
+.bdx-users-table__user { min-width: 0; word-break: break-word; }
+.bdx-users-table__note { display: block; margin-top: 2px; font-size: var(--fs-sm); color: var(--text-secondary); }
+.bdx-users-table__when .bdx-when { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; white-space: nowrap; }
+.bdx-users-table__when .bdx-when__part:last-child { color: var(--text-secondary); }
+.bdx-users-table__act { width: 1%; white-space: nowrap; text-align: right; }
+/* Text-only Suspend in the users list: no border (17 Dec 2026, Design only via `dateOneLine`). */
+.bdx-users-table__act .bx-btn--danger:not(:hover) { border-color: transparent; }
+.bdx-users-table__act .bx-btn--danger:hover { border-color: transparent; }
+.bdx-when.is-line { white-space: nowrap; }

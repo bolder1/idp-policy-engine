@@ -1,11 +1,16 @@
+import { FaceGlyph } from '../faces'
+import { shows } from '../rollout'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { useRef } from 'react'
 import { Search, UserRound, Users, X } from 'lucide-react'
 
-import { EVERYONE, initials, reach, type Audience, type Group, type User } from '../data'
+import { EVERYONE, reach, type Audience, type Group, type User } from '../data'
 import { EmptyState, NoMatches } from '../empty'
 import { Badge, Button, Counter, Toggle } from '../kit'
+
+/** Tabs go without icons for now (rollout `tabsIconless`, Design only; owner, 17 Dec 2026). */
+const TAB_ICONLESS = shows('tabsIconless')
 
 import './audience-drawer.css'
 
@@ -162,7 +167,7 @@ export function AudienceDrawer({
                   className={tab === 'groups' ? 'is-on' : ''}
                   onClick={() => setTab('groups')}
                 >
-                  <Users size={14} strokeWidth={1.9} aria-hidden />
+                  {!TAB_ICONLESS && <Users size={14} strokeWidth={1.9} aria-hidden />}
                   Groups
                 </button>
                 <button
@@ -172,7 +177,7 @@ export function AudienceDrawer({
                   className={tab === 'people' ? 'is-on' : ''}
                   onClick={() => setTab('people')}
                 >
-                  <UserRound size={14} strokeWidth={1.9} aria-hidden />
+                  {!TAB_ICONLESS && <UserRound size={14} strokeWidth={1.9} aria-hidden />}
                   People
                 </button>
               </div>
@@ -232,7 +237,7 @@ export function AudienceDrawer({
                         >
                           <span className="baud__box" aria-hidden />
                           <span className="baud__avatar" aria-hidden>
-                            {initials(u.name)}
+                            <FaceGlyph name={u.name} />
                           </span>
                           <span className="baud__text">
                             <strong>{u.name}</strong>
@@ -322,7 +327,7 @@ export function AudienceBar({
     <span className="bf__aud">
       {chips.slice(0, max).map((c) => (
         <span key={c.key} className={`bf__audchip ${c.person ? 'is-person' : ''} ${'gone' in c && c.gone ? 'is-gone' : ''}`}>
-          {c.person && <i aria-hidden>{initials(c.label)}</i>}
+          {c.person && <i aria-hidden><FaceGlyph name={c.label} size={10} /></i>}
           {c.label}
           {c.meta && <em>{c.meta}</em>}
         </span>

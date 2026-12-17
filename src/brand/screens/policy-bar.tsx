@@ -1,7 +1,8 @@
+import { FaceGlyph } from '../faces'
 import { useEffect, useSyncExternalStore } from 'react'
 import { AppWindow, ArrowLeft, Pencil, Users } from 'lucide-react'
 
-import { appsLabel, appsOf, audienceSummary, initials, type Policy } from '../data'
+import { appsLabel, appsOf, audienceSummary, type Policy } from '../data'
 import { ChangeState } from '../leave-guard'
 import { AppLogo } from '../logos/AppLogo'
 import type { RuleSet } from '../policy-draft'
@@ -201,7 +202,7 @@ export function PolicyBar({ policy }: { policy: Policy }) {
                         return (
                           <li key={id}>
                             <span className="bpbar__ai is-person" aria-hidden>
-                              {initials(u?.name ?? id)}
+                              <FaceGlyph name={u?.name ?? id} />
                             </span>
                             <strong>{u?.name ?? id}</strong>
                             {u && <em>{store.groupById(u.groupId).name}</em>}

@@ -1,9 +1,9 @@
+import { FaceGlyph } from '../faces'
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from 'react'
 import { Check, Download, Eye, EyeOff, FileText, KeyRound, Plus, Upload, Users } from 'lucide-react'
 
 import { Button, Confirm, Note, NumberStepper, SearchBox, TipDot } from '../kit'
 import { Picker } from '../picker'
-import { initials } from '../data'
 import { EmptyState, NoMatches } from '../empty'
 import {
   ASSIGNMENT_CSV_HEADER,
@@ -266,7 +266,7 @@ export function AssignForm({
            mark to scan down, and the trigger keeps it once one is chosen. */
         art: (
           <span className="bx-avatar" aria-hidden>
-            {initials(u.name)}
+            <FaceGlyph name={u.name} />
           </span>
         ),
       })),

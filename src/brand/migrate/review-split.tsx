@@ -1,3 +1,4 @@
+import { FaceGlyph } from '../faces'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock, FileClock, Globe, History, Lock, MapPin, MonitorSmartphone, Users } from 'lucide-react'
@@ -298,7 +299,7 @@ export function OldCard({
             <i>Who</i>
             <span className="brs__tok">
               <span className="bx-face is-group is-sm" aria-hidden>
-                {everyone ? <Users size={11} strokeWidth={2.2} /> : initials(who)}
+                {everyone ? <Users size={11} strokeWidth={2.2} /> : <FaceGlyph kind="group" name={who} size={11} letters={initials(who)} />}
               </span>
               <b>{who}</b>
             </span>

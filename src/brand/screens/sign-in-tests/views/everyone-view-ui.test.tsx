@@ -162,7 +162,9 @@ describe('everyone view', () => {
 
   it('a person is a chip that names what pressing it does, with the face beside the name', () => {
     const html = render(propsFor('ssi-kavya-office'))
-    expect(html).toContain(`<button type="button" class="chk-who__person" aria-label="${ACCESS_CHECK} for Kavya Menon"><span class="bx-face is-user is-sm" aria-hidden="true">KM</span><span class="chk-who__name">Kavya Menon</span></button>`)
+    /* The face is the person icon on Design (rollout `userIconFaces`), the initials elsewhere. */
+    const chip = new RegExp(`<button type="button" class="chk-who__person" aria-label="${ACCESS_CHECK} for Kavya Menon"><span class="bx-face is-user is-sm" aria-hidden="true">(KM|<svg[^>]*lucide-user[^>]*>.*?</svg>)</span><span class="chk-who__name">Kavya Menon</span></button>`)
+    expect(html).toMatch(chip)
     expect(html).not.toContain('wgl__')
     expect(html).not.toContain('Depends')
   })

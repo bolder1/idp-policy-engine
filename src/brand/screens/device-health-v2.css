@@ -185,3 +185,30 @@
 
 /* A check with nothing to set, its state as a pill (rollout `healthTidy`). */
 .dh4 .bfp2__checkslot:has(> .dh4__state) { justify-content: flex-start; }
+
+/* --- The checks as a form (rollout `healthChecksForm`, Design only, 17 Dec 2026). Scoped to `.dh5`. --- */
+@media (min-width: 1121px) {
+  .bz7__cols:not(.bfp2__cols--fit):has(> .bz7__work .dh5) { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
+}
+.dh5__list, .dh5__kids { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.dh5__list { gap: var(--space-7); max-width: 560px; }
+.dh5__kids { gap: var(--space-5); margin-top: var(--space-4); padding-left: 28px; }
+.dh5__row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.dh5__row.is-off { opacity: var(--disabled-opacity); }
+.dh5__line { display: inline-flex; align-items: center; gap: var(--space-2); }
+.dh5__tick { display: inline-flex; align-items: center; gap: var(--space-3); padding: 0; border: 0; background: none; font: inherit; color: var(--text-primary); text-align: left; cursor: pointer; }
+.dh5__tick:disabled { cursor: not-allowed; }
+.dh5__tick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.dh5__name { font-size: var(--fs-md); font-weight: var(--fw-medium); }
+.dh5__row.is-sub .dh5__name { font-size: var(--fs-md); font-weight: var(--fw-regular); }
+/* The control sits under the name, lined up with the name's text (the 16px tick, then a 12px gap). */
+.dh5__ctl { display: flex; align-items: center; gap: var(--space-2); width: 100%; max-width: 360px; margin: 0; padding: 0; border: 0; min-width: 0; box-sizing: content-box; }
+.dh5__ctl:disabled { opacity: var(--disabled-opacity); }
+.dh5__error { padding-left: 0; }
+/* The check's name says "at least", so the control drops its own "At least ≥" (owner, 17 Dec 2026). */
+.dh5__ctl .bfp2__ge { display: none; }
+/* The form's dropdowns at the field size, as wide as a field. The "At least ≥" label stays (owner, 17 Dec 2026). */
+.dh5__ctl .bfp2__expr { display: flex; width: 100%; }
+.dh5__ctl .bx-picker { flex: 1 1 auto; min-width: 0; }
+.dh5__ctl .bx-picker__trigger { width: 100%; height: var(--ctl-height-md); }
+

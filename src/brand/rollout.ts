@@ -885,7 +885,7 @@ export const ROLLOUT = {
    *  "Equals": "add a dropdown with two options… change this part for device health"). The words only: the stored
    *  operator stays `matches` / `does not match`. Trusted device and zones keep "Equals". library-equals.ts
    *  `HEALTH_COMPLIANT`, ConditionPopover.tsx. Design only until he checks. */
-  healthCompliantOp: ['design'],
+  healthCompliantOp: ALL, // every line on the owner's word, 17 Dec 2026
   /** A note under a Network zone, Trusted device or Device health condition saying what is checked before the rule,
    *  from how the zone or profile is set up now (1 Dec, owner: "an IP address that can be blocklisted in any network
    *  zones … the user should know that if this IP address ever hits, no matter what, it will go into deny"): a zone's
@@ -1801,13 +1801,45 @@ export const ROLLOUT = {
    *  relaying the team). A device can be in several tabs and belong to several users; each tab has one row per device,
    *  its users listed in the row and its other tabs in Also in. The device page lists every method under Registered
    *  by. admin/devices-live.tsx, admin/device-page.tsx, devices-live-seed.ts `methodsOf` / `usersOf`. Design only. */
-  deviceMethods: ['design'],
+  deviceMethods: ALL, // every line on the owner's word, 17 Dec 2026
   /** An authenticator device's page follows the team's Device details mockup (16 Dec 2026, dap-device-details-ui.html):
    *  Overview holds Device specifications and Security signals (iOS and Android sets), a new Associated users tab lists
    *  each user's status and when they enrolled, and the head offers Suspend / Resume and Deactivate (a confirm with a
    *  reason). A deactivated device shows no signals. admin/device-page.tsx `AuthOverview`, devices-live-seed.ts
    *  `mobileSignals`. Design only. */
-  authDevicePage: ['design'],
+  authDevicePage: ALL, // every line on the owner's word, 17 Dec 2026
+  /** Biometrics' FIDO2 / Passkey gets a Settings tab like SMS's, holding the live console's "Allowed FIDO2/WebAuthn
+   *  Authenticator Type" (Platform, Cross-platform, Both) with a note that it is FIDO2's alone (owner, 17 Dec 2026).
+   *  mfa-settings.ts. Design only. */
+  fido2Settings: ALL, // every line on the owner's word, 17 Dec 2026
+  /** All devices' Device column carries the Device ID, under the name or in its place when a device has no name, and a
+   *  row with more than two users shows a count that opens a slider of them, each with actions (owner, 17 Dec 2026).
+   *  admin/devices-live.tsx. Design only. */
+  deviceColumnMerge: ALL, // every line on the owner's word, 17 Dec 2026
+  /** A device's page head, redone after the team's UEM device page (17 Dec 2026): the table's device icon in place of the
+   *  photo, status and last seen, what the device is, who uses it, and a strip of its key facts; the depth stays in the
+   *  tabs. admin/device-page.tsx `DeviceHero`. Design only. */
+  deviceHeroV2: ALL, // every line on the owner's word, 17 Dec 2026
+  /** Device health's Checks step as a form (17 Dec 2026): the OS, then each check as a tick and its name, a value's
+   *  control under the name, no Requirement column or Enabled pills. screens/device-health-v2-checks.tsx
+   *  `HealthCheckForm`. Design only. */
+  healthChecksForm: ALL, // every line on the owner's word, 17 Dec 2026
+  /** Every device profile, Device health or Trusted device, draws one mark: the Devices menu's device icon
+   *  (owner, 17 Dec 2026). screens/device-profile-choices.ts `MODE_ICON`. Design only. */
+  profileOneIcon: ALL, // every line on the owner's word, 17 Dec 2026
+  /** Dates and times on one line, "Nov 13, 2026, 07:00", with no calendar or clock icons, on every page; and the
+   *  device users list's Suspend / Resume as text buttons (owner, 17 Dec 2026). admin/device-parts.tsx `DateTime`,
+   *  `DeviceUserList`; dashboard/widgets-admin.tsx License. Design only. */
+  dateOneLine: ALL, // every line on the owner's word, 17 Dec 2026
+  /** Tabs show no icons on any page (owner, 17 Dec 2026: "we are going iconless as of now"). kit.tsx `Tabs`, plus the
+   *  pages that draw their own tab strips. Design only. */
+  tabsIconless: ALL, // every line on the owner's word, 17 Dec 2026
+  /** The device icon in the All devices table without the OS badge in its corner (17 Dec 2026): the OS has its own
+   *  column. admin/device-parts.tsx `DeviceMark`. Design only. */
+  deviceMarkPlain: ALL, // every line on the owner's word, 17 Dec 2026
+  /** People and groups as an icon, never initials, everywhere an avatar is drawn (owner, 17 Dec 2026: "we don't keep
+   *  initials, we only have user icon for user list … change this globally"). faces.tsx `FaceGlyph`. Design only. */
+  userIconFaces: ALL, // every line on the owner's word, 17 Dec 2026
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

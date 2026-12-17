@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import {
   Activity,
+  ArrowLeft,
   Building2,
   Check,
   Calendar,
@@ -36,6 +37,8 @@ import {
   CirclePause,
   CirclePlay,
   Trash2,
+  User,
+  UserPlus,
   Users,
   Wifi,
   type LucideIcon,
@@ -47,7 +50,7 @@ import { PageHead } from '../Shell'
 import { shows } from '../rollout'
 import { useBrand } from '../store'
 import { devicePhoto } from './device-photos'
-import { AuthStatus, CopyValue, DateTime, DeviceArt, DeviceStatus, LastSeen, Maker, VersionPill } from './device-parts'
+import { AuthStatus, CopyValue, DeviceUserList, DateTime, DeviceArt, DeviceMark, DeviceStatus, LastSeen, Maker, VersionPill } from './device-parts'
 import { BrandMark, type Brand } from '../logos/BrandMark'
 import { PlatformMark } from '../logos/PlatformMark'
 import {
@@ -55,11 +58,9 @@ import {
   deviceFacts,
   deviceProfile,
   enrolledAt,
-  linkStatus,
   liveDevices,
   mobileSignals,
   stateOf,
-  type LinkStatus,
   LATEST_AGENT,
   LATEST_APP,
   liveUserAudits,
@@ -89,6 +90,9 @@ const METHODS: boolean = shows('deviceMethods')
 
 /** An authenticator device's page follows the team's Device details mockup (rollout `authDevicePage`, Design only). */
 const AUTH_PAGE: boolean = shows('authDevicePage')
+/** The head redone after the team's UEM device page: the table's device icon, status, who uses it, and a strip of the
+    device's key facts; the depth stays in the tabs below (rollout `deviceHeroV2`, Design only, 17 Dec 2026). */
+const HERO_V2: boolean = shows('deviceHeroV2')
 
 type PageTab = 'overview' | 'users' | 'hardware' | 'software' | 'network' | 'signins'
 
@@ -160,9 +164,13 @@ export function DevicePage({ device, onBack, onAudit, onDelete }: {
   const facts = deviceFacts(device)
   const sections = device.enrolled ? deviceProfile(device) : []
   const section = (id: ProfileSection['id']) => sections.find((s) => s.id === id)
-  const tabs: { value: PageTab; label: string }[] = [
+  /* An authenticator device has the mockup's two tabs only (owner, 17 Dec 2026: "only add this two tabs and buttons"). */
+  const tabs: { value: PageTab; label: string }[] = auth ? [
     { value: 'overview', label: 'Overview' },
-    ...(auth ? [{ value: 'users' as const, label: 'Associated users' }] : []),
+    { value: 'users', label: 'Associated users' },
+  ] : [
+    { value: 'overview', label: 'Overview' },
+    ...(auth || HERO_V2 ? [{ value: 'users' as const, label: 'Associated users' }] : []),
     ...(section('hardware') && !auth ? [{ value: 'hardware' as const, label: 'Hardware' }] : []),
     ...(section('software') ? [{ value: 'software' as const, label: 'Software' }] : []),
     ...(section('network') ? [{ value: 'network' as const, label: 'Network and location' }] : []),
@@ -184,13 +192,85 @@ export function DevicePage({ device, onBack, onAudit, onDelete }: {
     setDeactivating(false)
   }
 
+  const actions = (
+    <>
+      {auth && device.enrolled && state !== 'deactivated' && (
+        <>
+          {state === 'suspended' ? (
+            <Button variant="secondary" size="sm" icon={CirclePlay} onClick={() => setState('active', 'resumed')}>
+              Resume
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" icon={CirclePause} onClick={() => setState('suspended', 'suspended')}>
+              Suspend
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Ban}
+            onClick={() => {
+              setReason(DEACTIVATE_REASONS[0])
+              setDeactivating(true)
+            }}
+          >
+            Deactivate
+          </Button>
+        </>
+      )}
+      {!auth && (
+        <>
+          <Button variant="secondary" size="sm" icon={ScrollText} onClick={() => onAudit('user')}>
+            User audit
+          </Button>
+          {agent && (
+            <Button variant="secondary" size="sm" icon={ScrollText} onClick={() => onAudit('agent')}>
+              Agent audit
+            </Button>
+          )}
+          {/* Red on the trigger (owner, 17 Dec 2026: "this can be red"); the confirm still asks. */}
+          <Button variant={HERO_V2 ? 'danger' : 'secondary'} size="sm" icon={Trash2} onClick={onDelete}>
+            Delete
+          </Button>
+        </>
+      )}
+    </>
+  )
+
   return (
     <div className="bpage bdx">
+      {HERO_V2 ? (
+        <>
+          {/* As the UEM device page: the way back on the left, the device's actions on the right, the name in the card. */}
+          <div className="bdx-top">
+            <nav className="bpage__crumbs" aria-label="Breadcrumb">
+              <button type="button" className="bpage__crumb" onClick={onBack}>
+                <span className="bpage__crumb-arrow" aria-hidden>
+                  <ArrowLeft size={16} strokeWidth={2} />
+                </span>
+                <span className="bpage__crumb-label">All devices</span>
+              </button>
+            </nav>
+            <div className="bdx-hero__act">{actions}</div>
+          </div>
+          <DeviceHero device={device} auth={auth} onUsers={() => setTab('users')} />
+        </>
+      ) : (
+      <>
       <PageHead title={device.name} crumb={{ label: 'All devices', onClick: onBack }} />
-
       <section className="bdx-hero" aria-label="Device">
         <DeviceHeroArt device={device} maker={facts.maker} />
         <div className="bdx-hero__main">
+          {auth ? (
+            <div className="bdx-hero__line">
+              <AuthStatus device={device} />
+              {state === 'deactivated' && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
+              <span className="bdx-hero__maker">
+                <Maker name={facts.maker} /> · {device.os} · Last seen <LastSeen device={device} />
+              </span>
+            </div>
+          ) : (
+          <>
           <div className="bdx-hero__line">
             {auth ? <AuthStatus device={device} /> : <DeviceStatus device={device} />}
             {auth && state === 'deactivated' && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
@@ -208,46 +288,15 @@ export function DevicePage({ device, onBack, onAudit, onDelete }: {
             </span>
             <span>Registered by {device.reg === 'Self' ? 'the user' : device.reg === 'Admin' ? 'an admin' : 'CSV upload'}</span>
           </div>
-        </div>
-        <div className="bdx-hero__act">
-          {auth && device.enrolled && state !== 'deactivated' && (
-            <>
-              {state === 'suspended' ? (
-                <Button variant="secondary" size="sm" icon={CirclePlay} onClick={() => setState('active', 'resumed')}>
-                  Resume
-                </Button>
-              ) : (
-                <Button variant="secondary" size="sm" icon={CirclePause} onClick={() => setState('suspended', 'suspended')}>
-                  Suspend
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={Ban}
-                onClick={() => {
-                  setReason(DEACTIVATE_REASONS[0])
-                  setDeactivating(true)
-                }}
-              >
-                Deactivate
-              </Button>
-            </>
+          </>
           )}
-          <Button variant="secondary" size="sm" icon={ScrollText} onClick={() => onAudit('user')}>
-            User audit
-          </Button>
-          {agent && (
-            <Button variant="secondary" size="sm" icon={ScrollText} onClick={() => onAudit('agent')}>
-              Agent audit
-            </Button>
-          )}
-          <Button variant="secondary" size="sm" icon={Trash2} onClick={onDelete}>
-            Delete
-          </Button>
         </div>
+        <div className="bdx-hero__act">{actions}</div>
       </section>
+      </>
+      )}
 
+      {!auth && !HERO_V2 && (
       <dl className="bdx-facts">
         <div>
           <dt>User</dt>
@@ -289,11 +338,12 @@ export function DevicePage({ device, onBack, onAudit, onDelete }: {
           </dd>
         </div>
       </dl>
+      )}
 
       <Tabs className="bx-tabs--line bdx__tabs" name={device.name} value={tab} onChange={setTab} options={tabs} />
 
       {tab === 'overview' && (auth && device.enrolled ? <AuthOverview device={device} /> : <Overview device={device} sections={sections} />)}
-      {tab === 'overview' && METHODS && <Registration device={device} users={!auth} />}
+      {tab === 'overview' && METHODS && !auth && <Registration device={device} users={!HERO_V2} />}
       {tab === 'users' && <AssociatedUsers device={device} />}
       {(tab === 'hardware' || tab === 'software') && section(tab) && (
         <div className="bdx-grid bdx-grid--one">
@@ -355,8 +405,8 @@ function Overview({ device, sections }: { device: LiveDevice; sections: ProfileS
     { label: 'Serial number', value: facts.serial, tip: 'The serial the device reports' },
   ]
   return (
-    <div className="bdx-grid">
-      {facts.posture ? (
+    <div className={`bdx-grid${facts.posture && HERO_V2 ? ' bdx-grid--one' : ''}`}>
+      {facts.posture && HERO_V2 ? null : facts.posture ? (
         <section className="bdx-card" aria-labelledby="bdx-sec">
           <header className="bdx-card__head">
             <h2 id="bdx-sec">
@@ -388,6 +438,97 @@ function Overview({ device, sections }: { device: LiveDevice; sections: ProfileS
       )}
       <SpecCard section={{ id: 'hardware', title: 'Device specifications', fields: spec }} icon={Info} device={device} />
     </div>
+  )
+}
+
+/* --- The head (rollout `deviceHeroV2`). Read against the team's UEM device page (uem-data-discovery.vercel.app, 17 Dec
+   2026), round 3 (owner, 17 Dec 2026: "hard to distinguish what is what … they don't want these cards … move the last
+   check-in and location at the top, with icons … work on the top card only"): one card, the name and status, then
+   every key fact as an icon, its label and its value, then who uses it. No strip of cells under it. ------------------ */
+
+interface Fact {
+  icon: LucideIcon
+  label: string
+  value: ReactNode
+  tone?: 'bad'
+}
+
+function heroFacts(device: LiveDevice, auth: boolean): Fact[] {
+  const facts = deviceFacts(device)
+  const os = device.os.replace(/^Microsoft /, '')
+  const id: Fact[] = device.deviceId ? [{ icon: Hash, label: 'Device ID', value: <CopyValue value={device.deviceId} label="Device ID" shown={`${device.deviceId.slice(0, 12)}…`} /> }] : []
+  const seen: Fact = { icon: Clock, label: 'Last check-in', value: <LastSeen device={device} /> }
+  const where: Fact[] = device.enrolled && facts.city !== '—' ? [{ icon: MapPin, label: 'Location', value: <span className="bdx-fact__pair">{facts.city}<CopyValue value={facts.ip} label="IP address" /></span> }] : []
+  const reg: Fact = { icon: UserPlus, label: 'Registration', value: <Badge tone="neutral">{device.reg === 'Self' ? 'Self registered' : device.reg === 'Admin' ? 'By an admin' : 'CSV upload'}</Badge> }
+  if (device.kind === 'browser')
+    return [{ icon: Globe, label: 'Browser', value: device.browser ?? '—' }, { icon: Monitor, label: 'Operating system', value: os }, ...id, ...where, seen, reg]
+  if (auth || device.kind === 'phone') {
+    const sig = device.enrolled ? mobileSignals(device) : []
+    const att = sig.find((x) => x.label === 'Attestation status')
+    /* Its Overview (the mockup's Device specifications) has the model, OS, app version and Device ID. */
+    return [
+      ...(att ? [{ icon: ShieldCheck, label: 'Attestation', value: att.value, tone: att.tone === 'negative' ? ('bad' as const) : undefined }] : []),
+      ...where,
+      seen,
+      reg,
+    ]
+  }
+  /* Nothing the Overview's Device specifications already shows (owner, 17 Dec 2026: "whatever we have in overview,
+     no need to show here"): no model or OS here. */
+  /* No Agent version either (owner, 17 Dec 2026): the Overview's Registered by card has it. */
+  return [
+    ...id,
+    ...(device.mac ? [{ icon: Network, label: 'MAC address', value: <CopyValue value={device.mac} label="MAC address" /> }] : []),
+    ...where,
+    seen,
+    reg,
+  ]
+}
+
+function DeviceHero({ device, auth, onUsers }: { device: LiveDevice; auth: boolean; onUsers: () => void }) {
+  const users = usersOf(device)
+  const deactivated = stateOf(device) === 'deactivated'
+  return (
+    <section className="bdx-hero2" aria-label="Device">
+      <div className="bdx-hero2__top">
+        <DeviceMark device={device} size={56} />
+        <div className="bdx-hero2__main">
+          <div className="bdx-hero2__title">
+            <h1>{device.name || 'Unnamed device'}</h1>
+            {auth ? <AuthStatus device={device} /> : <DeviceStatus device={device} />}
+            {deactivated && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
+          </div>
+          <div className="bdx-hero2__meta bdx-hero2__people">
+            <span className="bdx-hero2__avatar" aria-hidden>
+              <User size={16} strokeWidth={2} />
+            </span>
+            <span className="bdx-hero2__who">{device.email}</span>
+            {/* The rest are a click away, on the Associated users tab (owner, 17 Dec 2026). */}
+            {users.length > 1 && (
+              <span>
+                and{' '}
+                <button type="button" className="bdev__link bdx-hero2__more" onClick={onUsers}>
+                  {users.length - 1} more {users.length === 2 ? 'user' : 'users'}
+                </button>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+      <dl className="bdx-facts2">
+        {heroFacts(device, auth).map(({ icon: Icon, label, value, tone }) => (
+          <div key={label} className="bdx-fact">
+            <span className="bdx-fact__icon" aria-hidden>
+              <Icon size={16} strokeWidth={1.9} />
+            </span>
+            <span className="bdx-fact__text">
+              <dt>{label}</dt>
+              <dd className={tone ? `is-${tone}` : undefined}>{value}</dd>
+            </span>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -447,7 +588,6 @@ function Registration({ device, users: showUsers = true }: { device: LiveDevice;
 
 /* --- An authenticator device (rollout `authDevicePage`; the team's Device details mockup, 16 Dec 2026) ---------- */
 
-const LINK_TONE: Record<LinkStatus, 'positive' | 'notice' | 'neutral'> = { Active: 'positive', Suspended: 'notice', Deactivated: 'neutral' }
 
 function Line({ label, tip, children }: { label: string; tip?: string; children: ReactNode }) {
   const Icon = FIELD_ICON[label] ?? Info
@@ -477,14 +617,29 @@ function AuthOverview({ device }: { device: LiveDevice }) {
           </h2>
         </header>
         <dl className="bdx-spec">
+          <Line label="Device ID">
+            <CopyValue value={device.deviceId} label="Device ID" shown={`${device.deviceId.slice(0, 18)}…`} />
+          </Line>
           <Line label="Platform">{device.platform === 'ios' ? 'iOS' : 'Android'}</Line>
           <Line label="Manufacturer">
             <Maker name={facts.maker} />
           </Line>
           <Line label="Model">{device.model ?? '—'}</Line>
           <Line label="OS version">{version ?? device.os}</Line>
+          <Line label="App version">
+            <VersionPill version={device.app ?? ''} latest={LATEST_APP} />
+          </Line>
+          <Line label="Status">
+            <span className="bdx-state">
+              <AuthStatus device={device} />
+              {deactivated && device.stateReason && <span className="bdx-state__why">Reason: {device.stateReason}</span>}
+            </span>
+          </Line>
           <Line label="Enrolled at">
             <DateTime value={enrolledAt(device, 0)} />
+          </Line>
+          <Line label="Last seen">
+            <LastSeen device={device} />
           </Line>
         </dl>
       </section>
@@ -514,33 +669,7 @@ function AuthOverview({ device }: { device: LiveDevice }) {
 function AssociatedUsers({ device }: { device: LiveDevice }) {
   return (
     <section className="bdx-card" aria-label="Associated users">
-      <table className="bdx-table">
-        <thead>
-          <tr>
-            <th scope="col">User</th>
-            <th scope="col">Status</th>
-            <th scope="col">Enrolled at</th>
-          </tr>
-        </thead>
-        <tbody>
-          {usersOf(device).map((u, i) => {
-            const status = linkStatus(device, u)
-            return (
-              <tr key={u}>
-                <td>
-                  <CopyValue value={u} label="User identifier" mono={false} />
-                </td>
-                <td>
-                  <Badge tone={LINK_TONE[status]}>{status}</Badge>
-                </td>
-                <td>
-                  <DateTime value={enrolledAt(device, i)} />
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <DeviceUserList device={device} />
     </section>
   )
 }

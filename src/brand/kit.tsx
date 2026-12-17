@@ -1027,6 +1027,10 @@ export function Chip({
 
    `sub` is a second line under the label — what the tab's own half currently
    says, so the half you are not looking at still reports itself. */
+/* Tabs go without icons for now, on every page (rollout `tabsIconless`, Design only; owner, 17 Dec 2026: "we are
+   going iconless as of now"). The icons stay in each tab's options, so they can come back per page. */
+const TAB_ICONLESS = shows('tabsIconless')
+
 export function Tabs<T extends string>({
   value,
   options,
@@ -1096,7 +1100,7 @@ export function Tabs<T extends string>({
           >
             {on && <motion.span layoutId={`tabs-${name}`} className="bx-tabs__bg" transition={{ type: 'spring', stiffness: 600, damping: 44 }} />}
             <span className="bx-tabs__label">
-              {Ico && <Ico size={13} strokeWidth={1.9} aria-hidden />}
+              {Ico && !TAB_ICONLESS && <Ico size={13} strokeWidth={1.9} aria-hidden />}
               {o.label}
             </span>
             {o.sub && <span className="bx-tabs__sub">{o.sub}</span>}

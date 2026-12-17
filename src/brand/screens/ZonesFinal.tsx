@@ -92,6 +92,9 @@ import { CharCount } from '../CharCount'
 import { MANAGE_COLUMNS, libraryColumns, useColumns } from '../columns'
 import { ManageColumns } from '../manage-columns'
 
+/** Tabs go without icons for now (rollout `tabsIconless`, Design only; owner, 17 Dec 2026). */
+const TAB_ICONLESS = shows('tabsIconless')
+
 /** The place results open over the sticky save bar (rollout `zonesHitsOverBar`). */
 const HITS_OVER_BAR = shows('zonesHitsOverBar')
 /* Create and Save end on the Zones list, with their toast (rollout `backAfterSave`). */
@@ -977,7 +980,7 @@ export function ZoneDetail({
             className={tab === 'net' ? 'is-on' : ''}
             onClick={() => setTab('net')}
           >
-            <Network size={14} strokeWidth={1.9} aria-hidden />
+            {!TAB_ICONLESS && <Network size={14} strokeWidth={1.9} aria-hidden />}
             IP networks
           </button>
           <button
@@ -990,7 +993,7 @@ export function ZoneDetail({
             className={tab === 'place' ? 'is-on' : ''}
             onClick={() => setTab('place')}
           >
-            <Globe size={14} strokeWidth={1.9} aria-hidden />
+            {!TAB_ICONLESS && <Globe size={14} strokeWidth={1.9} aria-hidden />}
             Locations
           </button>
         </div>

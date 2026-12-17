@@ -399,8 +399,75 @@ export function HealthV2Checks(props: {
   onToggle: (id: string) => void
   onConfig: (id: string, v: AttrConfigValue) => void
 }) {
+  if (FORM) return <HealthCheckForm {...props} />
   if (ALIKE) return <HealthCheckList {...props} />
   return HEALTH_OKTA_WORDS ? <HealthCheckTable {...props} /> : <HealthV2ChecksStable {...props} />
+}
+
+/* --- The checks as a form (rollout `healthChecksForm`, Design only; owner, 17 Dec 2026: "we don't need the right side
+   requirement part so we can treat it as a form only … move the dropdowns and select with the bigger text in the list").
+   One column: each check is a tick and its name; a check with a value to set has its control under the name, lined up
+   with the name's text; a check that works with another sits under that one. No column heads, no Enabled pills. --- */
+const FORM = shows('healthChecksForm')
+function HealthCheckForm({
+  os,
+  picked,
+  config,
+  onToggle,
+  onConfig,
+}: {
+  os: HealthOs
+  picked: string[]
+  config: Record<string, AttrConfigValue>
+  onToggle: (id: string) => void
+  onConfig: (id: string, v: AttrConfigValue) => void
+}) {
+  const checks = healthChecksFor(os)
+  /* Each call toggles against the latest ticks, so unticking a check unticks the ones that need it, one call each. */
+  const toggle = (a: HealthAttr) => {
+    const on = picked.includes(a.id)
+    onToggle(a.id)
+    if (on) for (const c of checks) if (c.parent === a.id && picked.includes(c.id)) onToggle(c.id)
+  }
+  const row = (a: HealthAttr, parentOn = true) => {
+    const on = parentOn && picked.includes(a.id)
+    const error = on ? versionError(a, config) : null
+    const kids = checks.filter((c) => c.parent === a.id)
+    return (
+      <li key={a.id} className={`dh5__row${a.parent ? ' is-sub' : ''}${parentOn ? '' : ' is-off'}`}>
+        <span className="dh5__line">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            disabled={!parentOn}
+            title={parentOn ? undefined : 'Tick the check above to set this'}
+            className={`dh5__tick${on ? ' is-on' : ''}`}
+            onClick={() => (a.parent ? onToggle(a.id) : toggle(a))}
+          >
+            <span className="bx-tick" aria-hidden>
+              <Check size={11} strokeWidth={3.2} />
+            </span>
+            <span className="dh5__name">{checkName(a, config)}</span>
+          </button>
+          <TipMark text={a.purpose} />
+        </span>
+        {a.config && (
+          <fieldset className="dh5__ctl" disabled={!on} title={on ? undefined : `Tick ${a.name} to set it`}>
+            <AttrControl attr={a} values={config} onChange={onConfig} />
+          </fieldset>
+        )}
+        {error && <span className="bfp2__checkerror dh5__error">{error}</span>}
+        {kids.length > 0 && <ul className="dh5__kids">{kids.map((c) => row(c, on))}</ul>}
+      </li>
+    )
+  }
+  return (
+    /* Stacked, the look the owner kept (17 Dec 2026); the Inline try-out and its Look picker are gone. */
+    <div className="bfp2__checks dh5">
+      <ul className="dh5__list">{checks.filter((a) => !a.parent).map((a) => row(a))}</ul>
+    </div>
+  )
 }
 
 function HealthV2ChecksStable({

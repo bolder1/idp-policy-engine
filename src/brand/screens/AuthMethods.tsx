@@ -103,6 +103,9 @@ import { chainStatus, chainsSaid, takesCaChain } from './ca-chain'
 import { CaChainDrawer } from './ca-chain-drawer'
 import { useCaChains } from './ca-chains'
 
+/** Tabs go without icons for now (rollout `tabsIconless`, Design only; owner, 17 Dec 2026). */
+const TAB_ICONLESS = shows('tabsIconless')
+
 /* -----------------------------------------------------------------------------
    Authentication methods · final.
 
@@ -2062,7 +2065,7 @@ function CategoryDrawer({
                   className={`bm8__dwtab ${pane === 'methods' ? 'is-on' : ''}`}
                   onClick={() => setPane('methods')}
                 >
-                  <ShieldCheck size={14} strokeWidth={1.9} aria-hidden />
+                  {!TAB_ICONLESS && <ShieldCheck size={14} strokeWidth={1.9} aria-hidden />}
                   Methods
                 </button>
                 <button
@@ -2073,7 +2076,7 @@ function CategoryDrawer({
                   className={`bm8__dwtab ${pane === 'settings' ? 'is-on' : ''}`}
                   onClick={() => setPane('settings')}
                 >
-                  <Settings size={14} strokeWidth={1.9} aria-hidden />
+                  {!TAB_ICONLESS && <Settings size={14} strokeWidth={1.9} aria-hidden />}
                   Settings
                 </button>
               </div>

@@ -35,6 +35,8 @@ import { shows } from './rollout'
 
 /** Grid Pattern in the live console's words and order, Clickable included (rollout.ts gridConsoleFields). */
 const GRID_CONSOLE: boolean = shows('gridConsoleFields')
+/** FIDO2 / Passkey gets a Settings tab of its own: allowed authenticator type (Design only, 17 Dec 2026). */
+const FIDO2_SETTINGS: boolean = shows('fido2Settings')
 /** Every line (rollout `gridClickLast`): the two dropdowns first, then the clickable switch. */
 const GRID_CLICK_LAST: boolean = shows('gridClickLast')
 /** The console's line under Grid size and OTP length: changing them does not touch existing setups. */
@@ -466,7 +468,38 @@ export const FAMILIES: MfaFamily[] = [
     settings: [
     ],
     methods: [
-      { id: 'passkey', name: 'FIDO2 / Passkey', blurb: 'A passkey in the device or a security key. Nothing to type and nothing to intercept.', tier: 'Phishing-resistant', enrolled: 438 },
+      {
+        id: 'passkey',
+        name: 'FIDO2 / Passkey',
+        blurb: 'A passkey in the device or a security key. Nothing to type and nothing to intercept.',
+        tier: 'Phishing-resistant',
+        enrolled: 438,
+        /* The live console's "Allowed FIDO2/WebAuthn Authenticator Type" (MFA settings), moved onto FIDO2's own
+           Settings tab (rollout `fido2Settings`, Design only; owner, 17 Dec 2026: "a settings tab for FIDO2 as we did
+           for SMS … let the user know this is FIDO2 specific only"). A method's own setting, so it sits under the
+           method's name and never reaches DigitalPersona. */
+        ...(FIDO2_SETTINGS
+          ? {
+              settings: [
+                {
+                  id: 'fido2-authenticator-type',
+                  label: 'Allowed authenticator type',
+                  help: 'Platform: Windows Hello, Touch ID or Face ID. Cross-platform: a security key or FIDO2 token.',
+                  source: '2fa' as const,
+                  field: {
+                    kind: 'choice' as const,
+                    value: 'Both',
+                    options: ['Platform', 'Cross-platform', 'Both'],
+                  },
+                  openNote: {
+                    title: 'FIDO2 only',
+                    body: 'Applies to FIDO2 / Passkey, not DigitalPersona. Users who already registered an authenticator keep it.',
+                  },
+                },
+              ],
+            }
+          : {}),
+      },
       { id: 'digital-persona', name: 'Digital Persona', blurb: 'Fingerprint readers via the Digital Persona SDK.', tier: 'Phishing-resistant' },
     ],
   },

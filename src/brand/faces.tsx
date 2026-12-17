@@ -1,5 +1,19 @@
+import { User, Users } from 'lucide-react'
 import { initials } from './data'
 import { Tip } from './kit'
+import { shows } from './rollout'
+
+/** A person or a group drawn as an icon, never initials (owner, 17 Dec 2026: "we don't keep initials, we only have
+    user icon for user list … change this globally"). Design only (rollout `userIconFaces`). */
+const USER_ICONS: boolean = shows('userIconFaces')
+
+/** What goes inside an avatar: the person or group icon, or (other lines) the name's initials. */
+export function FaceGlyph({ kind = 'user', name, size = 12, letters }: { kind?: FaceKind; name: string; size?: number; letters?: string }) {
+  /* `letters`: a caller's own initials, kept as they were on the other lines. */
+  if (!USER_ICONS) return <>{letters ?? initials(name)}</>
+  const Icon = kind === 'group' ? Users : User
+  return <Icon size={size} strokeWidth={2.2} aria-hidden />
+}
 
 /* -----------------------------------------------------------------------------
    Faces — a group or a person as an avatar.
@@ -41,11 +55,11 @@ export function Face({
 }) {
   const face = decorative ? (
     <span className={`bx-face is-${kind} is-${size}`} aria-hidden>
-      {initials(name)}
+      <FaceGlyph kind={kind} name={name} size={size === 'sm' ? 12 : 14} />
     </span>
   ) : (
     <span className={`bx-face is-${kind} is-${size}`} role="img" aria-label={name}>
-      {initials(name)}
+      <FaceGlyph kind={kind} name={name} size={size === 'sm' ? 12 : 14} />
     </span>
   )
   return tip ? (

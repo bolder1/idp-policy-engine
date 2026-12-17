@@ -23,7 +23,7 @@ import { useDelete } from './list-actions'
 import { Tile, UploadDevices } from './trusted-devices-page'
 import { DownloadMenu } from './download-menu'
 import { shows } from '../rollout'
-import { AuthStatus, CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
+import { AuthStatus, DeviceUserList, CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
 import { DevicePage } from './device-page'
 import {
   auditScope,
@@ -62,6 +62,9 @@ const METHODS: boolean = shows('deviceMethods')
 /** The Authenticator based tab says Active, Suspended or Deactivated (rollout `authDevicePage`, Design only). */
 const AUTH_PAGE: boolean = shows('authDevicePage')
 
+/** One Device column carrying the Device ID, and a users count that opens a slider (rollout `deviceColumnMerge`). */
+const MERGE: boolean = shows('deviceColumnMerge')
+
 /* -----------------------------------------------------------------------------
    Devices, revamped (rollout `devicesLive`, Design only). Read from the live console on 14 Dec 2026, then reshaped
    the same day (team notes and owner: "they want device-based things", "Trusted devices, now we cannot call it").
@@ -91,9 +94,16 @@ const TYPE_TABS: { value: DeviceType; label: string }[] = METHODS
 const inTab = (d: LiveDevice, type: DeviceType) => (METHODS ? methodsOf(d).includes(type) : d.type === type)
 
 /** A shared device's users, one a line; past two, the rest fold into "+N more" (rollout `deviceMethods`). */
-function UsersCell({ device }: { device: LiveDevice }) {
+function UsersCell({ device, onOpen }: { device: LiveDevice; onOpen: (d: LiveDevice) => void }) {
   const users = usersOf(device)
   if (users.length === 1) return <>{device.email}</>
+  /* More than two: a count, and the list in a slider (owner, 17 Dec 2026). */
+  if (MERGE && users.length > 2)
+    return (
+      <button type="button" className="bdev__link" onClick={() => onOpen(device)}>
+        {users.length} users
+      </button>
+    )
   const rest = users.slice(2)
   return (
     <span className="bdx-users">
@@ -140,21 +150,33 @@ type StateFilter = 'all' | 'enrolled' | 'pending'
 /** A tab's columns (owner, 14 Dec 2026: "categorize … device name with an icon … device type … inside the icon"). Each
     leads with the device drawn and named (its page opens from the name), then who uses it, then what an admin looks a
     device up by, copyable. The rest wait under Columns. */
-function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void, onType: (t: DeviceType) => void): AdminColumn<LiveDevice>[] {
+function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void, onType: (t: DeviceType) => void, onUsers: (d: LiveDevice) => void = () => {}): AdminColumn<LiveDevice>[] {
   const device: AdminColumn<LiveDevice> = {
     id: 'device',
     label: type === 'browser' && !METHODS ? 'Browser' : 'Device',
-    sort: (a, b) => a.name.localeCompare(b.name),
-    cell: (d) => (
+    sort: (a, b) => (a.name || a.deviceId).localeCompare(b.name || b.deviceId),
+    cell: (d) =>
+      MERGE ? (
+        /* The name where the device reports one, the Device ID under it; the Device ID in its place where it does not. */
+        <span className="bdx-cell">
+          <DeviceMark device={d} size={32} />
+          <span className="bdx-cell__stack">
+            <button type="button" className={`bdev__link bdx-cell__name${d.name ? '' : ' bdx-cell__name--id'}`} onClick={() => onProfile(d)}>
+              {d.name || (d.deviceId ? `${d.deviceId.slice(0, 16)}…` : 'Unnamed device')}
+            </button>
+            {d.name && d.deviceId && <CopyValue value={d.deviceId} label="Device ID" shown={`${d.deviceId.slice(0, 12)}…`} />}
+          </span>
+        </span>
+      ) : (
       <span className="bdx-cell">
         <DeviceMark device={d} size={32} />
         <button type="button" className="bdev__link bdx-cell__name" onClick={() => onProfile(d)}>
           {d.kind === 'browser' && !METHODS ? (d.browser ?? d.name) : d.name}
         </button>
       </span>
-    ),
+      ),
   }
-  const user: AdminColumn<LiveDevice> = { id: 'user', label: METHODS ? 'Users' : 'User', sort: (a, b) => a.email.localeCompare(b.email), cell: (d) => (METHODS ? <UsersCell device={d} /> : d.email) }
+  const user: AdminColumn<LiveDevice> = { id: 'user', label: METHODS ? 'Users' : 'User', sort: (a, b) => a.email.localeCompare(b.email), cell: (d) => (METHODS ? <UsersCell device={d} onOpen={onUsers} /> : d.email) }
   const os: AdminColumn<LiveDevice> = { id: 'os', label: type === 'browser' && !METHODS ? 'Runs on' : 'OS', cell: (d) => <OsCell device={d} /> }
   const id: AdminColumn<LiveDevice> = {
     id: 'device-id',
@@ -226,6 +248,18 @@ function deviceColumns(type: DeviceType, onProfile: (d: LiveDevice) => void, onT
   ]
 }
 
+/** The columns a tab shows by default (owner, 17 Dec 2026: "these are the only things we are going to showcase"):
+    Device, Users, OS, Device ID, the tab's version (Agent version, App version or Browser) and Status. The rest wait
+    under Columns. Rollout `deviceMethods`, Design only. */
+const SHOWCASE_COLUMNS = ['device', 'user', 'os', ...(MERGE ? [] : ['device-id']), 'agent', 'app', 'browser', 'status']
+const showcaseColumns = (cols: AdminColumn<LiveDevice>[]) =>
+  METHODS
+    ? [
+        ...SHOWCASE_COLUMNS.flatMap((id) => cols.filter((c) => c.id === id)),
+        ...cols.filter((c) => !SHOWCASE_COLUMNS.includes(c.id)).map((c) => ({ ...c, extra: true })),
+      ]
+    : cols
+
 function DeviceList({
   type,
   onType,
@@ -241,7 +275,8 @@ function DeviceList({
   const all = liveDevices.use().filter((d) => inTab(d, type))
   const [state, setState] = useState<StateFilter>('all')
   const [uploading, setUploading] = useState(false)
-  const del = useDelete(liveDevices, (d) => d.name, 'device')
+  const [usersFor, setUsersOf] = useState<string | null>(null)
+  const del = useDelete(liveDevices, (d) => d.name || 'Device', 'device')
   const download = (what: string) => store.showToast(`${what} downloaded.`)
   const enrolled = all.filter((d) => d.enrolled).length
   const shown = all.filter((d) => state === 'all' || (state === 'enrolled') === d.enrolled)
@@ -267,14 +302,14 @@ function DeviceList({
   return (
     <AdminList<LiveDevice>
       head={head}
-      table={`all-devices-v2-${type}`}
+      table={METHODS ? `all-devices-v3-${type}` : `all-devices-v2-${type}`}
       title={ALL_DEVICES}
       rows={shown}
       noun={noun}
       name={(d) => d.name}
       search={{ placeholder: 'Search devices, users or IDs', text: (d) => (METHODS ? `${usersOf(d).join(' ')} ${d.deviceId} ${d.mac} ${d.name} ${d.agentless ?? ''}` : `${d.email} ${d.deviceId} ${d.mac} ${d.name}`) }}
       filters={{ set: state !== 'all', clear: () => setState('all'), controls: null }}
-      columns={deviceColumns(type, onProfile, onType)}
+      columns={showcaseColumns(deviceColumns(type, onProfile, onType, (d) => setUsersOf(d.id)))}
       menu={(d) => [
         { id: 'user-audit', label: 'View user audit', icon: ScrollText },
         ...((METHODS ? methodsOf(d).includes('agent') : agent) ? [{ id: 'agent-audit', label: 'View agent audit', icon: ScrollText }] : []),
@@ -336,8 +371,22 @@ function DeviceList({
           }}
         />
       )}
+      {MERGE && <DeviceUsers device={all.find((d) => d.id === usersFor) ?? null} onClose={() => setUsersOf(null)} />}
       {del.dialog}
     </AdminList>
+  )
+}
+
+/* --- A device's users, in a slider (rollout `deviceColumnMerge`; owner, 17 Dec 2026: "on click open a slider with the
+   list of users … the user can run action on those things"). Suspend and Resume a user's link to the device; Remove a
+   user who shares it. Each with Undo. --- */
+
+function DeviceUsers({ device, onClose }: { device: LiveDevice | null; onClose: () => void }) {
+  const name = device ? device.name || 'This device' : ''
+  return (
+    <Drawer open={!!device} onClose={onClose} title={`Users of ${name}`} width={680}>
+      {device && <DeviceUserList device={device} />}
+    </Drawer>
   )
 }
 

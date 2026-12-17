@@ -1,5 +1,6 @@
 import type { Platform } from '../risk-signals'
 import { collection, record } from './collection'
+import { shows } from '../rollout'
 
 /* -----------------------------------------------------------------------------
    Seed for Devices as the live console reads on 14 Dec 2026 (rollout `devicesLive`, Design only): Trusted Devices,
@@ -227,7 +228,40 @@ function overlay(rows: LiveDevice[]): LiveDevice[] {
   })
 }
 
-export const liveDevices = collection<LiveDevice>('ld', overlay([...HAND_DEVICES, ...generated(HAND_DEVICES)]))
+/* Devices that report no name, and devices shared by more than two people (rollout `deviceColumnMerge`, Design only,
+   17 Dec 2026): the Device column falls back to the Device ID, and a long list of users folds into a count. */
+const MERGE_SEED: Record<string, Partial<LiveDevice>> = {
+  'ld-7': { name: '' },
+  'ld-12': { name: '' },
+  'ld-17': { name: '' },
+  'ld-1': { sharedWith: ['arjun.s@mo.com', 'neha.r@mo.com', 'priya.n@mo.com'], userStatus: { 'neha.r@mo.com': 'Suspended' } },
+  'ld-16': { sharedWith: ['nikhil.g@mo.com', 'tara.d@mo.com', 'omar.h@mo.com'], userStatus: { 'nikhil.g@mo.com': 'Suspended' } },
+}
+/* A stretch test for shared devices (owner, 17 Dec 2026: "some owned by one, some 2 3 4, and some … 10 to 40"). Each
+   generated, enrolled device gets 0 to 3 more users, and every eighth one a crowd of 10 to 40 (a kiosk, a lab machine).
+   Its own fixed sequence, so every load reads the same. */
+function crowd(rows: LiveDevice[]): LiveDevice[] {
+  const r = rng(1712)
+  let n = 0
+  return rows.map((d) => {
+    if (!d.id.startsWith('ld-g') || !d.enrolled) return d
+    const roll = r()
+    const big = ++n % 8 === 0
+    const extra = big ? 9 + Math.floor(r() * 31) : roll < 0.5 ? 0 : roll < 0.7 ? 1 : roll < 0.85 ? 2 : 3
+    if (!extra) return { ...d, sharedWith: undefined, userStatus: undefined }
+    const users: string[] = []
+    for (let i = 0; users.length < extra; i++) {
+      const who = `${PEOPLE[Math.floor(r() * PEOPLE.length)]}${i >= PEOPLE.length ? i : ''}@mo.com`
+      if (who !== d.email && !users.includes(who)) users.push(who)
+    }
+    const suspended = users.filter(() => r() < 0.1)
+    return { ...d, sharedWith: users, userStatus: Object.fromEntries(suspended.map((u) => [u, 'Suspended' as const])) }
+  })
+}
+const merged = (rows: LiveDevice[]): LiveDevice[] =>
+  shows('deviceColumnMerge') ? crowd(rows).map((d) => (MERGE_SEED[d.id] ? { ...d, ...MERGE_SEED[d.id] } : d)) : rows
+
+export const liveDevices = collection<LiveDevice>('ld', merged(overlay([...HAND_DEVICES, ...generated(HAND_DEVICES)])))
 
 /* --- A device's profile (the live "Device Profile" page) ------------------------------------------------------------ */
 
@@ -592,7 +626,8 @@ export const stateOf = (d: LiveDevice): DeviceState => d.state ?? 'active'
 
 /** When each user enrolled the device: the first user a while before it was last updated, the rest after. */
 export function enrolledAt(d: LiveDevice, i: number): string {
-  return stamp(((d.age + 24 - i * 6) * 24 + 3) * 60)
+  /* Always in the past, however long the list: the first user 30 days before the last update, the rest after them. */
+  return stamp(((d.age + (i === 0 ? 30 : 29 - ((i * 7) % 23))) * 24 + 3) * 60)
 }
 
 /** A user's link to the device: a deactivated device deactivates every link. */

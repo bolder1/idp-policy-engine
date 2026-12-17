@@ -1,4 +1,5 @@
-import { MonitorCheck } from 'lucide-react'
+import { MonitorCheck, MonitorSmartphone } from 'lucide-react'
+import { shows } from '../rollout'
 import { AGENT_REACH } from './device-profile-phase'
 import { HEALTH_OKTA_WORDS } from '../device-health-v2'
 import type { Brand } from '../logos/BrandMark'
@@ -46,10 +47,15 @@ import {
    fingerprints. `Gauge` was right for "Risk score" and reads as SPEED under the
    new name — and `Fingerprint` is already the mark the policy builder draws
    these options with, so the two surfaces stop disagreeing. */
-export const MODE_ICON: Record<ProfileMode, LucideIcon> = {
-  os: MonitorCheck,
-  device: Fingerprint,
-}
+/* One device mark for every profile, whatever its kind: the Devices menu's own icon, as policies have one mark
+   (rollout `profileOneIcon`, Design only; owner, 17 Dec 2026: "we will treat it as a single icon"). */
+const ONE_ICON = shows('profileOneIcon')
+export const MODE_ICON: Record<ProfileMode, LucideIcon> = ONE_ICON
+  ? { os: MonitorSmartphone, device: MonitorSmartphone }
+  : {
+      os: MonitorCheck,
+      device: Fingerprint,
+    }
 
 export const REACH_ICON: Record<ProfileReach, LucideIcon> = {
   agentless: Globe,

@@ -413,6 +413,8 @@ const FORM = shows('healthChecksForm')
     under the name, Horizontal beside it with every value lined up. A Look picker over the list (rollout
     `healthChecksLooks`, Design only). */
 const LOOKS = shows('healthChecksLooks')
+/** A check that works with another hangs off it on a guide line, closer in (rollout `healthKidsLine`; owner, 17 Dec 2026). */
+const KIDS_LINE = shows('healthKidsLine')
 type FormLook = 'stacked' | 'inline'
 const FORM_LOOKS: { value: FormLook; label: string }[] = [
   { value: 'stacked', label: 'Vertical' },
@@ -485,7 +487,7 @@ function HealthCheckForm({
           </fieldset>
         )}
         {error && <span className="bfp2__checkerror dh5__error">{error}</span>}
-        {kids.length > 0 && <ul className="dh5__kids">{kids.map((c) => row(c, on))}</ul>}
+        {kids.length > 0 && <ul className={`dh5__kids${KIDS_LINE ? ' is-lined' : ''}`}>{kids.map((c) => row(c, on))}</ul>}
       </li>
     )
   }

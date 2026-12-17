@@ -93,6 +93,8 @@ const AUTH_PAGE: boolean = shows('authDevicePage')
 /** The head redone after the team's UEM device page: the table's device icon, status, who uses it, and a strip of the
     device's key facts; the depth stays in the tabs below (rollout `deviceHeroV2`, Design only, 17 Dec 2026). */
 const HERO_V2: boolean = shows('deviceHeroV2')
+/** The head as an IDP detail page's (rollout `deviceHeadIdp`; owner, 17 Dec 2026). */
+const IDP_HEAD: boolean = shows('deviceHeadIdp')
 /** No user line on the card and no Status row in the authenticator Overview (rollout `devicePageTrim`; owner, 17 Dec 2026). */
 const DEVICE_TRIM: boolean = shows('devicePageTrim')
 /** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
@@ -243,7 +245,9 @@ export function DevicePage({ device, onBack, onAudit, onDelete }: {
 
   return (
     <div className="bpage bdx">
-      {HERO_V2 ? (
+      {IDP_HEAD ? (
+        <DeviceHead device={device} auth={auth} actions={actions} onBack={onBack} />
+      ) : HERO_V2 ? (
         <>
           {/* As the UEM device page: the way back on the left, the device's actions on the right, the name in the card. */}
           <div className="bdx-top">
@@ -487,6 +491,48 @@ function heroFacts(device: LiveDevice, auth: boolean): Fact[] {
     seen,
     reg,
   ]
+}
+
+/* --- The head, as every IDP detail page draws it (rollout `deviceHeadIdp`; owner, 17 Dec 2026: "redo based on our
+   IDP style, forget about the UEM one"): the way back, then the device's mark, name and status on one line with its
+   actions against the right edge, as an application's or a zone's page. Under the name, the device's identifiers as
+   chips, each with its copy button showing. No card and no facts grid. --- */
+function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; auth: boolean; actions: ReactNode; onBack: () => void }) {
+  const deactivated = stateOf(device) === 'deactivated'
+  const ids: { icon: LucideIcon; label: string; value: string; shown?: string }[] = [
+    ...(device.deviceId ? [{ icon: Hash, label: 'Device ID', value: device.deviceId, shown: `${device.deviceId.slice(0, 12)}…` }] : []),
+    ...(device.mac ? [{ icon: Network, label: 'MAC address', value: device.mac }] : []),
+  ]
+  return (
+    <>
+      <button type="button" className="bz7__back" onClick={onBack}>
+        <ArrowLeft size={14} strokeWidth={2} aria-hidden />
+        All devices
+      </button>
+      <header className="bz7__pagehead bdx-head">
+        <div className="bz7__namewrap">
+          <div className="bz7__titleline bdx-head__line">
+            <DeviceMark device={device} size={32} />
+            <h1>{device.name || 'Unnamed device'}</h1>
+            {auth ? <AuthStatus device={device} /> : <DeviceStatus device={device} />}
+            {deactivated && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
+          </div>
+          {ids.length > 0 && (
+            <ul className="bdx-head__ids" aria-label="Identifiers">
+              {ids.map(({ icon: Icon, label, value, shown }) => (
+                <li key={label} className="bdx-head__chip" title={label}>
+                  <Icon size={13} strokeWidth={2} aria-hidden />
+                  <span className="bdx-head__chiplabel">{label}</span>
+                  <CopyValue value={value} label={label} shown={shown} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="bdx-head__act">{actions}</div>
+      </header>
+    </>
+  )
 }
 
 function DeviceHero({ device, auth, onUsers }: { device: LiveDevice; auth: boolean; onUsers: () => void }) {

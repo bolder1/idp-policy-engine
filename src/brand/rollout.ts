@@ -1837,6 +1837,10 @@ export const ROLLOUT = {
    *  screens/device-health-v2-checks.tsx `HealthCheckForm`. Design only. */
   /** Nested checks on the Checks form hang off their check on a guide line, closer in (owner, 17 Dec 2026). screens/device-health-v2-checks.tsx. Design only. */
   healthKidsLine: ['design'],
+  /** The device page head as every IDP detail page's: back link, mark + name + status with the actions on the right,
+   *  the Device ID and MAC address as copy chips under the name; no card (owner, 17 Dec 2026). admin/device-page.tsx
+   *  `DeviceHead`. Design only. */
+  deviceHeadIdp: ['design'],
   healthChecksLooks: [], // off on every line again (owner, 17 Dec 2026: "remove this again"); Vertical stays
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

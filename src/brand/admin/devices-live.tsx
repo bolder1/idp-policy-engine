@@ -121,7 +121,8 @@ function UsersCell({ device, onOpen }: { device: LiveDevice; onOpen: (d: LiveDev
   if (USER_FACES && users.length > 1 && (USERS_REAL || users.length > 2))
     return (
       <span className="bdx-who">
-        {ROUND3 ? (
+        {/* No icon before a count (owner, 17 Dec 2026: "can remove icons from multiple users"); one user keeps its. */}
+        {ROUND4 ? null : ROUND3 ? (
           <Face kind="user" name={users[0]} size="sm" decorative />
         ) : (
           <span className="bx-faces is-sm" aria-hidden>

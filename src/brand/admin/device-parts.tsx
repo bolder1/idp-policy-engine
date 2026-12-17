@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Calendar, Check, CircleArrowUp, CircleCheck, CircleDashed, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone, Trash2 } from 'lucide-react'
+import { Calendar, Check, CircleArrowUp, CircleDashed, CirclePause, CirclePlay, Clock, Copy, Laptop, Monitor, Smartphone, Trash2 } from 'lucide-react'
 
 import { Badge, Button, IconButton } from '../kit'
 import { BrandMark, type Brand } from '../logos/BrandMark'
@@ -89,12 +89,22 @@ export function VersionPill({ version, latest, none = 'Not installed' }: { versi
           {none}
         </span>
       )
-    const behind = version !== latest
+    /* Latest: the number and a Latest tag, nothing more. Behind: the one that needs eyes, so a bigger upgrade icon,
+       the number it runs now in full size, and what is out written in full under it (owner, 17 Dec 2026). */
+    if (version === latest)
+      return (
+        <span className="bdx-ver2 is-latest">
+          <span className="bdx-ver2__num">{version}</span>
+          <Badge tone="positive">Latest</Badge>
+        </span>
+      )
     return (
-      <span className={`bdx-ver2${behind ? ' is-behind' : ' is-latest'}`} title={behind ? `Version ${latest} is out` : undefined}>
-        {behind ? <CircleArrowUp size={14} strokeWidth={2} aria-hidden /> : <CircleCheck size={14} strokeWidth={2} aria-hidden />}
-        <span className="bdx-ver2__num">{version}</span>
-        <span className="bdx-ver2__note">{behind ? `${latest} available` : 'Latest'}</span>
+      <span className="bdx-ver2 is-behind">
+        <CircleArrowUp size={20} strokeWidth={2} aria-hidden />
+        <span className="bdx-ver2__stack">
+          <span className="bdx-ver2__num">{version}</span>
+          <span className="bdx-ver2__note">Version {latest} available</span>
+        </span>
       </span>
     )
   }
@@ -120,6 +130,10 @@ export function LastSeen({ device }: { device: LiveDevice }) {
 
 /** Enrolled or pending, the console's words. */
 export function DeviceStatus({ device }: { device: LiveDevice }) {
+  /* A suspended or deactivated device says so, on every tab (rollout `lifecycleAllTabs`). */
+  const state = stateOf(device)
+  if (LIFE_ALL && device.enrolled && state !== 'active')
+    return <Badge tone={state === 'suspended' ? 'notice' : 'neutral'}>{state === 'suspended' ? 'Suspended' : 'Deactivated'}</Badge>
   return <Badge tone={device.enrolled ? 'positive' : 'notice'}>{device.enrolled ? 'Enrolled' : 'Pending'}</Badge>
 }
 
@@ -276,6 +290,7 @@ const AGENT_DELETE = shows('devicePageTrim')
 const AGENT_DELETE_ICON = shows('authLifecycle')
 const USERS_REAL = shows('deviceUsersReal')
 const VERSION_V2 = shows('deviceVersionV2')
+const LIFE_ALL = shows('lifecycleAllTabs')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()

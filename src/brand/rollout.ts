@@ -1856,6 +1856,10 @@ export const ROLLOUT = {
   /** The Users column with the console's user icon: a person beside one email, a group beside "N users" (owner,
    *  17 Dec 2026: "add the user icons here"). admin/devices-live.tsx `UsersCell`. Design only. */
   deviceUserFaces: ['design'],
+  /** Suspend / Resume, Deactivate, and Delete only once deactivated, on all three tabs (owner, 17 Dec 2026: "for all
+   *  3 tabs"): Agent based and Agentless as Authenticator based already were, the audits kept. The status reads
+   *  Suspended or Deactivated when set. admin/devices-live.tsx, device-page.tsx, device-parts.tsx. Design only. */
+  lifecycleAllTabs: ['design'],
   healthChecksLooks: ['design'], // the picker itself is off on every line: LOOKS_PICKER in device-health-v2-checks.tsx (owner, 17 Dec 2026)
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

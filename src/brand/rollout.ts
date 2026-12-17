@@ -1830,6 +1830,12 @@ export const ROLLOUT = {
   /** Dates and times on one line, "Nov 13, 2026, 07:00", with no calendar or clock icons, on every page; and the
    *  device users list's Suspend / Resume as text buttons (owner, 17 Dec 2026). admin/device-parts.tsx `DateTime`,
    *  `DeviceUserList`; dashboard/widgets-admin.tsx License. Design only. */
+  /** The device card's facts row (Device ID, MAC address, Location, Last check-in, Registration) is hidden for now
+   *  (owner, 17 Dec 2026: "hide this as of now"). admin/device-page.tsx `DeviceHero`. Design only. */
+  deviceFactsHidden: ['design'],
+  /** A Look picker over the Device health Checks form, Vertical or Horizontal (owner, 17 Dec 2026).
+   *  screens/device-health-v2-checks.tsx `HealthCheckForm`. Design only. */
+  healthChecksLooks: ['design'],
   dateOneLine: ALL, // every line on the owner's word, 17 Dec 2026
   /** Tabs show no icons on any page (owner, 17 Dec 2026: "we are going iconless as of now"). kit.tsx `Tabs`, plus the
    *  pages that draw their own tab strips. Design only. */

@@ -212,3 +212,14 @@
 .dh5__ctl .bx-picker { flex: 1 1 auto; min-width: 0; }
 .dh5__ctl .bx-picker__trigger { width: 100%; height: var(--ctl-height-md); }
 
+
+/* The Look picker over the Checks form, and its Horizontal look (rollout `healthChecksLooks`, Design only, 17 Dec 2026). */
+.dh5__look { display: flex; margin-bottom: var(--space-4); }
+.dh5.is-inline .dh5__list { display: grid; grid-template-columns: max-content minmax(240px, 320px); gap: var(--space-5) var(--space-6); align-items: center; max-width: none; }
+.dh5.is-inline .dh5__row { display: contents; }
+.dh5.is-inline .dh5__line { grid-column: 1; }
+.dh5.is-inline .dh5__ctl { grid-column: 2; max-width: none; }
+.dh5.is-inline .dh5__error { grid-column: 2; }
+.dh5.is-inline .dh5__kids { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; margin-top: 0; padding-left: 0; gap: var(--space-5) var(--space-6); }
+.dh5.is-inline .dh5__kids .dh5__line { padding-left: 28px; }
+.dh5.is-inline .dh5__row.is-off > .dh5__line, .dh5.is-inline .dh5__row.is-off > .dh5__ctl { opacity: var(--disabled-opacity); }

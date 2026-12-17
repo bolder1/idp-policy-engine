@@ -93,6 +93,8 @@ const AUTH_PAGE: boolean = shows('authDevicePage')
 /** The head redone after the team's UEM device page: the table's device icon, status, who uses it, and a strip of the
     device's key facts; the depth stays in the tabs below (rollout `deviceHeroV2`, Design only, 17 Dec 2026). */
 const HERO_V2: boolean = shows('deviceHeroV2')
+/** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
+const FACTS_HIDDEN: boolean = shows('deviceFactsHidden')
 
 type PageTab = 'overview' | 'users' | 'hardware' | 'software' | 'network' | 'signins'
 
@@ -515,19 +517,21 @@ function DeviceHero({ device, auth, onUsers }: { device: LiveDevice; auth: boole
           </div>
         </div>
       </div>
-      <dl className="bdx-facts2">
-        {heroFacts(device, auth).map(({ icon: Icon, label, value, tone }) => (
-          <div key={label} className="bdx-fact">
-            <span className="bdx-fact__icon" aria-hidden>
-              <Icon size={16} strokeWidth={1.9} />
-            </span>
-            <span className="bdx-fact__text">
-              <dt>{label}</dt>
-              <dd className={tone ? `is-${tone}` : undefined}>{value}</dd>
-            </span>
-          </div>
-        ))}
-      </dl>
+      {!FACTS_HIDDEN && (
+        <dl className="bdx-facts2">
+          {heroFacts(device, auth).map(({ icon: Icon, label, value, tone }) => (
+            <div key={label} className="bdx-fact">
+              <span className="bdx-fact__icon" aria-hidden>
+                <Icon size={16} strokeWidth={1.9} />
+              </span>
+              <span className="bdx-fact__text">
+                <dt>{label}</dt>
+                <dd className={tone ? `is-${tone}` : undefined}>{value}</dd>
+              </span>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   )
 }

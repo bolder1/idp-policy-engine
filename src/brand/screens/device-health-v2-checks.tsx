@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useAttrIconsShown } from '../attr-icons'
 import { Apple, BadgeCheck, Bug, Check, CornerDownRight, Fingerprint, KeyRound, Laptop, Lock, Monitor, MonitorSmartphone, PackageCheck, ScanFace, ShieldOff, Smartphone, type LucideIcon } from 'lucide-react'
 import { BrandMark, type Brand } from '../logos/BrandMark'
@@ -409,6 +409,24 @@ export function HealthV2Checks(props: {
    One column: each check is a tick and its name; a check with a value to set has its control under the name, lined up
    with the name's text; a check that works with another sits under that one. No column heads, no Enabled pills. --- */
 const FORM = shows('healthChecksForm')
+/** Two looks of the form (owner, 17 Dec 2026: "the dropdown where we have the 2 versions"): Vertical puts the value
+    under the name, Horizontal beside it with every value lined up. A Look picker over the list (rollout
+    `healthChecksLooks`, Design only). */
+const LOOKS = shows('healthChecksLooks')
+type FormLook = 'stacked' | 'inline'
+const FORM_LOOKS: { value: FormLook; label: string }[] = [
+  { value: 'stacked', label: 'Vertical' },
+  { value: 'inline', label: 'Horizontal' },
+]
+const LOOK_KEY = 'health-checks-look'
+const readLook = (): FormLook => {
+  try {
+    return localStorage.getItem(LOOK_KEY) === 'inline' ? 'inline' : 'stacked'
+  } catch {
+    return 'stacked'
+  }
+}
+
 function HealthCheckForm({
   os,
   picked,
@@ -423,6 +441,15 @@ function HealthCheckForm({
   onConfig: (id: string, v: AttrConfigValue) => void
 }) {
   const checks = healthChecksFor(os)
+  const [look, setLook] = useState<FormLook>(() => (LOOKS ? readLook() : 'stacked'))
+  const pickLook = (v: FormLook) => {
+    setLook(v)
+    try {
+      localStorage.setItem(LOOK_KEY, v)
+    } catch {
+      /* storage off: the pick lasts the visit */
+    }
+  }
   /* Each call toggles against the latest ticks, so unticking a check unticks the ones that need it, one call each. */
   const toggle = (a: HealthAttr) => {
     const on = picked.includes(a.id)
@@ -464,7 +491,12 @@ function HealthCheckForm({
   }
   return (
     /* Stacked, the look the owner kept (17 Dec 2026); the Inline try-out and its Look picker are gone. */
-    <div className="bfp2__checks dh5">
+    <div className={`bfp2__checks dh5 is-${look}`}>
+      {LOOKS && (
+        <div className="dh5__look">
+          <Picker size="sm" prefix="Look" label="Checks look" value={look} options={FORM_LOOKS} onChange={(v) => pickLook(v as FormLook)} />
+        </div>
+      )}
       <ul className="dh5__list">{checks.filter((a) => !a.parent).map((a) => row(a))}</ul>
     </div>
   )

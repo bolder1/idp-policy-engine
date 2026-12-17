@@ -1852,26 +1852,26 @@ export const ROLLOUT = {
   /** Agent and app versions read as a SaaS device list does (owner, 17 Dec 2026: "think how we can do it in a better
    *  way"): the number as plain text with a state icon, "Latest" or "2.2.0 available" beside it, "Not installed"
    *  quiet; no pills. And the users list's Suspend / Resume as icon buttons. admin/device-parts.tsx. Design only. */
-  deviceVersionV2: ['design'],
+  deviceVersionV2: ALL, // every line on the owner's word, 17 Dec 2026
   /** The Users column with the console's user icon: a person beside one email, a group beside "N users" (owner,
    *  17 Dec 2026: "add the user icons here"). admin/devices-live.tsx `UsersCell`. Design only. */
-  deviceUserFaces: ['design'],
+  deviceUserFaces: ALL, // every line on the owner's word, 17 Dec 2026
   /** All devices round 3 (owner, 17 Dec 2026): a row's actions as icon buttons, no ⋯; a version behind reads as the
    *  number and one tag ("Version 2.2.0 available"), like Latest; one user icon before "N users"; the device head's IDs
    *  larger and darker than their labels. admin/devices-live.tsx, device-parts.tsx, devices-live.css. Design only. */
-  devicesRound3: ['design'],
+  devicesRound3: ALL, // every line on the owner's word, 17 Dec 2026
   /** Icons on inner pages are always shown, never only on hover (owner, 17 Dec 2026: "those should be visible by
    *  default … in a list or a table those are okay"). Sets `data-icons-on` on <html>; each sheet scopes its rule to it.
    *  icons-on.ts. Design only. */
-  iconsAlwaysOn: ['design'],
+  iconsAlwaysOn: ALL, // every line on the owner's word, 17 Dec 2026
   /** Filters on All devices, one per column the table shows (owner, 17 Dec 2026: "add filter based on the table for
    *  all 3 tabs"): OS; Agent version, App version or Browser; Status; Users (one or shared). admin/devices-live.tsx
    *  `DeviceFilters`. Design only. */
-  deviceFilters: ['design'],
+  deviceFilters: ALL, // every line on the owner's word, 17 Dec 2026
   /** All devices round 4 (owner, 17 Dec 2026): the count tiles are read-only now that the filters do the narrowing;
    *  the device head's IDs as one quiet meta line, label then value, no icons, a rule between them.
    *  admin/devices-live.tsx, device-page.tsx, devices-live.css. Design only. */
-  devicesRound4: ['design'],
+  devicesRound4: ALL, // every line on the owner's word, 17 Dec 2026
   healthChecksLooks: ['design'], // the picker itself is off on every line: LOOKS_PICKER in device-health-v2-checks.tsx (owner, 17 Dec 2026)
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

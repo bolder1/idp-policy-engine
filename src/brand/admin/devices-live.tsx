@@ -27,6 +27,7 @@ import { useDelete } from './list-actions'
 import { Tile, UploadDevices } from './trusted-devices-page'
 import { DownloadMenu } from './download-menu'
 import { shows } from '../rollout'
+import { Picker } from '../picker'
 import { Face } from '../faces'
 import { AuthStatus, DeviceUserList, CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
 import { DevicePage } from './device-page'
@@ -65,6 +66,8 @@ const USERS_REAL: boolean = shows('deviceUsersReal')
 const USER_FACES: boolean = shows('deviceUserFaces')
 /** Row actions as icon buttons, distinct audit icons (rollout `devicesRound3`). */
 const ROUND3: boolean = shows('devicesRound3')
+/** One filter per column (rollout `deviceFilters`). */
+const FILTERS: boolean = shows('deviceFilters')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
     several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
@@ -210,6 +213,20 @@ export function AllDevicesLive() {
 
 type StateFilter = 'all' | 'enrolled' | 'pending'
 
+/* --- Filters, one per column (rollout `deviceFilters`, 17 Dec 2026). Each is a Picker with its column's name as the
+   prefix, as the audit pages have theirs; "All" clears it. --- */
+const OS_LABEL: Record<string, string> = { windows: 'Windows', macos: 'macOS', ios: 'iOS', android: 'Android' }
+type VersionFilter = 'all' | 'latest' | 'behind' | 'none'
+type UsersFilter = 'all' | 'one' | 'shared'
+const versionOf = (d: LiveDevice, type: DeviceType) => (type === 'agent' ? d.agent : (d.app ?? ''))
+const versionState = (d: LiveDevice, type: DeviceType): VersionFilter => {
+  const v = versionOf(d, type)
+  return !v ? 'none' : v === (type === 'agent' ? LATEST_AGENT : LATEST_APP) ? 'latest' : 'behind'
+}
+const browserOf = (d: LiveDevice) => ((d.kind === 'browser' ? d.browser : d.agentless) ?? '').replace(/\s[\d.]+$/, '')
+/** A device's status in the filter's words: the authenticator tab reads its own state. */
+const statusOf = (d: LiveDevice, type: DeviceType) => (!d.enrolled ? 'pending' : type === 'mobile' ? stateOf(d) : 'enrolled')
+
 /** A tab's columns (owner, 14 Dec 2026: "categorize … device name with an icon … device type … inside the icon"). Each
     leads with the device drawn and named (its page opens from the name), then who uses it, then what an admin looks a
     device up by, copyable. The rest wait under Columns. */
@@ -345,7 +362,78 @@ function DeviceList({
   const del = useDelete(liveDevices, (d) => d.name || 'Device', 'device')
   const download = (what: string) => store.showToast(`${what} downloaded.`)
   const enrolled = all.filter((d) => d.enrolled).length
-  const shown = all.filter((d) => state === 'all' || (state === 'enrolled') === d.enrolled)
+  const [osF, setOsF] = useState('all')
+  const [verF, setVerF] = useState<VersionFilter>('all')
+  const [browserF, setBrowserF] = useState('all')
+  const [statusF, setStatusF] = useState('all')
+  const [usersF, setUsersF] = useState<UsersFilter>('all')
+  const shown = all.filter(
+    (d) =>
+      (state === 'all' || (state === 'enrolled') === d.enrolled) &&
+      (!FILTERS ||
+        ((osF === 'all' || d.platform === osF) &&
+          (verF === 'all' || versionState(d, type) === verF) &&
+          (browserF === 'all' || browserOf(d) === browserF) &&
+          (statusF === 'all' || statusOf(d, type) === statusF) &&
+          (usersF === 'all' || (usersOf(d).length > 1) === (usersF === 'shared')))),
+  )
+  const anyFilter = FILTERS && (osF !== 'all' || verF !== 'all' || browserF !== 'all' || statusF !== 'all' || usersF !== 'all')
+  const clearFilters = () => {
+    setState('all')
+    setOsF('all')
+    setVerF('all')
+    setBrowserF('all')
+    setStatusF('all')
+    setUsersF('all')
+  }
+  const filterPick = (label: string, value: string, options: { value: string; label: string }[], onChange: (v: string) => void) => (
+    <span key={label} className={`btoolbar__filter bbar__filter ${value !== 'all' ? 'is-set' : ''}`}>
+      <Picker label={`Filter by ${label.toLowerCase()}`} size="md" prefix={label} value={value} options={[{ value: 'all', label: 'All' }, ...options]} onChange={onChange} />
+    </span>
+  )
+  const present = (vals: string[]) => [...new Set(vals.filter(Boolean))].sort()
+  const filterControls = FILTERS ? (
+    <>
+      {filterPick('OS', osF, present(all.map((d) => d.platform)).map((p) => ({ value: p, label: OS_LABEL[p] ?? p })), setOsF)}
+      {type === 'browser'
+        ? filterPick('Browser', browserF, present(all.map(browserOf)).map((b) => ({ value: b, label: b })), setBrowserF)
+        : filterPick(
+            type === 'agent' ? 'Agent version' : 'App version',
+            verF,
+            [
+              { value: 'latest', label: 'Latest' },
+              { value: 'behind', label: 'Update available' },
+              { value: 'none', label: 'Not installed' },
+            ],
+            (v) => setVerF(v as VersionFilter),
+          )}
+      {filterPick(
+        'Status',
+        statusF,
+        type === 'mobile'
+          ? [
+              { value: 'active', label: 'Active' },
+              { value: 'suspended', label: 'Suspended' },
+              { value: 'deactivated', label: 'Deactivated' },
+              { value: 'pending', label: 'Pending' },
+            ]
+          : [
+              { value: 'enrolled', label: 'Enrolled' },
+              { value: 'pending', label: 'Pending' },
+            ],
+        setStatusF,
+      )}
+      {filterPick(
+        'Users',
+        usersF,
+        [
+          { value: 'one', label: 'One user' },
+          { value: 'shared', label: 'Shared' },
+        ],
+        (v) => setUsersF(v as UsersFilter),
+      )}
+    </>
+  ) : null
   const agent = type === 'agent'
   const noun = METHODS || type === 'agent' ? 'devices' : type === 'browser' ? 'browsers' : 'mobile devices'
 
@@ -374,7 +462,7 @@ function DeviceList({
       noun={noun}
       name={(d) => d.name}
       search={{ placeholder: 'Search devices, users or IDs', text: (d) => (METHODS ? `${usersOf(d).join(' ')} ${d.deviceId} ${d.mac} ${d.name} ${d.agentless ?? ''}` : `${d.email} ${d.deviceId} ${d.mac} ${d.name}`) }}
-      filters={{ set: state !== 'all', clear: () => setState('all'), controls: null }}
+      filters={{ set: state !== 'all' || anyFilter, clear: clearFilters, controls: filterControls }}
       columns={showcaseColumns(deviceColumns(type, onProfile, onType, (d) => setUsersOf(d.id)))}
       menu={(d) =>
         LIFECYCLE && type === 'mobile'

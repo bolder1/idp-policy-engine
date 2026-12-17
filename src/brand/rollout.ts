@@ -1864,6 +1864,10 @@ export const ROLLOUT = {
    *  default … in a list or a table those are okay"). Sets `data-icons-on` on <html>; each sheet scopes its rule to it.
    *  icons-on.ts. Design only. */
   iconsAlwaysOn: ['design'],
+  /** Filters on All devices, one per column the table shows (owner, 17 Dec 2026: "add filter based on the table for
+   *  all 3 tabs"): OS; Agent version, App version or Browser; Status; Users (one or shared). admin/devices-live.tsx
+   *  `DeviceFilters`. Design only. */
+  deviceFilters: ['design'],
   healthChecksLooks: ['design'], // the picker itself is off on every line: LOOKS_PICKER in device-health-v2-checks.tsx (owner, 17 Dec 2026)
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

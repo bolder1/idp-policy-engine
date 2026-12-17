@@ -6,7 +6,7 @@ import { BrandMark, type Brand } from '../logos/BrandMark'
 import { PlatformMark } from '../logos/PlatformMark'
 import { shows } from '../rollout'
 import { useBrand } from '../store'
-import { enrolledAt, liveDevices, linkStatus, seenMinutes, seenText, stateOf, usersOf, type LinkStatus, type LiveDevice } from './devices-live-seed'
+import { designationOf, enrolledAt, liveDevices, linkStatus, seenMinutes, seenText, stateOf, usersOf, type LinkStatus, type LiveDevice } from './devices-live-seed'
 
 /* -----------------------------------------------------------------------------
    The small parts the revamped device list and device page share (rollout `devicesLive`, Design only; owner, 14 Dec
@@ -256,6 +256,7 @@ const LINK_TONE: Record<LinkStatus, 'positive' | 'notice' | 'neutral'> = { Activ
 const TEXT_ACTS = shows('dateOneLine')
 const AGENT_DELETE = shows('devicePageTrim')
 const AGENT_DELETE_ICON = shows('authLifecycle')
+const USERS_REAL = shows('deviceUsersReal')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()
@@ -296,7 +297,11 @@ export function DeviceUserList({ device }: { device: LiveDevice }) {
             <tr key={u}>
               <td className="bdx-users-table__user">
                 <CopyValue value={u} label="User identifier" mono={false} />
-                {i === 0 && <span className="bdx-users-table__note">Registered it</span>}
+                {USERS_REAL ? (
+                  <span className="bdx-users-table__note">{[designationOf(u), i === 0 && 'Registered it'].filter(Boolean).join(' · ')}</span>
+                ) : (
+                  i === 0 && <span className="bdx-users-table__note">Registered it</span>
+                )}
               </td>
               <td>
                 <Badge tone={LINK_TONE[status]}>{status}</Badge>

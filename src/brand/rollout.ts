@@ -1845,6 +1845,10 @@ export const ROLLOUT = {
    *  the device page and in the authenticator tab's row menu; the device head's icon bigger and its IDs as plain text;
    *  the users list's Delete as an icon button. admin/device-page.tsx, devices-live.tsx, device-parts.tsx. Design only. */
   authLifecycle: ['design'],
+  /** Devices as they really are (owner, 17 Dec 2026): every device has a name; an agent or agentless device has one or
+   *  two users, an authenticator device up to about twelve; a count from two users up; each user's designation in the
+   *  users list. admin/devices-live-seed.ts, devices-live.tsx, device-parts.tsx. Design only. */
+  deviceUsersReal: ['design'],
   healthChecksLooks: [], // off on every line again (owner, 17 Dec 2026: "remove this again"); Vertical stays
   /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
    *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx

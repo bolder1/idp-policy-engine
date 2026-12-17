@@ -261,7 +261,47 @@ function crowd(rows: LiveDevice[]): LiveDevice[] {
 const merged = (rows: LiveDevice[]): LiveDevice[] =>
   shows('deviceColumnMerge') ? crowd(rows).map((d) => (MERGE_SEED[d.id] ? { ...d, ...MERGE_SEED[d.id] } : d)) : rows
 
-export const liveDevices = collection<LiveDevice>('ld', merged(overlay([...HAND_DEVICES, ...generated(HAND_DEVICES)])))
+/* --- Devices as they really are (rollout `deviceUsersReal`, owner, 17 Dec 2026). Every device reports a name, so a
+   nameless row gets its user's ("Leo’s Device"). An agent or agentless device has one or two users; an authenticator
+   device is the one that is shared widely (a ward's phone, a shop's tablet), up to about twelve. --- */
+const nameFor = (d: LiveDevice) => {
+  const first = d.email.split(/[.@]/)[0]
+  const who = first ? `${first[0].toUpperCase()}${first.slice(1)}’s` : 'Shared'
+  return `${who} ${d.kind === 'phone' ? (d.platform === 'ios' ? 'iPhone' : 'Phone') : 'Device'}`
+}
+function real(rows: LiveDevice[]): LiveDevice[] {
+  const r = rng(1713)
+  return rows.map((d) => {
+    const named = d.name ? d : { ...d, name: nameFor(d) }
+    if (d.type !== 'mobile') {
+      const keep = (named.sharedWith ?? []).slice(0, 1)
+      return { ...named, sharedWith: keep.length ? keep : undefined }
+    }
+    if (!d.id.startsWith('ld-g') || !d.enrolled) return named
+    const roll = r()
+    const extra = roll < 0.45 ? 0 : roll < 0.7 ? 1 + Math.floor(r() * 3) : 4 + Math.floor(r() * 8)
+    if (!extra) return { ...named, sharedWith: undefined, userStatus: undefined }
+    const users: string[] = []
+    for (let i = 0; users.length < extra; i++) {
+      const who = `${PEOPLE[Math.floor(r() * PEOPLE.length)]}${i >= PEOPLE.length ? i : ''}@mo.com`
+      if (who !== d.email && !users.includes(who)) users.push(who)
+    }
+    const suspended = users.filter(() => r() < 0.1)
+    return { ...named, sharedWith: users, userStatus: Object.fromEntries(suspended.map((u) => [u, 'Suspended' as const])) }
+  })
+}
+const shaped = (rows: LiveDevice[]): LiveDevice[] => (shows('deviceUsersReal') ? real(merged(rows)) : merged(rows))
+
+/** A user's designation, shown beside them on a device's users list (rollout `deviceUsersReal`). Seed: picked from
+ *  the address, so a person reads the same on every device. */
+const DESIGNATIONS = ['Nurse', 'Front desk', 'Pharmacist', 'Shift lead', 'Field engineer', 'Sales associate', 'Store manager', 'Support agent', 'Finance analyst', 'Lab technician']
+export const designationOf = (email: string): string => {
+  let h = 0
+  for (const c of email) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return DESIGNATIONS[h % DESIGNATIONS.length]
+}
+
+export const liveDevices = collection<LiveDevice>('ld', shaped(overlay([...HAND_DEVICES, ...generated(HAND_DEVICES)])))
 
 /* --- A device's profile (the live "Device Profile" page) ------------------------------------------------------------ */
 

@@ -57,6 +57,8 @@ import './devices-live.css'
 /** One Download menu in place of the bare PDF and CSV icons (rollout `downloadMenu`, Design only). */
 const DOWNLOAD_MENU: boolean = shows('downloadMenu')
 const LIFECYCLE: boolean = shows('authLifecycle')
+/** A count from two users up (rollout `deviceUsersReal`). */
+const USERS_REAL: boolean = shows('deviceUsersReal')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
     several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
@@ -101,7 +103,7 @@ function UsersCell({ device, onOpen }: { device: LiveDevice; onOpen: (d: LiveDev
   const users = usersOf(device)
   if (users.length === 1) return <>{device.email}</>
   /* More than two: a count, and the list in a slider (owner, 17 Dec 2026). */
-  if (MERGE && users.length > 2)
+  if ((MERGE && users.length > 2) || (USERS_REAL && users.length > 1))
     return (
       <button type="button" className="bdev__link" onClick={() => onOpen(device)}>
         {users.length} users

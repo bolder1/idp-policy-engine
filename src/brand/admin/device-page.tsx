@@ -97,6 +97,7 @@ const HERO_V2: boolean = shows('deviceHeroV2')
 const IDP_HEAD: boolean = shows('deviceHeadIdp')
 const LIFECYCLE: boolean = shows('authLifecycle')
 const ROUND3: boolean = shows('devicesRound3')
+const ROUND4: boolean = shows('devicesRound4')
 /** No user line on the card and no Status row in the authenticator Overview (rollout `devicePageTrim`; owner, 17 Dec 2026). */
 const DEVICE_TRIM: boolean = shows('devicePageTrim')
 /** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
@@ -528,10 +529,10 @@ function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; aut
             {deactivated && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
           </div>
           {ids.length > 0 && (
-            <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}${ROUND3 ? ' is-strong' : ''}`} aria-label="Identifiers">
+            <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}${ROUND4 ? ' is-meta' : ROUND3 ? ' is-strong' : ''}`} aria-label="Identifiers">
               {ids.map(({ icon: Icon, label, value, shown }) => (
                 <li key={label} className="bdx-head__chip" title={label}>
-                  <Icon size={13} strokeWidth={2} aria-hidden />
+                  {!ROUND4 && <Icon size={13} strokeWidth={2} aria-hidden />}
                   <span className="bdx-head__chiplabel">{label}</span>
                   <CopyValue value={value} label={label} shown={shown} />
                 </li>

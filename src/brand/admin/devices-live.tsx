@@ -68,6 +68,7 @@ const USER_FACES: boolean = shows('deviceUserFaces')
 const ROUND3: boolean = shows('devicesRound3')
 /** One filter per column (rollout `deviceFilters`). */
 const FILTERS: boolean = shows('deviceFilters')
+const ROUND4: boolean = shows('devicesRound4')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
     several users, one row per device (rollout `deviceMethods`, Design only; owner, 16 Dec 2026). */
@@ -440,9 +441,10 @@ function DeviceList({
   const tiles = (
     <div className="badm-ops__tiles">
       <Tile icon={Users} label="No. of users" value={new Set(all.flatMap((d) => (METHODS ? usersOf(d) : [d.email]))).size} />
-      <Tile icon={MonitorSmartphone} label={type === 'browser' && !METHODS ? 'Total browsers' : 'Total devices'} value={all.length} on={state === 'all'} onPress={() => setState('all')} />
-      <Tile icon={CircleCheck} label="Enrolled" value={enrolled} on={state === 'enrolled'} onPress={() => setState(state === 'enrolled' ? 'all' : 'enrolled')} />
-      <Tile icon={Clock} label="Pending" value={all.length - enrolled} on={state === 'pending'} onPress={() => setState(state === 'pending' ? 'all' : 'pending')} />
+      {/* Read-only once the filters are here (owner, 17 Dec 2026: "no need to make this clickable, we have filters"). */}
+      <Tile icon={MonitorSmartphone} label={type === 'browser' && !METHODS ? 'Total browsers' : 'Total devices'} value={all.length} on={!ROUND4 && state === 'all'} onPress={ROUND4 ? undefined : () => setState('all')} />
+      <Tile icon={CircleCheck} label="Enrolled" value={enrolled} on={!ROUND4 && state === 'enrolled'} onPress={ROUND4 ? undefined : () => setState(state === 'enrolled' ? 'all' : 'enrolled')} />
+      <Tile icon={Clock} label="Pending" value={all.length - enrolled} on={!ROUND4 && state === 'pending'} onPress={ROUND4 ? undefined : () => setState(state === 'pending' ? 'all' : 'pending')} />
     </div>
   )
   const head = (

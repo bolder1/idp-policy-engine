@@ -254,6 +254,7 @@ const LINK_TONE: Record<LinkStatus, 'positive' | 'notice' | 'neutral'> = { Activ
 
 /* Suspend and Resume as text buttons, no border and no icon: the colour and the word say it (owner, 17 Dec 2026). */
 const TEXT_ACTS = shows('dateOneLine')
+const AGENT_DELETE = shows('devicePageTrim')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()
@@ -268,6 +269,15 @@ export function DeviceUserList({ device }: { device: LiveDevice }) {
     else delete userStatus[u]
     change({ ...device, userStatus }, `${u} ${status ? 'suspended' : 'resumed'} on this device.`)
   }
+  /* Agent based devices delete a user from the device; there is no suspend (owner, 17 Dec 2026: "it's a delete in agent
+     based"). The registering user hands the device to the next one; a device's last user stays. */
+  const shared = device.sharedWith ?? []
+  const remove = (u: string) =>
+    change(
+      u === device.email ? { ...device, email: shared[0], sharedWith: shared.slice(1) } : { ...device, sharedWith: shared.filter((x) => x !== u) },
+      `${u} deleted from this device.`,
+    )
+  const deletes = AGENT_DELETE && device.type === 'agent'
   return (
     <table className="bdx-table bdx-users-table">
       <thead>
@@ -296,7 +306,13 @@ export function DeviceUserList({ device }: { device: LiveDevice }) {
               <td className="bdx-users-table__act">
                 {/* The one action, on the row itself (owner, 17 Dec 2026: "we have one action, so no need for 3 dots";
                     "suspend is something related to red"): Suspend in red, Resume plain. */}
-                {status !== 'Deactivated' &&
+                {deletes ? (
+                  shared.length > 0 && (
+                    <Button variant="danger" size="sm" title={`Delete ${u} from this device`} onClick={() => remove(u)}>
+                      Delete
+                    </Button>
+                  )
+                ) : status !== 'Deactivated' &&
                   (status === 'Suspended' ? (
                     <Button variant={TEXT_ACTS ? 'ghost' : 'secondary'} size="sm" icon={TEXT_ACTS ? undefined : CirclePlay} title={`Resume ${u} on this device`} onClick={() => setLink(u, null)}>
                       Resume

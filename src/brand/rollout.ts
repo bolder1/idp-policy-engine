@@ -1836,6 +1836,10 @@ export const ROLLOUT = {
   /** A Look picker over the Device health Checks form, Vertical or Horizontal (owner, 17 Dec 2026).
    *  screens/device-health-v2-checks.tsx `HealthCheckForm`. Design only. */
   healthChecksLooks: ['design'],
+  /** Device page trims (owner, 17 Dec 2026): no user line on the card, no Status row in the authenticator Overview,
+   *  and agent based devices Delete a user in place of Suspend / Resume. admin/device-page.tsx, device-parts.tsx
+   *  `DeviceUserList`. Design only. */
+  devicePageTrim: ['design'],
   dateOneLine: ALL, // every line on the owner's word, 17 Dec 2026
   /** Tabs show no icons on any page (owner, 17 Dec 2026: "we are going iconless as of now"). kit.tsx `Tabs`, plus the
    *  pages that draw their own tab strips. Design only. */

@@ -93,6 +93,8 @@ const AUTH_PAGE: boolean = shows('authDevicePage')
 /** The head redone after the team's UEM device page: the table's device icon, status, who uses it, and a strip of the
     device's key facts; the depth stays in the tabs below (rollout `deviceHeroV2`, Design only, 17 Dec 2026). */
 const HERO_V2: boolean = shows('deviceHeroV2')
+/** No user line on the card and no Status row in the authenticator Overview (rollout `devicePageTrim`; owner, 17 Dec 2026). */
+const DEVICE_TRIM: boolean = shows('devicePageTrim')
 /** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
 const FACTS_HIDDEN: boolean = shows('deviceFactsHidden')
 
@@ -500,6 +502,7 @@ function DeviceHero({ device, auth, onUsers }: { device: LiveDevice; auth: boole
             {auth ? <AuthStatus device={device} /> : <DeviceStatus device={device} />}
             {deactivated && device.stateReason && <span className="bdx-state__why">{device.stateReason}</span>}
           </div>
+          {!DEVICE_TRIM && (
           <div className="bdx-hero2__meta bdx-hero2__people">
             <span className="bdx-hero2__avatar" aria-hidden>
               <User size={16} strokeWidth={2} />
@@ -515,6 +518,7 @@ function DeviceHero({ device, auth, onUsers }: { device: LiveDevice; auth: boole
               </span>
             )}
           </div>
+          )}
         </div>
       </div>
       {!FACTS_HIDDEN && (
@@ -633,12 +637,14 @@ function AuthOverview({ device }: { device: LiveDevice }) {
           <Line label="App version">
             <VersionPill version={device.app ?? ''} latest={LATEST_APP} />
           </Line>
+          {!DEVICE_TRIM && (
           <Line label="Status">
             <span className="bdx-state">
               <AuthStatus device={device} />
               {deactivated && device.stateReason && <span className="bdx-state__why">Reason: {device.stateReason}</span>}
             </span>
           </Line>
+          )}
           <Line label="Enrolled at">
             <DateTime value={enrolledAt(device, 0)} />
           </Line>

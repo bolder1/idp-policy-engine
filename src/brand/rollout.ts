@@ -1887,6 +1887,12 @@ export const ROLLOUT = {
   /** People and groups as an icon, never initials, everywhere an avatar is drawn (owner, 17 Dec 2026: "we don't keep
    *  initials, we only have user icon for user list … change this globally"). faces.tsx `FaceGlyph`. Design only. */
   userIconFaces: ALL, // every line on the owner's word, 17 Dec 2026
+  /** The ⋯ row menu back on the All devices table, all three tabs (owner, 18 Dec 2026: "bring back the 3 dots in
+   *  table, at least the outer one"); the device page's own lists keep their icon buttons. admin/devices-live.tsx. Design only. */
+  deviceRowMenuBack: ALL, // every line on the owner's word, 18 Dec 2026
+  /** No Sign-ins tab on the device page (owner, 18 Dec 2026: "no need this tab"); the rows stay in Reports.
+   *  admin/device-page.tsx. Design only. */
+  deviceNoSignInsTab: ALL, // every line on the owner's word, 18 Dec 2026
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

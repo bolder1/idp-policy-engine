@@ -102,6 +102,8 @@ const ROUND4: boolean = shows('devicesRound4')
 const DEVICE_TRIM: boolean = shows('devicePageTrim')
 /** The card's facts row is hidden for now (rollout `deviceFactsHidden`; owner, 17 Dec 2026: "hide this as of now"). */
 const FACTS_HIDDEN: boolean = shows('deviceFactsHidden')
+/** No Sign-ins tab (rollout `deviceNoSignInsTab`). */
+const NO_SIGNINS_TAB: boolean = shows('deviceNoSignInsTab')
 
 type PageTab = 'overview' | 'users' | 'hardware' | 'software' | 'network' | 'signins'
 
@@ -185,7 +187,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
     ...(section('hardware') && !auth ? [{ value: 'hardware' as const, label: 'Hardware' }] : []),
     ...(section('software') ? [{ value: 'software' as const, label: 'Software' }] : []),
     ...(section('network') ? [{ value: 'network' as const, label: 'Network and location' }] : []),
-    { value: 'signins', label: 'Sign-ins' },
+    ...(NO_SIGNINS_TAB ? [] : [{ value: 'signins' as const, label: 'Sign-ins' }]),
   ]
   const agent = METHODS ? methodsOf(device).includes('agent') : device.type === 'agent'
   const mobile = device.type === 'mobile'

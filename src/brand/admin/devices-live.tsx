@@ -66,6 +66,8 @@ const USERS_REAL: boolean = shows('deviceUsersReal')
 const USER_FACES: boolean = shows('deviceUserFaces')
 /** Row actions as icon buttons, distinct audit icons (rollout `devicesRound3`). */
 const ROUND3: boolean = shows('devicesRound3')
+/** The ⋯ menu back on the All devices rows (rollout `deviceRowMenuBack`). */
+const ROW_MENU_BACK: boolean = shows('deviceRowMenuBack')
 /** One filter per column (rollout `deviceFilters`). */
 const FILTERS: boolean = shows('deviceFilters')
 const ROUND4: boolean = shows('devicesRound4')
@@ -481,7 +483,7 @@ function DeviceList({
               { id: 'delete', label: 'Delete device', icon: Trash2, danger: true },
             ]
       }
-      inlineMenu={ROUND3}
+      inlineMenu={ROUND3 && !ROW_MENU_BACK}
       onMenu={(d, id) =>
         id === 'suspend' || id === 'resume' || id === 'deactivate' || (LIFECYCLE && type === 'mobile' && id === 'delete')
           ? onLifecycle(d, id)

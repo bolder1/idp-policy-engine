@@ -1,0 +1,88 @@
+/* The MFA agent installer (rollout `mfaInstallerMove`, owner, 18 Dec 2026). Its first layout (words and downloads on
+   the left, the mark in rings on the right) in the migration banner's colours (old-policies.css `.bold__banner.is-row`):
+   a soft blue tint from the left, a faint dot field on the right, the subtle blue border. */
+.bagi {
+  --bagi-tint: var(--fb-info-bg);
+  --bagi-ink: var(--fb-info-fg);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-6) var(--space-8);
+  border: var(--bw-thin) solid color-mix(in srgb, var(--bagi-ink) 22%, var(--border-default));
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--text-primary);
+  background: linear-gradient(100deg, var(--bagi-tint) 0%, color-mix(in srgb, var(--bagi-tint) 45%, var(--surface-raised)) 55%, var(--surface-raised) 100%);
+}
+.bagi::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40%;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--bagi-ink) 28%, transparent) 1.2px, transparent 1.4px);
+  background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%);
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+.bagi__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+/* Beats the page's own h2 size (`[data-brand="rebrand"] .bpage h2`). */
+.bpage .bagi h2.bagi__title, .bagi h2.bagi__title { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: 1.3; color: var(--text-primary); }
+.bagi__text p { margin: 0; max-width: 60ch; font-size: var(--fs-md); color: var(--text-secondary); }
+.bagi__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+
+.bagi__art { position: relative; display: grid; place-items: center; width: 200px; height: 140px; }
+.bagi__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  border: var(--bw-thin) solid color-mix(in srgb, var(--blue) 30%, transparent);
+  translate: -50% -50%;
+}
+.bagi__ring--0 { width: 96px; height: 96px; background: color-mix(in srgb, var(--blue) 8%, transparent); }
+.bagi__ring--1 { width: 140px; height: 140px; }
+.bagi__ring--2 { width: 190px; height: 190px; border-color: color-mix(in srgb, var(--blue) 16%, transparent); }
+/* The agent drawing (agent-installer.tsx AgentArt): the console's blues, ink for the screen's sign-in. */
+.bagi__agent { position: relative; width: 132px; height: auto; overflow: visible; filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--blue-strong) 22%, transparent)); }
+.bagi__stop-a { stop-color: color-mix(in srgb, var(--blue) 75%, var(--surface-raised)); }
+.bagi__stop-b { stop-color: var(--blue-strong); }
+.bagi__stop-c { stop-color: color-mix(in srgb, var(--blue) 18%, var(--surface-raised)); }
+.bagi__stop-d { stop-color: color-mix(in srgb, var(--blue) 45%, var(--surface-raised)); }
+.bagi__glass { fill: var(--surface-raised); }
+.bagi__base { fill: color-mix(in srgb, var(--blue-strong) 80%, var(--text-primary)); }
+.bagi__ink { fill: color-mix(in srgb, var(--blue-strong) 70%, var(--surface-raised)); }
+.bagi__ink--soft { fill: color-mix(in srgb, var(--blue) 22%, var(--surface-raised)); }
+.bagi__dot { fill: var(--blue-strong); }
+.bagi__shield { stroke: color-mix(in srgb, var(--blue-strong) 80%, var(--text-primary)); stroke-width: 2.5; stroke-linejoin: round; }
+.bagi__tick { fill: none; stroke: color-mix(in srgb, var(--blue-strong) 80%, var(--text-primary)); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.bagi__hide {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.bagi__hide:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.bagi__hide:focus-visible { outline: 2px solid var(--focus-ring, var(--blue)); outline-offset: 1px; }
+
+@media (max-width: 900px) {
+  .bagi { grid-template-columns: minmax(0, 1fr); }
+  .bagi__art { display: none; }
+}
+
+/* The head version: the picker and the button side by side. */
+.bagi-head { display: inline-flex; align-items: center; gap: var(--space-2); }

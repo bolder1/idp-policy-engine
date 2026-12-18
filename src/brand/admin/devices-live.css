@@ -400,3 +400,58 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 .bdx-head__ids.is-meta .bdx-head__chip + .bdx-head__chip { margin-left: var(--space-4); padding-left: var(--space-4); border-left: 1px solid var(--border-default); border-radius: 0; }
 .bdx-head__ids.is-meta .bdx-head__chiplabel { font-size: var(--fs-sm); color: var(--text-tertiary); }
 .bdx-head__ids.is-meta .bdx-copy__text { font-size: var(--fs-md); font-weight: var(--fw-regular); color: var(--text-primary); letter-spacing: 0.01em; }
+
+/* --- One spec list across the device page (rollout `deviceSpecSheet`, owner, 18 Dec 2026). --- */
+/* Every card full width, stacked. */
+.bdx-sheet .bdx-grid { grid-template-columns: minmax(0, 1fr); }
+/* Two fields a row, the card split down the middle. Every label column is one width on every card, so a value starts
+   right after its label and values line up down the card and from card to card. */
+.bdx-sheet .bdx-spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; }
+.bdx-sheet .bdx-spec__row { grid-template-columns: 164px minmax(0, 1fr); column-gap: var(--space-4); }
+/* Values read alike: no pill behind a few of them; codes and numbers keep their monospace. */
+.bdx-sheet .bdx-spec .bdx-chip { height: auto; padding: 0; background: none; font-size: var(--fs-md); }
+.bdx-sheet .bdx-spec .bx-badge--neutral { padding: 0; border-color: transparent; background: none; font-size: var(--fs-md); font-weight: var(--fw-regular); color: var(--text-primary); }
+/* Read-only rows: no hover (owner, 18 Dec 2026). */
+.bdx-sheet .bdx-spec__row:hover { background: none; }
+/* A divider between the two halves, the second row's top rule dropped like the first. */
+.bdx-sheet .bdx-spec__row:nth-child(even) { border-left: 1px solid var(--border-subtle); }
+.bdx-sheet .bdx-spec__row:nth-child(2) { border-top: 0; }
+/* Narrow screens: one field a row. */
+@media (max-width: 900px) {
+  .bdx-sheet .bdx-spec { grid-template-columns: minmax(0, 1fr); }
+  .bdx-sheet .bdx-spec__row:nth-child(even) { border-left: 0; }
+  .bdx-sheet .bdx-spec__row:nth-child(2) { border-top: 1px solid var(--border-subtle); }
+}
+
+/* --- Device page V2, after the team's UEM device page (rollout `devicePageV2`, owner, 18 Dec 2026). --- */
+.bdx-look { display: inline-flex; }
+.bdx-look-row { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
+.bdx-v2 .bdx__tabs { margin-bottom: var(--space-5); }
+/* A section list (and search) beside the section's rows. */
+.bdx-v2d { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.bdx-v2d__side { display: flex; flex-direction: column; gap: var(--space-3); position: sticky; top: var(--space-4); }
+.bdx-v2d__nav { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.bdx-v2d__item { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; font: inherit; font-size: var(--fs-md); color: var(--text-primary); text-align: left; cursor: pointer; }
+.bdx-v2d__item svg { flex: none; color: var(--text-secondary); }
+.bdx-v2d__item:hover { background: var(--surface-sunken); }
+.bdx-v2d__item.is-on { background: var(--surface-selected, var(--surface-sunken)); font-weight: var(--fw-semibold); }
+.bdx-v2d__item:focus-visible { outline: 2px solid var(--focus-ring, var(--border-strong)); outline-offset: 1px; }
+.bdx-v2d__panel { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.bdx-v2d__panel .bdx-reg { margin-top: 0; }
+.bdx-v2d__none { margin: 0; padding: var(--space-6); border: 1px dashed var(--border-default); border-radius: var(--radius-lg); color: var(--text-secondary); }
+/* V2 Tabs: one field a row, the label one width, the value right after it; read-only rows, no hover. */
+.bdx-v2 .bdx-spec__row:hover { background: none; }
+/* V2 One page: an index that stays in view; a jump lands under the page's top bar. */
+@media (max-width: 1000px) {
+  .bdx-v2d { grid-template-columns: minmax(0, 1fr); }
+  .bdx-v2d__side { position: static; }
+}
+
+/* The head's Device ID in full (rollout `deviceHeadFullId`, owner, 18 Dec 2026): no ellipsis; a narrow window wraps it. */
+.bdx-head__ids.is-meta .bdx-copy__text { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+/* V2: one field a row (owner, 18 Dec 2026: "one item in a row, not two"), the labels in one column. */
+.bdx-v2 .bdx-v2d__panel .bdx-spec { grid-template-columns: minmax(0, 1fr); }
+.bdx-v2 .bdx-v2d__panel .bdx-spec__row { grid-template-columns: 240px minmax(0, 1fr); }
+.bdx-v2 .bdx-v2d__panel .bdx-spec__row:nth-child(even) { border-left: 0; }
+.bdx-v2 .bdx-v2d__panel .bdx-spec__row:nth-child(2) { border-top: 1px solid var(--border-subtle); }
+@media (max-width: 900px) { .bdx-v2 .bdx-v2d__panel .bdx-spec__row { grid-template-columns: 150px minmax(0, 1fr); } }

@@ -340,31 +340,39 @@ function AgentDownloadDialog(): ReactNode {
       <Button variant="secondary" size="sm" icon={Download} onClick={() => setOpen(true)}>
         Download agent
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Download the Device Agent" width={680}>
-        <ul className="bagent-os">
-          {DESKTOP_AGENTS.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                className="bagent-os__card"
-                aria-label={`Download the Device Agent for ${a.name}, ${a.file}`}
-                onClick={() => {
-                  setOpen(false)
-                  get(a.name)
-                }}
-              >
-                <Download size={16} strokeWidth={2} aria-hidden className="bagent-os__dl" />
-                <span className="bagent-os__mark" aria-hidden>
-                  {a.mark}
-                </span>
-                <strong>{a.name}</strong>
-                <span className="bagent-os__file">{a.file}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Modal>
+      <AgentOsDialog open={open} onClose={() => setOpen(false)} onPick={get} />
     </>
+  )
+}
+
+/** The pop-up itself, opened from elsewhere too: All devices' MFA agent installer (rollout `mfaInstallerMove`). A pick
+    closes it and hands over the platform's name. */
+export function AgentOsDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (name: string) => void }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Download the Device Agent" width={680}>
+      <ul className="bagent-os">
+        {DESKTOP_AGENTS.map((a) => (
+          <li key={a.id}>
+            <button
+              type="button"
+              className="bagent-os__card"
+              aria-label={`Download the Device Agent for ${a.name}, ${a.file}`}
+              onClick={() => {
+                onClose()
+                onPick(a.name)
+              }}
+            >
+              <Download size={16} strokeWidth={2} aria-hidden className="bagent-os__dl" />
+              <span className="bagent-os__mark" aria-hidden>
+                {a.mark}
+              </span>
+              <strong>{a.name}</strong>
+              <span className="bagent-os__file">{a.file}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
   )
 }
 

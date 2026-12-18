@@ -1893,6 +1893,41 @@ export const ROLLOUT = {
   /** No Sign-ins tab on the device page (owner, 18 Dec 2026: "no need this tab"); the rows stay in Reports.
    *  admin/device-page.tsx. Design only. */
   deviceNoSignInsTab: ALL, // every line on the owner's word, 18 Dec 2026
+  /** A version as the number alone, no Latest or "Version N available" tag (owner, 18 Dec 2026: "no need as of
+   *  now"); Not installed stays. admin/device-parts.tsx `VersionPill`. Design only. */
+  deviceVersionPlain: ALL, // every line on the owner's word, 18 Dec 2026
+  /** All devices without the Agent version / App version filter and the Users filter (owner, 18 Dec 2026: "remove");
+   *  OS, Browser and Status stay. admin/devices-live.tsx `DeviceList`. Design only. */
+  deviceFiltersTrim: ALL, // every line on the owner's word, 18 Dec 2026
+  /** The device page head shows Device ID only, no MAC address (owner, 18 Dec 2026: "can remove this"); the MAC stays
+   *  in the page's own details. admin/device-page.tsx `DeviceHead`. Design only. */
+  deviceHeadNoMac: ALL, // every line on the owner's word, 18 Dec 2026
+  /** One spec list across the device page (owner, 18 Dec 2026: "use the one we have in overview every place … left
+   *  aligned … the right side content pushed towards left"): every card full width, two fields a row, each column's
+   *  labels as wide as its longest, values left-aligned right after them. admin/device-page.tsx, devices-live.css.
+   *  Design only. */
+  deviceSpecSheet: ALL, // every line on the owner's word, 18 Dec 2026
+  /** A device with one user (Agent based and Agentless) has no Associated users tab: its one user can't be removed, so
+   *  the user sits in the head's meta line instead (owner, 18 Dec 2026). Authenticator devices keep the tab.
+   *  admin/device-page.tsx. Design only. */
+  deviceSingleUserHead: ALL, // every line on the owner's word, 18 Dec 2026
+  /** A V2 of the device page after the team's UEM device page, in two versions picked from a Version dropdown on the
+   *  page (owner, 18 Dec 2026: "give me 2 versions with a dropdown"): V2 Tabs (a hero with key facts, then System
+   *  details as a section list, a property search and one section's rows) and V2 One page (a lighter hero, then a
+   *  section index beside every section stacked). Current stays the default. Agent based and Agentless devices.
+   *  admin/device-page.tsx, devices-live.css. Design only. */
+  devicePageV2: ALL, // every line on the owner's word, 18 Dec 2026
+  /** The MFA agent installer off the All devices toolbar (owner, 18 Dec 2026: "move the MFA agent installer button
+   *  from the top … one version that adds only a button, one that adds a banner"). On Agent based, an Installer
+   *  dropdown in the head picks Banner (a hero after the self-service portal's) or Button (one Download MFA agent
+   *  button in the head). admin/agent-installer.tsx, devices-live.tsx. Design only. */
+  mfaInstallerMove: ALL, // every line on the owner's word, 18 Dec 2026
+  /** The device page head shows the whole Device ID, not its first 12 characters (owner, 18 Dec 2026: "here we have
+   *  a lot of space, so no need to truncate anything; show the full device ID"). admin/device-page.tsx. Design only. */
+  deviceHeadFullId: ALL, // every line on the owner's word, 18 Dec 2026
+  /** The Associated users table names its last column "Actions" (owner, 18 Dec 2026: "can add action label here").
+   *  admin/device-parts.tsx `DeviceUserList`. Design only. */
+  deviceUsersActionsLabel: ALL, // every line on the owner's word, 18 Dec 2026
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

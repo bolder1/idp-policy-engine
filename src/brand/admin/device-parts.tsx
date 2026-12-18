@@ -89,6 +89,12 @@ export function VersionPill({ version, latest, none = 'Not installed' }: { versi
           {none}
         </span>
       )
+    if (VERSION_PLAIN)
+      return (
+        <span className="bdx-ver2 is-latest">
+          <span className="bdx-ver2__num">{version}</span>
+        </span>
+      )
     /* Latest: the number and a Latest tag, nothing more. Behind: the one that needs eyes, so a bigger upgrade icon,
        the number it runs now in full size, and what is out written in full under it (owner, 17 Dec 2026). */
     if (version === latest)
@@ -296,6 +302,10 @@ const AGENT_DELETE_ICON = shows('authLifecycle')
 const USERS_REAL = shows('deviceUsersReal')
 const VERSION_V2 = shows('deviceVersionV2')
 const ROUND3 = shows('devicesRound3')
+/** The number alone, no tags (rollout `deviceVersionPlain`). */
+const VERSION_PLAIN = shows('deviceVersionPlain')
+/** The users table's last column says "Actions" (rollout `deviceUsersActionsLabel`). */
+const ACTIONS_LABEL = shows('deviceUsersActionsLabel')
 
 export function DeviceUserList({ device }: { device: LiveDevice }) {
   const store = useBrand()
@@ -326,7 +336,13 @@ export function DeviceUserList({ device }: { device: LiveDevice }) {
           <th scope="col">User</th>
           <th scope="col">Status</th>
           <th scope="col">Enrolled at</th>
-          <th scope="col" className="bdx-users-table__act" aria-label="Actions" />
+          {ACTIONS_LABEL ? (
+            <th scope="col" className="bdx-users-table__act">
+              Actions
+            </th>
+          ) : (
+            <th scope="col" className="bdx-users-table__act" aria-label="Actions" />
+          )}
         </tr>
       </thead>
       <tbody>

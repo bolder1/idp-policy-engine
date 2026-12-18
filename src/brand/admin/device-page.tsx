@@ -44,7 +44,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { Badge, Button, Confirm, Tabs, TipDot } from '../kit'
+import { Badge, Button, Confirm, SearchBox, Tabs, TipDot } from '../kit'
 import { Picker } from '../picker'
 import { PageHead } from '../Shell'
 import { shows } from '../rollout'
@@ -104,6 +104,33 @@ const DEVICE_TRIM: boolean = shows('devicePageTrim')
 const FACTS_HIDDEN: boolean = shows('deviceFactsHidden')
 /** No Sign-ins tab (rollout `deviceNoSignInsTab`). */
 const NO_SIGNINS_TAB: boolean = shows('deviceNoSignInsTab')
+/** No MAC address in the head (rollout `deviceHeadNoMac`). */
+const HEAD_NO_MAC: boolean = shows('deviceHeadNoMac')
+/** Every card full width, two fields a row, values left-aligned (rollout `deviceSpecSheet`). */
+const SPEC_SHEET: boolean = shows('deviceSpecSheet')
+/** One user: no Associated users tab, the user in the head (rollout `deviceSingleUserHead`). */
+const SINGLE_USER_HEAD: boolean = shows('deviceSingleUserHead')
+const singleUser = (device: LiveDevice, auth: boolean) => SINGLE_USER_HEAD && !auth && usersOf(device).length === 1
+/** The UEM-style V2, picked on the page beside Current (rollout `devicePageV2`). Kept per browser. The basic head on
+    both, on every kind of device; tabs only, no one-page version (owner, 18 Dec 2026: "keep this basic header for all 3 …
+    one page is not optimal, so tabs is fine"). */
+const PAGE_V2: boolean = shows('devicePageV2')
+/** The head's Device ID in full (rollout `deviceHeadFullId`). */
+const FULL_ID: boolean = shows('deviceHeadFullId')
+type PageLook = 'current' | 'tabs'
+const LOOK_KEY = 'idp.device-page-look'
+const LOOK_OPTIONS = [
+  { value: 'current', label: 'Current' },
+  { value: 'tabs', label: 'V2' },
+]
+const readLook = (): PageLook => {
+  try {
+    const v = localStorage.getItem(LOOK_KEY)
+    return v === 'tabs' ? 'tabs' : 'current'
+  } catch {
+    return 'current'
+  }
+}
 
 type PageTab = 'overview' | 'users' | 'hardware' | 'software' | 'network' | 'signins'
 
@@ -170,6 +197,17 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
 }) {
   const store = useBrand()
   const [tab, setTab] = useState<PageTab>('overview')
+  const [look, setLookState] = useState<PageLook>(() => (PAGE_V2 ? readLook() : 'current'))
+  const setLook = (v: string) => {
+    const next: PageLook = v === 'tabs' ? 'tabs' : 'current'
+    setLookState(next)
+    try {
+      localStorage.setItem(LOOK_KEY, next)
+    } catch {
+      /* private mode: the pick lasts this visit */
+    }
+  }
+  const [v2Tab, setV2Tab] = useState<'details' | 'users'>('details')
   const [deactivating, setDeactivating] = useState(startDeactivate)
   const [reason, setReason] = useState<string | null>(startDeactivate ? DEACTIVATE_REASONS[0] : null)
   const auth = AUTH_PAGE && device.kind === 'phone'
@@ -183,7 +221,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
     { value: 'users', label: 'Associated users' },
   ] : [
     { value: 'overview', label: 'Overview' },
-    ...(auth || HERO_V2 ? [{ value: 'users' as const, label: 'Associated users' }] : []),
+    ...((auth || HERO_V2) && !singleUser(device, auth) ? [{ value: 'users' as const, label: 'Associated users' }] : []),
     ...(section('hardware') && !auth ? [{ value: 'hardware' as const, label: 'Hardware' }] : []),
     ...(section('software') ? [{ value: 'software' as const, label: 'Software' }] : []),
     ...(section('network') ? [{ value: 'network' as const, label: 'Network and location' }] : []),
@@ -256,8 +294,22 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
     </>
   )
 
+  const lookPicker = PAGE_V2 ? (
+    <span className="bdx-look">
+      <Picker label="Page version" size="sm" prefix="Version" value={look} options={LOOK_OPTIONS} onChange={setLook} />
+    </span>
+  ) : null
+  const v2 = PAGE_V2 && look === 'tabs'
+  /* V2: System details, and Associated users where the device has more than one user (an authenticator device always). */
+  const v2Users = auth || usersOf(device).length > 1
+  const v2Tabs = [
+    { value: 'details' as const, label: 'System details' },
+    ...(v2Users ? [{ value: 'users' as const, label: 'Associated users' }] : []),
+  ]
+
   return (
-    <div className="bpage bdx">
+    <div className={`bpage bdx${SPEC_SHEET ? ' bdx-sheet' : ''}${v2 ? ' bdx-v2 bdx-v2--tabs' : ''}`}>
+      {lookPicker && <div className="bdx-look-row">{lookPicker}</div>}
       {IDP_HEAD ? (
         <DeviceHead device={device} auth={auth} actions={actions} onBack={onBack} />
       ) : HERO_V2 ? (
@@ -361,23 +413,32 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
       </dl>
       )}
 
-      <Tabs className="bx-tabs--line bdx__tabs" name={device.name} value={tab} onChange={setTab} options={tabs} />
+      {v2 ? (
+        <>
+          <Tabs className="bx-tabs--line bdx__tabs" name={device.name} value={v2Tab} onChange={setV2Tab} options={v2Tabs} />
+          {v2Tab === 'users' && v2Users ? <AssociatedUsers device={device} /> : <V2Details device={device} auth={auth} />}
+        </>
+      ) : (
+        <>
+        <Tabs className="bx-tabs--line bdx__tabs" name={device.name} value={tab} onChange={setTab} options={tabs} />
 
-      {tab === 'overview' && (auth && device.enrolled ? <AuthOverview device={device} /> : <Overview device={device} sections={sections} />)}
-      {tab === 'overview' && METHODS && !auth && <Registration device={device} users={!HERO_V2} />}
-      {tab === 'users' && <AssociatedUsers device={device} />}
-      {(tab === 'hardware' || tab === 'software') && section(tab) && (
-        <div className="bdx-grid bdx-grid--one">
-          <SpecCard section={section(tab)!} device={device} />
-        </div>
+        {tab === 'overview' && (auth && device.enrolled ? <AuthOverview device={device} /> : <Overview device={device} sections={sections} />)}
+        {tab === 'overview' && METHODS && !auth && <Registration device={device} users={!HERO_V2} />}
+        {tab === 'users' && <AssociatedUsers device={device} />}
+        {(tab === 'hardware' || tab === 'software') && section(tab) && (
+          <div className="bdx-grid bdx-grid--one">
+            <SpecCard section={section(tab)!} device={device} />
+          </div>
+        )}
+        {tab === 'network' && (
+          <div className="bdx-grid">
+            {section('network') && <SpecCard section={section('network')!} device={device} />}
+            {section('location') && <SpecCard section={section('location')!} device={device} />}
+          </div>
+        )}
+        {tab === 'signins' && <SignIns device={device} onAudit={() => onAudit('user')} />}
+        </>
       )}
-      {tab === 'network' && (
-        <div className="bdx-grid">
-          {section('network') && <SpecCard section={section('network')!} device={device} />}
-          {section('location') && <SpecCard section={section('location')!} device={device} />}
-        </div>
-      )}
-      {tab === 'signins' && <SignIns device={device} onAudit={() => onAudit('user')} />}
       {auth && (
         <Confirm
           open={deactivating}
@@ -404,7 +465,140 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
   )
 }
 
+/* --- V2 after the team's UEM device page (rollout `devicePageV2`; owner, 18 Dec 2026) ---------------------------- */
+
+interface V2Section {
+  section: ProfileSection
+  icon: LucideIcon
+  /** Its key: the profile section's id, or "overview". */
+  key: string
+}
+
+/** Overview's Device specifications, then the profile's own sections. */
+function v2Sections(device: LiveDevice): V2Section[] {
+  if (!device.enrolled) return []
+  const profile = deviceProfile(device)
+  return [
+    { key: 'overview', icon: Info, section: { id: 'hardware', title: 'Overview', fields: overviewSpec(device, profile) } },
+    ...profile.map((p) => ({ key: p.id, icon: SECTION_ICON[p.id], section: p })),
+  ]
+}
+
+interface V2Pane {
+  key: string
+  icon: LucideIcon
+  title: string
+  /** What a property search looks through. */
+  fields: ProfileField[]
+  body: ReactNode
+}
+
+/** The panes: the profile's sections, or an authenticator device's specifications and signals. */
+function v2Panes(device: LiveDevice, auth: boolean): V2Pane[] {
+  if (auth && device.enrolled) {
+    const facts = deviceFacts(device)
+    const [, version] = device.os.match(/^\S+\s+(.+)$/) ?? []
+    const deactivated = stateOf(device) === 'deactivated'
+    return [
+      {
+        key: 'spec',
+        icon: Info,
+        title: 'Device specifications',
+        fields: [
+          { label: 'Device ID', value: device.deviceId, tip: '' },
+          { label: 'Platform', value: device.platform === 'ios' ? 'iOS' : 'Android', tip: '' },
+          { label: 'Manufacturer', value: facts.maker, tip: '' },
+          { label: 'Model', value: device.model ?? '—', tip: '' },
+          { label: 'OS version', value: version ?? device.os, tip: '' },
+          { label: 'App version', value: device.app ?? '—', tip: '' },
+        ],
+        body: <AuthSpecCard device={device} />,
+      },
+      {
+        key: 'signals',
+        icon: Activity,
+        title: 'Security signals',
+        fields: deactivated ? [] : mobileSignals(device).map((sig) => ({ label: sig.label, value: sig.value, tip: sig.tip })),
+        body: <AuthSignalsCard device={device} />,
+      },
+    ]
+  }
+  return v2Sections(device).map(({ key, icon, section }) => ({
+    key,
+    icon,
+    title: section.title,
+    fields: section.fields,
+    body: (
+      <>
+        <SpecCard section={section} icon={icon} device={device} />
+        {key === 'overview' && METHODS && !auth && <Registration device={device} users={false} />}
+      </>
+    ),
+  }))
+}
+
+/** V2 › System details, as the UEM page has it: a section list and a property search on the left, the section on the
+    right, one field a row. A search lists every matching field, grouped by section. */
+function V2Details({ device, auth }: { device: LiveDevice; auth: boolean }) {
+  const panes = v2Panes(device, auth)
+  const [at, setAt] = useState(panes[0]?.key ?? '')
+  const [q, setQ] = useState('')
+  if (!panes.length) return <Overview device={device} sections={[]} />
+  const query = q.trim().toLowerCase()
+  const hits = query
+    ? panes
+        .map((p) => ({ ...p, fields: p.fields.filter((f) => `${f.label} ${f.value}`.toLowerCase().includes(query)) }))
+        .filter((p) => p.fields.length > 0)
+    : []
+  const cur = panes.find((p) => p.key === at) ?? panes[0]
+  return (
+    <div className="bdx-v2d">
+      <aside className="bdx-v2d__side">
+        <SearchBox value={q} onChange={setQ} placeholder="Find a property" label="Find a property" block />
+        <nav className="bdx-v2d__nav" aria-label="Sections">
+          {panes.map(({ key, icon: Icon, title }) => (
+            <button
+              key={key}
+              type="button"
+              className={`bdx-v2d__item${!query && key === cur.key ? ' is-on' : ''}`}
+              aria-current={!query && key === cur.key ? 'true' : undefined}
+              onClick={() => {
+                setAt(key)
+                setQ('')
+              }}
+            >
+              <Icon size={16} strokeWidth={1.9} aria-hidden />
+              {title}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <div className="bdx-v2d__panel">
+        {query ? (
+          hits.length ? (
+            hits.map((h) => <SpecCard key={h.key} section={{ id: 'hardware', title: h.title, fields: h.fields }} icon={h.icon} device={device} />)
+          ) : (
+            <p className="bdx-v2d__none">No property matches “{q.trim()}”</p>
+          )
+        ) : (
+          cur.body
+        )}
+      </div>
+    </div>
+  )
+}
+
 /* --- Overview ------------------------------------------------------------------------------------------------------- */
+
+/** Overview's Device specifications: the name, the profile's key hardware fields, the serial. */
+function overviewSpec(device: LiveDevice, sections: ProfileSection[]): ProfileField[] {
+  const pick = (label: string) => sections.flatMap((s) => s.fields).find((f) => f.label === label)
+  return [
+    { label: 'Device name', value: device.name, tip: 'The name the device reports' },
+    ...(['Manufacturer', 'Model', 'CPU', 'RAM', 'Operating system'] as const).map((l) => pick(l)).filter((f): f is ProfileField => !!f && f.value !== '' && f.value !== '—'),
+    { label: 'Serial number', value: deviceFacts(device).serial, tip: 'The serial the device reports' },
+  ]
+}
 
 function Overview({ device, sections }: { device: LiveDevice; sections: ProfileSection[] }) {
   const facts = deviceFacts(device)
@@ -420,11 +614,7 @@ function Overview({ device, sections }: { device: LiveDevice; sections: ProfileS
     )
   }
   const pick = (label: string) => sections.flatMap((s) => s.fields).find((f) => f.label === label)
-  const spec: ProfileField[] = [
-    { label: 'Device name', value: device.name, tip: 'The name the device reports' },
-    ...(['Manufacturer', 'Model', 'CPU', 'RAM', 'Operating system'] as const).map((l) => pick(l)).filter((f): f is ProfileField => !!f && f.value !== '' && f.value !== '—'),
-    { label: 'Serial number', value: facts.serial, tip: 'The serial the device reports' },
-  ]
+  const spec = overviewSpec(device, sections)
   return (
     <div className={`bdx-grid${facts.posture && HERO_V2 ? ' bdx-grid--one' : ''}`}>
       {facts.posture && HERO_V2 ? null : facts.posture ? (
@@ -512,9 +702,10 @@ function heroFacts(device: LiveDevice, auth: boolean): Fact[] {
    chips, each with its copy button showing. No card and no facts grid. --- */
 function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; auth: boolean; actions: ReactNode; onBack: () => void }) {
   const deactivated = stateOf(device) === 'deactivated'
-  const ids: { icon: LucideIcon; label: string; value: string; shown?: string }[] = [
-    ...(device.deviceId ? [{ icon: Hash, label: 'Device ID', value: device.deviceId, shown: `${device.deviceId.slice(0, 12)}…` }] : []),
-    ...(device.mac ? [{ icon: Network, label: 'MAC address', value: device.mac }] : []),
+  const ids: { icon: LucideIcon; label: string; value: string; shown?: string; mono?: boolean }[] = [
+    ...(device.deviceId ? [{ icon: Hash, label: 'Device ID', value: device.deviceId, shown: FULL_ID ? undefined : `${device.deviceId.slice(0, 12)}…` }] : []),
+    ...(device.mac && !HEAD_NO_MAC ? [{ icon: Network, label: 'MAC address', value: device.mac }] : []),
+    ...(singleUser(device, auth) ? [{ icon: User, label: 'User', value: usersOf(device)[0], mono: false }] : []),
   ]
   return (
     <>
@@ -532,11 +723,11 @@ function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; aut
           </div>
           {ids.length > 0 && (
             <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}${ROUND4 ? ' is-meta' : ROUND3 ? ' is-strong' : ''}`} aria-label="Identifiers">
-              {ids.map(({ icon: Icon, label, value, shown }) => (
+              {ids.map(({ icon: Icon, label, value, shown, mono }) => (
                 <li key={label} className="bdx-head__chip" title={label}>
                   {!ROUND4 && <Icon size={13} strokeWidth={2} aria-hidden />}
                   <span className="bdx-head__chiplabel">{label}</span>
-                  <CopyValue value={value} label={label} shown={shown} />
+                  <CopyValue value={value} label={label} shown={shown} mono={mono} />
                 </li>
               ))}
             </ul>
@@ -671,67 +862,80 @@ function Line({ label, tip, children }: { label: string; tip?: string; children:
 }
 
 function AuthOverview({ device }: { device: LiveDevice }) {
+  return (
+    <div className="bdx-grid">
+      <AuthSpecCard device={device} />
+      <AuthSignalsCard device={device} />
+    </div>
+  )
+}
+
+function AuthSpecCard({ device }: { device: LiveDevice }) {
   const facts = deviceFacts(device)
   const deactivated = stateOf(device) === 'deactivated'
   const [, version] = device.os.match(/^\S+\s+(.+)$/) ?? []
   return (
-    <div className="bdx-grid">
-      <section className="bdx-card" aria-labelledby="bdx-auth-spec">
-        <header className="bdx-card__head">
-          <h2 id="bdx-auth-spec">
-            <Info size={16} strokeWidth={1.9} aria-hidden />
-            Device specifications
-          </h2>
-        </header>
-        <dl className="bdx-spec">
-          <Line label="Device ID">
-            <CopyValue value={device.deviceId} label="Device ID" shown={`${device.deviceId.slice(0, 18)}…`} />
-          </Line>
-          <Line label="Platform">{device.platform === 'ios' ? 'iOS' : 'Android'}</Line>
-          <Line label="Manufacturer">
-            <Maker name={facts.maker} />
-          </Line>
-          <Line label="Model">{device.model ?? '—'}</Line>
-          <Line label="OS version">{version ?? device.os}</Line>
-          <Line label="App version">
-            <VersionPill version={device.app ?? ''} latest={LATEST_APP} />
-          </Line>
-          {!DEVICE_TRIM && (
-          <Line label="Status">
-            <span className="bdx-state">
-              <AuthStatus device={device} />
-              {deactivated && device.stateReason && <span className="bdx-state__why">Reason: {device.stateReason}</span>}
-            </span>
-          </Line>
-          )}
-          <Line label="Enrolled at">
-            <DateTime value={enrolledAt(device, 0)} />
-          </Line>
-          <Line label="Last seen">
-            <LastSeen device={device} />
-          </Line>
-        </dl>
-      </section>
-      <section className="bdx-card" aria-labelledby="bdx-auth-sig">
-        <header className="bdx-card__head">
-          <h2 id="bdx-auth-sig">
-            <Activity size={16} strokeWidth={1.9} aria-hidden />
-            Security signals
-          </h2>
-        </header>
-        {deactivated ? (
-          <p className="bdx-card__empty">No signals from a deactivated device</p>
-        ) : (
-          <dl className="bdx-spec">
-            {mobileSignals(device).map((sig) => (
-              <Line key={sig.label} label={sig.label} tip={sig.tip}>
-                {sig.tone ? <Badge tone={sig.tone}>{sig.value}</Badge> : <DateTime value={sig.value} />}
-              </Line>
-            ))}
-          </dl>
+    <section className="bdx-card" aria-labelledby="bdx-auth-spec">
+      <header className="bdx-card__head">
+        <h2 id="bdx-auth-spec">
+          <Info size={16} strokeWidth={1.9} aria-hidden />
+          Device specifications
+        </h2>
+      </header>
+      <dl className="bdx-spec">
+        <Line label="Device ID">
+          <CopyValue value={device.deviceId} label="Device ID" shown={`${device.deviceId.slice(0, 18)}…`} />
+        </Line>
+        <Line label="Platform">{device.platform === 'ios' ? 'iOS' : 'Android'}</Line>
+        <Line label="Manufacturer">
+          <Maker name={facts.maker} />
+        </Line>
+        <Line label="Model">{device.model ?? '—'}</Line>
+        <Line label="OS version">{version ?? device.os}</Line>
+        <Line label="App version">
+          <VersionPill version={device.app ?? ''} latest={LATEST_APP} />
+        </Line>
+        {!DEVICE_TRIM && (
+        <Line label="Status">
+          <span className="bdx-state">
+            <AuthStatus device={device} />
+            {deactivated && device.stateReason && <span className="bdx-state__why">Reason: {device.stateReason}</span>}
+          </span>
+        </Line>
         )}
-      </section>
-    </div>
+        <Line label="Enrolled at">
+          <DateTime value={enrolledAt(device, 0)} />
+        </Line>
+        <Line label="Last seen">
+          <LastSeen device={device} />
+        </Line>
+      </dl>
+    </section>
+  )
+}
+
+function AuthSignalsCard({ device }: { device: LiveDevice }) {
+  const deactivated = stateOf(device) === 'deactivated'
+  return (
+    <section className="bdx-card" aria-labelledby="bdx-auth-sig">
+      <header className="bdx-card__head">
+        <h2 id="bdx-auth-sig">
+          <Activity size={16} strokeWidth={1.9} aria-hidden />
+          Security signals
+        </h2>
+      </header>
+      {deactivated ? (
+        <p className="bdx-card__empty">No signals from a deactivated device</p>
+      ) : (
+        <dl className="bdx-spec">
+          {mobileSignals(device).map((sig) => (
+            <Line key={sig.label} label={sig.label} tip={sig.tip}>
+              {sig.tone ? <Badge tone={sig.tone}>{sig.value}</Badge> : <DateTime value={sig.value} />}
+            </Line>
+          ))}
+        </dl>
+      )}
+    </section>
   )
 }
 

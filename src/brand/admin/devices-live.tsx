@@ -31,6 +31,9 @@ import { Picker } from '../picker'
 import { Face } from '../faces'
 import { AuthStatus, DeviceUserList, CopyValue, DateTime, DeviceMark, DeviceStatus, LastSeen, OsCell, VersionPill } from './device-parts'
 import { DevicePage } from './device-page'
+import { InstallerBanner, InstallerLookPicker } from './agent-installer'
+import { useInstallerLook } from './agent-installer-look'
+import { AgentOsDialog } from '../screens/agent-download'
 import {
   auditScope,
   DEVICE_REPORTS,
@@ -59,6 +62,8 @@ import './devices-live.css'
 
 /** One Download menu in place of the bare PDF and CSV icons (rollout `downloadMenu`, Design only). */
 const DOWNLOAD_MENU: boolean = shows('downloadMenu')
+/** The installer leaves the toolbar for a head button or a banner (rollout `mfaInstallerMove`). */
+const INSTALLER_MOVE: boolean = shows('mfaInstallerMove')
 const LIFECYCLE: boolean = shows('authLifecycle')
 /** A count from two users up (rollout `deviceUsersReal`). */
 const USERS_REAL: boolean = shows('deviceUsersReal')
@@ -70,6 +75,8 @@ const ROUND3: boolean = shows('devicesRound3')
 const ROW_MENU_BACK: boolean = shows('deviceRowMenuBack')
 /** One filter per column (rollout `deviceFilters`). */
 const FILTERS: boolean = shows('deviceFilters')
+/** No version filter and no Users filter (rollout `deviceFiltersTrim`). */
+const FILTERS_TRIM: boolean = shows('deviceFiltersTrim')
 const ROUND4: boolean = shows('devicesRound4')
 
 /** Tabs are registration methods, Agent based, Authenticator based and Agentless; a device can be in several and have
@@ -401,7 +408,7 @@ function DeviceList({
       {filterPick('OS', osF, present(all.map((d) => d.platform)).map((p) => ({ value: p, label: OS_LABEL[p] ?? p })), setOsF)}
       {type === 'browser'
         ? filterPick('Browser', browserF, present(all.map(browserOf)).map((b) => ({ value: b, label: b })), setBrowserF)
-        : filterPick(
+        : !FILTERS_TRIM && filterPick(
             type === 'agent' ? 'Agent version' : 'App version',
             verF,
             [
@@ -427,7 +434,7 @@ function DeviceList({
             ],
         setStatusF,
       )}
-      {filterPick(
+      {!FILTERS_TRIM && filterPick(
         'Users',
         usersF,
         [
@@ -439,6 +446,7 @@ function DeviceList({
     </>
   ) : null
   const agent = type === 'agent'
+  const installer = useInstallerLook()
   const noun = METHODS || type === 'agent' ? 'devices' : type === 'browser' ? 'browsers' : 'mobile devices'
 
   const tiles = (
@@ -450,10 +458,33 @@ function DeviceList({
       <Tile icon={Clock} label="Pending" value={all.length - enrolled} on={!ROUND4 && state === 'pending'} onPress={ROUND4 ? undefined : () => setState(state === 'pending' ? 'all' : 'pending')} />
     </div>
   )
+  const installerHere = INSTALLER_MOVE && agent
+  /* One button opens the device profile's agent pop-up (owner, 18 Dec 2026: "one button is enough; on click, the
+     download agent pop-up we have in the device profile"). */
+  const [agentOpen, setAgentOpen] = useState(false)
   const head = (
     <>
-      <PageHead title={ALL_DEVICES} caption="Manage device registrations, monitor registration status and view device profiles" />
+      <PageHead
+        title={ALL_DEVICES}
+        caption="Manage device registrations, monitor registration status and view device profiles"
+        preview={
+          installerHere ? (
+            <span className="bagi-head">
+              <InstallerLookPicker look={installer.look} onChange={installer.setLook} />
+              {installer.look === 'button' && (
+                <Button variant="secondary" icon={Download} onClick={() => setAgentOpen(true)}>
+                  Download MFA agent
+                </Button>
+              )}
+            </span>
+          ) : undefined
+        }
+      />
       <Tabs className="bx-tabs--line badm__tabs" name={ALL_DEVICES} value={type} onChange={onType} options={TYPE_TABS} />
+      {installerHere && installer.look === 'banner' && !installer.hidden && (
+        <InstallerBanner onDownload={() => setAgentOpen(true)} onHide={installer.hide} />
+      )}
+      {installerHere && <AgentOsDialog open={agentOpen} onClose={() => setAgentOpen(false)} onPick={(os) => download(`MFA agent for ${os}`)} />}
       {all.length > 0 && tiles}
     </>
   )
@@ -498,7 +529,7 @@ function DeviceList({
               assets={[
                 { id: 'pdf', label: `${noun[0].toUpperCase()}${noun.slice(1)} list as PDF`, hint: 'The rows on this tab, ready to print', kind: 'pdf' },
                 { id: 'csv', label: `${noun[0].toUpperCase()}${noun.slice(1)} list as CSV`, hint: 'Every column, for a spreadsheet', kind: 'csv' },
-                ...(agent ? [{ id: 'agent', label: 'MFA agent installer', hint: 'For Windows and macOS', kind: 'file' as const }] : []),
+                ...(agent && !INSTALLER_MOVE ? [{ id: 'agent', label: 'MFA agent installer', hint: 'For Windows and macOS', kind: 'file' as const }] : []),
               ]}
               onDownload={(id) => download(id === 'agent' ? 'MFA agent installer' : `${ALL_DEVICES} ${id.toUpperCase()}`)}
             />
@@ -508,7 +539,7 @@ function DeviceList({
               <IconButton icon={FileSpreadsheet} label="Download CSV" onClick={() => download(`${ALL_DEVICES} CSV`)} />
             </>
           )}
-          {agent && !DOWNLOAD_MENU && (
+          {agent && !DOWNLOAD_MENU && !INSTALLER_MOVE && (
             <Button variant="secondary" icon={Download} onClick={() => download('MFA agent installer')}>
               Download agent
             </Button>

@@ -64,6 +64,8 @@ import './devices-live.css'
 const DOWNLOAD_MENU: boolean = shows('downloadMenu')
 /** The installer leaves the toolbar for a head button or a banner (rollout `mfaInstallerMove`). */
 const INSTALLER_MOVE: boolean = shows('mfaInstallerMove')
+/** The same installer on Devices › MFA agents (rollout `mfaInstallerOnAgents`); the pick is shared, kept per browser. */
+const INSTALLER_ON_AGENTS: boolean = shows('mfaInstallerOnAgents')
 const LIFECYCLE: boolean = shows('authLifecycle')
 /** A count from two users up (rollout `deviceUsersReal`). */
 const USERS_REAL: boolean = shows('deviceUsersReal')
@@ -821,10 +823,27 @@ export function MfaAgentsLive() {
   const agents = mfaAgents.use()
   const events = liveAgentEvents.use()
   const download = (what: string) => store.showToast(`${what} downloaded as CSV.`)
+  const installer = useInstallerLook()
+  const [agentOpen, setAgentOpen] = useState(false)
 
   const head = (
     <>
-      <PageHead title="MFA agents" caption="Monitor and manage your MFA agent deployments and audit logs" />
+      <PageHead
+        title="MFA agents"
+        caption="Monitor and manage your MFA agent deployments and audit logs"
+        preview={
+          INSTALLER_ON_AGENTS ? (
+            <span className="bagi-head">
+              <InstallerLookPicker look={installer.look} onChange={installer.setLook} />
+              {installer.look === 'button' && (
+                <Button variant="secondary" icon={Download} onClick={() => setAgentOpen(true)}>
+                  Download MFA agent
+                </Button>
+              )}
+            </span>
+          ) : undefined
+        }
+      />
       <Tabs
         className="bx-tabs--line badm__tabs"
         name="MFA agents"
@@ -838,6 +857,12 @@ export function MfaAgentsLive() {
           { value: 'audit', label: 'Audit' },
         ]}
       />
+      {INSTALLER_ON_AGENTS && installer.look === 'banner' && !installer.hidden && (
+        <InstallerBanner onDownload={() => setAgentOpen(true)} onHide={installer.hide} />
+      )}
+      {INSTALLER_ON_AGENTS && (
+        <AgentOsDialog open={agentOpen} onClose={() => setAgentOpen(false)} onPick={(os) => store.showToast(`MFA agent for ${os} downloaded.`)} />
+      )}
     </>
   )
   const downloadButton = (what: string) => (

@@ -455,3 +455,71 @@ tr:hover .bdx-copy__btn, .bdx-spec__row:hover .bdx-copy__btn, .bdx-facts div:hov
 .bdx-v2 .bdx-v2d__panel .bdx-spec__row:nth-child(even) { border-left: 0; }
 .bdx-v2 .bdx-v2d__panel .bdx-spec__row:nth-child(2) { border-top: 1px solid var(--border-subtle); }
 @media (max-width: 900px) { .bdx-v2 .bdx-v2d__panel .bdx-spec__row { grid-template-columns: 150px minmax(0, 1fr); } }
+
+/* --- V2 › System details layouts (rollout `devicePageLayouts`, owner, 21 Dec 2026). Selection is greyscale. --- */
+.bdx-look { gap: var(--space-2); }
+.bdx-v2l { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.bdx-v2l__find { width: 280px; flex: none; }
+.bdx-v2l__find--top { align-self: flex-end; }
+/* 2. Section pills */
+.bdx-v2l__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.bdx-v2l__pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.bdx-v2l__pill { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill, 999px); background: var(--surface-raised); font: inherit; font-size: var(--fs-sm); color: var(--text-primary); cursor: pointer; }
+.bdx-v2l__pill svg { color: var(--text-secondary); }
+.bdx-v2l__pill:hover { background: var(--surface-sunken); }
+.bdx-v2l__pill.is-on { background: var(--surface-selected, var(--surface-sunken)); border-color: var(--border-strong); font-weight: var(--fw-semibold); }
+.bdx-v2l__pill:focus-visible { outline: 2px solid var(--focus-ring, var(--border-strong)); outline-offset: 1px; }
+/* 3. Scroll with index: a jump lands clear of the page's top bar. */
+.bdx-v2l__anchor { scroll-margin-top: var(--space-8, 64px); }
+/* 4. Folded sections */
+.bdx-v2l__folds { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); overflow: hidden; }
+.bdx-v2l__fold + .bdx-v2l__fold { border-top: 1px solid var(--border-subtle); }
+.bdx-v2l__fold-head { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 48px; padding: 0 var(--space-4); border: 0; background: none; font: inherit; font-size: var(--fs-md); color: var(--text-primary); text-align: left; cursor: pointer; }
+.bdx-v2l__fold-head > svg:first-child { color: var(--text-secondary); }
+.bdx-v2l__fold-head:hover { background: var(--surface-sunken); }
+.bdx-v2l__fold-head:focus-visible { outline: 2px solid var(--focus-ring, var(--border-strong)); outline-offset: -2px; }
+.bdx-v2l__fold-title { flex: 1; font-weight: var(--fw-semibold); }
+.bdx-v2l__chev { color: var(--text-secondary); transition: rotate 0.15s ease; }
+.bdx-v2l__fold.is-open .bdx-v2l__chev { rotate: 180deg; }
+.bdx-v2l__fold-body { display: flex; flex-direction: column; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); }
+.bdx-v2 .bdx-v2l__fold-body .bdx-spec { grid-template-columns: minmax(0, 1fr); }
+.bdx-v2 .bdx-v2l__fold-body .bdx-spec__row { grid-template-columns: 240px minmax(0, 1fr); }
+.bdx-v2 .bdx-v2l__fold-body .bdx-spec__row:nth-child(even) { border-left: 0; }
+.bdx-v2 .bdx-v2l__fold-body .bdx-spec__row:nth-child(2) { border-top: 1px solid var(--border-subtle); }
+/* 5. Card grid: two cards a row, one field a row inside each. */
+.bdx-v2l__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.bdx-v2l__cell { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.bdx-v2 .bdx-v2l__grid .bdx-spec { grid-template-columns: minmax(0, 1fr); }
+.bdx-v2 .bdx-v2l__grid .bdx-spec__row { grid-template-columns: 150px minmax(0, 1fr); }
+.bdx-v2 .bdx-v2l__grid .bdx-spec__row:nth-child(even) { border-left: 0; }
+.bdx-v2 .bdx-v2l__grid .bdx-spec__row:nth-child(2) { border-top: 1px solid var(--border-subtle); }
+@media (max-width: 1000px) {
+  .bdx-v2l__grid { grid-template-columns: minmax(0, 1fr); }
+  .bdx-v2l__find { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .bdx-v2l__chev { transition: none; } }
+
+/* The head identifiers lead with their icon again (rollout `deviceHeadIcons`, owner, 21 Dec 2026): secondary grey, centred on the text. */
+.bdx-head__ids.is-meta .bdx-head__icon { flex: none; color: var(--text-secondary); }
+.bdx-head__ids.is-meta .bdx-head__chiplabel { margin-left: calc(var(--space-1) * -1); white-space: nowrap; }
+/* Folded sections: the fold row already names the section, so its first card keeps only Copy; the title stays for screen readers. */
+.bdx-v2l__fold-body > .bdx-card:first-child .bdx-card__head { justify-content: flex-end; }
+.bdx-v2l__fold-body > .bdx-card:first-child .bdx-card__head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 3. Scroll with index, enhanced (owner, 21 Dec 2026: "the left side bar is not visible where the user is at"): the index
+   stays in view while the sections scroll, marks the section being read, and keeps beside them down to 760px. */
+.bdx-v2d--index .bdx-v2d__side { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-8, 64px)); overflow-y: auto; }
+.bdx-v2d--index .bdx-v2d__item { position: relative; }
+.bdx-v2d--index .bdx-v2d__item.is-on::before { content: ''; position: absolute; left: calc(var(--space-2) * -1); top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--text-primary); }
+.bdx-v2d--index .bdx-v2d__item.is-on svg { color: var(--text-primary); }
+@media (max-width: 1000px) and (min-width: 761px) {
+  .bdx-v2d--index { grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-5); }
+  .bdx-v2d--index .bdx-v2d__side { position: sticky; }
+}
+/* Narrow: the index becomes a strip that sticks to the top, scrolling sideways. */
+@media (max-width: 760px) {
+  .bdx-v2d--index .bdx-v2d__side { position: sticky; top: 0; z-index: 2; max-height: none; overflow: visible; padding: var(--space-2) 0; background: var(--surface-page, var(--surface-base)); }
+  .bdx-v2d--index .bdx-v2d__nav { flex-direction: row; overflow-x: auto; }
+  .bdx-v2d--index .bdx-v2d__item { flex: none; }
+  .bdx-v2d--index .bdx-v2d__item.is-on::before { left: 8px; right: 8px; top: auto; bottom: 2px; width: auto; height: 3px; }
+}

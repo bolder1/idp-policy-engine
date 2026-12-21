@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Activity,
   ArrowLeft,
   Building2,
   Check,
+  ChevronDown,
   Calendar,
   CircuitBoard,
   Clock,
@@ -110,7 +111,30 @@ const HEAD_NO_MAC: boolean = shows('deviceHeadNoMac')
 const SPEC_SHEET: boolean = shows('deviceSpecSheet')
 /** One user: no Associated users tab, the user in the head (rollout `deviceSingleUserHead`). */
 const SINGLE_USER_HEAD: boolean = shows('deviceSingleUserHead')
-const singleUser = (device: LiveDevice, auth: boolean) => SINGLE_USER_HEAD && !auth && usersOf(device).length === 1
+/** An authenticator device with one user reads the same way: its actions are the device's own (rollout `authSingleUser`). */
+const AUTH_SINGLE_USER: boolean = shows('authSingleUser')
+const singleUser = (device: LiveDevice, auth: boolean) => SINGLE_USER_HEAD && (AUTH_SINGLE_USER || !auth) && usersOf(device).length === 1
+/** An icon before each head identifier, Device ID and User, on the quiet meta line too (rollout `deviceHeadIcons`). */
+const HEAD_ICONS: boolean = shows('deviceHeadIcons')
+/** Five layouts for V2 › System details, picked beside Version (rollout `devicePageLayouts`). Kept per browser. */
+const LAYOUTS: boolean = shows('devicePageLayouts')
+type DetailsLayout = 'side' | 'pills' | 'index' | 'folds' | 'grid'
+const LAYOUT_KEY = 'idp.device-page-layout'
+const LAYOUT_OPTIONS: { value: DetailsLayout; label: string }[] = [
+  { value: 'side', label: 'Side list' },
+  { value: 'pills', label: 'Section pills' },
+  { value: 'index', label: 'Scroll with index' },
+  { value: 'folds', label: 'Folded sections' },
+  { value: 'grid', label: 'Card grid' },
+]
+const readLayout = (): DetailsLayout => {
+  try {
+    const v = localStorage.getItem(LAYOUT_KEY)
+    return LAYOUT_OPTIONS.some((o) => o.value === v) ? (v as DetailsLayout) : 'index'
+  } catch {
+    return 'index'
+  }
+}
 /** The UEM-style V2, picked on the page beside Current (rollout `devicePageV2`). Kept per browser. The basic head on
     both, on every kind of device; tabs only, no one-page version (owner, 18 Dec 2026: "keep this basic header for all 3 …
     one page is not optimal, so tabs is fine"). */
@@ -118,7 +142,10 @@ const PAGE_V2: boolean = shows('devicePageV2')
 /** The head's Device ID in full (rollout `deviceHeadFullId`). */
 const FULL_ID: boolean = shows('deviceHeadFullId')
 type PageLook = 'current' | 'tabs'
-const LOOK_KEY = 'idp.device-page-look'
+/* Design opens on V2 (owner, 21 Dec 2026: "make the V2 … by default"); its own key, so an older Current pick stays put on
+   the other lines and does not hide the new default here. */
+const LOOK_KEY = LAYOUTS ? 'idp.device-page-look-v2' : 'idp.device-page-look'
+const LOOK_DEFAULT: PageLook = LAYOUTS ? 'tabs' : 'current'
 const LOOK_OPTIONS = [
   { value: 'current', label: 'Current' },
   { value: 'tabs', label: 'V2' },
@@ -126,9 +153,9 @@ const LOOK_OPTIONS = [
 const readLook = (): PageLook => {
   try {
     const v = localStorage.getItem(LOOK_KEY)
-    return v === 'tabs' ? 'tabs' : 'current'
+    return v === 'tabs' || v === 'current' ? v : LOOK_DEFAULT
   } catch {
-    return 'current'
+    return LOOK_DEFAULT
   }
 }
 
@@ -207,6 +234,16 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
       /* private mode: the pick lasts this visit */
     }
   }
+  const [layout, setLayoutState] = useState<DetailsLayout>(() => (LAYOUTS ? readLayout() : 'side'))
+  const setLayout = (v: string) => {
+    const next = LAYOUT_OPTIONS.find((o) => o.value === v)?.value ?? 'index'
+    setLayoutState(next)
+    try {
+      localStorage.setItem(LAYOUT_KEY, next)
+    } catch {
+      /* private mode: the pick lasts this visit */
+    }
+  }
   const [v2Tab, setV2Tab] = useState<'details' | 'users'>('details')
   const [deactivating, setDeactivating] = useState(startDeactivate)
   const [reason, setReason] = useState<string | null>(startDeactivate ? DEACTIVATE_REASONS[0] : null)
@@ -218,7 +255,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
   /* An authenticator device has the mockup's two tabs only (owner, 17 Dec 2026: "only add this two tabs and buttons"). */
   const tabs: { value: PageTab; label: string }[] = auth ? [
     { value: 'overview', label: 'Overview' },
-    { value: 'users', label: 'Associated users' },
+    ...(singleUser(device, auth) ? [] : [{ value: 'users' as const, label: 'Associated users' }]),
   ] : [
     { value: 'overview', label: 'Overview' },
     ...((auth || HERO_V2) && !singleUser(device, auth) ? [{ value: 'users' as const, label: 'Associated users' }] : []),
@@ -296,12 +333,16 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
 
   const lookPicker = PAGE_V2 ? (
     <span className="bdx-look">
+      {LAYOUTS && look === 'tabs' && (
+        <Picker label="System details layout" size="sm" prefix="Layout" value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
+      )}
       <Picker label="Page version" size="sm" prefix="Version" value={look} options={LOOK_OPTIONS} onChange={setLook} />
     </span>
   ) : null
   const v2 = PAGE_V2 && look === 'tabs'
-  /* V2: System details, and Associated users where the device has more than one user (an authenticator device always). */
-  const v2Users = auth || usersOf(device).length > 1
+  /* V2: System details, and Associated users where the device has more than one user (an authenticator device always,
+     unless `authSingleUser` reads its one user as an agent device's). */
+  const v2Users = (auth && !singleUser(device, auth)) || usersOf(device).length > 1
   const v2Tabs = [
     { value: 'details' as const, label: 'System details' },
     ...(v2Users ? [{ value: 'users' as const, label: 'Associated users' }] : []),
@@ -416,7 +457,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
       {v2 ? (
         <>
           <Tabs className="bx-tabs--line bdx__tabs" name={device.name} value={v2Tab} onChange={setV2Tab} options={v2Tabs} />
-          {v2Tab === 'users' && v2Users ? <AssociatedUsers device={device} /> : <V2Details device={device} auth={auth} />}
+          {v2Tab === 'users' && v2Users ? <AssociatedUsers device={device} /> : <V2Details device={device} auth={auth} layout={layout} />}
         </>
       ) : (
         <>
@@ -539,10 +580,65 @@ function v2Panes(device: LiveDevice, auth: boolean): V2Pane[] {
 
 /** V2 › System details, as the UEM page has it: a section list and a property search on the left, the section on the
     right, one field a row. A search lists every matching field, grouped by section. */
-function V2Details({ device, auth }: { device: LiveDevice; auth: boolean }) {
+function V2Details({ device, auth, layout = 'side' }: { device: LiveDevice; auth: boolean; layout?: DetailsLayout }) {
   const panes = v2Panes(device, auth)
   const [at, setAt] = useState(panes[0]?.key ?? '')
   const [q, setQ] = useState('')
+  const [open, setOpen] = useState<string[]>(() => (panes[0] ? [panes[0].key] : []))
+  /* Scroll with index: one section is marked at a time, the last one whose top has passed a line near the top of the
+     scroll area; at the bottom, the last section. A jump from the index holds its section until the scroll settles, so
+     the mark does not run through the sections passed on the way (owner, 21 Dec 2026). */
+  const [inView, setInView] = useState(panes[0]?.key ?? '')
+  const jumping = useRef<{ key: string; timer: number } | null>(null)
+  const paneKeys = panes.map((p) => p.key).join('|')
+  useEffect(() => {
+    if (layout !== 'index' || q.trim()) return
+    const keys = paneKeys.split('|')
+    /* Read on every scroll: a handful of sections, no frame wait (a hidden tab pauses animation frames). The scroll
+       area is looked up each time, since the page can mount before it sits in the console's scrolling main. */
+    const read = () => {
+      if (jumping.current) return
+      const first = document.getElementById(`bdx-sec-${keys[0]}`)
+      if (!first) return
+      const scroller: HTMLElement | null = first.closest('.bshell__main')
+      const top = scroller ? scroller.getBoundingClientRect().top : 0
+      const line = top + 96
+      const atEnd = scroller ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4 : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      let on = keys[0]
+      if (atEnd) on = keys[keys.length - 1]
+      else
+        for (const k of keys) {
+          const el = document.getElementById(`bdx-sec-${k}`)
+          if (el && el.getBoundingClientRect().top <= line) on = k
+        }
+      setInView(on)
+    }
+    const onScroll = () => {
+      /* A jump ends once the scroll has been still for a moment. */
+      if (jumping.current) {
+        window.clearTimeout(jumping.current.timer)
+        jumping.current.timer = window.setTimeout(() => {
+          jumping.current = null
+          read()
+        }, 140)
+        return
+      }
+      read()
+    }
+    read()
+    /* Capture: a scroll in any area reaches here (scroll events do not bubble). */
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    return () => document.removeEventListener('scroll', onScroll, { capture: true })
+  }, [layout, q, paneKeys])
+  const jumpTo = (key: string) => {
+    setQ('')
+    setInView(key)
+    if (jumping.current) window.clearTimeout(jumping.current.timer)
+    /* If the page does not move (already there), the hold lets go on its own. */
+    jumping.current = { key, timer: window.setTimeout(() => (jumping.current = null), 900) }
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(`bdx-sec-${key}`)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+  }
   if (!panes.length) return <Overview device={device} sections={[]} />
   const query = q.trim().toLowerCase()
   const hits = query
@@ -551,6 +647,116 @@ function V2Details({ device, auth }: { device: LiveDevice; auth: boolean }) {
         .filter((p) => p.fields.length > 0)
     : []
   const cur = panes.find((p) => p.key === at) ?? panes[0]
+  const search = <SearchBox value={q} onChange={setQ} placeholder="Find a property" label="Find a property" block />
+  const found = hits.length ? (
+    hits.map((h) => <SpecCard key={h.key} section={{ id: 'hardware', title: h.title, fields: h.fields }} icon={h.icon} device={device} />)
+  ) : (
+    <p className="bdx-v2d__none">No property matches “{q.trim()}”</p>
+  )
+
+  /* 2. Section pills: the sections as one row of pills, the picked one below; the search on the row's right. */
+  if (layout === 'pills')
+    return (
+      <div className="bdx-v2l bdx-v2l--pills">
+        <div className="bdx-v2l__bar">
+          <div className="bdx-v2l__pills" role="group" aria-label="Sections">
+            {panes.map(({ key, icon: Icon, title }) => (
+              <button
+                key={key}
+                type="button"
+                className={`bdx-v2l__pill${!query && key === cur.key ? ' is-on' : ''}`}
+                aria-pressed={!query && key === cur.key}
+                onClick={() => {
+                  setAt(key)
+                  setQ('')
+                }}
+              >
+                <Icon size={14} strokeWidth={1.9} aria-hidden />
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="bdx-v2l__find">{search}</div>
+        </div>
+        <div className="bdx-v2d__panel">{query ? found : cur.body}</div>
+      </div>
+    )
+
+  /* 3. Scroll with index: every section on one page, a sticky index on the left that jumps to each. */
+  if (layout === 'index')
+    return (
+      <div className="bdx-v2d bdx-v2d--index">
+        <aside className="bdx-v2d__side">
+          {search}
+          <nav className="bdx-v2d__nav" aria-label="Jump to a section">
+            {panes.map(({ key, icon: Icon, title }) => (
+              <button
+                key={key}
+                type="button"
+                className={`bdx-v2d__item${!query && key === inView ? ' is-on' : ''}`}
+                aria-current={!query && key === inView ? 'location' : undefined}
+                onClick={() => jumpTo(key)}
+              >
+                <Icon size={16} strokeWidth={1.9} aria-hidden />
+                {title}
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <div className="bdx-v2d__panel">
+          {query
+            ? found
+            : panes.map((p) => (
+                <div key={p.key} id={`bdx-sec-${p.key}`} className="bdx-v2l__anchor">
+                  {p.body}
+                </div>
+              ))}
+        </div>
+      </div>
+    )
+
+  /* 4. Folded sections: one row per section, the first open; open as many as you like. */
+  if (layout === 'folds')
+    return (
+      <div className="bdx-v2l bdx-v2l--folds">
+        <div className="bdx-v2l__find bdx-v2l__find--top">{search}</div>
+        {query ? (
+          <div className="bdx-v2d__panel">{found}</div>
+        ) : (
+          <div className="bdx-v2l__folds">
+            {panes.map(({ key, icon: Icon, title, body }) => {
+              const on = open.includes(key)
+              return (
+                <section key={key} className={`bdx-v2l__fold${on ? ' is-open' : ''}`}>
+                  <button
+                    type="button"
+                    className="bdx-v2l__fold-head"
+                    aria-expanded={on}
+                    onClick={() => setOpen(on ? open.filter((k) => k !== key) : [...open, key])}
+                  >
+                    <Icon size={16} strokeWidth={1.9} aria-hidden />
+                    <span className="bdx-v2l__fold-title">{title}</span>
+                    <ChevronDown size={16} strokeWidth={1.9} aria-hidden className="bdx-v2l__chev" />
+                  </button>
+                  {on && <div className="bdx-v2l__fold-body">{body}</div>}
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+
+  /* 5. Card grid: every section as a card, two to a row; the search above. */
+  if (layout === 'grid')
+    return (
+      <div className="bdx-v2l bdx-v2l--grid">
+        <div className="bdx-v2l__find bdx-v2l__find--top">{search}</div>
+        <div className="bdx-v2l__grid">{query ? found : panes.map((p) => <div key={p.key} className="bdx-v2l__cell">{p.body}</div>)}</div>
+      </div>
+    )
+
+  /* 1. Side list (as today). */
   return (
     <div className="bdx-v2d">
       <aside className="bdx-v2d__side">
@@ -725,7 +931,7 @@ function DeviceHead({ device, auth, actions, onBack }: { device: LiveDevice; aut
             <ul className={`bdx-head__ids${LIFECYCLE ? ' is-plain' : ''}${ROUND4 ? ' is-meta' : ROUND3 ? ' is-strong' : ''}`} aria-label="Identifiers">
               {ids.map(({ icon: Icon, label, value, shown, mono }) => (
                 <li key={label} className="bdx-head__chip" title={label}>
-                  {!ROUND4 && <Icon size={13} strokeWidth={2} aria-hidden />}
+                  {(!ROUND4 || HEAD_ICONS) && <Icon size={ROUND4 ? 14 : 13} strokeWidth={2} aria-hidden className="bdx-head__icon" />}
                   <span className="bdx-head__chiplabel">{label}</span>
                   <CopyValue value={value} label={label} shown={shown} mono={mono} />
                 </li>

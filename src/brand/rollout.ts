@@ -1928,6 +1928,27 @@ export const ROLLOUT = {
   /** The Associated users table names its last column "Actions" (owner, 18 Dec 2026: "can add action label here").
    *  admin/device-parts.tsx `DeviceUserList`. Design only. */
   deviceUsersActionsLabel: ALL, // every line on the owner's word, 18 Dec 2026
+  /** The MFA agent installer on Devices › MFA agents too, as on All devices: the Installer pick in the head, the head
+   *  button (default) or the banner, both opening the Download the Device Agent pop-up (owner, 18 Dec 2026: "add the
+   *  installer to MFA agents page too"). admin/devices-live.tsx `MfaAgentsLive`. Design only. */
+  mfaInstallerOnAgents: ALL, // every line on the owner's pick, 21 Dec 2026
+  /** An authenticator device with one user reads as an agent device with one user does (owner, 21 Dec 2026: "treat
+   *  the one user same like agent based inside authenticator as well"): no Associated users tab, the user in the head,
+   *  and Suspend / Resume / Deactivate act on the device. admin/device-page.tsx `singleUser`. Design only. */
+  authSingleUser: ALL, // every line on the owner's pick, 21 Dec 2026
+  /** Five layouts for V2 › System details, picked beside Version; the tab names stay as they are (owner, 21 Dec 2026:
+   *  "give me 5 options for the inner page view… tab copy is locked, but inside it how we can show"). Side list (as
+   *  today), Section pills, Scroll with index, Folded sections, Card grid. Kept per browser. admin/device-page.tsx
+   *  `V2Details`. Design only. */
+  devicePageLayouts: ALL, // every line on the owner's pick, 21 Dec 2026
+  /** The device head's identifiers each lead with their icon again, a hash for Device ID and a person for User, on the
+   *  quiet meta line (owner, 21 Dec 2026: "add the user icon and device ID icon here, properly"). admin/device-page.tsx
+   *  `DeviceHead`, devices-live.css `.bdx-head__icon`. Design only. */
+  deviceHeadIcons: ALL, // every line on the owner's pick, 21 Dec 2026
+  /** The MFA agent installer is the head button only (owner, 21 Dec 2026: "remove the banner, we will go with button"):
+   *  no Installer pick and no banner, on All devices and MFA agents. admin/agent-installer-look.ts `BUTTON_ONLY`,
+   *  agent-installer.tsx `InstallerLookPicker`. Design only. */
+  mfaInstallerButtonOnly: ALL, // every line on the owner's pick, 21 Dec 2026
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

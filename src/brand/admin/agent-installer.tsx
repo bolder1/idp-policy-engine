@@ -4,7 +4,7 @@ import { Download, ExternalLink, X } from 'lucide-react'
 import { Button } from '../kit'
 import { Picker } from '../picker'
 import { NewBuilderButton } from '../migrate/new-builder-button'
-import type { InstallerLook } from './agent-installer-look'
+import { BUTTON_ONLY, type InstallerLook } from './agent-installer-look'
 /* The migration banner's blue button (.bnbb) is styled there. */
 import '../migrate/old-policies.css'
 import './agent-installer.css'
@@ -19,6 +19,8 @@ import './agent-installer.css'
    -------------------------------------------------------------------------- */
 
 export function InstallerLookPicker({ look, onChange }: { look: InstallerLook; onChange: (v: string) => void }) {
+  /* The button only (rollout `mfaInstallerButtonOnly`): no pick to make. */
+  if (BUTTON_ONLY) return null
   return (
     <Picker
       label="Installer version"

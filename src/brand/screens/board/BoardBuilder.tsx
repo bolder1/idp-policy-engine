@@ -2130,6 +2130,22 @@ export function BoardBuilder({
     menuStatus.request(saved, id.slice('status:'.length) as StatusTarget)
   }
 
+  /* A scratch policy opens on its default (rollout `scratchStartsDeny`; owner, 15 Dec 2026: "no need to add a rule by
+     default; make the global policy card expanded and the right-side form open"): "Nothing else matched" is Deny from
+     the start, its card open and its form in the panel. The Deny is where the policy starts, not an edit, so it is no
+     step for Undo. Once a visit. Above the early return for a deleted policy, so the hooks run on every render. */
+  const seeded = useRef(false)
+  useEffect(() => {
+    if (!SCRATCH_DENY || seeded.current || !scratch || liveView || describing || post) return
+    if (draft.rules.length > 0 || draft.isSystem) return
+    seeded.current = true
+    if (!canUndo(hist) && draft.fallback?.decision !== 'deny')
+      setHist(historyOf({ ...draft, fallback: { ...(draft.fallback ?? fallbackRule()), decision: 'deny' } }))
+    openOnly('fallback')
+    select({ kind: 'fallback' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scratch, draft.rules.length])
+
   if (!saved) return <div className="bpage">This policy no longer exists.</div>
 
   /* --- Edits -------------------------------------------------------------------- */
@@ -2218,22 +2234,6 @@ export function BoardBuilder({
        you a selected card and no panel. */
     select(ruleAt(rule.id))
   }
-
-  /* A scratch policy opens on its default (rollout `scratchStartsDeny`; owner, 15 Dec 2026: "no need to add a rule by
-     default; make the global policy card expanded and the right-side form open"): "Nothing else matched" is Deny from
-     the start, its card open and its form in the panel. The Deny is where the policy starts, not an edit, so it is no
-     step for Undo. Once a visit. */
-  const seeded = useRef(false)
-  useEffect(() => {
-    if (!SCRATCH_DENY || seeded.current || !scratch || liveView || describing || post) return
-    if (draft.rules.length > 0 || draft.isSystem) return
-    seeded.current = true
-    if (!canUndo(hist) && draft.fallback?.decision !== 'deny')
-      setHist(historyOf({ ...draft, fallback: { ...(draft.fallback ?? fallbackRule()), decision: 'deny' } }))
-    openOnly('fallback')
-    select({ kind: 'fallback' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scratch, draft.rules.length])
 
   /* No selection fix-up. The selection names the rule, so moving the rule
      moves the selection with it — this used to re-point the index at the

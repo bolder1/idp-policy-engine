@@ -1949,6 +1949,10 @@ export const ROLLOUT = {
    *  no Installer pick and no banner, on All devices and MFA agents. admin/agent-installer-look.ts `BUTTON_ONLY`,
    *  agent-installer.tsx `InstallerLookPicker`. Design only. */
   mfaInstallerButtonOnly: ALL, // every line on the owner's pick, 21 Dec 2026
+  /** The default Deny message says "sign in", not "log in", wherever it shows: the rule's form, its placeholder and
+   *  suggestion, Check access and the deny screen (owner, 21 Dec 2026: "fix the log in copy too"). data.ts
+   *  `DEFAULT_DENY_MESSAGE`. Design only. */
+  denySignInCopy: ['design'],
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

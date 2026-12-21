@@ -700,7 +700,10 @@ export const DECISION_LABEL: Record<AccessDecision, string> = {
 }
 
 /** What a denied user sees when the rule sets no message of its own. */
-export const DEFAULT_DENY_MESSAGE = 'You are not permitted to log in. Please contact your administrator.'
+/** Says sign in, not log in (rollout `denySignInCopy`; owner, 21 Dec 2026: "fix the log in copy too"). */
+export const DEFAULT_DENY_MESSAGE = shows('denySignInCopy')
+  ? 'You are not permitted to sign in. Please contact your administrator.'
+  : 'You are not permitted to log in. Please contact your administrator.'
 /** The events a Deny rule can email about, in the console's order (owner, 23 Nov 2026). */
 export type DenyAlertEvent = 'unknown' | 'registered' | 'unregistered' | 'failed' | 'deviceLimit'
 /* `endUsers`: offered only while end users are picked, last in the list (owner, 23 Nov 2026: "For End user add one

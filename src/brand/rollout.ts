@@ -1952,7 +1952,7 @@ export const ROLLOUT = {
   /** The default Deny message says "sign in", not "log in", wherever it shows: the rule's form, its placeholder and
    *  suggestion, Check access and the deny screen (owner, 21 Dec 2026: "fix the log in copy too"). data.ts
    *  `DEFAULT_DENY_MESSAGE`. Design only. */
-  denySignInCopy: ['design'],
+  denySignInCopy: ALL, // every line on the owner's pick, 22 Dec 2026
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT

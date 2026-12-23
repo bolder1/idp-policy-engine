@@ -305,6 +305,8 @@ const SEARCH_BY_NAME: boolean = shows('searchByName')
 const ACTIONS_BELOW: boolean = shows('methodActionsBelow')
 /** Every line (rollout `noBalanceFoot`): a method that cannot send says so in one red line at its card's foot. */
 const NOBAL_FOOT: boolean = shows('noBalanceFoot')
+/** No Note at the top of the drawer's Settings (rollout `authSettingsNoNote`). */
+const SETTINGS_NO_NOTE: boolean = shows('authSettingsNoNote')
 /** Every line (rollout `methodCardV2`): the panel's method card as head and foot, and the panel 640 wide. */
 const METHOD_CARD_V2: boolean = shows('methodCardV2')
 /** No "Was in …" beside a setting's name (rollout.ts noSettingWas). */
@@ -2338,7 +2340,7 @@ function SettingsPane({
 
   return (
     <div className="bm8__settings" data-tour="drawer-settings" ref={pane}>
-      {notes.length > 0 && (
+      {!SETTINGS_NO_NOTE && notes.length > 0 && (
         <Note title="Note" className="bm8__setnote">
           {notes.map((n) => (
             <p key={n}>{n}</p>

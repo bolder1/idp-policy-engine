@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Activity,
   ArrowLeft,
@@ -118,6 +119,8 @@ const singleUser = (device: LiveDevice, auth: boolean) => SINGLE_USER_HEAD && (A
 const HEAD_ICONS: boolean = shows('deviceHeadIcons')
 /** Five layouts for V2 › System details, picked beside Version (rollout `devicePageLayouts`). Kept per browser. */
 const LAYOUTS: boolean = shows('devicePageLayouts')
+/** One view only: V2, System details as Scroll with index, no Layout or Version picker (rollout `devicePageIndexOnly`). */
+const INDEX_ONLY: boolean = shows('devicePageIndexOnly')
 type DetailsLayout = 'side' | 'pills' | 'index' | 'folds' | 'grid'
 const LAYOUT_KEY = 'idp.device-page-layout'
 const LAYOUT_OPTIONS: { value: DetailsLayout; label: string }[] = [
@@ -224,7 +227,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
 }) {
   const store = useBrand()
   const [tab, setTab] = useState<PageTab>('overview')
-  const [look, setLookState] = useState<PageLook>(() => (PAGE_V2 ? readLook() : 'current'))
+  const [look, setLookState] = useState<PageLook>(() => (INDEX_ONLY ? 'tabs' : PAGE_V2 ? readLook() : 'current'))
   const setLook = (v: string) => {
     const next: PageLook = v === 'tabs' ? 'tabs' : 'current'
     setLookState(next)
@@ -234,7 +237,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
       /* private mode: the pick lasts this visit */
     }
   }
-  const [layout, setLayoutState] = useState<DetailsLayout>(() => (LAYOUTS ? readLayout() : 'side'))
+  const [layout, setLayoutState] = useState<DetailsLayout>(() => (INDEX_ONLY ? 'index' : LAYOUTS ? readLayout() : 'side'))
   const setLayout = (v: string) => {
     const next = LAYOUT_OPTIONS.find((o) => o.value === v)?.value ?? 'index'
     setLayoutState(next)
@@ -331,7 +334,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
     </>
   )
 
-  const lookPicker = PAGE_V2 ? (
+  const lookPicker = PAGE_V2 && !INDEX_ONLY ? (
     <span className="bdx-look">
       {LAYOUTS && look === 'tabs' && (
         <Picker label="System details layout" size="sm" prefix="Layout" value={layout} options={LAYOUT_OPTIONS} onChange={setLayout} />
@@ -339,7 +342,7 @@ export function DevicePage({ device, onBack, onAudit, onDelete, startDeactivate 
       <Picker label="Page version" size="sm" prefix="Version" value={look} options={LOOK_OPTIONS} onChange={setLook} />
     </span>
   ) : null
-  const v2 = PAGE_V2 && look === 'tabs'
+  const v2 = INDEX_ONLY || (PAGE_V2 && look === 'tabs')
   /* V2: System details, and Associated users where the device has more than one user (an authenticator device always,
      unless `authSingleUser` reads its one user as an agent device's). */
   const v2Users = (auth && !singleUser(device, auth)) || usersOf(device).length > 1
@@ -546,7 +549,7 @@ function v2Panes(device: LiveDevice, auth: boolean): V2Pane[] {
         icon: Info,
         title: 'Device specifications',
         fields: [
-          { label: 'Device ID', value: device.deviceId, tip: '' },
+          ...(INDEX_ONLY ? [] : [{ label: 'Device ID', value: device.deviceId, tip: '' }]),
           { label: 'Platform', value: device.platform === 'ios' ? 'iOS' : 'Android', tip: '' },
           { label: 'Manufacturer', value: facts.maker, tip: '' },
           { label: 'Model', value: device.model ?? '—', tip: '' },
@@ -604,6 +607,10 @@ function V2Details({ device, auth, layout = 'side' }: { device: LiveDevice; auth
       const top = scroller ? scroller.getBoundingClientRect().top : 0
       const line = top + 96
       const atEnd = scroller ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4 : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      /* A page too short to scroll reads as "at the end" from the start and would mark the last section; nothing moves
+         there, so the mark stays where it is (the first section, or the one last clicked). */
+      const scrolls = scroller ? scroller.scrollHeight > scroller.clientHeight + 4 : document.documentElement.scrollHeight > window.innerHeight + 4
+      if (INDEX_ONLY && !scrolls) return
       let on = keys[0]
       if (atEnd) on = keys[keys.length - 1]
       else
@@ -619,7 +626,9 @@ function V2Details({ device, auth, layout = 'side' }: { device: LiveDevice; auth
         window.clearTimeout(jumping.current.timer)
         jumping.current.timer = window.setTimeout(() => {
           jumping.current = null
-          read()
+          /* The section clicked keeps the mark even where it cannot reach the top (near the page's end); the next
+             scroll of the admin's own reads again (rollout `devicePageIndexOnly`). */
+          if (!INDEX_ONLY) read()
         }, 140)
         return
       }
@@ -631,7 +640,9 @@ function V2Details({ device, auth, layout = 'side' }: { device: LiveDevice; auth
     return () => document.removeEventListener('scroll', onScroll, { capture: true })
   }, [layout, q, paneKeys])
   const jumpTo = (key: string) => {
-    setQ('')
+    /* While a search is open the sections are not on the page; put them back first, so there is somewhere to jump to. */
+    if (INDEX_ONLY && q) flushSync(() => setQ(''))
+    else setQ('')
     setInView(key)
     if (jumping.current) window.clearTimeout(jumping.current.timer)
     /* If the page does not move (already there), the hold lets go on its own. */
@@ -685,7 +696,7 @@ function V2Details({ device, auth, layout = 'side' }: { device: LiveDevice; auth
   /* 3. Scroll with index: every section on one page, a sticky index on the left that jumps to each. */
   if (layout === 'index')
     return (
-      <div className="bdx-v2d bdx-v2d--index">
+      <div className={`bdx-v2d bdx-v2d--index${INDEX_ONLY ? ' bdx-v2d--final' : ''}`}>
         <aside className="bdx-v2d__side">
           {search}
           <nav className="bdx-v2d__nav" aria-label="Jump to a section">
@@ -998,6 +1009,13 @@ function DeviceHero({ device, auth, onUsers }: { device: LiveDevice; auth: boole
 
 /* --- How the device is registered and who uses it (rollout `deviceMethods`) -------------------------------------- */
 
+/** A registration method's icon: the installed agent, the authenticator app on a phone, the browser. */
+const METHOD_ICON: Record<ReturnType<typeof methodsOf>[number], LucideIcon> = { agent: Laptop, mobile: Smartphone, browser: Globe }
+function MethodIcon({ method }: { method: ReturnType<typeof methodsOf>[number] }) {
+  const Icon = METHOD_ICON[method]
+  return <Icon size={15} strokeWidth={1.8} aria-hidden />
+}
+
 function Registration({ device, users: showUsers = true }: { device: LiveDevice; users?: boolean }) {
   const detail = (m: ReturnType<typeof methodsOf>[number]) =>
     m === 'agent' ? (
@@ -1020,7 +1038,11 @@ function Registration({ device, users: showUsers = true }: { device: LiveDevice;
         <dl className="bdx-spec">
           {methodsOf(device).map((m) => (
             <div key={m} className="bdx-spec__row">
-              <dt>{METHOD_LABEL[m]}</dt>
+              <dt>
+                {/* Every other row leads with an icon; these line up with them (rollout `devicePageIndexOnly`). */}
+                {INDEX_ONLY && <MethodIcon method={m} />}
+                {METHOD_LABEL[m]}
+              </dt>
               <dd>{detail(m)}</dd>
             </div>
           ))}
@@ -1089,9 +1111,12 @@ function AuthSpecCard({ device }: { device: LiveDevice }) {
         </h2>
       </header>
       <dl className="bdx-spec">
-        <Line label="Device ID">
-          <CopyValue value={device.deviceId} label="Device ID" shown={`${device.deviceId.slice(0, 18)}…`} />
-        </Line>
+        {/* The head has the Device ID in full; the one view says it once (rollout `devicePageIndexOnly`). */}
+        {!INDEX_ONLY && (
+          <Line label="Device ID">
+            <CopyValue value={device.deviceId} label="Device ID" shown={`${device.deviceId.slice(0, 18)}…`} />
+          </Line>
+        )}
         <Line label="Platform">{device.platform === 'ios' ? 'iOS' : 'Android'}</Line>
         <Line label="Manufacturer">
           <Maker name={facts.maker} />

@@ -1953,6 +1953,16 @@ export const ROLLOUT = {
    *  suggestion, Check access and the deny screen (owner, 21 Dec 2026: "fix the log in copy too"). data.ts
    *  `DEFAULT_DENY_MESSAGE`. Design only. */
   denySignInCopy: ALL, // every line on the owner's pick, 22 Dec 2026
+  /** The device page has one view: V2 with System details as Scroll with index; the Layout and Version pickers go
+   *  (owner, 22 Dec 2026: "version 2 with scrolling by index will be the only option we keep"). Polished with it: the
+   *  Overview's Registered by card sits apart from the spec card, its rows lead with an icon as every other row does,
+   *  an authenticator device's Device ID is said once (the head's, in full), the index marks the right section on a page
+   *  too short to scroll, and a jump from the index works while a search is open. admin/device-page.tsx `INDEX_ONLY`,
+   *  devices-live.css `.bdx-v2d--final`. Design only. */
+  devicePageIndexOnly: ALL, // every line on the owner's pick, 23 Dec 2026
+  /** No Note at the top of an Authentication methods drawer's Settings (owner, 22 Dec 2026: "remove").
+   *  screens/AuthMethods.tsx `SettingsPane`. Design only. */
+  authSettingsNoNote: ALL, // every line on the owner's pick, 23 Dec 2026
 } as const satisfies Record<string, readonly Line[]>
 
 export type Change = keyof typeof ROLLOUT
